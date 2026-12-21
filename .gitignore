@@ -1,0 +1,51 @@
+# Secrets, credentials, and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*credentials*
+*secret*
+*.token
+.npmrc
+
+# Dependencies
+node_modules/
+
+# Build and compiled output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local runtime databases and WAL files (submitted evidence snapshots live in versioned folders)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+data/runtime/
+tmp/
+.tmp/
+
+# Logs and temporary artifacts
+*.log
+npm-debug.log*
+*.pid
+*.seed
+*.swp
+*.swo
+*~
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/
+
+# Note: Do NOT ignore market/, memory/, traces/, or evals/ — those hold required submission artifacts.
