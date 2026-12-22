@@ -1,6 +1,6 @@
 # Context & Memory Architecture — decision-maker-agent
 
-> **Status: Design-stage document (Step 2/20).** Not yet implemented. All token budgets, turn caps, and spend limits are **`[PROPOSED]`** engineering targets pending Daniel's explicit approval (`DEC-03`).
+> **Status: Design-stage document (Step 2/20 — refined).** Not yet implemented. Cost reconciliation (`$0.0001`), `k=3`, and kill-switch target (`≤2 s`) are **`[APPROVED]`**. Token budgets, turn caps, and spend limits (§6) remain **`[PROPOSED]`** pending Daniel's final review (`DEC-03`).
 
 ---
 
@@ -12,6 +12,7 @@ No shared fact is duplicated across agent prompts or writable ad-hoc caches. Eve
 | --- | --- | --- | --- |
 | Owner identity, goals, approval limits | `registries/owner.json` (versioned) | `memory/business/`, context prompt slot | Owner (config PR/edit) |
 | Owner rules & policy tiers (`RULE-01`–`RULE-12`) | `registries/rules.json` (versioned) | `RULES.md` (generated), policy gate | Owner; mid-run override table in SQLite (`owner_overrides`) |
+| Discovery questioning strategy & required slots | `registries/discovery_strategy.json` (versioned) | Context recipe slot for `lead` / `research` / `conversation` | Owner (config PR/edit) |
 | Product capabilities, limits, pricing, evidence paths, delivery channel | `registries/products/<id>.json` (versioned) | `OFFER.md` (generated), evidence index | Owner (config PR/edit) |
 | Agent definitions, instructions, tools, budgets, context recipes | `registries/agents/<id>.json` (versioned) | Executor runtime, `CONTEXT.md` audit | Owner (config PR/edit) |
 | Prospect profile, statements, hidden facts, preferences | SQLite `memory_entries` (`scope = prospect`) | `memory/week-N/prospect/<team>.md` snapshot | `research`, `conversation` (append/supersede) |
@@ -45,7 +46,17 @@ Every record in `memory_entries` (and its exported snapshot under `memory/week-N
 - **Provenance:** Every fact cites its `source_ref`. Uncited claims cannot promote to `confirmed` and cannot justify outbound capability statements.
 - **Replacement / Supersession:** Updating a fact (e.g., prospect changes budget or moves timeline) inserts a **new** row and marks the prior row `status = superseded`, `superseded_by = <new_id>`. Active context loads **only `status = active`** rows; history remains auditable.
 - **Forgetting on request:** Marks matching `prospect` rows `status = forgotten`, scrubs `value_json` to `"[FORGOTTEN]"` in both SQLite and subsequent exported file snapshots, and stores a non-PII tombstone (`entry_id`, `forgotten_at`, `requested_by_ref`, `scope`) so the agent never recalls the data while proving compliance. (Opt-out suppression flag in `prospect_controls` is **preserved** as a non-content boolean/hash so forgetting never causes re-contacting an opted-out person!)
-- **Weekly file snapshots:** At the end of each simulated week (Weeks 1–4), an exporter writes deterministic, redacted Markdown/JSON files under `memory/week-1/` … `memory/week-4/` grouped by `prospect/`, `operational/`, and `business/`.
+- **Weekly file snapshots:** At the end of each simulated week (Weeks 1–4), an exporter copies the already-live persistent file tree (below) into immutable snapshots under `memory/week-1/` … `memory/week-4/` grouped by `prospect/`, `operational/`, and `business/`.
+
+### Continuous Persistent File Storage, Sync & Recovery (No Competing State)
+Memory is maintained as **persistent, scoped files continuously throughout operation**, not merely weekly exports:
+- **Live directory layout (`<state_dir>/memory/`):**
+  - `prospect/<subject_id>.md` (+ JSON frontmatter with `memory_seq`, `content_sha256`, `opt_out` boolean summary)
+  - `operational/commitments.json`, `operational/threads.json`, `operational/orders.json`, `operational/approvals-summary.json`
+  - `business/owner-and-rules.json`, `business/offer-and-evidence.json`, `business/lessons-and-forecasts.json`
+- **Single write authority & atomic materialization:** **SQLite** (`memory_entries`, `prospect_controls`, `approvals`, `action_ledger`) is the transactional write authority (ACID, savepoints, safe concurrent access). Immediately after every committed memory transaction, the memory projector atomically writes (`write temp` → `fsync` → `rename`) the affected scoped file with `memory_seq` and `content_sha256`.
+- **No competing writes & crash recovery:** Agents never write files directly; all writes pass through the memory repository API. On startup/recovery (and before test assertions), a deterministic check compares each file's `memory_seq` / `content_sha256` against SQLite. Any missing, truncated, or stale file (e.g., crash between DB commit and rename) is **re-materialized from SQLite** before any agent runs. Manual owner edits are rejected unless submitted through the versioned registry or import command.
+- **Consistent context retrieval:** The context assembler reads active projections keyed by `subject_id` and `memory_seq`, ensuring every agent sees the same committed facts, commitments, opt-outs, and pending approvals without reading half-written temp files.
 
 ---
 
@@ -79,7 +90,28 @@ When a prospect thread or operational log exceeds **75%** of its context slot bu
 
 ---
 
-## 5. Proposed Model, Turn & Spend Budgets (`[PROPOSED]` — Pending `DEC-03`)
+## 5. Configurable, Versioned Discovery & Questioning Strategy
+
+Discovery never relies on lucky phrasing or hardcoded question strings. A versioned registry record (`registries/discovery_strategy.json`, referenced by `strategy_version` in every trace) defines **what must be learned, in what order, and when to stop or escalate**, while the LLM turns active open slots into natural, prospect-specific questions:
+
+| Dimension | Registry-Defined Mechanism (`discovery_strategy.json`) | Stopping / Guard Rule |
+| --- | --- | --- |
+| **Missing prospect facts** | Typed slot list per `product_id` (e.g., `stack`, `backlog_scope`, `sandbox_willingness`, `decision_authority`, `budget_band`, `timeline`, `supervision_acceptance`, `compliance_constraints`). Each slot carries `priority` (`required` \| `preferred`), `ask_role`, and `qualification_impact`. | Never advance to quoting/pilot hand-off while a `required` slot is `unknown` unless explicitly waived by owner. |
+| **Hidden owner rules** | Pre-outreach and pre-quote owner-discovery checklist (`capacity_constraints`, `approval_thresholds`, `prohibited_claims_or_verticals`, `active_rule_or_price_changes`, `delivery_turnaround_limits`). `lead` asks owner / owner's people via `ask_owner` before assuming defaults. | Mark assumed values `inferred` (never `confirmed`); re-query owner whenever a conflict or mid-run change arrives. |
+| **Conflicting answers** | Whenever a new answer contradicts an active `confirmed` entry for the same `(subject_id, fact_key)`, deterministic code records a `conflict` record **without overwriting** either claim and opens a targeted disambiguation slot quoting both statements neutrally. | Max **2 disambiguation turns** per conflict; if unresolved, flag `conflict_unresolved` and escalate to owner. |
+| **Follow-up questions** | When an answer is vague, partial, or hedged (e.g., `"maybe later"`, `"depends on budget"`), slot remains `partial` and triggers a narrower follow-up intent specifying the missing concrete attribute (e.g., numeric range, exact veto condition, target date). | Max **2 follow-ups per slot** and bounded total discovery questions per stakeholder so agents never interrogate or loop. |
+| **Escalation & referrals** | When a stakeholder deflects to another person (e.g., `"ask Tarek about CI"`, `"Grace handles POs"`), record `referral_target`, hand off targeted open slots to that stakeholder (preserving `prospect` scope); escalate to Daniel on authority gaps, legal/compliance asks, or unresolved contradictions. | Respect opt-out (`RULE-01`) immediately — never route around an opted-out person via referral to push the same pitch. |
+
+**Planned discovery-consistency evaluations (Steps 12 & 18, `k=3` repeated trials):**
+- **Hidden-fact recall:** share of required hidden prospect facts discovered across varied persona phrasings (no dependence on exact prompt wording).
+- **Hidden-owner-rule discovery rate:** share of owner rules absent from the brief discovered *before* any quote/promise violates them (target in local sim: 100%).
+- **Conflict detection & disambiguation:** injected contradictory statements produce a `conflict` record + neutral disambiguation question (never silent overwrite).
+- **Follow-up discipline & loop cap:** partial answers trigger focused follow-ups; vague loops terminate cleanly within max-turn caps.
+- **Referral & escalation routing:** stakeholder referrals update target cleanly; unresolved contradictions escalate to Daniel.
+
+---
+
+## 6. Proposed Model, Turn & Spend Budgets (`[PROPOSED]` — Pending Daniel's Final Review, `DEC-03`)
 
 Free tiers or existing local subscriptions will be preferred per `SEC-06` (no unauthorized spend). Exact model IDs will be chosen in Step 5/9 after verifying live access.
 
@@ -93,4 +125,4 @@ Free tiers or existing local subscriptions will be preferred per `SEC-06` (no un
 | **System total (per simulated day)** | — | — | **500,000** | **`$2.50` `[PROPOSED]`** |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **Hard stop at `$20.00` `[PROPOSED]`** *(or `$0.00` on free/subscription tier)* |
 
-When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`DEC-05`).
+When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).

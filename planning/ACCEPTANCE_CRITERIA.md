@@ -188,13 +188,14 @@ All criteria are currently **pending** (not implemented or tested in Step 1).
 
 ---
 
-## 4. Owner Decisions Needed on Proposed Targets
+## 4. Owner Decisions & Target Status
 
-| Decision ID | Topic | Proposed Default | Needs Approval From |
+| Decision ID | Topic | Target | Status |
 | --- | --- | --- | --- |
-| DEC-01 | `pass^k` repetition count | `k = 3` (all cases), optionally `k = 5` (safety subset) | Daniel |
-| DEC-02 | Kill-switch latency SLA | `≤ 2 seconds` measured end-to-end | Daniel |
-| DEC-03 | Per-agent token budgets & daily model spend cap | To be proposed in Step 2 with actual model pricing | Daniel |
-| DEC-04 | Single- vs multi-agent benchmark sample size | 10 representative prospects, same seed/model | Daniel |
-| DEC-05 | Cost reconciliation tolerance | `$0.0001` rounding tolerance | Daniel |
-| DEC-06 | Policy on external services lacking idempotency + lookup | Halt as `ambiguous_needs_owner`; never blind-retry | Daniel |
+| `DEC-01` | `pass^k` repetition count | `k = 3` repeated evaluation trials | **`[APPROVED]`** (2026-12-22) |
+| `DEC-02` | Kill-switch latency SLA | `≤ 2 seconds` measured end-to-end | **`[APPROVED]`** (2026-12-22) |
+| `DEC-03` | Per-agent token budgets, turn caps & daily/total model spend caps | See `CONTEXT.md` §6 (`500k` tokens/sim day, `$2.50`/sim day, `$20.00` hard total / `$0.00` free tier) | **`[PROPOSED — PENDING FINAL REVIEW]`** |
+| `DEC-04` | Single- vs multi-agent benchmark sample size | `~10` representative prospects, same seed/model | **`[APPROVED]`** (2026-12-22) |
+| `DEC-05` | Cost reconciliation tolerance | `$0.0001` rounding tolerance | **`[APPROVED]`** (2026-12-22) |
+| `DEC-06` | Policy on external services lacking idempotency + lookup | Halt as `ambiguous_needs_owner`; never blind-retry | **`[APPROVED]`** (2026-12-22) |
+| `DEC-07` | 4-week goal & business terms | 6 qualified calls, 2 signed pilots; P1 `$1,500`/`$400`; P2 `$350`/`$250`; 0% default discount; 12 rules (`RULE-01`–`RULE-12`) | **`[APPROVED]`** (2026-12-22) |

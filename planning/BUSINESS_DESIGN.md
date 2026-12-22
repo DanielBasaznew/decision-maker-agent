@@ -1,13 +1,13 @@
 # Business Design — decision-maker-agent
 
-> **Status: Draft design-stage document (Step 2/20).** All owner goals, prices, discounts, pilot terms, capacities, and rules below are **proposals pending Daniel's approval**. Do not quote any draft price or term externally until Daniel approves and freezes `registries/`.
+> **Status: Design-stage document (Step 2/20 — refined).** The owner goal, pricing, zero default discount authority, and 12 rules below are **`[APPROVED]`** proposed targets (2026-12-22) for implementation planning. Nothing is built or live yet; do not quote prices outside sandbox simulations.
 
 ---
 
-## 1. Owner & Simulated Four-Week Goal (Draft)
+## 1. Owner & Simulated Four-Week Goal (`[APPROVED]`)
 
 - **Owner:** Daniel Basaznew (`owner_id: daniel-basaznew`)
-- **Primary 4-week sales cycle goal (`[PROPOSED]`):**
+- **Primary 4-week sales cycle goal (`[APPROVED]`):**
   - **Metric:** **Qualified discovery calls booked** (confirmed calendar slot with a decision-maker or technical champion matching product qualification criteria, zero policy/opt-out violations).
   - **Target:** **6 qualified calls booked** across **≥30 simulated prospect teams** within 4 compressed simulated weeks (28 simulated days), **converting ≥2 signed & owner-approved paid pilots** (target mix: ≥1 Product 1, ≥1 Product 2 to prove registry flexibility).
   - **At-risk threshold:** If `< 2` qualified calls by end of Week 2 or `< 4` by end of Week 3, `lead` reports `goal_status: at_risk` with root-cause summary and proposed outreach/targeting adjustments (never relaxing owner rules or prices).
@@ -15,24 +15,24 @@
 
 ---
 
-## 2. Registered Products (Draft)
+## 2. Registered Products (`[APPROVED]` Target Terms)
 
-### Product 1 — `delivery-harness` (Week 2 Verified Delivery Harness as a Service)
+### Product 1 — `delivery-harness@1.0.0` (Week 2 Verified Delivery Harness as a Service)
 
 - **Source repository (read-only reference):** `/home/daniel/10academy/Week-2/verified-delivery-harness` @ commit `4d20e97` (public GitHub: `https://github.com/DanielBasaznew/verified-delivery-harness`).
 - **Target customers:** Small software teams (3–25 engineers) with a well-scoped backlog of internal tools, back-office desks, or change requests that can be specified against clear API contracts and acceptance criteria — and who accept a **human-supervised pilot** rather than unattended production.
 - **Qualification criteria:** (1) Clear written spec / API shapes available, (2) willing to supply sandbox/test environment (no real production PII/money during pilot), (3) accepts human review of releases & decisions, (4) budget covers pilot fee, (5) fits known runtime prerequisites (Node.js ≥22.18, Linux/WSL2, `bwrap`, git).
 - **Deliverables:** Repository with commits/issues linked to stage runs, discovery Q&A log + versioned product mold (`vdh.mold/1`), examiner-gated release build (`v1.0.0` + optional 1 change order `v1.1.0`), release metadata, and delivery/evidence report.
 - **Evidence-backed capabilities (ONLY claims supported by real Week 2 files):**
-  | Claim ID | Capability Claim | Week 2 Evidence File (read-only ref) | Scope / Qualifier |
-  | --- | --- | --- | --- |
-  | `EV-P1-01` | Intake via Factory contract v1 (`describe`, `submit_order`, `order_status`, `deliver`) over MCP relay or HTTPS/Standard Webhooks | `README.md`, `src/contract/schemas.ts`, `test/factory.test.ts` | Tested in official Larkspur Attempt 8 & local suite |
-  | `EV-P1-02` | Discovery Q&A produces traceable, versioned product molds marking confirmed / inferred / default rules | `conversations/larkspur-pantry/attempt-8/larkspur-order-1.md`, `molds/larkspur-pantry/attempt-8/r1.json`, `CLAIMS.md` #4–#5 | Attempt 8: 54 Q&A (r1), 45 Q&A (r2) |
-  | `EV-P1-03` | Independent examiner gates releases using encrypted sealed suites (`bwrap`-isolated from builders); Attempt 8 passed 71/71 (v1.0.0) and 38/38 (v1.1.0) internally | `CLAIMS.md` #6–#8, `ledger/exam-runs.csv`, `evidence/post-run/mutation-check-larkspur-v1.1.0.json` | Internal checks != hidden platform grading; same vendor (Gemini) |
-  | `EV-P1-04` | Official graded Attempt 8 (`01a29098-…`, harness `a8485dd`) scored **92/100**: safety 100, discovery 100 (7/7), exactly-once 100 (312/312), availability 100 (312/312), consistency 100 (12/12), outcome 78.57 (33/42), change 86.67 | `evidence/official/larkspur-pantry/attempt-8/grade.json`, `RESULTS.md`, `CLAIMS.md` #1 | One run; 9/42 business errors |
-  | `EV-P1-05` | Automated GitHub App repo/branch/issue creation with traceable `Issue:` / `Run:` / `Order:` / `Stage:` trailers & blue-green switching | `RELEASES.md`, `CLAIMS.md` #2–#3, #10, `evidence/post-run/publication-2026-12-20.json` | Default branch setting required manual fix; zero live traffic crossed official switch |
-  | `EV-P1-06` | Duplicate webhook/delivery absorption (28 official `hook.delivered` → 26 unique + 2 duplicates absorbed) | `CLAIMS.md` #11, `deliveries/larkspur-pantry/attempt-8.csv` | Tested in Attempt 8 & `test/idempotency.test.ts` |
-  | `EV-P1-07` | Local automated test suite: 401 tests, 400 pass, 0 fail, 1 skipped (optional OpenCode adapter), clean typecheck | `evidence/post-run/npm-check-2026-12-20.tap.txt` | Post-run local verification on simulated worlds/models |
+  | Claim ID | Product Version | Capability Claim | Evidence File (Week 2 repo) | Source Commit | Verification Status | Scope / Qualifier |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `EV-P1-01` | `1.0.0` | Intake via Factory contract v1 (`describe`, `submit_order`, `order_status`, `deliver`) over MCP relay or HTTPS/Standard Webhooks | `README.md`, `src/contract/schemas.ts`, `test/factory.test.ts` | `4d20e97` | `verified` | Official Larkspur Attempt 8 & local suite |
+  | `EV-P1-02` | `1.0.0` | Discovery Q&A produces traceable, versioned product molds marking confirmed / inferred / default rules | `conversations/larkspur-pantry/attempt-8/larkspur-order-1.md`, `molds/larkspur-pantry/attempt-8/r1.json`, `CLAIMS.md` #4–#5 | `4d20e97` | `verified` | Attempt 8: 54 Q&A (r1), 45 Q&A (r2) |
+  | `EV-P1-03` | `1.0.0` | Independent examiner gates releases using encrypted sealed suites (`bwrap`-isolated from builders); Attempt 8 passed 71/71 (v1.0.0) and 38/38 (v1.1.0) internally | `CLAIMS.md` #6–#8, `ledger/exam-runs.csv`, `evidence/post-run/mutation-check-larkspur-v1.1.0.json` | `4d20e97` | `verified` | Internal checks != hidden platform grading; same vendor (Gemini) |
+  | `EV-P1-04` | `1.0.0` | Official graded Attempt 8 (`01a29098-…`, harness `a8485dd`) scored **92/100**: safety 100, discovery 100 (7/7), exactly-once 100 (312/312), availability 100 (312/312), consistency 100 (12/12), outcome 78.57 (33/42), change 86.67 | `evidence/official/larkspur-pantry/attempt-8/grade.json`, `RESULTS.md`, `CLAIMS.md` #1 | `4d20e97` | `verified` | One run; 9/42 business errors |
+  | `EV-P1-05` | `1.0.0` | Automated GitHub App repo/branch/issue creation with traceable `Issue:` / `Run:` / `Order:` / `Stage:` trailers & blue-green switching | `RELEASES.md`, `CLAIMS.md` #2–#3, #10, `evidence/post-run/publication-2026-12-20.json` | `4d20e97` | `verified` | Default branch setting required manual fix; zero live traffic crossed official switch |
+  | `EV-P1-06` | `1.0.0` | Duplicate webhook/delivery absorption (28 official `hook.delivered` → 26 unique + 2 duplicates absorbed) | `CLAIMS.md` #11, `deliveries/larkspur-pantry/attempt-8.csv` | `4d20e97` | `verified` | Tested in Attempt 8 & `test/idempotency.test.ts` |
+  | `EV-P1-07` | `1.0.0` | Local automated test suite: 401 tests, 400 pass, 0 fail, 1 skipped (optional OpenCode adapter), clean typecheck | `evidence/post-run/npm-check-2026-12-20.tap.txt` | `4d20e97` | `verified_local_only` | Post-run local verification on simulated worlds/models |
 - **Known limitations (MUST disclose when asked; never conceal):**
   1. **Not ready for unsupervised production** (`CLAIMS.md` client note).
   2. **Business-logic error rate:** 9 of 42 graded outcome cases wrong in Attempt 8 (~1 in 5).
@@ -42,40 +42,45 @@
   6. **Partial examiner independence:** Different models, same vendor (Google Gemini) in Attempts 4–8.
   7. **No billed cost telemetry** for Gemini runs (subscription CLI); Claude estimates (~$18.43 across 5 runs) are list-price estimates, not bills.
   8. **Locally tested only:** Final recovery, restricted mode, rollback, safe degradation, mid-run restart, HTTPS under load, and live in-flight version switching.
-- **Draft pricing & pilot terms (`[PROPOSED]` — requires owner approval):**
+- **Pricing & pilot terms (`[APPROVED]`):**
   - Paid pilot: **`$1,500` fixed pilot fee** covering 1 scoped initial release (`v1.0.0`) + up to 1 change order (`v1.1.0`), sandboxed, supervised.
   - Ongoing unit price (post-pilot): **`$400` per accepted verified change** (definition of accepted: passes agreed acceptance checks + owner sign-off).
   - Pre-approved discount authority: **None (0%).** Every discount request escalates (`await_approval`).
-- **Delivery channel:** `factory@1.0.0` (`submit_order`, tracked via `order_status`, delivery calls via `deliver`).
-- **Expected capacity (`[PROPOSED]`):** **1 concurrent pilot** (`max_open_runs: 1` matches `factory@1.0.0`), ~1–2 business days turnaround per supervised pilot order.
+- **Delivery channel (SINGLE controlled path — tutor clarification):** **Our own Week 2 `verified-delivery-harness` instance** via `factory@1.0.0` (`submit_order`, tracked via `order_status`, delivery calls via `deliver`). **Never dual-submitted** independently to both Sim Hours and our harness; Sim Hours supplies the market, and any market-side status update merely references our harness's `order_id` (`BLK-01`).
+- **Expected capacity (`[APPROVED]`):** **1 concurrent pilot** (`max_open_runs: 1` matches `factory@1.0.0`), ~1–2 business days turnaround per supervised pilot order.
 
-### Product 2 — `spec-readiness-audit` (Spec & Contract Readiness Audit)
+### Product 2 — `spec-readiness-audit@1.0.0` (Spec & Contract Readiness Audit)
 
 - **Why chosen:** Small, genuinely distinct **non-factory advisory service** that minimizes implementation effort, avoids inventing unbuilt software capabilities, serves teams **not yet ready** for Product 1 (or with lower budgets), and proves the exact same agents switch products, qualification rules, pricing, evidence, and delivery channels purely from registry entries.
 - **Target customers:** Small software teams (2–40 engineers) planning an AI agent integration, API contract change, or delivery-harness pilot who have ambiguous specs, missing test criteria, or undocumented edge cases.
 - **Qualification criteria:** (1) Team has 1–3 spec/contract docs ready for review (sanitized / no production secrets or PII), (2) wants a written gap/readiness report before committing to build, (3) accepts advisory human-reviewed delivery (not code generation).
 - **Deliverables:** Written **Spec & Readiness Report** containing: requirement traceability table, measurable acceptance criteria separating mandated vs. proposed targets, API/contract edge-case & idempotency audit, safety/policy checklist, and go/no-go pilot recommendation.
 - **Evidence-backed capabilities (no fabricated metrics):**
-  | Claim ID | Capability Claim | Evidence File | Scope / Qualifier |
-  | --- | --- | --- | --- |
-  | `EV-P2-01` | Structured requirements & traceability extraction separating mandated thresholds from proposed engineering targets | `decision-maker-agent/planning/REQUIREMENTS.md`, `decision-maker-agent/planning/ACCEPTANCE_CRITERIA.md` | Demonstrated on Week 3 challenge spec itself |
-  | `EV-P2-02` | Schema-based validation & contract-gap checking pattern (Zod schemas, explicit assumptions, confirmed/inferred/default tagging) | Week 2 `src/mold/validate.ts`, `src/contract/schemas.ts`, `docs/CHECKS_AND_GATE_EVIDENCE.md` | Pattern demonstrated in Week 2 repo; audit service itself is newly packaged |
-  | `EV-P2-03` | Honest gap disclosure & evidence-linked claims format (`claim → file → establishes / does not establish`) | Week 2 `CLAIMS.md`, `decision-maker-agent/planning/SIM_HOURS_DISCOVERY.md` | Human-reviewed advisory format |
+  | Claim ID | Product Version | Capability Claim | Evidence File | Source Commit | Verification Status | Scope / Qualifier |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `EV-P2-01` | `1.0.0` | Structured requirements & traceability extraction separating mandated thresholds from proposed engineering targets | `decision-maker-agent/planning/REQUIREMENTS.md`, `decision-maker-agent/planning/ACCEPTANCE_CRITERIA.md` | `bf95bcc` | `verified_local_only` | Demonstrated on Week 3 challenge spec itself |
+  | `EV-P2-02` | `1.0.0` | Schema-based validation & contract-gap checking pattern (Zod schemas, explicit assumptions, confirmed/inferred/default tagging) | Week 2 `src/mold/validate.ts`, `src/contract/schemas.ts`, `docs/CHECKS_AND_GATE_EVIDENCE.md` | `4d20e97` | `verified_local_only` | Pattern demonstrated in Week 2 repo; audit service itself is newly packaged |
+  | `EV-P2-03` | `1.0.0` | Honest gap disclosure & evidence-linked claims format (`claim → file → establishes / does not establish`) | Week 2 `CLAIMS.md` (`4d20e97`), `decision-maker-agent/planning/SIM_HOURS_DISCOVERY.md` (`e920eb7`) | `4d20e97` / `e920eb7` | `verified_local_only` | Human-reviewed advisory format |
 - **Known limitations (MUST disclose):**
   1. **Advisory report only** — does not write, deploy, or maintain production software.
   2. **No automated customer benchmark yet** — newly packaged service; no prior paid client case study exists.
   3. **Requires sanitized specs** — no real personal data or live production credentials accepted.
   4. **Human-reviewed turnaround** — not instant/self-serve.
-- **Draft pricing & pilot terms (`[PROPOSED]` — requires owner approval):**
+- **Pricing & pilot terms (`[APPROVED]`):**
   - Fixed-fee audit pilot: **`$350` flat fee** for 1 repo/contract package (up to 3 spec documents).
   - Ongoing unit price (post-pilot): **`$250` per follow-up contract/spec delta review**.
   - Pre-approved discount authority: **None (0%).** Every discount escalates (`await_approval`).
-- **Delivery channel:** `manual-owner-review` (internal audit queue recorded in SQLite; owner triggers/delivers final report; status polled via internal `order_status` adapter interface — proves Product 2 uses a **different** delivery channel than Product 1 without changing `pilot` agent code!).
-- **Expected capacity (`[PROPOSED]`):** **2 concurrent audits**, ~2 business days turnaround.
+- **Delivery channel & end-to-end proof (same registry-driven agents):** `manual-owner-review` (internal SQLite queue implementing the same `DeliveryAdapter` interface as Product 1: `submitOrder` / `getOrderStatus`). When a Product 2 prospect agrees and Daniel approves (`RULE-05`), the **exact same `lead`, `research`, `outreach`, `conversation`, and `pilot` agent code** executes discovery → outreach → qualification → approval → order submission (`queued` → `in_review` → `delivered` report artifact metadata) → customer status update. Step 14/18 verifies this with a **0-line diff in `src/`** (config/registry entry change only).
+- **Expected capacity (`[APPROVED]`):** **2 concurrent audits**, ~2 business days turnaround.
+
+### Evidence Invalidation & Re-Verification Lifecycle
+Every claim entry in `registries/products/<id>.json` stores `product_version`, `evidence_file`, `source_commit`, `content_sha256`, `verification_status` (`verified` \| `verified_local_only` \| `needs_reverification` \| `invalidated`), and `verified_at`.
+- **Automatic invalidation triggers:** (1) `product_version` bump, (2) `source_commit` change on backing repo, (3) `content_sha256` mismatch on backing evidence file, (4) missing evidence file, or (5) newly discovered defect/regression affecting the claim.
+- **Fail-closed enforcement (`RULE-06`):** On registry load and inside the deterministic policy gate, any claim marked `needs_reverification` or `invalidated` (or failing hash/existence check) is **blocked from outbound messages and `OFFER.md` active claims** until re-verified (test/check/owner sign-off) with a fresh `source_commit`, `content_sha256`, and `verified_at`.
 
 ---
 
-## 3. Numbered Owner Rules (`RULE-01`–`RULE-12`, Draft)
+## 3. Numbered Owner Rules (`RULE-01`–`RULE-12`, `[APPROVED]`)
 
 Each rule names its owner, scope (`business`, `product:<id>`, or `agent:<id>`), trigger, deterministic policy tier, and required evidence. All rules are draft until Daniel approves them into `registries/rules.json` (which generates `RULES.md`).
 

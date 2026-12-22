@@ -9,20 +9,20 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 2 of 20 — System and Business Architecture (design-stage only).**
+**Step 2 of 20 — System and Business Architecture (design-stage, refined).**
 
 - No application code, registries, schemas, agents, adapters, simulated market, or tests have been implemented yet.
 - No Sim Hours world, scenario, or endpoint has been created or registered.
 - No live model calls or external actions have been run.
-- All proposed goals, prices, discounts, budgets, and owner rules are drafts pending Daniel's approval.
+- Core business targets, pricing, zero default discount, 12 owner rules, and safety/eval targets are approved; token/turn/spend budgets (`CONTEXT.md` §6, `DEC-03`) remain pending Daniel's final review.
 - Documentation checks verify internal consistency only; they do **not** verify working software.
 
 ## Design & Planning Documents
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages, design-stage): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
 - [CONTEXT.md](CONTEXT.md) — Single-source fact map, three memory scopes (provenance, replace, forget), per-agent context recipes, token budgets, and commitment-preserving compaction.
-- [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Draft owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with evidence & limitations, draft pricing, and `RULE-01`–`RULE-12`.
-- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-09`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
+- [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`.
+- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-12`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
 - [planning/INTERIM_WORLD_BLUEPRINT.md](planning/INTERIM_WORLD_BLUEPRINT.md) — Conceptual Step 3 blueprint: 5 groups, 22 owned components, 4 companies, 10 people (6 bad/unexpected behaviors), and candidate Step 4 failure categories.
 - [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
 - [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.
