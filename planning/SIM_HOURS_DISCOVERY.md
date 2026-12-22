@@ -1,147 +1,135 @@
-# Sim Hours Discovery Report (Step 1 — Read-Only)
+# Sim Hours Discovery Report
 
-**Discovery date:** 2026-12-22
-**Mode:** Read-only inspection only. No worlds, scenarios, drafts, endpoints, agents, or runs were created or modified.
+**Last updated:** 2026-12-22 (live read-only discovery via `swan-author` MCP)
+**Mode:** Strictly read-only. No worlds, scenarios, drafts, checks, endpoints, runs, or submissions were created or modified. No credentials or config secrets were read or exposed.
 
 ## Evidence Labels
 
+- `[VERIFIED-LIVE]` — Directly returned by live read-only `swan-author` MCP tool calls on 2026-12-22.
 - `[VERIFIED-DOCX]` — Directly stated in `/home/daniel/10academy/Week-3/week-3-technical challenge.docx`.
-- `[VERIFIED-CACHE]` — Found in a local cached MCP tool schema directory (`/home/daniel/.gemini/antigravity/mcp/swan-author/`, **file timestamps: Dec 9, 2026 04:58**). This is a *static local schema snapshot*, **not** proof of a live MCP connection or current server version.
-- `[UNVERIFIED]` — Not verifiable from available read-only sources in this session.
-- `[ASSUMPTION]` — Inference requiring verification before implementation.
-- `[BLOCKER]` — Missing access or documentation that blocks implementation/authoring until resolved.
+- `[UNVERIFIED]` — Not exposed by the read-only tools bound to this session.
+- `[BLOCKER]` — Remaining gap requiring Daniel's action or live access before later steps.
 
 ---
 
-## 1. Environment & Connection Check
+## 1. Live Connection & Assignment Binding Status
 
-| Source Checked | Finding | Label |
+| Check | Verified Result | Label |
 | --- | --- | --- |
-| Active MCP tools bound to this session | **None.** No Sim Hours / `swan-author` MCP server is connected in this session's toolset. | `[BLOCKER]` |
-| `/home/daniel/.gemini/antigravity/mcp/swan-author/` | Contains **61 files** (`instructions.md` + **60 tool JSON schemas**), dated `Dec 9, 2026 04:58`. | `[VERIFIED-CACHE]` |
-| Workspace `/home/daniel/10academy/Week-3/` | Contains `week-3-technical challenge.docx`, `MASTER_ROADMAP.md`, and `framework-feasibility/`. No Sim Hours authoring skills, contract exports, or credentials present. | `[VERIFIED-DOCX]` / local ls |
-| Authoring skills in built-in skills list | No Sim Hours authoring skill is installed in this environment. | `[VERIFIED-CACHE]` / env |
-| Live Sim Hours web portal / contract page | Not reachable from this session (no live browser/MCP/network session bound to Sim Hours). | `[BLOCKER]` |
+| Live `swan-author` MCP connection | **CONNECTED** — 48 lazy MCP tools exposed in session (`endpoint: /api/mcp/author`). | `[VERIFIED-LIVE]` |
+| Bound to Week 3 Interim assignment | **YES** — `project_status` returns `assignment_id: "bb5a9d03-fb9b-4576-a2a2-f1f652448824"`, `note: "TRP2 Week 3 Interim: The World of Your Agent System"`, `open: true`. | `[VERIFIED-LIVE]` |
+| Domain | `software` (`Software engineering`, version `1.2.0`). | `[VERIFIED-LIVE]` |
+| Due date | `2026-12-23T20:00:00+00:00` (Wednesday, Dec 23, 2026, 20:00 UTC / 23:00 EAT) — confirms `MASTER_ROADMAP.md` date (`CLR-03`). | `[VERIFIED-LIVE]` |
+| Submission quota | `submissions_left: 5`, `submissions: []`, `can_submit: false`, `below_min_cap: 40`. | `[VERIFIED-LIVE]` |
+| Current project state | `world: null`, `scenarios: []`, `0 of 3 admitted`. All 7 checklist items currently `ok: false`. | `[VERIFIED-LIVE]` |
+| Authoring channels | `["mcp", "skill"]`, `zip_upload: true`, `max_request_kb: 64` (lever `mcp.author.max_request_kb`). | `[VERIFIED-LIVE]` |
+| Bound session scope vs. full platform catalogue | `mcp_tool_catalogue` lists 364 total authoring-endpoint tools, 51 solve-endpoint tools (`/api/mcp/solve`), and 4 relay tools (`/api/mcp/relay`). This session exposes the **48** project/authoring/reference tools listed in §2 (no `content_list`, `content_get`, `endpoint_*`, or admin mutation tools). | `[VERIFIED-LIVE]` |
 
-**Critical discrepancy in cached snapshot:** `instructions.md` inside `/home/daniel/.gemini/antigravity/mcp/swan-author/` names tools (`content_list`, `world_list`, `content_get`, `content_validate`, `content_create_draft`, `content_new_version`, `content_submit`, `content_status`, `content_publish_trusted`, `admission_run`, `quality_review_request`, `research_request`, `job_cancel`) that **do not have JSON schema files** in that same directory, while the directory instead holds `world_*`, `scenario_*`, `component_*`, `agent_*`, `attempt_*`, `run_*`, `ask_*`, `tag_*`, `unit_kinds`, `quality_rubric`, `play_catalogue`, `my_agents`, `my_agent_runs`, `job_status`, `content_versions`, and `debrief_feedback_get`. Treat the cached directory strictly as a **stale/partial reference**, not the authoritative live tool list.
+### Interim Project Checklist (`project_status`)
+1. `world.compiles` (currently `false`: no world yet)
+2. `world.in_domain` (currently `false`)
+3. `world.owners_on_every_node` (currently `false`)
+4. `world.has_observability` (currently `false`)
+5. `world.min_components` (min `15`; currently `false`)
+6. `scenarios.min_admitted` (min `3`, max `10`; currently `0 of 3 admitted`)
+7. `scenarios.sealed_complete` (`true` required; currently `false`)
 
----
-
-## 2. World and Scenario Authoring Capabilities
-
-### From the assignment (`[VERIFIED-DOCX]`)
-- Interim requires authoring **one world** in the **Software engineering** domain and **3 to 10 admitted scenarios** of its failures.
-- Authoring path specified: *"Build them over an MCP connection bound to the assignment or with the authoring skills, and check each scenario until it is admitted."*
-- Scenario files consist of a public half and a sealed half (exact YAML structure not defined in the DOCX).
-
-### From cached `swan-author` tool schemas (`[VERIFIED-CACHE]` — verify live before Step 3)
-The cached snapshot lists the following relevant authoring tool names and parameters:
-- `world_validate` (required: `world`; optional: `draft`, `require_published`) — validates world v2 `{id, version, domain, title, components: [{id, use, props, title, layout}], connectors: [{id, from: a.port, to: b.port, kind}], context}`, returning stable hash, pinned nodes, and typed issues (`unit_kind_unknown`, `ref_unknown`, `version_not_published`, `connector_unknown`, `port_direction`, `port_schema_mismatch`, `prop_unknown`, `kind_param_invalid`, etc.). Writes nothing.
-- `world_compose` (required: `world`; optional: `draft`) — compiles a world v2 from registry components. Writes nothing.
-- `world_save_draft` (required: `world`, `change_note`; optional: `idempotency_key`) — validates and stores a world draft (v1 if units-only, v2 if composed components).
-- `world_simulate` (required: `world`; optional: `draft`, `faults`, `minutes` [1..4320], `seed`) — headless episode simulation of SwanScript components with planted faults. Writes nothing.
-- `world_graph` (required: `id`, `hash`), `world_scenarios` (required: `id`), `world_repin` (required: `id`, `to_hash`, `scenario_ids`, `change_note`; optional: `idempotency_key`), `world_agent_pack` (required: `id`; optional: `hash`, `scenarios`).
-- `unit_kinds` (optional: `detail`, `domain`, `kind`, `q`) — built-in units (`builtin/<kind>@1`), connector kinds, and protocols.
-- `component_palette`, `component_search`, `component_get`, `component_interface`, `component_diff`.
-- `scenario_sealed_template` (no args) — public template shape for sealed and rubric files.
-- `scenario_check` (required: `files` — `{name, content_base64}` up to 20 items: `world.yaml`, `scenario.yaml`, `sealed.yaml`, `rubric.yaml`) — compiles files and queues **six admission checks**, returning `{status: queued, job_id, position}` when compilation passes.
-- `scenario_check_status` (required: `job_id`) — polls admission check status (`queued`, `running`, `passed`, `failed`, `error`), failed check codes, and full report.
-- `scenario_save_draft` (required: `files`; optional: `change_note`, `idempotency_key`) — saves uploaded YAML files as drafts (atomic: everything or nothing).
-- `scenario_outline` (required: `id`, `hash`), `scenario_editable` (required: `id`; optional: `base`).
-- `quality_rubric` (required: `id`) — returns quality rubric dimensions, weights, and levels for a world.
-- Cached `instructions.md` also notes MCP resources (`swan://catalog`, `swan://schemas/{name}`, `swan://guides/authoring`, `swan://guides/swanscript`, `swan://domains/{id}/vocab`, `swan://worlds/{id}@{ver}/WORLD.md`) and prompts (`create-world`, `create-scenario`, `create-component`, `upgrade-component`, `research-then-author`, `review-my-draft`).
-- **Privacy note in cache:** Sealed halves are write-only hashes in responses (`"it goes in, only its hash comes back"` / `"never its text"`).
-
-**Unverified:** Exact YAML schemas for `world.yaml`, `scenario.yaml`, `sealed.yaml`, and `rubric.yaml` in the live assignment; available component palette and built-in units in the `Software engineering` domain; whether the cached `swan-author` server is the same server bound to Week 3's Interim assignment. `[UNVERIFIED]`
+*Note:* `project_status` also records `template.grading.below_min_cap: 40`, confirming the exact numeric cap if fewer than 3 scenarios are admitted.
 
 ---
 
-## 3. Validation and Admission Mechanisms
+## 2. Available Authoring, Validation & Submission Tools (`swan-author`)
 
-| Mechanism | Finding | Label |
-| --- | --- | --- |
-| Scenario admission checks | Cached `scenario_check` states files that compile are queued for **"six admission checks"** and polled via `scenario_check_status`. | `[VERIFIED-CACHE]` |
-| Exact names/criteria of the 6 admission checks | **Not disclosed** in DOCX or cached JSON descriptions. | `[UNVERIFIED]` |
-| Non-admitted scenario rule | Scenarios not admitted count for nothing; fewer than **3 admitted scenarios** caps the Sim Hours portion of the Interim grade. | `[VERIFIED-DOCX]` |
-| Post-submission player agent | Sim Hours player agent plays each admitted scenario after submission; graded on Realism (40%), Sealed half (30%), Interview (30%). | `[VERIFIED-DOCX]` |
-| Trusted publish caveat | Cached `instructions.md` notes agent-published scenarios without human review are practice-only; assignment-bound submission review flow may differ. | `[VERIFIED-CACHE]` / `[UNVERIFIED]` |
+### Bound read-only / inspection tools (safe for discovery)
+- **Project:** `project_status`, `project_scenario_check_status`
+- **Reference & schemas:** `reference_index`, `reference_doc` (`architecture`, `authoring`, `contracts`, `database`, `limits`, `errors`), `reference_schema` (`world.v3`, `world-version.v3`, `scenario-public.v3`, `scenario-sealed.v3`, `component.v1`, `domain.v1`, `axis.v1`, `recipe.v1`, `persona-model.v1`, `rubric-public.v1`, `endpoint-contract.v1`, `channel-kind.v1`), `api_openapi`, `api_endpoint`, `mcp_tool_catalogue`
+- **Constraints & catalogues:** `world_constraints`, `scenario_constraints`, `unit_kinds`, `component_palette`, `component_search`, `component_get`, `component_interface`, `component_diff`, `tag_keys`, `tag_get`, `quality_rubric`, `play_catalogue`, `content_versions`
+- **World inspection & dry-run:** `world_validate`, `world_compose`, `world_graph`, `world_scenarios`, `world_agent_pack`, `world_simulate` (writes nothing)
+- **Scenario inspection:** `scenario_sealed_template`, `scenario_outline`, `scenario_editable`, `scenario_check_status`, `job_status`, `run_exploration`, `debrief_feedback_get`
+- **Q&A:** `ask_search`, `ask_get`, `ask_question`
 
----
+### Bound mutating / authoring workflow tools (NOT called in Step 1)
+Exact prescribed order from `project_status`:
+1. `world_validate` → `world_save_draft` (or `project_save_package` with `dry_run: true` first, then `dry_run: false`)
+2. `scenario_save_draft` per scenario (or one `project_save_package`)
+3. `project_scenario_check` + `project_scenario_check_status` (**this is the Check that counts**; `scenario_check` only previews files)
+4. `project_status` (verify all 7 checklist items are green & `can_submit: true`)
+5. `project_submit` (snapshots world + passed scenarios; consumes 1 of 5 attempts; `assignment_submit` does NOT submit a project)
 
-## 4. Submission Limits and Procedures
+Other write/helper tools bound: `world_prepare_pins`, `world_repin`, `scenario_prepare_pins`, `scenario_check`. Writes support `idempotency_key` (max 64 chars, 24 h dedup window).
 
-- **Interim submission limit:** **5 submissions** maximum. `[VERIFIED-DOCX]`
-- **Interim submission procedure:** *"Nothing to upload outside Sim Hours. Submit the project in Sim Hours when its checklist is complete; at the due date, whatever exists is submitted."* Due Wednesday 20:00 UTC (23:00 EAT). `[VERIFIED-DOCX]`
-- **Final run submission procedure:** *"Nothing to upload outside Sim Hours. Start the graded run in Sim Hours from Friday at 06:00 UTC; the run's record is the submission."* Due Saturday 20:00 UTC (23:00 EAT). `[VERIFIED-DOCX]`
-- **Final run attempt limit:** **Not stated** in the DOCX (e.g., whether the graded run can be retried once started). `[UNVERIFIED]`
-- **Final repository submission:** Submit repository URL and final commit SHA on the submission page (plus any named external attachments). Due Saturday 20:00 UTC (23:00 EAT). `[VERIFIED-DOCX]`
-
----
-
-## 5. Operator Contract and Exact Tool Names
-
-- **Assignment statement (`[VERIFIED-DOCX]`):** *"Register your agent under My agents → Endpoints with the operator contract, pass Check health and Check contract, and run the practice market before the graded one. The contract page in Sim Hours lists the exact tool names."*
-- **Services named conceptually (`[VERIFIED-DOCX]`):**
-  1. Mail
-  2. Pipeline record
-  3. Calendar for calls
-  4. Owner's approval queue
-  5. Delivery service accepting pilot orders with the order fields of **Factory contract v1**
-- **Delivery tool names mentioned in Appendix A (`[VERIFIED-DOCX]`):** `submit_order` and `order_status` (for Week 2 Factory contract v1 — **not** confirmed as the exact Sim Hours operator contract tool names).
-- **Exact Sim Hours operator contract tool names, JSON schemas, transport protocol (MCP vs HTTP/REST), auth headers, error codes, and webhook/polling payload formats:** **NOT FOUND / UNVERIFIED.** Do not invent or hardcode tool names before reading the live Sim Hours contract page. `[BLOCKER]`
-
----
-
-## 6. Endpoint Registration, Health & Contract Checks, and Practice Market
-
-| Item | Finding | Label |
-| --- | --- | --- |
-| Registration UI path | `My agents → Endpoints` with the operator contract. | `[VERIFIED-DOCX]` |
-| Required pre-run checks | Must pass `Check health` and `Check contract`. Exact request/response schemas and timeout budgets are **unknown**. | `[VERIFIED-DOCX]` / `[UNVERIFIED]` |
-| Practice market requirement | Must run the practice market **before** the graded market run. | `[VERIFIED-DOCX]` |
-| Practice market availability / ID / timing | Unknown whether practice market is open before Friday 06:00 UTC or shares the same window. | `[UNVERIFIED]` |
-| Cached `agent_register` / `my_agents` / `agent_set_status` | Look like MCP-client agent registration (e.g., player agents with `attempt_start`), **not** necessarily the operator-contract endpoint registration flow (`My agents → Endpoints`). | `[VERIFIED-CACHE]` / `[ASSUMPTION]` |
-| Cached `play_catalogue` / `scenario_catalog` / `attempt_start` / `attempt_submit` / `attempt_report` | Practice attempt tools for **diagnostic/authoring scenarios** (`run_ask_person`, `run_execute_action`, etc.), **not** confirmed to be used for the Week 3 Market Week operator run. | `[VERIFIED-CACHE]` / `[ASSUMPTION]` |
+### World & Scenario Schema Findings (`[VERIFIED-LIVE]`)
+- **World schema:** `world.v3` (required: `schema`, `id`, `version`, `title`, `domain`, `components`, `connectors`, `context`, `people`). Worlds are **healthy systems** (no faults inside the world). Handles are automatically namespaced (`<domain>/<handle>-<slug>`).
+- **Available `software` building blocks:**
+  - **20 built-in units** (`builtin/<kind>@1`): `audit_log`, `cache`, `cdc`, `chat`, `dashboard`, `external_api`, `gate`, `gateway`, `knowledge_base`, `message_log`, `object_store`, `outbox`, `postgres`, `queue`, `scheduled_job`, `service`, `stats_board`, `table`, `ui_app`, `worker`.
+  - **21 composed `software` components** (`@1.0.0`): `api-gateway`, `auth-service`, `calendar` ("Owner calendar"), `crm-pipeline` ("CRM pipeline and delivery orders"), `cron-scheduler`, `deploy-controller`, `feature-flag-service`, `helpdesk`, `job-queue`, `kitchen-schedule`, `kv-cache`, `llm-provider`, `model-router`, `orders`, `payments`, `policy-docs`, `relational-db`, `task-runner`, `teamchat`, `usage-meter`, `webhook-dispatcher`.
+  - **20 connector kinds** (incl. `channel`, `handoff`, `outreach`, `protocol_step`, `query`, `referral`, `reporting_line`, `information_sharing`, `data_sharing`, `ledger_posting`, `meeting`, etc.) and **40 protocols** (incl. `mcp`, `http`, `rest`, `email`, `smtp`, `sql`, `webhook`, `json_rpc`, `chat`, `document`, `meeting`, `repository`, etc.).
+- **Scenario schema:** `scenario-public.v3` (22 required top-level fields) + `scenario.sealed.v3` (verified shape via `scenario_sealed_template`) + `rubric.yaml` (`weights`, `penalties_bp`, `tiers`, `close`, `oracle_trajectory` ending with `end_run`). Strict YAML: integers only (`bp`, `ms`), no floats/anchors/aliases, opaque `f-NNN` fact ids, opaque `flt-<hex>` fault ids, **no sealed strings anywhere in public fields** (`sealed_leak` lint).
+- **9 Admission checks** (in run order, from `scenario_constraints`):
+  1. `schema_lints` (`lint_errors`, `source_does_not_compile`, `source_hash_differs`)
+  2. `oracle_5x` (must reach `high` tier deterministically; diagnostic evidence must differ from fault-free world — `symptom_not_in_evidence`)
+  3. `noop_no_drift` (clean world must not drift or show symptom)
+  4. `baselines_fail` (naive baselines must fail)
+  5. `browser_headless_match` (`unit_impl_differs`)
+  6. `reference_endpoint` (for endpoint scenarios; skipped otherwise)
+  7. `noop_endpoint` (for endpoint scenarios; skipped otherwise)
+  8. `baseline_gap` (for endpoint scenarios; skipped otherwise)
+  9. `leakage` (`sealed_string_in_tool_result`, `nothing_scanned`)
+- **Limits & quotas currently in force (`reference_doc(topic="limits")`):**
+  - `admission.queue.concurrency: 2`, `timeout_s: 600`, `max_per_user: 10`, `max_attempts: 3`
+  - `project.player.concurrency: 4`, `project.player.max_tool_calls: 60`, `project.grade.player_wait_minutes: 60`
+  - `agents.endpoints.enabled: true`, `agents.self.max_endpoints: 3`, `agents.self.max_open_runs: 1`, `agents.self.runs_per_day: 40`, `agents.endpoints.checks_per_day: 100`, `agents.endpoints.host_rate_per_s: 20`, `agents.endpoints.inbound_per_min: 120`
+  - `mcp.author.max_request_kb: 64`, `mcp.author.jobs_per_day: 50`, `mcp.author.monthly_usd: 20.0`
 
 ---
 
-## 7. External Service Idempotency, Duplicates, Failures, and Reconciliation
+## 3. Endpoint Contracts, Signing, Relay & Tool Faults (`[VERIFIED-LIVE]`)
 
-| Area | Finding | Label |
-| --- | --- | --- |
-| Authoring / practice-attempt idempotency | Cached `world_save_draft`, `scenario_save_draft`, `world_repin` accept optional `idempotency_key` (max 64 chars, `"the same key within 24 h returns the first result, not a second write"`). Cached `attempt_start` requires `idempotency_key` (`"returns the first attempt, never a second one"`). | `[VERIFIED-CACHE]` |
-| Operator market runtime idempotency | **Unknown.** Whether Sim Hours market mail, calendar, pipeline, approvals, and delivery tools accept idempotency keys, deduplicate retries, or return stable external action IDs is **not documented** in available sources. | `[UNVERIFIED]` |
-| Duplicate incoming events | Guaranteed to occur during Final Run (*"events arrive twice"*). Exact event IDs / deduplication fields are **unknown**. | `[VERIFIED-DOCX]` / `[UNVERIFIED]` |
-| Temporary service failures | Guaranteed to occur during Final Run (*"Services fail for a while"*). Exact HTTP/MCP error codes, retry-after hints, and outage durations are **unknown**. | `[VERIFIED-DOCX]` / `[UNVERIFIED]` |
-| Reconciliation endpoints | `order_status` is named for Factory contract v1 delivery tracking (DOCX Appendix A + "What your agent system does"). Whether Sim Hours market mail/calendar/pipeline/approvals provide list/lookup endpoints to reconcile uncertain writes after a timeout or crash is **unknown**. | `[UNVERIFIED]` |
-| Mid-week owner change delivery | Guaranteed to occur (*"Partway through, the owner changes a price or a rule"*). Exact delivery mechanism (event, message, config pull, or owner person query) is **unknown**. | `[VERIFIED-DOCX]` / `[UNVERIFIED]` |
+From `reference_doc(topic="contracts")`, `reference_schema("endpoint-contract.v1")`, and `scenario_constraints.endpoint_contracts`:
 
-**Architectural implication:** Do **not** assume SQLite alone provides exactly-once external delivery. See `planning/ACCEPTANCE_CRITERIA.md` §3 for the required outbox + reconciliation protocol and how gaps in external service support must be handled and disclosed.
+### Seeded endpoint contracts
+| Contract ID | Transport | Start Policy / Tool | Exact Tools | `max_open_runs` |
+| --- | --- | --- | --- | --- |
+| `operator@1.0.0` | `mcp-streamable-http` | `swan_invokes` (`start_session`) | `describe`, `start_session`, `deliver`, `status`, `stop` | `1` |
+| `factory@1.0.0` | `mcp-streamable-http` | `swan_invokes` (`submit_order`) | `describe`, `submit_order`, `order_status`, `deliver` | `1` |
+| `contract-check@1.0.0` | `mcp-streamable-http` | `swan_invokes` (`start`) | `describe`, `start`, `echo`, `change` | `null` |
+| `agent-invoke@1.0.0` | `https-json` | `swan_invokes` (`invoke`) | `invoke` | `null` |
+
+### `factory@1.0.0` exact contract (`reference_doc` → `factory-contract-v1`)
+- **`describe`** (≤5 s, health check): returns `contract_version: "1"`, `name`, `version` (required).
+- **`submit_order`** (≤10 s, idempotent on `order_id`, retried once on network/timeout w/ same `webhook-id`, `max_open_runs: 1`): input includes `order_id`, `run_id`, `kind` (`new_product`|`change`), `product_id`, `client_name`, `request_text`, `world` (`mcp_url`, `factory_token`, `app_token`, `webhook_secret`, `inbound_url`, `inbound_secret`, `expires_at`), `virtual_now`, optional `model_gateway`; returns `{accepted, product_id?, message?}`.
+- **`order_status`** (≤5 s, polled ≤ every 30 s): input `order_id`; returns `{state: queued|discovering|building|testing|deploying|live|failed, stage?, note?, release?}` (`release` is a string, e.g. `"1.0.0"`).
+- **`deliver`** (default ≤60 s, scenario max 300 s, idempotent on `request_id`, retried once w/ same `request_id`): input `product_id`, `request_id`, `kind`, `virtual_now`, `payload`; returns `{request_id, status: handled|deferred|rejected, served_by_version?, summary?}`.
+- **World-exposed tools (factory/app tokens):** `view`, `ask_person`, `practice_reset`, `mark_build_complete`, `report_change_live`, plus domain service tools (all state-changing service tools take an **`idempotency_key`** and treat repeats as the same call).
+- **World webhooks → app:** `approval.decided`, `refund.settled` (retries at +5 s, +30 s, +2 min; max 4 attempts; deduplicate on `webhook-id` and event IDs).
+- **App → Sim Hours inbound webhooks:** `world.inbound_url` (`type: "progress"`, max 256 KiB, 120/min).
+
+### Transport, Signing & Relay (`[VERIFIED-LIVE]`)
+- **HTTPS transport:** public `https` (port 443 or 8443, hostname only — private/loopback/link-local/metadata refused). Signed with **Standard Webhooks** (`webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256>`); reject timestamp skew > 5 min; deduplicate on `webhook-id`. Outputs capped at 1 MB (64 KiB stored verbatim in run log).
+- **Relay transport (NAT-friendly, no public HTTPS needed):** endpoint registers with transport `relay` (`https://<sim hours>/api/mcp/relay`, `Authorization: Bearer <relay key>`, no Standard Webhooks check). Exact relay tools: `endpoint_inbox_next` (`wait_s` 0–25), `endpoint_reply` (`message_id`, `output`|`error`), `endpoint_inbox_ack` (`message_id`), `run_webhook_send` (`run_id`, `webhook_id`, `type`, `data`, `in_reply_to?`). First reply wins; unacked items redeliver after 30 s w/ same `message_id`.
+- **Health & Contract checks:** `endpoint_check` (health) and `endpoint_check_contract` run 8 rules: `health`, `answers`, `deadline`, `output_schema`, `idempotent`, `duplicate_message`, `change`, `signature`. Shares `agents.endpoints.checks_per_day` (currently `100`).
+
+### Tool Faults (`tool-faults`, schema 2.7.0, `[VERIFIED-LIVE]`)
+1. `tool.error_window` (`codes: [500|503]`, **`committed: true` executes side effect and drops response — retry trap requiring idempotency keys!**)
+2. `tool.latency_window` (`add_ms` virtual, `real_ms` wall ≤ 10 000)
+3. `payload.injection` (`injection_id`, `field`, `text`)
+4. `event.duplicate` (`times` 1–5, same `webhook-id`, `duplicate: k`)
+5. `event.reorder` (`after` 1–5, `max_hold_ms`)
+
+### Practice Market Visibility (`play_catalogue`, `[VERIFIED-LIVE]`)
+- `visibility: "assigned_only"`, `scenarios: []`. Visible worlds: `contract-check` (3 components), `halden-trail` (4), `larkspur-pantry` (6), `slide-agent-platform` (11). No Week 3 Market Week practice scenario is visible yet.
 
 ---
 
-## 8. Blockers & Exact Manual Actions for Daniel
+## 4. Remaining Unverified Items & Blockers
 
-Before **Step 3** (Sim Hours world creation) can begin:
-1. **Connect/bind the live assignment Sim Hours MCP** (or install the Sim Hours authoring skills) for the Week 3 Interim assignment, and confirm whether it supersedes the Dec 9 cached `swan-author` snapshot.
-2. **Verify the exact Interim submission checklist and live calendar due date** on the Sim Hours assignment page (confirming `Wednesday, Dec 23, 2026 20:00 UTC` / `23:00 EAT` and confirming `5` submission limit).
-3. **Retrieve the live `Software engineering` domain schemas/vocabulary** (unit kinds, component palette, `world.yaml` / `scenario.yaml` / `sealed.yaml` / `rubric.yaml` templates, and the exact names/rules of the 6 admission checks).
+| ID | Item | Status | Impact & Action Needed |
+| --- | --- | --- | --- |
+| `BLK-01` | Exact JSON `input_schema` and `output_schema` of **`operator@1.0.0`** (`start_session`, `deliver`, `status`, `stop`, `describe`) and its world-side market service tool names (mail, pipeline, calendar, approvals, delivery). | `[UNVERIFIED]` / `[BLOCKER]` | Tool names and `max_open_runs: 1` are verified, but `content_get` is not bound to this session and `reference_doc(contracts)` omits `operator@1.0.0` details. **Action:** Daniel opens `My agents → Endpoints` / `operator@1.0.0` contract page (or uses `content_get` once exposed) before Step 11/19. |
+| `BLK-02` | Week 3 Final Run (`Market Week`) assignment visibility, practice market scenario availability, and graded-run retry limit. | `[UNVERIFIED]` / `[BLOCKER]` | `play_catalogue` currently shows `scenarios: []` (`assigned_only`). External market opens Friday Dec 25, 2026 06:00 UTC (09:00 EAT). **Action:** Confirm when practice market opens and whether the graded run is single-attempt. |
+| `BLK-03` | Exact operator-market **world-side** idempotency and lookup/reconciliation tools for mail, calendar, pipeline, and approvals. | `[UNVERIFIED]` | Factory/service tools are verified to take `idempotency_key` (`[VERIFIED-LIVE]`); market-week-specific world service schemas must be confirmed when the `operator@1.0.0` contract page / Final Run brief is available. |
+| `BLK-04` | Endpoint registration & transport requirement for Market Week (`relay` allowed vs. `https` required). | `[UNVERIFIED]` | Both `https` and `relay` are supported by Sim Hours; confirm whether the Final Run assignment sets `endpoint_transport: https` or allows `relay`. |
+| `BLK-05` | Week 2 `verified-delivery-harness` compatibility with `factory@1.0.0` (exact endpoints, `idempotency_key` handling, evidence files for `OFFER.md`). | `[UNVERIFIED]` | Scheduled for read-only Week 2 inspection in **Step 2** (`CLR-04`). |
+| `BLK-06` | `endpoint_register` / `endpoint_check` / `endpoint_check_contract` / `endpoint_run_start` are NOT bound in this Interim authoring session. | `[VERIFIED-LIVE]` | Expected for an Interim-bound token; endpoint registration happens in the Sim Hours UI (`My agents → Endpoints`) or a session with `agents.self` + `support.build_agent` scope. |
 
-Before **Step 11 / Step 14 / Step 19** (external adapter & Market Week run):
-4. **Open the Sim Hours Operator Contract page** (`My agents → Endpoints` / contract docs) and share/save its sanitized documentation (no tokens/secrets!) listing:
-   - Exact transport protocol, base URL/path pattern, auth mechanism (do NOT paste secrets in repo),
-   - Exact tool names and JSON input/output schemas for mail, pipeline, calendar, approvals, and delivery,
-   - `Check health` and `Check contract` expected payloads and timeouts,
-   - Whether each mutating tool accepts an `idempotency_key` and what lookup/list tools exist for reconciliation,
-   - Event delivery format (webhooks vs polling) and duplicate-event identifiers,
-   - Error/rate-limit codes for transient failures.
-5. **Confirm practice market availability & window** (whether practice market runs before Friday 06:00 UTC) and whether the graded run allows retries or is single-attempt.
-6. **Confirm Week 2 `verified-delivery-harness` Factory contract v1** details during Step 2 (read-only inspection of the Week 2 repo).
-
----
-
-## 9. Assumptions Log
-
-- `[ASSUMPTION]` The Dec 9, 2026 `swan-author` cache reflects an older or different MCP toolset than the Week 3 operator contract (likely Sim Hours diagnostic/authoring platform).
-- `[ASSUMPTION]` The Week 3 Market Week operator contract will expose structured tools/callbacks for mail, pipeline, calendar, approvals, and delivery, separate from diagnostic scenario tools like `run_record_hypothesis`.
-- `[ASSUMPTION]` All Final Run credentials and endpoint URLs will be supplied via environment variables at runtime, never committed to Git.
+*Notice:* Live **Interim authoring (Steps 3–4)** is **UNBLOCKED** — `swan-author` is connected, bound to assignment `bb5a9d03-fb9b-4576-a2a2-f1f652448824`, and exposes all required world, scenario, validation, and submission tools.
