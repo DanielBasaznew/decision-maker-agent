@@ -9,16 +9,17 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 2 of 20 — System and Business Architecture (closed, design-stage only).**
+**Step 3 of 20 — Sim Hours World Creation (draft saved; NOT submitted, no scenarios yet).**
 
-- No application code, registries, schemas, agents, adapters, simulated market, or tests have been implemented yet.
-- No Sim Hours world, scenario, or endpoint has been created or registered.
-- No live model calls or external actions have been run.
-- All approved targets (business goal, pricing, 0% default discount, 12 owner rules, `k=3`, `≤2 s` kill switch, `~10`-prospect benchmark, `$0.0001` cost tolerance, `ambiguous_needs_owner` halt, and initial token/turn limits) are recorded. **Actual paid API spend stays `$0.00`** unless Daniel explicitly authorizes paid spend.
-- Documentation checks verify internal consistency only; they do **not** verify working software.
+- Saved `world.v3` draft `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (`world_hash: sha256:383a11c5...`) bound to Week 3 Interim (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`). All 5 `world.*` checklist checks pass (`22` owned components, `5` groups, `28` connectors, `4` fictional companies, `10` fictional people, `6` unexpected/adversarial behaviors). `5/5` submission attempts remain.
+- No failure scenarios have been created yet (reserved for Step 4).
+- No application code, registries, agents, adapters, simulated market runner, or tests have been implemented yet.
+- Actual paid API spend stays `$0.00` unless Daniel explicitly authorizes paid spend.
+- Documentation and world validation checks do **not** prove working application software.
 
 ## Design & Planning Documents
 
+- [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3 Sim Hours world v`1.0.1` evidence, read-back checklist (5/5 `world.*` green), counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages, design-stage): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
 - [CONTEXT.md](CONTEXT.md) — Single-source fact map, three memory scopes (provenance, replace, forget), per-agent context recipes, token budgets, and commitment-preserving compaction.
 - [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`.
