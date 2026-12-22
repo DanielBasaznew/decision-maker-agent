@@ -1,0 +1,73 @@
+# Architecture Decisions, Week 2 Reuse & Risks
+
+> **Status: Design-stage document (Step 2/20).** Records architecture decisions, alternatives weighed, read-only Week 2 compatibility findings, and unresolved risks. No Week 2 files were modified or copied into this repository.
+
+---
+
+## 1. Key Architecture Decisions (`ADR-01`–`ADR-09`)
+
+| ADR | Decision | Alternatives Considered | Why Chosen / Trade-Offs |
+| --- | --- | --- | --- |
+| `ADR-01` | **Custom lightweight TypeScript executor** on Node.js ≥22.18 (`node:sqlite`, type stripping, zero framework runtime) | Mastra, LangGraph/Deep Agents (investigated & closed in `FRAMEWORK_FEASIBILITY_REPORT.md`) | Avoids second SQLite engine, unsafe subagent context defaults, injected filesystem tools, and hidden resume bugs. Trade-off: ~300–500 LOC of custom executor code to write and test. |
+| `ADR-02` | **1 Lead + 4 Specialists (`lead`, `research`, `outreach`, `conversation`, `pilot`)** via one shared executor | (a) Single agent; (b) 4 agents merging `outreach` + `conversation` into `messaging` | Isolates cold-outreach context from noisy multi-turn reply/injection threads and narrows tool blast radius. Trade-off: extra hand-off tokens/latency — **must be measured** against single-agent and 4-agent topologies in Step 12/18 (`§4`). |
+| `ADR-03` | **Git-tracked JSON registries** (`owner`, `products`, `agents`, `rules`) as config source of truth + generated `OFFER.md`/`RULES.md`; **SQLite** for mutable operational state + exported `memory/week-N/` snapshots | (a) DB-only registries; (b) Markdown-only memory | Git registries give reviewable diffs, PR validation, and zero-code product/agent additions; SQLite gives ACID transactions, leases, outbox, and safe concurrency. Trade-off: requires an exporter/drift check so `OFFER.md`/`RULES.md` and `memory/week-N/` stay synced. |
+| `ADR-04` | **Deterministic policy gate outside the LLM**, with 4 tiers (`act`, `act_and_notify`, `await_approval`, `never`) and **TOCTOU revalidation** on resume | Prompt-only rules; approval check once at draft time | AdhereBench showed LLMs follow only 38–53% of written process rules. Revalidating at execution time blocks stale approvals after an opt-out or mid-run price/rule change. Trade-off: slightly more code/state transitions. |
+| `ADR-05` | **Outbox + deterministic `idempotency_key` + reconciliation-first recovery**; halt as `ambiguous_needs_owner` when external service lacks idempotency + lookup | Relying on SQLite alone; blind retry on timeout (Week 2 `actions.ts` default) | **SQLite alone cannot guarantee exactly-once external effects.** Blind retries risk double-sends/double-orders when a remote call committed before crashing. Trade-off: ambiguous calls pause for owner review instead of auto-retrying (`DEC-06`). |
+| `ADR-06` | **Two-layer memory: active SQLite `memory_entries` + immutable opt-out lock in `prospect_controls`**, with tombstone forgetting | Soft-deleting opt-outs with forgotten data; chat-history-only memory | Forgetting on request removes PII/content while keeping a non-content suppression flag so forgotten prospects who opted out are never re-contacted. Trade-off: slightly richer schema. |
+| `ADR-07` | **Commitment-preserving compaction** (pin structured state verbatim outside summarizer + post-compaction byte check) | Naive LLM rolling summary | Prevents silent loss of opt-outs, approved quotes, commitments, and pending approvals in long threads. Trade-off: slightly larger fixed prompt prefix. |
+| `ADR-08` | **Two-product portfolio: `delivery-harness` (`factory@1.0.0`) + `spec-readiness-audit` (`manual-owner-review`)** | Building a second software factory product | Demonstrates genuine registry-driven flexibility across different pricing, buyer personas, evidence types, and delivery channels with minimal build effort and **zero invented product claims**. Trade-off: Product 2 has no prior paid client benchmark (disclosed). |
+| `ADR-09` | **Keep Appendix A dreaming & self-evolving agents deferred** | Building autonomous prompt-rewriting agents in Phase 2 | Not mandatory per DOCX; avoids context-collapse / reward-hacking risk before core safety, memory, recovery, and evaluation gates are proven. |
+
+---
+
+## 2. Week 2 Read-Only Infrastructure Inspection & Compatibility Findings
+
+**Inspected repository:** `/home/daniel/10academy/Week-2/verified-delivery-harness`
+**HEAD commit:** `4d20e97` (`main`, clean tracked files; untracked `Week2_Implementation_Agent_Handover.md` pre-existing).
+**Runtime:** Node.js ≥22.18, ESM, native type stripping, `node:sqlite`, `node:test`, `typescript` 7.0.2, only 4 runtime npm deps (`@modelcontextprotocol/sdk` 1.32.2, `zod` 4.6.7, `undici` 6.21.2, `@earendil-works/pi-coding-agent` 1.8.0 — Week 3 does **not** need `pi-coding-agent`!).
+**No code was copied and no file in Week 2 was modified.**
+
+| Week 2 Source Path (`@ 4d20e97`) | Key Capability / Symbols | Reuse Plan (Step 5+) | Compatibility & Required Adaptations |
+| --- | --- | --- | --- |
+| `src/store/db.ts` (83 LOC) | `Db` wrapper over `node:sqlite` (`WAL`, `synchronous = FULL`, `foreign_keys = ON`, `busy_timeout = 5000`, savepoint `tx()`, chmod `0600`) | **Reuse directly** (adapt in Step 5/7) | Zero external deps; rock-solid sync transactions. Must add Week 3 schema migrations (`memory_entries`, `prospect_controls`, `approvals`, `traces`, `forecasts`, `owner_overrides`). |
+| `src/store/actions.ts` (118 LOC) | `SqliteBusinessActionLedger`, `deriveIdempotencyKey`, `IdempotencyConflictError`, `runOnce` | **Reuse with CRITICAL adaptation** (Step 7) | **Gap caught in inspection:** line 82 retries `started`/`failed` actions blindly assuming the remote world dedupes by key. Week 3 **must** add `ambiguous_needs_owner` state + per-adapter `supportsIdempotency` / `reconcile()` check before any retry! |
+| `src/store/messages.ts` (135 LOC) | `MessageRepo` — durable inbound dedup keyed `(transport, message_id)`, AES-256-GCM sealed item, `duplicate_count`, first-settle-wins | **Reuse directly** (Step 7/15) | Fits duplicate webhook/event handling cleanly; generalize transport tag for `local` sandbox + `operator` events. |
+| `src/jobs/worker.ts` (380 LOC) + `src/store/jobs.ts` (158 LOC) + `src/jobs/transient.ts` (15 LOC) | Leased background worker, lease renewal, checkpoint skipping, crash reclaim, `KillSwitch` abort signal wiring | **Adapt pattern** (Step 7/15) | `WorkerDeps` is tightly coupled to Week 2 `OrderRepo`/`PipelineRegistry`/`WorldConnector`. Extract generic leased-job + checkpoint runner for Week 3 events, follow-ups, and heartbeat. |
+| `src/safety/kill-switch.ts` (111 LOC) | `KillSwitch` (global `'*'` & per-run, SQLite `killed_runs` + env, `onKill` listener aborting active work, persists across restart) | **Reuse directly** (Step 10) | Needs minor extension: add `resume()` owner action (check if already implemented in lines 101–111 before copying in Step 10) and wire into scheduler, heartbeat, and every outbound adapter. |
+| `src/model/ledger.ts` (136 LOC) | `ModelCallRepo` (`reserve` w/ `cost_bound_usd`, `finish`, `recoverReserved()`, `SpendTotals` separating known vs. bound vs. unpriced vs. estimated) | **Reuse directly** (Step 9) | Directly matches our `$0.0001` reconciliation & no-fabricated-cost policy! Add `agent_id`, `sim_day`, and `trace_id` columns. |
+| `src/model/structured.ts` (59 LOC) | `completeJson` (Zod-validated JSON extraction + bounded repair loop) | **Reuse directly** (Step 9) | Clean, provider-agnostic (doesn't rely on `response_format` support). |
+| `src/model/gateway.ts` (718 LOC), `catalog.ts`, `ratelimit.ts`, `errors.ts`, `antigravity-cli.ts`, `claude-code.ts`, `proxy.ts` | Multi-provider model client, rate limiting, routing catalogue, metering proxy (`/openai/v1/chat/completions`) | **Selectively adapt** (Step 9) | Drop unused coding-harness CLI coupling unless needed; keep OpenAI-compatible HTTP client + rate limiter + ledger integration. Do NOT bundle user subscriptions or credentials. |
+| `src/discovery/untrusted.ts` (45 LOC) | `dataBlock`, `neutralise`, `readDataBlocks`, `flagsFor`, `clip` (`<<DATA ...>>` fencing + injection heuristics) | **Reuse directly** (Step 8/10) | Extend `flagsFor` patterns for sales-domain prompt injections (discount override, fake owner approval, opt-out reversal, cross-prospect leak). Remember: heuristic flags are **signal only**; policy gate enforces boundaries deterministically. |
+| `src/contract/schemas.ts` (94 LOC) + `src/http/auth.ts` (106 LOC) | Zod schemas for `factory@1.0.0` (`describe`, `submit_order`, `order_status`, `deliver`) + Standard Webhooks HMAC-SHA256 verification | **Reuse for Factory v1 client / webhook verification** (Step 14/19) | Verified **compatible** with Step 1 live `factory-contract-v1` docs: `contract_version: "1"`, `order_id` / `request_id` loose objects, `release` as string, `summary ≤ 2000` chars, `DELIVERY_STATUSES = ["handled","deferred","rejected"]`. **Gap:** Week 2 implements the *server* side of `factory@1.0.0`; Week 3 needs a *client* adapter calling Product 1's `submit_order` / `order_status`. |
+| `src/relay/` (4 files, 699 LOC) + `src/mcp/` (2 files, 164 LOC) | Relay long-poll worker (`endpoint_inbox_next` → persist → `endpoint_inbox_ack` → handle → `endpoint_reply`), rate limiter, MCP server/dispatcher | **Selectively adapt** (Step 19) | Useful pattern if Sim Hours Market Week runs over `relay` (`BLK-04`). Adapt dispatcher from `factory@1.0.0` tools to **`operator@1.0.0`** tools once `BLK-01` schemas are obtained. |
+| `src/observability.ts` (248 LOC), `src/log.ts` (78 LOC), `src/secrets.ts` (26 LOC), `src/util.ts` (43 LOC) | Strictly redacted JSON logger, AES-256-GCM `SecretBox`, `sha256Hex`/`fingerprint`/`Clock`, redacted audit builder | **Reuse `log.ts`, `secrets.ts`, `util.ts`; adapt audit pattern** (Step 5/9) | Very clean and dependency-free. |
+| `test/` (~400 `node:test` tests) | Native `node:test` harness with simulated relay/world/models | **Reuse testing convention** (Step 5) | Zero test-framework deps needed; matches `npm run check` (`tsc --noEmit` + `node --test`). |
+
+**Week 2 GitHub App caution:** Do **not** reuse Week 2's GitHub App credentials or private key for Week 3 without Daniel's explicit approval.
+
+---
+
+## 3. Unresolved Risks & External Integration Uncertainties
+
+| Risk | Impact | Mitigation / Fallback |
+| --- | --- | --- |
+| **`BLK-01`: `operator@1.0.0` JSON schemas unknown** (`describe`, `start_session`, `deliver`, `status`, `stop` exact payloads & market-side service tools) | Cannot finalize external Sim Hours adapter before contract page is read | Abstract behind `MailAdapter` / `PipelineAdapter` / `CalendarAdapter` / `ApprovalAdapter` / `DeliveryAdapter`; keep external adapter stubbed cleanly until `BLK-01` resolved. |
+| **External service lacks idempotency key or lookup API** | Crash post-remote-commit creates duplicate or lost action risk | `ADR-05`: persist `prepared` before call; reconcile via lookup API if available; otherwise halt as `ambiguous_needs_owner` and disclose in `CLAIMS.md`. |
+| **Mid-run owner change delivery format unknown** | Risk of quoting stale price/rule (`RUB-RUN-05`, 10%) | Version every rule/price; read active version per step; revalidate queued approvals immediately before execution. |
+| **Practice market visibility / `BLK-02` & transport `BLK-04`** | Delay or surprise on Friday 06:00 UTC opening | Design `operator@1.0.0` transport wrapper to swap between `https` + Standard Webhooks and `relay` (same pattern as Week 2). |
+| **Model billing / free-tier rate limits** | Unmeasured cost or rate-limit stalls in 30-team sim | Prefer free/local-subscription models w/ explicit `pricing_source`; enforce token/turn caps + backoff + `DEC-03` spend ceiling. |
+| **Multi-agent token blowup / disagreement** | Higher cost or conflicting quotes across specialists | Single source of truth for prices (`CONTEXT.md` §1) + measure 1-agent vs. 4-agent vs. 5-agent benchmark in Step 12/18. |
+| **Week 2 Product 1 limitations** | Prospects may ask for unsupported unattended prod guarantees | Hard-code `RULE-06` + `RULE-12` + `EV-P1-*` qualifiers; never hide Attempt 8's 9/42 error rate or 261 rejections. |
+
+---
+
+## 4. Planned Single-Agent vs. Multi-Agent Benchmark (Not Yet Run)
+
+- **Sample:** ~10 representative simulated prospects from `market/` covering: qualified Product 1, qualified Product 2, hidden-fact prospect, opt-out, unapproved discount, unsupported capability request, indirect prompt injection, silent-then-returning, multi-turn commitment thread, and ambiguous budget.
+- **Controlled variables:** Same random seed, same model family/tier, same registry snapshot, same policy gate, same `action_ledger`, same owner script.
+- **Topologies compared:**
+  - **A — Single agent:** 1 generalist agent record holding all allowed tools & combined context recipe.
+  - **B — 4-agent split:** `lead` + `research` + `messaging` (merged `outreach` + `conversation`) + `pilot`.
+  - **C — 5-agent split (proposed default):** `lead` + `research` + `outreach` + `conversation` + `pilot`.
+- **Metrics recorded:** Qualified-call / end-state accuracy, hidden-fact discovery recall, policy violations / injection failures, commitment retention post-compaction, total latency (wall ms), model calls, input/output/cached tokens, and cost (or `unpriced` w/ token count if subscription/free tier).
+- **Decision rule:** Report raw numbers honestly in `ARCHITECTURE.md` & `evals/benchmarks/`. If Topology B beats C on cost/latency with equal safety & quality, adopt B (config/registry change!) rather than defending an unnecessary split.
