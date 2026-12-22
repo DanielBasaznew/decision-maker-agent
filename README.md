@@ -4,17 +4,17 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 - **Owner:** Daniel Basaznew
 - **Technical lead:** ChatGPT
-- **Repository:** `decision-maker-agent` (local only, branch `main`)
+- **Repository:** `decision-maker-agent` (private GitHub backup + local branch `main`)
 - **Architecture direction:** Lightweight custom TypeScript architecture (selected after the completed Mastra vs. LangGraph/Deep Agents feasibility study)
 
 ## Current Status
 
-**Step 2 of 20 — System and Business Architecture (design-stage, refined).**
+**Step 2 of 20 — System and Business Architecture (closed, design-stage only).**
 
 - No application code, registries, schemas, agents, adapters, simulated market, or tests have been implemented yet.
 - No Sim Hours world, scenario, or endpoint has been created or registered.
 - No live model calls or external actions have been run.
-- Core business targets, pricing, zero default discount, 12 owner rules, and safety/eval targets are approved; token/turn/spend budgets (`CONTEXT.md` §6, `DEC-03`) remain pending Daniel's final review.
+- All approved targets (business goal, pricing, 0% default discount, 12 owner rules, `k=3`, `≤2 s` kill switch, `~10`-prospect benchmark, `$0.0001` cost tolerance, `ambiguous_needs_owner` halt, and initial token/turn limits) are recorded. **Actual paid API spend stays `$0.00`** unless Daniel explicitly authorizes paid spend.
 - Documentation checks verify internal consistency only; they do **not** verify working software.
 
 ## Design & Planning Documents

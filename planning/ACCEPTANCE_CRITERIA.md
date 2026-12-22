@@ -194,7 +194,7 @@ All criteria are currently **pending** (not implemented or tested in Step 1).
 | --- | --- | --- | --- |
 | `DEC-01` | `pass^k` repetition count | `k = 3` repeated evaluation trials | **`[APPROVED]`** (2026-12-22) |
 | `DEC-02` | Kill-switch latency SLA | `≤ 2 seconds` measured end-to-end | **`[APPROVED]`** (2026-12-22) |
-| `DEC-03` | Per-agent token budgets, turn caps & daily/total model spend caps | See `CONTEXT.md` §6 (`500k` tokens/sim day, `$2.50`/sim day, `$20.00` hard total / `$0.00` free tier) | **`[PROPOSED — PENDING FINAL REVIEW]`** |
+| `DEC-03` | Token budgets, turn caps & paid API spend | Token/turn limits approved (`CONTEXT.md` §6: `500k`/sim day, `14M`/4 weeks). **Actual paid API spend = `$0.00`** unless explicitly authorized (conditional caps `$2.50`/day, `$20.00`/total). | **`[APPROVED]`** (2026-12-22) |
 | `DEC-04` | Single- vs multi-agent benchmark sample size | `~10` representative prospects, same seed/model | **`[APPROVED]`** (2026-12-22) |
 | `DEC-05` | Cost reconciliation tolerance | `$0.0001` rounding tolerance | **`[APPROVED]`** (2026-12-22) |
 | `DEC-06` | Policy on external services lacking idempotency + lookup | Halt as `ambiguous_needs_owner`; never blind-retry | **`[APPROVED]`** (2026-12-22) |

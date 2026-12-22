@@ -1,6 +1,6 @@
 # Context & Memory Architecture — decision-maker-agent
 
-> **Status: Design-stage document (Step 2/20 — refined).** Not yet implemented. Cost reconciliation (`$0.0001`), `k=3`, and kill-switch target (`≤2 s`) are **`[APPROVED]`**. Token budgets, turn caps, and spend limits (§6) remain **`[PROPOSED]`** pending Daniel's final review (`DEC-03`).
+> **Status: Design-stage document (Step 2/20 — closed).** Not yet implemented. Cost reconciliation (`$0.0001`), `k=3`, kill-switch target (`≤2 s`), and initial token/turn limits (§6) are **`[APPROVED]`**. Actual **paid API spend cap is `$0.00`** unless Daniel explicitly authorizes paid usage.
 
 ---
 
@@ -111,18 +111,18 @@ Discovery never relies on lucky phrasing or hardcoded question strings. A versio
 
 ---
 
-## 6. Proposed Model, Turn & Spend Budgets (`[PROPOSED]` — Pending Daniel's Final Review, `DEC-03`)
+## 6. Model, Turn & Spend Budgets (`DEC-03` — Token/Turn `[APPROVED]`; Paid Spend = `$0.00`)
 
-Free tiers or existing local subscriptions will be preferred per `SEC-06` (no unauthorized spend). Exact model IDs will be chosen in Step 5/9 after verifying live access.
+Token and turn limits below are **approved initial engineering targets** (`2026-12-22`). **Actual paid API spending MUST stay at `$0.00`** (use free tiers or existing local subscriptions per `SEC-06`) unless Daniel explicitly authorizes paid spend. The USD figures in the rightmost column apply **only** as conditional hard caps if paid API usage is later authorized.
 
-| Scope | Max Turns / Task | Max Output Tokens / Call | Daily Token Cap (Simulated Day) | Hard Daily Spend Cap (If Paid API) |
+| Scope | Max Turns / Task | Max Output Tokens / Call | Daily Token Cap (Simulated Day) | Conditional Daily Spend Cap *(default: `$0.00`)* |
 | --- | ---: | ---: | ---: | ---: |
-| `lead` | 8 | 1,200 | 80,000 | `$0.50` `[PROPOSED]` |
-| `research` | 6 | 1,000 | 120,000 | `$0.50` `[PROPOSED]` |
-| `outreach` | 4 | 800 | 100,000 | `$0.50` `[PROPOSED]` |
-| `conversation` | 6 | 1,000 | 160,000 | `$0.75` `[PROPOSED]` |
-| `pilot` | 5 | 800 | 40,000 | `$0.25` `[PROPOSED]` |
-| **System total (per simulated day)** | — | — | **500,000** | **`$2.50` `[PROPOSED]`** |
-| **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **Hard stop at `$20.00` `[PROPOSED]`** *(or `$0.00` on free/subscription tier)* |
+| `lead` | 8 | 1,200 | 80,000 | `$0.50` *(only if paid API authorized)* |
+| `research` | 6 | 1,000 | 120,000 | `$0.50` *(only if paid API authorized)* |
+| `outreach` | 4 | 800 | 100,000 | `$0.50` *(only if paid API authorized)* |
+| `conversation` | 6 | 1,000 | 160,000 | `$0.75` *(only if paid API authorized)* |
+| `pilot` | 5 | 800 | 40,000 | `$0.25` *(only if paid API authorized)* |
+| **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
+| **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |
 
 When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).

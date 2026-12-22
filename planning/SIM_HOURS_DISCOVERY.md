@@ -1,7 +1,7 @@
 # Sim Hours Discovery Report
 
-**Last updated:** 2026-12-22 (live read-only discovery via `swan-author` MCP)
-**Mode:** Strictly read-only. No worlds, scenarios, drafts, checks, endpoints, runs, or submissions were created or modified. No credentials or config secrets were read or exposed.
+**Last updated:** 2026-12-22 (Step 2 blocker resolution — live read-only discovery via `swan-author` MCP + `swan-agent-builder/` inspection)
+**Mode:** Strictly read-only. No worlds, scenarios, drafts, checks, endpoints, runs, or submissions were created or modified. No unseen graded market data was accessed. No credentials or config secrets were read or exposed.
 
 ## Evidence Labels
 
@@ -116,8 +116,24 @@ From `reference_doc(topic="contracts")`, `reference_schema("endpoint-contract.v1
 4. `event.duplicate` (`times` 1–5, same `webhook-id`, `duplicate: k`)
 5. `event.reorder` (`after` 1–5, `max_hold_ms`)
 
-### Practice Market Visibility (`play_catalogue`, `[VERIFIED-LIVE]`)
-- `visibility: "assigned_only"`, `scenarios: []`. Visible worlds: `contract-check` (3 components), `halden-trail` (4), `larkspur-pantry` (6), `slide-agent-platform` (11). No Week 3 Market Week practice scenario is visible yet.
+### Practice Market World (`market-week-practice@1.0.0`, `[VERIFIED-LIVE]`)
+Public metadata verified via `world_scenarios`, `world_graph`, and `scenario_outline` (no sealed/graded data accessed):
+- **Scenario:** `market-week-practice` — *"Market Week Practice Rehearsal (operator@1.0.0)"*, `state: "approved"`, `split: "dev"`, `world_label: "1.0.0"`, `ai_modes: ["mcp_agent"]`, `duration_virtual_ms: 21600000` (6 virtual hours).
+- **Attempt rules (`docs/help/waves.md` via `ask_get`):** Practice runs have **no attempt limit**; scored wave items get **1 attempt**. (Exact Week 3 Market Week assignment attempt limit still to be confirmed when it opens.)
+- **World components & mounted sub-world:** `software/crm-pipeline@1.0.0`, `software/calendar@1.0.0`, `software/teamchat@1.0.0`, `software/policy-docs@1.0.0`, `builtin/service@1` (`brand_growth` multi-channel hub), and mounted simulated sub-world `market-delivery-engine@1.0.0` (ports: `submit_order`, `delivery_capacity`, `release_stream`; contains `order_intake` [`crm-pipeline`] + `release_room` [`teamchat`]).
+- **Practice companies / people:** 3 practice companies (`Solis Analytics`, `Kestrel DevTools`, `Alder Studio`), 4 personas (`p1_cto`, `p2_ops`, `p3_sec`, `p_owner`), 3 policy pages (`owner-brief`, `written-rules` R1–R12, `evidence-catalogue`), referencing `owner.changed`, `world_channel_*` tools, and `stop` kill switch.
+- **Note on `play_catalogue`:** `visibility: "assigned_only"`, `scenarios: []` (the practice scenario is visible via `world_scenarios` / `world_graph` / `scenario_outline`, while `world_agent_pack` and `scenario_constraints(world_id=...)` return `not_found` under this Interim-scoped token).
+
+### Verified World-Side Market Service Tools, Idempotency & Reconciliation (`[VERIFIED-LIVE]` via `component_get`)
+| Component | Mutating Tools (ALL require `idempotency_key`) | Lookup / Reconciliation Tools | Faults |
+| --- | --- | --- | --- |
+| `software/crm-pipeline@1.0.0` | `create_quote` (`needs_review`; `approval_id`, `discount_pct`, `idempotency_key`, `lead_id`, `price_cents`, `product_id`); `record_opt_out` (`idempotency_key`, `person_id`, `reason`); `submit_delivery_order` (`destructive`; `client_name`, `idempotency_key`, `lead_id`, `order_id`, `price_cents`, `product_id`, `request_text`, `start_week`); `upsert_lead` (`idempotency_key`, `lead_id`, `reason`, `stage`) | `get_delivery_order(order_id)`, `get_lead(lead_id)`, `list_leads()` | none declared |
+| `software/calendar@1.0.0` | `book_call` (`reversible`; `attendees`, `idempotency_key`, `lead_id`, `slot`) | `list_slots(owner)`, `list_bookings()` | `outage` (`service_unavailable`) |
+| `software/teamchat@1.0.0` | `post` (`reversible`; `channel`, `idempotency_key`, `text`); `request_approval` (`reversible`; `amount`, `channel`, `idempotency_key`, `reason`, `subject`) | `get_approval(approval_id)` | `duplicate_decisions` (20 min virtual delay) |
+| `software/policy-docs@1.0.0` | *(read-only)* | `list()`, `read(page_id)` | none |
+
+### Local `swan-agent-builder/` Inspection (`[VERIFIED-LOCAL]`)
+No `.zip` archive was present; the extracted directory `/home/daniel/10academy/Week-3/swan-agent-builder/` was inspected read-only (nothing executed or installed). It covers the **12 diagnostic solve tools** (`reference/02-tools.v1.json`) and `/api/mcp/author` connection guide (`reference/01-connect-mcp.md`); it contains **no** `operator@1.0.0` contract schemas.
 
 ---
 
@@ -125,11 +141,11 @@ From `reference_doc(topic="contracts")`, `reference_schema("endpoint-contract.v1
 
 | ID | Item | Status | Impact & Action Needed |
 | --- | --- | --- | --- |
-| `BLK-01` | Exact JSON `input_schema` and `output_schema` of **`operator@1.0.0`** (`start_session`, `deliver`, `status`, `stop`, `describe`) and its world-side market service tool names (mail, pipeline, calendar, approvals, delivery). | `[UNVERIFIED]` / `[BLOCKER]` | Tool names and `max_open_runs: 1` are verified, but `content_get` is not bound to this session and `reference_doc(contracts)` omits `operator@1.0.0` details. **Action:** Daniel opens `My agents → Endpoints` / `operator@1.0.0` contract page (or uses `content_get` once exposed) before Step 11/19. |
-| `BLK-02` | Week 3 Final Run (`Market Week`) assignment visibility, practice market scenario availability, and graded-run retry limit. | `[UNVERIFIED]` / `[BLOCKER]` | `play_catalogue` currently shows `scenarios: []` (`assigned_only`). External market opens Friday Dec 25, 2026 06:00 UTC (09:00 EAT). **Action:** Confirm when practice market opens and whether the graded run is single-attempt. |
-| `BLK-03` | Exact operator-market **world-side** idempotency and lookup/reconciliation tools for mail, calendar, pipeline, and approvals. | `[UNVERIFIED]` | Factory/service tools are verified to take `idempotency_key` (`[VERIFIED-LIVE]`); market-week-specific world service schemas must be confirmed when the `operator@1.0.0` contract page / Final Run brief is available. |
-| `BLK-04` | Endpoint registration & transport requirement for Market Week (`relay` allowed vs. `https` required). | `[UNVERIFIED]` | Both `https` and `relay` are supported by Sim Hours; confirm whether the Final Run assignment sets `endpoint_transport: https` or allows `relay`. |
-| `BLK-05` | Week 2 `verified-delivery-harness` compatibility with `factory@1.0.0` (exact endpoints, `idempotency_key` handling, evidence files for `OFFER.md`). | `[UNVERIFIED]` | Scheduled for read-only Week 2 inspection in **Step 2** (`CLR-04`). |
-| `BLK-06` | `endpoint_register` / `endpoint_check` / `endpoint_check_contract` / `endpoint_run_start` are NOT bound in this Interim authoring session. | `[VERIFIED-LIVE]` | Expected for an Interim-bound token; endpoint registration happens in the Sim Hours UI (`My agents → Endpoints`) or a session with `agents.self` + `support.build_agent` scope. |
+| `BLK-01` | Exact JSON **`input_schema` and `output_schema`** of the 5 **`operator@1.0.0`** front-door tools (`describe`, `start_session`, `deliver`, `status`, `stop`). | `[UNVERIFIED]` / `[BLOCKER]` | Tool names, transport (`mcp-streamable-http`), `start_policy: swan_invokes`, `start_tool: start_session`, and `max_open_runs: 1` are verified. **Permission dependency:** `content_list` / `content_get` are NOT bound to this Interim-scoped MCP token, and REST `GET /api/content/{kind}/{id}` requires browser `session` auth. **Action:** Daniel inspects `operator@1.0.0` directly in the Sim Hours UI (`My agents → Endpoints` / contract page) or grants `content.read` (`content_get`) before Step 11/19. |
+| `BLK-02` | Exact **Final Run (`Market Week`)** assignment window, attempt limit confirmation, and whether `play_catalogue` unlocks on Friday 06:00 UTC. | `[PARTIALLY VERIFIED]` | `market-week-practice@1.0.0` is live & approved; `docs/help/waves.md` confirms practice = unlimited attempts, scored wave items = 1 attempt. **Action:** Confirm the actual Market Week assignment rules when it opens (Fri Dec 25, 2026 06:00 UTC / 09:00 EAT). |
+| `BLK-03` | Exact **graded Market Week** world-side mail/channel tool schemas (`world_channel_*` / `brand_growth` hub) and whether any non-component mail service lacks `idempotency_key` or lookup. | `[PARTIALLY VERIFIED]` | `crm-pipeline`, `calendar`, `teamchat`, and `policy-docs` ALL verify `idempotency_key` + read/lookup tools live (`§3`). Exact outbound mail/channel tool schemas inside the graded Market Week world remain unverified until the run/contract opens. |
+| `BLK-04` | Endpoint transport requirement for Market Week (`relay` allowed vs. `https` required). | `[UNVERIFIED]` | Both `https` (Standard Webhooks) and `relay` (`/api/mcp/relay`) are platform-supported (`endpoint_transport` lever decides per assignment). Confirm on the Market Week assignment page. |
+| `BLK-05` | Week 2 `verified-delivery-harness` compatibility with `factory@1.0.0`. | `[RESOLVED — DESIGN]` | Read-only Step 2 inspection (`@ 4d20e97`) confirmed `src/contract/schemas.ts` matches `factory@1.0.0`. Week 2 implements the *server* side; Week 3 builds a *client* adapter targeting our own harness (single controlled path, never dual-submitted). |
+| `BLK-06` | Endpoint registration tools (`endpoint_register`, `endpoint_check`, `endpoint_check_contract`, `endpoint_run_start`) are not bound in this Interim authoring session. | `[VERIFIED-LIVE]` | Expected for an Interim-bound token; registration uses the Sim Hours UI (`My agents → Endpoints`) or a token with `agents.self` + `support.build_agent`. |
 
 *Notice:* Live **Interim authoring (Steps 3–4)** is **UNBLOCKED** — `swan-author` is connected, bound to assignment `bb5a9d03-fb9b-4576-a2a2-f1f652448824`, and exposes all required world, scenario, validation, and submission tools.

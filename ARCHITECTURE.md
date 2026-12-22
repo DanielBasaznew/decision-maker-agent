@@ -1,6 +1,6 @@
 # Architecture — decision-maker-agent
 
-> **Status: Design-stage document (Step 2/20 — refined).** No application code, registries, agents, adapters, or tests exist yet. Core targets & pricing are approved (see `planning/BUSINESS_DESIGN.md`); token/turn/spend budgets remain pending Daniel's final review (`DEC-03`). Framework feasibility is closed (custom lightweight TypeScript on Node.js ≥22.18, selective Week 2 reuse).
+> **Status: Design-stage document (Step 2/20 — closed).** No application code, registries, agents, adapters, or tests exist yet. Core targets, pricing, and initial token/turn limits are approved (`planning/BUSINESS_DESIGN.md`, `CONTEXT.md` §6); actual **paid API spend stays `$0.00`** unless Daniel authorizes it. Framework feasibility is closed (custom lightweight TypeScript on Node.js ≥22.18, selective Week 2 reuse).
 
 ## 1. System Overview & Control Flow
 
