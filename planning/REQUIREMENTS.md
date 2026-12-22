@@ -1,4 +1,4 @@
-# Requirements & Traceability Matrix — Market Operator
+# Requirements & Traceability Matrix — decision-maker-agent
 
 **Authoritative source:** `/home/daniel/10academy/Week-3/week-3-technical challenge.docx` (read in full, including all 4 tables, rubrics, grading gates, and Appendix A).
 **Supporting inputs:** `MASTER_ROADMAP.md` (20 steps), `framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` (completed; custom TypeScript architecture approved).

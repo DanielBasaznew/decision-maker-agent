@@ -1,10 +1,10 @@
-# Market Operator
+# decision-maker-agent
 
 A persistent, multi-agent operator system being designed and built to sell owner-registered products, starting with the Week 2 verified delivery harness.
 
 - **Owner:** Daniel Basaznew
 - **Technical lead:** ChatGPT
-- **Repository:** `market-operator` (local only, branch `main`)
+- **Repository:** `decision-maker-agent` (local only, branch `main`)
 - **Architecture direction:** Lightweight custom TypeScript architecture (selected after the completed Mastra vs. LangGraph/Deep Agents feasibility study)
 
 ## Current Status
