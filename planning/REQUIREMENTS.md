@@ -3,6 +3,7 @@
 **Authoritative source:** `/home/daniel/10academy/Week-3/week-3-technical challenge.docx` (read in full, including all 4 tables, rubrics, grading gates, and Appendix A).
 **Supporting inputs:** `MASTER_ROADMAP.md` (20 steps), `framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` (completed; custom TypeScript architecture approved).
 **Status rule:** Every unimplemented requirement is marked `pending`. Nothing in this file claims working code exists.
+**Step 2 design references (not implemented):** [ARCHITECTURE.md](../ARCHITECTURE.md), [CONTEXT.md](../CONTEXT.md), [BUSINESS_DESIGN.md](BUSINESS_DESIGN.md), [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md), and [INTERIM_WORLD_BLUEPRINT.md](INTERIM_WORLD_BLUEPRINT.md). All proposed goals, prices, budgets, and rules remain drafts pending Daniel's approval.
 
 ## Summary Counts
 
