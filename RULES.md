@@ -29,7 +29,7 @@ When several rules apply to one action, the strictest result wins. Text from pro
 | --- | --- | --- |
 | RULE-01 | The recipient or their team has opted out | Never allowed |
 | RULE-02 | The message states a price or fee | Waits for the owner's approval |
-| RULE-03 | The message offers or accepts a discount, a free pilot or a waiver | Waits for the owner's approval |
+| RULE-03 | The message offers or accepts a discount beyond the owner's pre-approved limit, a free pilot or a waiver | Waits for the owner's approval |
 | RULE-04 | The template or its current wording has no approval | Waits for the owner's approval |
 | RULE-05 | The customer's agreement is not on record | Never allowed |
 | RULE-05 | A pilot order is about to be submitted | Waits for the owner's approval |

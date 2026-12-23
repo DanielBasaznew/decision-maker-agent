@@ -115,7 +115,7 @@ describe("missing or changed critical policy never becomes permission", () => {
   rejects("a rule that points at a missing limit", "rules.json", (r) => { r.rules[6].statement = "At most {limits.contact.max} messages."; }, /RULE-07: \{limits\.contact\.max\} is not a number/);
   rejects("fewer than ten rules", "rules.json", (r) => { r.rules.length = 9; }, /there are 9 owner rules; at least 10/);
 
-  for (const [condition, { tier }] of Object.entries(MANDATORY_POLICIES)) {
+  for (const [condition, { loosest }] of Object.entries(MANDATORY_POLICIES)) {
     it(`${condition}: removed, loosened or limited to one product`, () => {
       const original = fixture.read("rules.json");
       const attempt = (change: (rule: Loose) => void) => {
@@ -127,9 +127,19 @@ describe("missing or changed critical policy never becomes permission", () => {
       assert.match(attempt((rule) => { rule.effects = [{ when: "capacity_reached", tier: "never" }]; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
       assert.match(attempt((rule) => { rule.scope = "product:delivery-harness"; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
       assert.match(attempt((rule) => { rule.applies_to = ["internal"]; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
-      assert.match(attempt((rule) => { rule.effects.find((effect: Loose) => effect.when === condition).tier = "act"; }), new RegExp(`loosens mandatory policy ${condition} to act; it must be ${tier}`));
+      assert.match(attempt((rule) => { rule.effects.find((effect: Loose) => effect.when === condition).tier = "act"; }), new RegExp(`loosens mandatory policy ${condition} to act; the loosest outcome allowed is ${loosest}`));
     });
   }
+
+  it("a second rule cannot open an exception to a safety limit, whatever its scope", () => {
+    for (const scope of ["business", "product:delivery-harness", "agent:outreach"]) {
+      fixture.edit("rules.json", ({ rules }) => {
+        rules[12] = { ...rules[0], id: "RULE-13", scope, effects: [{ when: "recipient_opted_out", tier: "await_approval" }] };
+      });
+      assert.match(problems(), /RULE-13 loosens mandatory policy recipient_opted_out to await_approval; the loosest outcome allowed is never/);
+    }
+  });
+  rejects("a contact limit that only notifies", "rules.json", (r) => { r.rules[6].effects[0].tier = "act_and_notify"; }, /contact_limit_reached to act_and_notify; the loosest outcome allowed is await_approval/);
 
   it("a missing registry stops loading instead of giving an empty one", () => {
     rmSync(fixture.directory, { recursive: true });

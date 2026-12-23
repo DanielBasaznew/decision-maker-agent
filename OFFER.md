@@ -80,7 +80,7 @@ No discount is approved. Any request goes to the owner.
 
 ## OpenAPI Specification Readiness Audit
 
-`spec-readiness-audit` version 1.0.0. A written report on what is missing or unclear in an API specification before a team builds on it.
+`spec-readiness-audit` version 1.1.0. A written report on what is missing or unclear in an API specification before a team builds on it.
 
 ### Who it is for
 
@@ -113,9 +113,9 @@ Software teams of 2 to 40 engineers that plan an integration, an API change or a
 
 No discount is approved. Any request goes to the owner.
 
-**Capacity:** 2 pilots at a time. About 2 business days; this is an estimate.
+**Capacity:** 1 pilot at a time. About 2 business days; this is an estimate.
 
-**Delivery:** Orders enter a local queue. The owner reviews each report before it is delivered. The operator's connection to it is not built yet (Step 14).
+**Delivery:** Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered. The operator's connection to it is not built yet (Step 14).
 
 ### What it can do, and the evidence
 
@@ -130,7 +130,7 @@ No discount is approved. Any request goes to the owner.
 - It is an advisory report. It does not write, deploy or maintain software.
 - No customer has used it yet, so there is no track record.
 - It needs documents without secrets or personal data.
-- A person reviews each report, so it is not instant.
+- The owner reviews each report before delivery, so it is not instant. During market testing this review is simulated.
 - The automated checks read JSON only. They do not cover OpenAPI 2.0 or references to other files.
 - It does not judge whether the documented behaviour is right for the business.
 

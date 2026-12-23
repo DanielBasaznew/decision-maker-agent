@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First list of the names that registry records may use."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Describes each stage of the owner-review channel, and measures a discount against the owner's pre-approved limit."
     }
   ],
   "repositories": [
@@ -185,7 +191,7 @@
     },
     {
       "id": "discount_or_waiver",
-      "meaning": "The message offers or accepts a discount, a free pilot or a waiver",
+      "meaning": "The message offers or accepts a discount beyond the owner's pre-approved limit, a free pilot or a waiver",
       "status": "planned",
       "step": 10
     },
@@ -476,7 +482,7 @@
     },
     {
       "id": "manual-owner-review",
-      "description": "Orders enter a local queue. The owner reviews each report before it is delivered.",
+      "description": "Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered.",
       "status": "planned",
       "step": 14
     }

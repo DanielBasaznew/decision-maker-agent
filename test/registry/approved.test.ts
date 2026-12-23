@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { renderDocuments } from "../../src/registry/documents.ts";
 import { loadRegistry, RegistryError } from "../../src/registry/load.ts";
-import { MANDATORY_POLICIES } from "../../src/registry/validate.ts";
+import { isLooser, MANDATORY_POLICIES } from "../../src/registry/validate.ts";
 
 // The registry as committed, compared with the values Daniel approved (planning/BUSINESS_DESIGN.md, DEC-02, DEC-03, DEC-07).
 const registry = loadRegistry("registries");
@@ -24,14 +24,15 @@ describe("approved configuration", () => {
     assert.ok(registry.rules.every((rule) => rule.owner === registry.owner.id));
     assert.deepEqual([...new Set(registry.rules.map((rule) => rule.scope))], ["business", "product:delivery-harness"]);
     const effects = new Map(registry.rules.flatMap((rule) => rule.effects.map((effect) => [effect.when, effect.tier])));
-    for (const [condition, { tier }] of Object.entries(MANDATORY_POLICIES)) assert.equal(effects.get(condition), tier, condition);
+    for (const [condition, { loosest }] of Object.entries(MANDATORY_POLICIES)) assert.ok(!isLooser(effects.get(condition)!, loosest), condition);
+    assert.equal(effects.get("contact_limit_reached"), "never");
     assert.match(registry.ruleText("RULE-03"), /pre-approved discount is 0%/);
     assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart/);
   });
 
   it("holds both products at the approved prices, capacity and channel", () => {
     const terms = registry.liveProducts().map((p) => [p.id, p.pricing.pilot.amount, p.pricing.after_pilot.amount, p.capacity.concurrent_pilots, p.delivery_channel, p.approved_discounts.length]);
-    assert.deepEqual(terms, [["delivery-harness", 1500, 400, 1, "factory-contract-v1", 0], ["spec-readiness-audit", 350, 250, 2, "manual-owner-review", 0]]);
+    assert.deepEqual(terms, [["delivery-harness", 1500, 400, 1, "factory-contract-v1", 0], ["spec-readiness-audit", 350, 250, 1, "manual-owner-review", 0]]);
   });
 
   it("holds five distinct agents in one schema", () => {

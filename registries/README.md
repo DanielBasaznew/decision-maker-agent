@@ -21,6 +21,15 @@ A price change raises `version` only. If the capabilities change, raise `capabil
 
 To try something without touching the approved records, copy this folder and set `DMA_REGISTRY_DIR` to the copy.
 
+## What the owner can change, and what is fixed
+
+| | Where | Examples |
+| --- | --- | --- |
+| Ordinary business rules | These records, no code | Prices, contact limits and what happens when they are reached, discount authority, capacity, budgets, rule wording, new rules, stricter outcomes |
+| Safety limits | [validate.ts](../src/registry/validate.ts), so no record can lift them | Never contact someone who opted out, never claim without evidence, never leave the sandbox. Prices, extra discounts, new templates and pilot orders at least wait for the owner. |
+
+The code holds only the loosest outcome allowed for each safety limit. The outcome in force always comes from `rules.json`.
+
 ## What is refused
 
 - A missing, renamed or unknown field, an unknown schema version, or a repeated JSON key. Nothing falls back to a default.

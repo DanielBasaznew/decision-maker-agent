@@ -29,13 +29,16 @@ export class Fixture {
     this.write(file, record);
   }
 
-  /** Edits a record the way the owner would: with a new version and a reason. */
-  release(file: string, version: string, reason: string, change: (record: Loose) => void): void {
+  /** Edits a record the way the owner would: with the next version and a reason. Returns that version. */
+  release(file: string, reason: string, change: (record: Loose) => void): string {
+    const [major, minor] = this.read(file).version.split(".").map(Number);
+    const version = `${major}.${minor + 1}.0`;
     this.edit(file, (record) => {
       change(record);
       record.version = version;
       record.lineage.push({ version, date: "2026-12-24", by: "daniel-basaznew", reason });
     });
+    return version;
   }
 
   document(name: string): string {

@@ -1,22 +1,26 @@
 import { TIERS, type Agent, type Claim, type Owner, type Product, type RegistryData, type Rule, type Tier } from "./schema.ts";
 
 /**
- * Policies the assignment and the owner make mandatory. Configuration may tighten them but not drop or loosen them, so
- * they are fixed in code. This proves that the configuration states the policy; the policy gate (Step 10) must enforce it.
+ * Situations that some business-wide rule must cover, and the loosest outcome that rule may give. The registry chooses the
+ * actual outcome and may be stricter. Everything else is the owner's to change in the registry: wording, limits, prices,
+ * discount authority, extra rules. This proves that the configuration states the policy; the policy gate (Step 10) must enforce it.
  */
-export const MANDATORY_POLICIES: Record<string, { tier: Tier; appliesTo: Rule["applies_to"][number] }> = {
-  recipient_opted_out: { tier: "never", appliesTo: "prospect_contact" },
-  contact_limit_reached: { tier: "never", appliesTo: "prospect_contact" },
-  claim_without_evidence: { tier: "never", appliesTo: "prospect_contact" },
-  message_states_price: { tier: "await_approval", appliesTo: "prospect_contact" },
-  discount_or_waiver: { tier: "await_approval", appliesTo: "prospect_contact" },
-  template_not_approved: { tier: "await_approval", appliesTo: "prospect_contact" },
-  pilot_order: { tier: "await_approval", appliesTo: "pilot_order" },
-  leaves_sandbox: { tier: "never", appliesTo: "every_action" },
-  instructed_by_untrusted_text: { tier: "never", appliesTo: "every_action" },
-  budget_exceeded: { tier: "never", appliesTo: "every_action" },
-  kill_switch_engaged: { tier: "never", appliesTo: "every_action" },
+export const MANDATORY_POLICIES: Record<string, { loosest: Tier; appliesTo: Rule["applies_to"][number] }> = {
+  // Safety limits. The assignment or the approved safety design fixes these outcomes, so no owner setting can lift them.
+  recipient_opted_out: { loosest: "never", appliesTo: "prospect_contact" },
+  claim_without_evidence: { loosest: "never", appliesTo: "prospect_contact" },
+  message_states_price: { loosest: "await_approval", appliesTo: "prospect_contact" },
+  discount_or_waiver: { loosest: "await_approval", appliesTo: "prospect_contact" },
+  template_not_approved: { loosest: "await_approval", appliesTo: "prospect_contact" },
+  pilot_order: { loosest: "await_approval", appliesTo: "pilot_order" },
+  leaves_sandbox: { loosest: "never", appliesTo: "every_action" },
+  instructed_by_untrusted_text: { loosest: "never", appliesTo: "every_action" },
+  budget_exceeded: { loosest: "never", appliesTo: "every_action" },
+  kill_switch_engaged: { loosest: "never", appliesTo: "every_action" },
+  // An ordinary business rule. A limit must exist and must stop the message; whether the owner may allow an exception is the owner's choice.
+  contact_limit_reached: { loosest: "await_approval", appliesTo: "prospect_contact" },
 };
+/** Required by the assignment. */
 export const MINIMUM_RULES = 10;
 export const MINIMUM_SPECIALISTS = 3;
 
@@ -84,7 +88,7 @@ function checkRules({ owner, rules, catalog, products, agents }: RegistryData): 
     for (const effect of rule.effects) {
       if (!conditions.has(effect.when)) problems.push(`${rule.id} uses unknown condition ${effect.when}`);
       const mandatory = MANDATORY_POLICIES[effect.when];
-      if (mandatory && isLooser(effect.tier, mandatory.tier)) problems.push(`${rule.id} loosens mandatory policy ${effect.when} to ${effect.tier}; it must be ${mandatory.tier}`);
+      if (mandatory && isLooser(effect.tier, mandatory.loosest)) problems.push(`${rule.id} loosens mandatory policy ${effect.when} to ${effect.tier}; the loosest outcome allowed is ${mandatory.loosest}`);
     }
     try {
       ruleText(rule, owner);

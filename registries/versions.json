@@ -48,5 +48,15 @@
     "record": "agent:research",
     "version": "1.0.0",
     "sha256": "20fc78ef3097ae99506422b27b75731312bb4d28dfebb0242fad230e50cab5de"
+  },
+  {
+    "record": "catalog",
+    "version": "1.1.0",
+    "sha256": "fa87760f3a7ca85f9b70cb752cac082fcad6e5a3b73987695281baef34c09253"
+  },
+  {
+    "record": "product:spec-readiness-audit",
+    "version": "1.1.0",
+    "sha256": "d4f19494214e9f7eb5764e4aa186fbdc4b99e24ac305d9dd186023c3c4367ebf"
   }
 ]
