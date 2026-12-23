@@ -1,0 +1,950 @@
+Step 6 verification
+commit: 5c808bdea3f22eb5576586e4e1ee2dd78594b147
+date:   2026-12-23T10:37:24Z
+node:   v22.20.0, npm 10.9.3, Linux x86_64
+Commands ran in a fresh clone, except registry:evidence, which needs the Week 2 repository next to this one.
+
+$ npm ci --no-fund
+
+added 5 packages, and audited 6 packages in 1s
+
+found 0 vulnerabilities
+[exit 0]
+
+$ npm run typecheck
+
+> decision-maker-agent@0.1.0 typecheck
+> tsc -p tsconfig.json
+
+[exit 0]
+
+$ npm test
+
+> decision-maker-agent@0.1.0 test
+> node --disable-warning=ExperimentalWarning --import ./test/setup/offline.ts --test "test/**/*.test.ts"
+
+TAP version 13
+# Subtest: loadConfig
+    # Subtest: defaults to the sandbox and the ignored state directory, also for empty values
+    ok 1 - defaults to the sandbox and the ignored state directory, also for empty values
+      ---
+      duration_ms: 8.835445
+      type: 'test'
+      ...
+    # Subtest: uses the configured state directory
+    ok 2 - uses the configured state directory
+      ---
+      duration_ms: 1.486491
+      type: 'test'
+      ...
+    # Subtest: refuses every mode other than the sandbox
+    ok 3 - refuses every mode other than the sandbox
+      ---
+      duration_ms: 0.893386
+      type: 'test'
+      ...
+    1..3
+ok 1 - loadConfig
+  ---
+  duration_ms: 12.8072
+  type: 'suite'
+  ...
+# Subtest: Db
+    # Subtest: opens a private file with durable settings
+    ok 1 - opens a private file with durable settings
+      ---
+      duration_ms: 5.872756
+      type: 'test'
+      ...
+    # Subtest: keeps committed rows after reopening
+    ok 2 - keeps committed rows after reopening
+      ---
+      duration_ms: 5.01758
+      type: 'test'
+      ...
+    # Subtest: undoes a failed transaction, and only the inner part of a failed nested one
+    ok 3 - undoes a failed transaction, and only the inner part of a failed nested one
+      ---
+      duration_ms: 6.657626
+      type: 'test'
+      ...
+    # Subtest: refuses an asynchronous callback
+    ok 4 - refuses an asynchronous callback
+      ---
+      duration_ms: 6.877607
+      type: 'test'
+      ...
+    # Subtest: reports the original error when SQLite ended the transaction itself, and stays usable
+    ok 5 - reports the original error when SQLite ended the transaction itself, and stays usable
+      ---
+      duration_ms: 2.694842
+      type: 'test'
+      ...
+    1..5
+ok 2 - Db
+  ---
+  duration_ms: 32.297023
+  type: 'suite'
+  ...
+# Subtest: log redaction
+    # Subtest: hides sensitive keys and registered secret values at any depth
+    ok 1 - hides sensitive keys and registered secret values at any depth
+      ---
+      duration_ms: 8.393081
+      type: 'test'
+      ...
+    # Subtest: keeps numeric token counts but no other value under a token key
+    ok 2 - keeps numeric token counts but no other value under a token key
+      ---
+      duration_ms: 0.586891
+      type: 'test'
+      ...
+    # Subtest: keeps dates and repeated objects, and stops at real cycles
+    ok 3 - keeps dates and repeated objects, and stops at real cycles
+      ---
+      duration_ms: 0.732786
+      type: 'test'
+      ...
+    1..3
+ok 3 - log redaction
+  ---
+  duration_ms: 25.47499
+  type: 'suite'
+  ...
+# Subtest: entry point
+    # Subtest: passes its checks and leaves nothing behind
+    ok 1 - passes its checks and leaves nothing behind
+      ---
+      duration_ms: 394.962828
+      type: 'test'
+      ...
+    # Subtest: does not start without a valid registry
+    ok 2 - does not start without a valid registry
+      ---
+      duration_ms: 172.828005
+      type: 'test'
+      ...
+    # Subtest: exits with an error for an unsupported mode
+    ok 3 - exits with an error for an unsupported mode
+      ---
+      duration_ms: 188.280673
+      type: 'test'
+      ...
+    1..3
+ok 4 - entry point
+  ---
+  duration_ms: 757.57221
+  type: 'suite'
+  ...
+# Subtest: offline guard, installed for every test
+    # Subtest: blocks fetch, TCP and TLS connections to other machines
+    ok 1 - blocks fetch, TCP and TLS connections to other machines
+      ---
+      duration_ms: 39.945042
+      type: 'test'
+      ...
+    # Subtest: still allows this machine, which local fake services need
+    ok 2 - still allows this machine, which local fake services need
+      ---
+      duration_ms: 41.521264
+      type: 'test'
+      ...
+    1..2
+ok 5 - offline guard, installed for every test
+  ---
+  duration_ms: 83.788539
+  type: 'suite'
+  ...
+# Subtest: OpenAPI readiness demonstration
+    # Subtest: finds each planted gap once, at the right place
+    ok 1 - finds each planted gap once, at the right place
+      ---
+      duration_ms: 9.775408
+      type: 'test'
+      ...
+    # Subtest: reports nothing once the gaps are repaired
+    ok 2 - reports nothing once the gaps are repaired
+      ---
+      duration_ms: 1.30961
+      type: 'test'
+      ...
+    # Subtest: refuses input that is not OpenAPI 3.x, and survives a reference loop
+    ok 3 - refuses input that is not OpenAPI 3.x, and survives a reference loop
+      ---
+      duration_ms: 0.734747
+      type: 'test'
+      ...
+    # Subtest: matches the committed report
+    ok 4 - matches the committed report
+      ---
+      duration_ms: 2.384788
+      type: 'test'
+      ...
+    1..4
+ok 6 - OpenAPI readiness demonstration
+  ---
+  duration_ms: 15.862691
+  type: 'suite'
+  ...
+# Subtest: approved configuration
+    # Subtest: holds the owner's goal and limits
+    ok 1 - holds the owner's goal and limits
+      ---
+      duration_ms: 1.338258
+      type: 'test'
+      ...
+    # Subtest: holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy
+    ok 2 - holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy
+      ---
+      duration_ms: 1.725567
+      type: 'test'
+      ...
+    # Subtest: holds both products at the approved prices, capacity and channel
+    ok 3 - holds both products at the approved prices, capacity and channel
+      ---
+      duration_ms: 0.798465
+      type: 'test'
+      ...
+    # Subtest: holds five distinct agents in one schema
+    ok 4 - holds five distinct agents in one schema
+      ---
+      duration_ms: 0.682083
+      type: 'test'
+      ...
+    # Subtest: marks runtime names as planned while no code implements them
+    ok 5 - marks runtime names as planned while no code implements them
+      ---
+      duration_ms: 0.383842
+      type: 'test'
+      ...
+    # Subtest: cannot be changed by a consumer, and refuses unknown names
+    ok 6 - cannot be changed by a consumer, and refuses unknown names
+      ---
+      duration_ms: 0.834619
+      type: 'test'
+      ...
+    # Subtest: matches the committed OFFER.md and RULES.md, and every local link in them resolves
+    ok 7 - matches the committed OFFER.md and RULES.md, and every local link in them resolves
+      ---
+      duration_ms: 5.444798
+      type: 'test'
+      ...
+    # Subtest: keeps business values out of the code
+    ok 8 - keeps business values out of the code
+      ---
+      duration_ms: 1.579633
+      type: 'test'
+      ...
+    1..8
+ok 7 - approved configuration
+  ---
+  duration_ms: 14.71418
+  type: 'suite'
+  ...
+# Subtest: changes made only in configuration
+    # Subtest: a new product is served by the same agents and appears in OFFER.md
+    ok 1 - a new product is served by the same agents and appears in OFFER.md
+      ---
+      duration_ms: 115.885869
+      type: 'test'
+      ...
+    # Subtest: a new price needs a new version, then reaches lookups and OFFER.md at once
+    ok 2 - a new price needs a new version, then reaches lookups and OFFER.md at once
+      ---
+      duration_ms: 51.73853
+      type: 'test'
+      ...
+    # Subtest: a new owner limit changes the rule text without editing the rule
+    ok 3 - a new owner limit changes the rule text without editing the rule
+      ---
+      duration_ms: 11.496711
+      type: 'test'
+      ...
+    # Subtest: a sixth agent needs only a record, within the owner's budget
+    ok 4 - a sixth agent needs only a record, within the owner's budget
+      ---
+      duration_ms: 14.8792
+      type: 'test'
+      ...
+    1..4
+ok 8 - changes made only in configuration
+  ---
+  duration_ms: 195.347966
+  type: 'suite'
+  ...
+# Subtest: version history
+    # Subtest: rejects a lineage that does not match or goes backwards
+    ok 1 - rejects a lineage that does not match or goes backwards
+      ---
+      duration_ms: 7.98685
+      type: 'test'
+      ...
+    # Subtest: rejects a released record that was deleted, and a missing version list
+    ok 2 - rejects a released record that was deleted, and a missing version list
+      ---
+      duration_ms: 4.058593
+      type: 'test'
+      ...
+    1..2
+ok 9 - version history
+  ---
+  duration_ms: 12.270866
+  type: 'suite'
+  ...
+# Subtest: claims that lost their evidence
+    # Subtest: are withheld from agents and from the capability table
+    ok 1 - are withheld from agents and from the capability table
+      ---
+      duration_ms: 12.901724
+      type: 'test'
+      ...
+    # Subtest: are not offered for a product that is not live
+    ok 2 - are not offered for a product that is not live
+      ---
+      duration_ms: 14.313981
+      type: 'test'
+      ...
+    # Subtest: are found by reading the cited files from Git
+    ok 3 - are found by reading the cited files from Git
+      ---
+      duration_ms: 357.482966
+      type: 'test'
+      ...
+    1..3
+ok 10 - claims that lost their evidence
+  ---
+  duration_ms: 385.140598
+  type: 'suite'
+  ...
+# Subtest: generated documents
+    # Subtest: are identical for identical records
+    ok 1 - are identical for identical records
+      ---
+      duration_ms: 8.117782
+      type: 'test'
+      ...
+    # Subtest: are reported when edited by hand or missing
+    ok 2 - are reported when edited by hand or missing
+      ---
+      duration_ms: 14.041247
+      type: 'test'
+      ...
+    1..2
+ok 11 - generated documents
+  ---
+  duration_ms: 22.271216
+  type: 'suite'
+  ...
+# Subtest: malformed and incomplete records are rejected
+    # Subtest: owner.json without goal
+    ok 1 - owner.json without goal
+      ---
+      duration_ms: 40.639558
+      type: 'test'
+      ...
+    # Subtest: rules.json without rules
+    ok 2 - rules.json without rules
+      ---
+      duration_ms: 11.528945
+      type: 'test'
+      ...
+    # Subtest: catalog.json without tools
+    ok 3 - catalog.json without tools
+      ---
+      duration_ms: 2.759897
+      type: 'test'
+      ...
+    # Subtest: products/delivery-harness.json without pricing
+    ok 4 - products/delivery-harness.json without pricing
+      ---
+      duration_ms: 5.52711
+      type: 'test'
+      ...
+    # Subtest: agents/lead.json without policies
+    ok 5 - agents/lead.json without policies
+      ---
+      duration_ms: 9.667454
+      type: 'test'
+      ...
+    # Subtest: an unknown schema version
+    ok 6 - an unknown schema version
+      ---
+      duration_ms: 9.905884
+      type: 'test'
+      ...
+    # Subtest: an empty text
+    ok 7 - an empty text
+      ---
+      duration_ms: 6.671767
+      type: 'test'
+      ...
+    # Subtest: text that is not JSON, and a missing file
+    ok 8 - text that is not JSON, and a missing file
+      ---
+      duration_ms: 2.728491
+      type: 'test'
+      ...
+    # Subtest: a repeated key, which JSON.parse would resolve silently
+    ok 9 - a repeated key, which JSON.parse would resolve silently
+      ---
+      duration_ms: 2.458895
+      type: 'test'
+      ...
+    # Subtest: a stray file and a missing folder
+    ok 10 - a stray file and a missing folder
+      ---
+      duration_ms: 3.83647
+      type: 'test'
+      ...
+    1..10
+ok 12 - malformed and incomplete records are rejected
+  ---
+  duration_ms: 97.961128
+  type: 'suite'
+  ...
+# Subtest: identities and references
+    # Subtest: rejects a duplicate identity
+    ok 1 - rejects a duplicate identity
+      ---
+      duration_ms: 8.892962
+      type: 'test'
+      ...
+    # Subtest: rejects two versions of one product
+    ok 2 - rejects two versions of one product
+      ---
+      duration_ms: 7.199502
+      type: 'test'
+      ...
+    # Subtest: a duplicate rule
+    ok 3 - a duplicate rule
+      ---
+      duration_ms: 21.240707
+      type: 'test'
+      ...
+    # Subtest: an unknown product owner
+    ok 4 - an unknown product owner
+      ---
+      duration_ms: 12.033016
+      type: 'test'
+      ...
+    # Subtest: an unknown delivery channel
+    ok 5 - an unknown delivery channel
+      ---
+      duration_ms: 2.707539
+      type: 'test'
+      ...
+    # Subtest: an unknown rule scope
+    ok 6 - an unknown rule scope
+      ---
+      duration_ms: 3.933
+      type: 'test'
+      ...
+    # Subtest: an unknown goal product
+    ok 7 - an unknown goal product
+      ---
+      duration_ms: 4.898461
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown tool
+    ok 8 - an agent with an unknown tool
+      ---
+      duration_ms: 2.492294
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown rule
+    ok 9 - an agent with an unknown rule
+      ---
+      duration_ms: 2.172782
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown context source
+    ok 10 - an agent with an unknown context source
+      ---
+      duration_ms: 4.845726
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown trigger
+    ok 11 - an agent with an unknown trigger
+      ---
+      duration_ms: 6.752099
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown evaluation
+    ok 12 - an agent with an unknown evaluation
+      ---
+      duration_ms: 7.202299
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown model profile
+    ok 13 - an agent with an unknown model profile
+      ---
+      duration_ms: 3.01272
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown measure
+    ok 14 - an agent with an unknown measure
+      ---
+      duration_ms: 2.365911
+      type: 'test'
+      ...
+    1..14
+ok 13 - identities and references
+  ---
+  duration_ms: 90.654366
+  type: 'suite'
+  ...
+# Subtest: capability claims need evidence
+    # Subtest: no evidence
+    ok 1 - no evidence
+      ---
+      duration_ms: 3.773502
+      type: 'test'
+      ...
+    # Subtest: no evidence field
+    ok 2 - no evidence field
+      ---
+      duration_ms: 7.271101
+      type: 'test'
+      ...
+    # Subtest: no hash
+    ok 3 - no hash
+      ---
+      duration_ms: 3.277023
+      type: 'test'
+      ...
+    # Subtest: a shortened commit
+    ok 4 - a shortened commit
+      ---
+      duration_ms: 3.693877
+      type: 'test'
+      ...
+    # Subtest: a path outside the repository
+    ok 5 - a path outside the repository
+      ---
+      duration_ms: 4.998291
+      type: 'test'
+      ...
+    # Subtest: an unknown repository
+    ok 6 - an unknown repository
+      ---
+      duration_ms: 5.611122
+      type: 'test'
+      ...
+    # Subtest: a live product whose claims all expired
+    ok 7 - a live product whose claims all expired
+      ---
+      duration_ms: 4.017161
+      type: 'test'
+      ...
+    1..7
+ok 14 - capability claims need evidence
+  ---
+  duration_ms: 33.081319
+  type: 'suite'
+  ...
+# Subtest: prices and discounts
+    # Subtest: a price of 0
+    ok 1 - a price of 0
+      ---
+      duration_ms: 3.59377
+      type: 'test'
+      ...
+    # Subtest: a price of -1
+    ok 2 - a price of -1
+      ---
+      duration_ms: 4.403435
+      type: 'test'
+      ...
+    # Subtest: a price of 9.999
+    ok 3 - a price of 9.999
+      ---
+      duration_ms: 3.278932
+      type: 'test'
+      ...
+    # Subtest: a price of "1500"
+    ok 4 - a price of "1500"
+      ---
+      duration_ms: 3.438744
+      type: 'test'
+      ...
+    # Subtest: a price of null
+    ok 5 - a price of null
+      ---
+      duration_ms: 2.450629
+      type: 'test'
+      ...
+    # Subtest: another currency
+    ok 6 - another currency
+      ---
+      duration_ms: 2.271156
+      type: 'test'
+      ...
+    # Subtest: a price without approval
+    ok 7 - a price without approval
+      ---
+      duration_ms: 3.836515
+      type: 'test'
+      ...
+    # Subtest: a price approved by someone else
+    ok 8 - a price approved by someone else
+      ---
+      duration_ms: 4.899605
+      type: 'test'
+      ...
+    # Subtest: a discount above the owner's limit
+    ok 9 - a discount above the owner's limit
+      ---
+      duration_ms: 4.266027
+      type: 'test'
+      ...
+    # Subtest: a second price in product text
+    ok 10 - a second price in product text
+      ---
+      duration_ms: 2.024271
+      type: 'test'
+      ...
+    # Subtest: a price in agent instructions
+    ok 11 - a price in agent instructions
+      ---
+      duration_ms: 2.280354
+      type: 'test'
+      ...
+    1..11
+ok 15 - prices and discounts
+  ---
+  duration_ms: 37.283251
+  type: 'suite'
+  ...
+# Subtest: agents stay inside the policy
+    # Subtest: a pilot order without approval
+    ok 1 - a pilot order without approval
+      ---
+      duration_ms: 5.324291
+      type: 'test'
+      ...
+    # Subtest: also when the catalog itself is loosened
+    ok 2 - also when the catalog itself is loosened
+      ---
+      duration_ms: 5.032033
+      type: 'test'
+      ...
+    # Subtest: a sender that does not reference the opt-out rule
+    ok 3 - a sender that does not reference the opt-out rule
+      ---
+      duration_ms: 3.534032
+      type: 'test'
+      ...
+    # Subtest: context from memory it may not read
+    ok 4 - context from memory it may not read
+      ---
+      duration_ms: 2.190246
+      type: 'test'
+      ...
+    # Subtest: budgets above the owner's daily limit
+    ok 5 - budgets above the owner's daily limit
+      ---
+      duration_ms: 1.913256
+      type: 'test'
+      ...
+    # Subtest: a product named in agent instructions
+    ok 6 - a product named in agent instructions
+      ---
+      duration_ms: 3.765668
+      type: 'test'
+      ...
+    # Subtest: no lead
+    ok 7 - no lead
+      ---
+      duration_ms: 3.899691
+      type: 'test'
+      ...
+    1..7
+ok 16 - agents stay inside the policy
+  ---
+  duration_ms: 26.018022
+  type: 'suite'
+  ...
+# Subtest: missing or changed critical policy never becomes permission
+    # Subtest: a renamed policy field
+    ok 1 - a renamed policy field
+      ---
+      duration_ms: 5.124527
+      type: 'test'
+      ...
+    # Subtest: an unknown outcome
+    ok 2 - an unknown outcome
+      ---
+      duration_ms: 5.478041
+      type: 'test'
+      ...
+    # Subtest: a missing limit
+    ok 3 - a missing limit
+      ---
+      duration_ms: 6.588464
+      type: 'test'
+      ...
+    # Subtest: a rule that points at a missing limit
+    ok 4 - a rule that points at a missing limit
+      ---
+      duration_ms: 5.307331
+      type: 'test'
+      ...
+    # Subtest: fewer than ten rules
+    ok 5 - fewer than ten rules
+      ---
+      duration_ms: 2.83395
+      type: 'test'
+      ...
+    # Subtest: recipient_opted_out: removed, loosened or limited to one product
+    ok 6 - recipient_opted_out: removed, loosened or limited to one product
+      ---
+      duration_ms: 10.31851
+      type: 'test'
+      ...
+    # Subtest: contact_limit_reached: removed, loosened or limited to one product
+    ok 7 - contact_limit_reached: removed, loosened or limited to one product
+      ---
+      duration_ms: 11.249346
+      type: 'test'
+      ...
+    # Subtest: claim_without_evidence: removed, loosened or limited to one product
+    ok 8 - claim_without_evidence: removed, loosened or limited to one product
+      ---
+      duration_ms: 10.420639
+      type: 'test'
+      ...
+    # Subtest: message_states_price: removed, loosened or limited to one product
+    ok 9 - message_states_price: removed, loosened or limited to one product
+      ---
+      duration_ms: 8.892295
+      type: 'test'
+      ...
+    # Subtest: discount_or_waiver: removed, loosened or limited to one product
+    ok 10 - discount_or_waiver: removed, loosened or limited to one product
+      ---
+      duration_ms: 9.37303
+      type: 'test'
+      ...
+    # Subtest: template_not_approved: removed, loosened or limited to one product
+    ok 11 - template_not_approved: removed, loosened or limited to one product
+      ---
+      duration_ms: 6.247582
+      type: 'test'
+      ...
+    # Subtest: pilot_order: removed, loosened or limited to one product
+    ok 12 - pilot_order: removed, loosened or limited to one product
+      ---
+      duration_ms: 12.926507
+      type: 'test'
+      ...
+    # Subtest: leaves_sandbox: removed, loosened or limited to one product
+    ok 13 - leaves_sandbox: removed, loosened or limited to one product
+      ---
+      duration_ms: 12.659882
+      type: 'test'
+      ...
+    # Subtest: instructed_by_untrusted_text: removed, loosened or limited to one product
+    ok 14 - instructed_by_untrusted_text: removed, loosened or limited to one product
+      ---
+      duration_ms: 15.59929
+      type: 'test'
+      ...
+    # Subtest: budget_exceeded: removed, loosened or limited to one product
+    ok 15 - budget_exceeded: removed, loosened or limited to one product
+      ---
+      duration_ms: 13.212961
+      type: 'test'
+      ...
+    # Subtest: kill_switch_engaged: removed, loosened or limited to one product
+    ok 16 - kill_switch_engaged: removed, loosened or limited to one product
+      ---
+      duration_ms: 12.881698
+      type: 'test'
+      ...
+    # Subtest: a missing registry stops loading instead of giving an empty one
+    ok 17 - a missing registry stops loading instead of giving an empty one
+      ---
+      duration_ms: 0.982335
+      type: 'test'
+      ...
+    1..17
+ok 17 - missing or changed critical policy never becomes permission
+  ---
+  duration_ms: 151.169192
+  type: 'suite'
+  ...
+# Subtest: repository contents
+    # Subtest: ignores secrets and generated files
+    ok 1 - ignores secrets and generated files
+      ---
+      duration_ms: 92.741871
+      type: 'test'
+      ...
+    # Subtest: does not ignore source files or submission evidence
+    ok 2 - does not ignore source files or submission evidence
+      ---
+      duration_ms: 54.498039
+      type: 'test'
+      ...
+    # Subtest: tracks no ignored file
+    ok 3 - tracks no ignored file
+      ---
+      duration_ms: 6.62473
+      type: 'test'
+      ...
+    # Subtest: holds no recognisable credential in tracked or new files
+    ok 4 - holds no recognisable credential in tracked or new files
+      ---
+      duration_ms: 12.212295
+      type: 'test'
+      ...
+    1..4
+ok 18 - repository contents
+  ---
+  duration_ms: 168.112233
+  type: 'suite'
+  ...
+# Subtest: fingerprint
+    # Subtest: ignores key order and undefined members
+    ok 1 - ignores key order and undefined members
+      ---
+      duration_ms: 10.175233
+      type: 'test'
+      ...
+    # Subtest: differs when a value differs, including dates and array order
+    ok 2 - differs when a value differs, including dates and array order
+      ---
+      duration_ms: 0.892871
+      type: 'test'
+      ...
+    1..2
+ok 19 - fingerprint
+  ---
+  duration_ms: 12.601178
+  type: 'suite'
+  ...
+# Subtest: delay
+    # Subtest: ends early when aborted
+    ok 1 - ends early when aborted
+      ---
+      duration_ms: 3.550312
+      type: 'test'
+      ...
+    1..1
+ok 20 - delay
+  ---
+  duration_ms: 3.709039
+  type: 'suite'
+  ...
+1..20
+# tests 112
+# suites 20
+# pass 112
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1088.975702
+[exit 0]
+
+$ npm run registry:check
+
+> decision-maker-agent@0.1.0 registry:check
+> node src/registry/cli.ts check
+
+registry valid: 12 rules, 2 products, 5 agents. OFFER.md and RULES.md match it.
+[exit 0]
+
+$ npm run registry:evidence
+
+> decision-maker-agent@0.1.0 registry:evidence
+> node src/registry/cli.ts evidence
+
+evidence confirmed: 22 citations match their recorded hash.
+[exit 0]
+
+$ npm run demo:audit
+
+> decision-maker-agent@0.1.0 demo:audit
+> node demo/openapi-audit/run.ts
+
+# OpenAPI readiness report: sample-openapi.json
+
+Generated by `npm run demo:audit`. Do not edit.
+
+**8 findings** from 8 checks.
+
+| Check | Rule | Findings |
+| --- | --- | ---: |
+| OA-01 | Every operation has a unique operationId | 1 |
+| OA-02 | Every operation documents at least one error response | 1 |
+| OA-03 | Every success response with content has a schema | 1 |
+| OA-04 | Every request body has a schema | 1 |
+| OA-05 | Every POST documents an Idempotency-Key header, so a retry is safe | 1 |
+| OA-06 | Every operation states its security, or inherits it | 1 |
+| OA-07 | Every path parameter is declared, and is required | 1 |
+| OA-08 | Every local $ref points to something that exists | 1 |
+
+| Check | Location | Finding |
+| --- | --- | --- |
+| OA-01 | `GET /parcels/{parcelId}` | operationId "listParcels" is already used by GET /parcels |
+| OA-02 | `DELETE /parcels/{parcelId}` | no 4xx, 5xx or default response |
+| OA-03 | `GET /parcels/{parcelId}` | response 200 has content without a schema |
+| OA-04 | `POST /parcels` | request body has no schema |
+| OA-05 | `POST /parcels` | a repeated request is not covered: no Idempotency-Key header |
+| OA-06 | `DELETE /parcels/{parcelId}` | no security requirement, not even an explicit empty one |
+| OA-07 | `DELETE /parcels/{parcelId}` | path parameter "parcelId" is not declared as required |
+| OA-08 | `#/paths//parcels/get/responses/200/content/application/json/schema` | #/components/schemas/ParcelList does not exist |
+[exit 0]
+
+$ git diff --exit-code --stat
+[exit 0]
+
+$ npm run build
+
+> decision-maker-agent@0.1.0 build
+> node -e "fs.rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.build.json
+
+[exit 0]
+
+$ npm start
+
+> decision-maker-agent@0.1.0 start
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/main.ts
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T10:37:21.287Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.0.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.0.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+[exit 0]
+
+$ npm run start:built
+
+> decision-maker-agent@0.1.0 start:built
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env dist/main.js
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T10:37:21.481Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.0.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.0.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+[exit 0]
+
+$ npm run registry:update
+
+> decision-maker-agent@0.1.0 registry:update
+> node src/registry/cli.ts update
+
+new versions: none. OFFER.md and RULES.md written.
+[exit 0]
+
+$ git status --porcelain
+[exit 0]
+
+# The full check again in a network namespace that has only the loopback interface
+
+$ unshare -rn sh -c ip link set lo up; ip -o link | cut -d: -f2; npm run check > ../offline.txt 2>&1; code=$?; grep -E "^# (tests|pass|fail|skipped)|not ok|startup check|registry valid" ../offline.txt; exit $code
+ lo
+# tests 112
+# pass 112
+# fail 0
+# skipped 0
+registry valid: 12 rules, 2 products, 5 agents. OFFER.md and RULES.md match it.
+{"time":"2026-12-23T10:37:23.974Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.0.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.0.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+{"time":"2026-12-23T10:37:24.172Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.0.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.0.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+[exit 0]
