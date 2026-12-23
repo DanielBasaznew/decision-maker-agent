@@ -16,6 +16,7 @@
     "test": "node --disable-warning=ExperimentalWarning --import ./test/setup/offline.ts --test \"test/**/*.test.ts\"",
     "check": "npm run typecheck && npm test && npm run registry:check && npm run build && npm start && npm run start:built",
     "demo:audit": "node demo/openapi-audit/run.ts",
+    "demo:memory": "node --disable-warning=ExperimentalWarning demo/memory/run.ts",
     "registry:check": "node src/registry/cli.ts check",
     "registry:update": "node src/registry/cli.ts update",
     "registry:evidence": "node src/registry/cli.ts evidence"
