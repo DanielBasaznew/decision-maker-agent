@@ -30,7 +30,7 @@ export interface ForgetResult {
   forgotten: number;
   /** Open promises that went with it. The owner should know, because nothing will remind us of them. */
   openCommitments: number;
-  /** False while another connection still reads old pages: the file is cleaned at its next checkpoint. */
+  /** False while another connection still reads old pages, or when a surrounding transaction is not committed yet. The file is then cleaned later. */
   fileCleaned: boolean;
 }
 
@@ -55,7 +55,7 @@ interface CheckedSource {
 export class Memory {
   readonly registry: Registry;
   readonly store: Store;
-  /** Called after each committed change, for example to refresh the memory files. */
+  /** Called after each change is committed, for example to refresh the memory files. */
   onChange: () => void = () => {};
 
   constructor(store: Store, registry: Registry) {
@@ -115,7 +115,7 @@ export class Memory {
         id, factId, version, scope, owned, person, input.kind, input.key, json, source.type, source.ref, source.at, input.confidence, by, this.#now());
       return toEntry(this.#rows("entry_id = ?", id)[0]!);
     });
-    this.onChange();
+    this.#changed();
     return entry;
   }
 
@@ -185,7 +185,7 @@ export class Memory {
     if (this.optOuts(prospect).some((entry) => entry.person === person) === optedOut) return;
     this.store.db.run("INSERT INTO prospect_controls (prospect_id, person_id, opted_out, source_ref, recorded_by, recorded_at) VALUES (?, ?, ?, ?, ?, ?)",
       prospect, person, optedOut ? 1 : 0, source, by, this.#now());
-    this.onChange();
+    this.#changed();
   }
 
   // ---- Forgetting ------------------------------------------------------------------------------
@@ -206,10 +206,14 @@ export class Memory {
           for (const version of all) if (version.fact_id === row.fact_id) chosen.add(version.entry_id);
         }
       } else for (const row of all) if (person === undefined || row.person_id === person) chosen.add(row.entry_id);
+      // An event from this person counts as their message, also when nobody recorded it as one.
+      const heard = entries || person === undefined ? [] : this.store.db.all<{ ref: string }>(
+        `SELECT source || '/' || event_id AS ref FROM inbound_events
+         WHERE CASE WHEN json_valid(payload_json) THEN payload_json ->> '$.prospect' = ? AND payload_json ->> '$.person' = ? END`, prospect, person).map((row) => row.ref);
       // Downwards: what was learned from a forgotten message or entry, with every version of it, repeats that content.
       for (let size = -1; size !== chosen.size;) {
         size = chosen.size;
-        const messages = new Set(all.filter((row) => row.kind === "message" && chosen.has(row.entry_id)).map((row) => row.source_ref));
+        const messages = new Set([...heard, ...all.filter((row) => row.kind === "message" && chosen.has(row.entry_id)).map((row) => row.source_ref)]);
         for (const row of all) {
           if (!(row.source_type === "entry" ? chosen.has(row.source_ref) : row.source_type === "event" && messages.has(row.source_ref))) continue;
           for (const version of all) if (version.fact_id === row.fact_id) chosen.add(version.entry_id);
@@ -231,8 +235,9 @@ export class Memory {
       }
       return { forgotten: chosen.size, openCommitments };
     });
-    const fileCleaned = this.store.db.truncateLog();
-    this.onChange();
+    let fileCleaned = false;
+    this.store.db.afterCommit(() => { fileCleaned = this.store.db.truncateLog(); });
+    this.#changed();
     return { ...result, fileCleaned };
   }
 
@@ -269,6 +274,8 @@ export class Memory {
       const { receivedAt, payload } = this.#event(source.event.source, source.event.eventId);
       const reply = ReplyPayload.safeParse(payload);
       if (reply.success && reply.data.prospect !== prospect) throw new MemoryError(`the source is a message from another prospect`);
+      const about = (payload as { prospect?: unknown } | null)?.prospect;
+      if (prospect !== null && typeof about === "string" && about !== prospect) throw new MemoryError("the source is an event about another prospect");
       if ((input.kind === "owner_answer" || input.kind === "style_note") && source.event.source !== "owner") throw new MemoryError(`${input.kind} must come from the owner`);
       return { type: "event", ref: `${source.event.source}/${source.event.eventId}`, at: receivedAt, person: reply.data?.person ?? null,
         message: reply.success ? [factIdOf("prospect", reply.data.prospect, reply.data.person, "message", messageKey(source.event.source, source.event.eventId))] : [] };
@@ -316,6 +323,11 @@ export class Memory {
 
   #rows(where: string, ...params: (string | null)[]): Row[] {
     return this.store.db.all<Row>(`SELECT * FROM memory_entries WHERE ${where} ORDER BY seq`, ...params);
+  }
+
+  /** Waits for a surrounding transaction, so the files never show something that was rolled back. */
+  #changed(): void {
+    this.store.db.afterCommit(() => this.onChange());
   }
 
   #now(): string {

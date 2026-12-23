@@ -1,6 +1,6 @@
 // Ported from Week 2 verified-delivery-harness, src/store/db.ts @ 4d20e97.
 // Changed here: tx() keeps the original error when SQLite has already rolled back, and several processes can open a new file
-// together. Before, some of them failed with "database is locked". Deleted content is overwritten.
+// together. Before, some of them failed with "database is locked". Deleted content is overwritten. afterCommit() is new.
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
@@ -22,6 +22,7 @@ export class Db {
   #db: DatabaseSync;
   #statements = new Map<string, StatementSync>();
   #depth = 0;
+  #afterCommit: (() => void)[] = [];
 
   constructor(path: string) {
     this.path = path;
@@ -71,14 +72,16 @@ export class Db {
   tx<T>(fn: () => T): T {
     const nested = this.#depth > 0;
     const savepoint = `sp_${this.#depth}`;
+    const waiting = this.#afterCommit.length;
+    let result: T;
     this.#db.exec(nested ? `SAVEPOINT ${savepoint}` : "BEGIN IMMEDIATE");
     this.#depth++;
     try {
-      const result = fn();
+      result = fn();
       if (result instanceof Promise) throw new Error("Db.tx callback must be synchronous");
       this.#db.exec(nested ? `RELEASE ${savepoint}` : "COMMIT");
-      return result;
     } catch (error) {
+      this.#afterCommit.length = waiting;
       // SQLite may already have ended the transaction itself; a second ROLLBACK would hide the original error.
       if (this.#db.isTransaction) {
         this.#db.exec(nested ? `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}` : "ROLLBACK");
@@ -87,6 +90,14 @@ export class Db {
     } finally {
       this.#depth--;
     }
+    if (!nested) for (const run of this.#afterCommit.splice(0)) run();
+    return result;
+  }
+
+  /** Runs fn once the outermost open transaction is committed, never if it is rolled back, and at once when none is open. */
+  afterCommit(fn: () => void): void {
+    if (this.#depth === 0) fn();
+    else this.#afterCommit.push(fn);
   }
 
   /** Empties the write-ahead log, which still holds old page contents. False when another connection is reading. */

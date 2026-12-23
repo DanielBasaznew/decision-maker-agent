@@ -58,4 +58,18 @@ describe("Db", () => {
     db.tx(() => insert(2, "second"));
     assert.deepEqual(names(), ["first", "second"]);
   });
+
+  it("runs what waits for the commit after the outermost transaction, and never after a rollback", () => {
+    const seen: string[] = [];
+    const note = (name: string) => db.afterCommit(() => seen.push(`${name}:${names().join("+")}`));
+    note("none open");
+    db.tx(() => {
+      insert(1, "outer");
+      assert.throws(() => db.tx(() => { note("inner, undone"); throw new Error("stop"); }), /stop/);
+      db.tx(() => { insert(2, "inner"); note("inner"); });
+      assert.deepEqual(seen, ["none open:"]);
+    });
+    assert.throws(() => db.tx(() => { note("outer, undone"); throw new Error("stop"); }), /stop/);
+    assert.deepEqual(seen, ["none open:", "inner:outer+inner"]);
+  });
 });

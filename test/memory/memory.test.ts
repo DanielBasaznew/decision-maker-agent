@@ -47,6 +47,13 @@ describe("entries", () => {
     assert.throws(() => research.write({ ...fact("x", "y", source), source: undefined as never }), /source: Invalid input/);
   });
 
+  it("cannot cite an event about another prospect, whatever kind of event it is", () => {
+    const elsewhere = s.event("pipeline", { prospect: "brine-works", stage: "won" });
+    assert.throws(() => s.session("research").write(fact("stage", "Won", elsewhere)), /event about another prospect/);
+    const general = s.event("calendar", { holiday: "2027-01-06" });
+    assert.equal(s.session("research").write(fact("holiday", "Closed on 6 January", general)).version, 1);
+  });
+
   it("have a fixed form for each kind", () => {
     const { source } = s.reply("Hello");
     assert.throws(() => s.session("research").write({ ...fact("x", "y", source), value: { text: "y" } }), /important: Invalid input/);
@@ -160,6 +167,25 @@ describe("forgetting", () => {
     assert.deepEqual([texts(), texts("message")], [["Twelve"], ["We are twelve."]]);
     assert.throws(() => s.session("research").write(fact("language-2", "Go", ada.source)), ForgottenError);
     assert.throws(() => s.session("research").write(fact("language-2", "Rust", late)), ForgottenError);
+  });
+
+  it("covers what one person told us even when their message was not recorded and the entry names nobody", () => {
+    const heard = s.event("mail", { prospect: "larch-labs", person: "ada", text: "Our budget is small." });
+    const colleague = s.event("mail", { prospect: "larch-labs", person: "bo", text: "We use Linux." });
+    s.session("research").write(fact("budget", "A small budget", heard));
+    s.session("research").write(fact("system", "Linux", colleague));
+    s.session("conversation").forget({ person: "ada" }, s.reply("Please forget me.").source);
+    assert.deepEqual(texts(), ["Linux"]);
+  });
+
+  it("works inside a larger transaction, as a stage's local change does", () => {
+    const { source } = s.reply("Our budget is small.");
+    s.session("research").write(fact("budget", "A small budget", source));
+    const request = s.reply("Please forget me.").source;
+    assert.throws(() => s.store.db.tx(() => { s.session("conversation").forget({ person: "ada" }, request); throw new Error("the stage failed"); }), /the stage failed/);
+    assert.deepEqual(texts(), ["A small budget"]);
+    const result = s.store.db.tx(() => s.session("conversation").forget({ person: "ada" }, request));
+    assert.deepEqual([texts(), result.fileCleaned], [[], false]);
   });
 
   it("overwrites the content in the memory table's file, while the event log still holds the original", () => {
