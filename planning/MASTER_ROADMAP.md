@@ -259,6 +259,8 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | --- | --- |
 | 9 | Read the operator contract and its service schemas (`BLK-01`). Decide the model provider and a spending limit. Verify how many graded attempts there are. |
 | 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
+| 9, open | The operator contract is known only in part, and no real model has been called. What is missing and who provides it: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md), [MODEL_ACCESS.md](MODEL_ACCESS.md). |
+| 10 | Read "What Step 10 needs to know" in [src/model/README.md](../src/model/README.md): keep the provider's data, refuse rejected proposals in the tool middleware, turn off LangChain's own retries, enforce turns. |
 | 10 | Store graph checkpoints in our own SQLite file, in tables of our own, and write them only under the job's lease. The table name of LangGraph's SQLite saver, `checkpoints`, is already ours. |
 | 10 | Keep only the run's position, messages of the run and references in graph state. Never the assembled context, a price, an approval or an opt-out: read those again after every resume. |
 | 10 | Delete a run's graph state when the run ends and when something it used is forgotten. |

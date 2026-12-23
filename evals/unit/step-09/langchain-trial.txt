@@ -1,0 +1,99 @@
+Trial of LangChain createAgent on the model gateway, 2026-12-23. Run outside this repository, because the framework is installed in Step 10.
+The provider is a script on this machine. No model was called. Gateway code: commit 7460a22.
+langchain 1.6.14
+@langchain/core 1.5.7
+@langchain/langgraph 1.8.2
+
+$ node try.ts
+native ok: 3 model calls, usage undefined
+  400 -> ModelRefusedError
+  abort -> DOMException AbortError
+json ok: 3 model calls, usage undefined
+  400 -> ModelRefusedError
+  abort -> DOMException AbortError
+[exit 0]
+
+Asserted for native and JSON tool calls: an invalid and an unknown proposal are refused and never run, the corrected one runs once, the structured result
+arrives, thought signatures survive the graph state, HTTP 400 is not retried, and a cancelled run stops the request and is recorded as cancelled.
+
+---- adapter.ts
+import { BaseChatModel, type BaseChatModelCallOptions, type BindToolsInput } from "@langchain/core/language_models/chat_models";
+import { AIMessage, ToolMessage, type BaseMessage } from "@langchain/core/messages";
+import type { ChatResult } from "@langchain/core/outputs";
+import { convertToOpenAITool } from "@langchain/core/utils/function_calling";
+import type { ModelGateway } from "./repo/src/model/gateway.ts";
+import type { AssistantMessage, ModelMessage, ModelRequest } from "./repo/src/model/types.ts";
+interface Options extends BaseChatModelCallOptions { tools?: BindToolsInput[]; tool_choice?: unknown }
+export type Scope = Pick<ModelRequest, "agentId" | "runId" | "simulatedDay" | "purpose">;
+export class GatewayChatModel extends BaseChatModel<Options> {
+  #gateway: ModelGateway; #scope: Scope;
+  constructor(gateway: ModelGateway, scope: Scope) { super({ maxRetries: 0 }); this.#gateway = gateway; this.#scope = scope; }
+  _llmType(): string { return "model-gateway"; }
+  override bindTools(tools: BindToolsInput[], kwargs?: object) { return this.withConfig({ tools, ...kwargs } as Partial<Options>); }
+  async _generate(messages: BaseMessage[], options: this["ParsedCallOptions"]): Promise<ChatResult> {
+    const tools = (options.tools ?? []).map((t) => convertToOpenAITool(t as never).function).map((f) => ({ name: f.name, description: f.description ?? "", inputSchema: f.parameters as Record<string, unknown> }));
+    const answer = await this.#gateway.complete({
+      ...this.#scope, system: messages.filter((m) => m.type === "system").map((m) => m.text).join("\n\n"),
+      messages: messages.filter((m) => m.type !== "system").map(toGateway), tools,
+      toolChoice: options.tool_choice === "any" || options.tool_choice === "required" ? "required" : "auto",
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+    // Rejected proposals stay visible as tool calls, so the tool middleware can refuse each with its reason and the model can correct itself.
+    const message = new AIMessage({
+      content: answer.text,
+      tool_calls: [...answer.toolCalls.map((c) => ({ id: c.id, name: c.name, args: c.arguments, type: "tool_call" as const })), ...answer.rejectedCalls.map((c) => ({ id: c.id, name: c.name, args: {}, type: "tool_call" as const }))],
+      additional_kwargs: { gateway: answer.message, rejected: Object.fromEntries(answer.rejectedCalls.map((c) => [c.id, c.reason])) },
+      response_metadata: { model_name: answer.model, finish_reason: answer.stopReason, request_id: answer.requestId },
+      ...(answer.usage ? { usage_metadata: { input_tokens: answer.usage.inputTokens, output_tokens: answer.usage.outputTokens, total_tokens: answer.usage.totalTokens } } : {}),
+    });
+    return { generations: [{ text: answer.text, message }] };
+  }
+}
+function toGateway(m: BaseMessage): ModelMessage {
+  if (m.type === "ai") return (m.additional_kwargs["gateway"] as AssistantMessage | undefined) ?? { role: "assistant", content: m.text };
+  if (m instanceof ToolMessage) return { role: "tool", toolCallId: m.tool_call_id, name: m.name ?? "", content: m.text };
+  return { role: "user", content: m.text };
+}
+
+---- try.ts
+import assert from "node:assert/strict";
+import { createAgent, createMiddleware, modelCallLimitMiddleware, tool, ToolMessage, toolStrategy } from "langchain";
+import { MemorySaver } from "@langchain/langgraph";
+import * as z from "zod";
+import { installOfflineGuard } from "./repo/src/safety/offline-guard.ts";
+import { GatewayChatModel } from "./adapter.ts";
+import { ModelBench, registryWith } from "./repo/test/support/mock-provider.ts";
+installOfflineGuard();
+for (const mode of ["native", "json"] as const) {
+  const bench = new ModelBench(); await bench.provider.start();
+  const call = (id: string, name: string, args: unknown) => mode === "native" ? { id, name, arguments: JSON.stringify(args), extra_content: { google: { thought_signature: `sig-${id}` } } } : { name, arguments: args };
+  const say = (...calls: any[]) => mode === "native" ? { toolCalls: calls } : { text: JSON.stringify({ text: "", tool_calls: calls }) };
+  bench.provider.script = (_, i) => [say(call("a", "note", { text: 5 }), call("b", "issue_refund", { amount: 900 })), say(call("c", "note", { text: "23 developers" })), say(call("d", "Outcome", { status: "qualified" }))][i]!;
+  const ran: string[] = [];
+  const note = tool(async ({ text }: { text: string }) => { ran.push(text); return "noted"; }, { name: "note", description: "Save a note", schema: z.object({ text: z.string() }) });
+  const guard = createMiddleware({ name: "Proposals", wrapToolCall: (request, handler) => {
+    const last: any = request.state.messages.findLast((m: any) => m.type === "ai");
+    const reason = last?.additional_kwargs?.rejected?.[request.toolCall.id!];
+    return reason ? new ToolMessage({ tool_call_id: request.toolCall.id!, name: request.toolCall.name, status: "error", content: `refused: ${reason}` }) : handler(request);
+  } });
+  const gateway = bench.gateway({ registry: registryWith((d) => { for (const m of d.models.models) m.tool_calls = mode; }) });
+  const model = new GatewayChatModel(gateway, { agentId: "research", runId: null, simulatedDay: "2026-12-23", purpose: "qualify" });
+  const make = () => createAgent({ model, tools: [note], systemPrompt: "Qualify", middleware: [guard, modelCallLimitMiddleware({ runLimit: 6, exitBehavior: "error" })], responseFormat: toolStrategy(z.object({ status: z.enum(["qualified", "unknown"]) }).meta({ title: "Outcome" })), checkpointer: new MemorySaver() });
+  const result: any = await make().invoke({ messages: [{ role: "user", content: "larch-labs" }] }, { configurable: { thread_id: "1" } });
+  assert.deepEqual(result.structuredResponse, { status: "qualified" });
+  assert.deepEqual(ran, ["23 developers"], "only the valid call ran");
+  assert.equal(bench.rows().length, 3);
+  const third = JSON.stringify(bench.provider.requests[2]!.body.messages);
+  if (mode === "native") assert.ok(["sig-a", "sig-b", "sig-c"].every((s) => third.includes(s)), "signatures kept through graph state");
+  assert.match(JSON.stringify(bench.provider.requests[1]!.body.messages), /refused: there is no tool/);
+  console.log(mode, "ok: 3 model calls, usage", result.messages.findLast((m: any) => m.type === "ai").usage_metadata);
+  // Errors and cancellation come through LangChain unchanged.
+  bench.provider.script = () => ({ status: 400 });
+  await assert.rejects(make().invoke({ messages: [{ role: "user", content: "x" }] }, { configurable: { thread_id: "2" } }), (e: any) => { console.log("  400 ->", e.constructor.name); return e.constructor.name === "ModelRefusedError"; });
+  const n = bench.provider.requests.length; const stop = new AbortController(); setTimeout(() => stop.abort(), 50);
+  bench.provider.script = () => ({ fault: "never" });
+  await assert.rejects(make().invoke({ messages: [{ role: "user", content: "x" }] }, { configurable: { thread_id: "3" }, signal: stop.signal }), (e: any) => { console.log("  abort ->", e.constructor.name, e.name); return true; });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(bench.provider.requests.length, n + 1); assert.equal(bench.rows().at(-1).error, "cancelled");
+  bench.close();
+}

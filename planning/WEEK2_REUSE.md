@@ -40,13 +40,24 @@ These follow the Week 2 design but are rewritten, because Week 2 keys everything
 
 Week 2 has no scoped memory, so the rest of Step 8 is new.
 
+## Adapted in Step 9
+
+| Week 2 file | Here | Kept | Changed |
+| --- | --- | --- | --- |
+| `src/model/gateway.ts` | [gateway.ts](../src/model/gateway.ts), [http.ts](../src/model/http.ts) | Reserve before each attempt, retry and fallback rules, no redirects | Tools and tool results. Limits from the registry, for each agent and simulated day. The transport is separate. |
+| `src/model/ledger.ts`, `ratelimit.ts` | [ledger.ts](../src/model/ledger.ts) | Known, reserved and estimated amounts stay apart. Limits survive a restart. | One table and one transaction for tokens, money and provider limits, instead of two databases. Agent, run and simulated day replace order and stage. |
+| `src/model/structured.ts` | [structured.ts](../src/model/structured.ts), [proposals.ts](../src/model/proposals.ts) | Check, tell the model what is wrong, ask once more | The model sees the schema. An answer that was cut off is not repeated. |
+| `src/model/errors.ts` | [errors.ts](../src/model/errors.ts) | One class for each cause | Split by whether trying later can help. The provider's words are kept out of messages. |
+| `src/model/catalog.ts` | [registries/models.json](../registries/models.json) | Model, price and fallbacks as configuration | Part of the versioned registry, with the owner's approval |
+| `test/fake-gateway.ts` | [mock-provider.ts](../test/support/mock-provider.ts) | A scripted local server | Tool calls |
+
+**Left out:** the Codex, Claude Code and Antigravity clients, the metering proxy, the Anthropic format, and everything for the coding-agent sandbox. If Daniel approves a subscription instead of the free tier, only a `Transport` for it has to be added.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
-| Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those, unless the approved model access turns out to need one of them. |
-| Cost ledger, `src/model/ledger.ts` | 9 | Replace order and stage columns with agent, simulated day and trace. Known, reserved and unpriced costs stay separate. |
 | Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
 | Kill switch, `src/safety/kill-switch.ts` | 11 | Rename the settings and add an owner resume for the global switch. |
 | Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |

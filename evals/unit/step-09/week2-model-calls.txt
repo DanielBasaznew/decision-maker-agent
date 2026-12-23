@@ -1,0 +1,31 @@
+Week 2 model calls by kind of access, read from a copy of the Week 2 file .runtime/data/harness.db on 2026-12-23.
+That file is not in any repository. Only counts are shown. Coding-agent calls are left out (via = 'direct').
+The jobs were Week 2 jobs, so quality for Week 3 cannot be read from this.
+
+Attempts by result
+  SELECT api, state, http_status, COUNT(*) AS attempts FROM model_calls WHERE via='direct' GROUP BY 1,2,3 ORDER BY 1,2
+  api=antigravity-cli  state=ok  http_status=200  attempts=109
+  api=claude-code  state=failed  http_status=429  attempts=1
+  api=claude-code  state=ok  http_status=200  attempts=57
+  api=openai-chat  state=failed  http_status=503  attempts=36
+  api=openai-chat  state=ok  http_status=200  attempts=50
+
+Answered calls by model; a repair is a second call after an answer in the wrong form
+  SELECT api, model, SUM(purpose NOT LIKE '%.repair') AS first_calls, SUM(purpose LIKE '%.repair') AS repairs FROM model_calls WHERE via='direct' AND state='ok' GROUP BY 1,2
+  api=antigravity-cli  model=gemini-4-hydrogen-high  first_calls=30  repairs=1
+  api=antigravity-cli  model=gemini-helium-high  first_calls=7  repairs=9
+  api=antigravity-cli  model=gemini-helium-medium  first_calls=55  repairs=7
+  api=claude-code  model=claude-opus-5-5  first_calls=3  repairs=1
+  api=claude-code  model=claude-sonnet-5-5  first_calls=44  repairs=9
+  api=openai-chat  model=gemini-3.1-flash-lite  first_calls=8  repairs=5
+  api=openai-chat  model=gemini-3.5-flash-lite  first_calls=31  repairs=6
+
+The same job through each access
+  SELECT api, COUNT(*) AS calls, MIN(input_tokens) AS min_input_tokens, CAST(AVG(input_tokens) AS INT) AS avg_input_tokens, CAST(AVG(output_tokens) AS INT) AS avg_output_tokens, CAST(AVG(duration_ms) AS INT) AS avg_ms FROM model_calls WHERE via='direct' AND state='ok' AND purpose='discovery.plan' GROUP BY 1
+  api=antigravity-cli  calls=41  min_input_tokens=15754  avg_input_tokens=20374  avg_output_tokens=2875  avg_ms=19295
+  api=claude-code  calls=19  min_input_tokens=4127  avg_input_tokens=6609  avg_output_tokens=1059  avg_ms=9347
+  api=openai-chat  calls=14  min_input_tokens=1264  avg_input_tokens=5515  avg_output_tokens=141  avg_ms=6633
+
+ChatGPT sign-in, from another Week 2 file: .runtime/evidence/step18-rehearsal/run2/harness.db
+  SELECT api, model, COUNT(*) AS calls, MIN(input_tokens) AS min_input_tokens, CAST(AVG(input_tokens) AS INT) AS avg_input_tokens, CAST(AVG(output_tokens) AS INT) AS avg_output_tokens, CAST(AVG(duration_ms) AS INT) AS avg_ms FROM model_calls WHERE via='direct' AND state='ok' AND purpose='discovery.plan' GROUP BY 1,2
+  api=openai-codex  model=gpt-6.2-sol  calls=3  min_input_tokens=1923  avg_input_tokens=3251  avg_output_tokens=848  avg_ms=18965

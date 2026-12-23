@@ -148,4 +148,6 @@ No `.zip` archive was present; the extracted directory `/home/daniel/10academy/W
 | `BLK-05` | Week 2 `verified-delivery-harness` compatibility with `factory@1.0.0`. | `[RESOLVED — DESIGN]` | Read-only Step 2 inspection (`@ 4d20e97`) confirmed `src/contract/schemas.ts` matches `factory@1.0.0`. Week 2 implements the *server* side; Week 3 builds a *client* adapter targeting our own harness (single controlled path, never dual-submitted). |
 | `BLK-06` | Endpoint registration tools (`endpoint_register`, `endpoint_check`, `endpoint_check_contract`, `endpoint_run_start`) are not bound in this Interim authoring session. | `[VERIFIED-LIVE]` | Expected for an Interim-bound token; registration uses the Sim Hours UI (`My agents → Endpoints`) or a token with `agents.self` + `support.build_agent`. |
 
+*Added 2026-12-23 (Step 9):* `BLK-01` was checked again and is still open. The current state is in [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md).
+
 *Notice:* Live **Interim authoring (Steps 3–4)** is **UNBLOCKED** — `swan-author` is connected, bound to assignment `bb5a9d03-fb9b-4576-a2a2-f1f652448824`, and exposes all required world, scenario, validation, and submission tools.

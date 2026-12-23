@@ -36,6 +36,12 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - Do not copy a registry fact or a sent message into memory. Do not store an assembled context or a summary for later use.
 - Anything that may repeat a prospect's words is `untrusted` in the catalog. Never cut a mandatory item to make a context fit.
 
+## Models
+
+- Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
+- Do not run `npm run model:check`, or use a subscription, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
+- Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
+
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.

@@ -9,6 +9,7 @@ These JSON files are the source of truth for the owner, the products and the age
 | `products/<id>.json` | Offer, price, capabilities with evidence, limitations, capacity and delivery channel |
 | `agents/<id>.json` | Role, instructions, tools, budgets, context recipe and memory access |
 | `catalog.json` | The names other records may use: tools, conditions, context sources, triggers, channels, evaluations. `planned` means nothing runs yet, and `step` says when it is built. |
+| `models.json` | The model provider, our request limits, each model with its price and fallbacks, and the owner's approval of this access. Never a key. |
 | `versions.json` | The SHA-256 of every released version. Written by `npm run registry:update`, never by hand. |
 
 ## Make a change

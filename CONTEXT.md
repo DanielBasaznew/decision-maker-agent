@@ -22,7 +22,8 @@ Three rules explain the rest:
 | Who must not be contacted | `prospect_controls` | Set by `conversation`, lifted only by the owner |
 | What we sent, requested or ordered, and the result | `action_ledger` | The action runner only |
 | Discovery strategy; message templates | Planned: Steps 13 and 14 | |
-| Approval decisions, kill switch; traces and cost; pipeline stage | Planned: Steps 11, 10 and 12 | |
+| Model requests, usage and cost | `model_calls` | The model gateway only |
+| Approval decisions, kill switch; traces; pipeline stage | Planned: Steps 11, 10 and 12 | |
 
 Memory has no kind of entry for a price, rule, product claim or permission. Business memory also refuses dollar amounts and the ID of any known prospect. A sent message is not copied into memory: a conversation is put together from received messages (memory) and sent ones (ledger).
 
@@ -167,4 +168,4 @@ Token and turn limits below are **approved initial engineering targets** (`2026-
 | **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |
 
-When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).
+When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. The daily caps, the cycle cap and the output limit are enforced by [the gateway](src/model/README.md) before each request. The turn limit waits for Step 10. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).

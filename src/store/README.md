@@ -12,9 +12,10 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `action_history` | Every change of an action, written in the same transaction |
 | `memory_entries`, `memory_tombstones` | What we remember, and that something was forgotten. [CONTEXT.md](../../CONTEXT.md) explains both. |
 | `prospect_controls` | Opt-outs and the owner's decisions to lift them. Append-only |
+| `model_calls`, `model_blocks` | Every request to a model with its reservation, usage and cost, and models that are closed for now. [The gateway](../model/README.md) explains both. |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
-[queue.ts](queue.ts) owns the first three, [checkpoints.ts](checkpoints.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
+[queue.ts](queue.ts) owns the first three, [checkpoints.ts](checkpoints.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, [ledger.ts](../model/ledger.ts) owns the model tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
 
 ## A run
 
