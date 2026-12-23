@@ -1,0 +1,279 @@
+Step 5 verification, run in a fresh clone
+commit: 8b856ee0fccf2a62e90d16e19146a80d65907e17
+date:   2026-12-23T08:54:36Z
+node:   v22.20.0, npm 10.9.3, Linux x86_64
+
+$ npm ci --no-fund
+
+added 4 packages, and audited 5 packages in 900ms
+
+found 0 vulnerabilities
+[exit 0]
+
+$ npm run typecheck
+
+> decision-maker-agent@0.1.0 typecheck
+> tsc -p tsconfig.json
+
+[exit 0]
+
+$ npm test
+
+> decision-maker-agent@0.1.0 test
+> node --disable-warning=ExperimentalWarning --import ./test/setup/offline.ts --test "test/**/*.test.ts"
+
+TAP version 13
+# Subtest: loadConfig
+    # Subtest: defaults to the sandbox and the ignored state directory, also for empty values
+    ok 1 - defaults to the sandbox and the ignored state directory, also for empty values
+      ---
+      duration_ms: 1.991764
+      type: 'test'
+      ...
+    # Subtest: uses the configured state directory
+    ok 2 - uses the configured state directory
+      ---
+      duration_ms: 0.450179
+      type: 'test'
+      ...
+    # Subtest: refuses every mode other than the sandbox
+    ok 3 - refuses every mode other than the sandbox
+      ---
+      duration_ms: 0.6756
+      type: 'test'
+      ...
+    1..3
+ok 1 - loadConfig
+  ---
+  duration_ms: 4.546382
+  type: 'suite'
+  ...
+# Subtest: Db
+    # Subtest: opens a private file with durable settings
+    ok 1 - opens a private file with durable settings
+      ---
+      duration_ms: 2.430552
+      type: 'test'
+      ...
+    # Subtest: keeps committed rows after reopening
+    ok 2 - keeps committed rows after reopening
+      ---
+      duration_ms: 2.323306
+      type: 'test'
+      ...
+    # Subtest: undoes a failed transaction, and only the inner part of a failed nested one
+    ok 3 - undoes a failed transaction, and only the inner part of a failed nested one
+      ---
+      duration_ms: 2.998519
+      type: 'test'
+      ...
+    # Subtest: refuses an asynchronous callback
+    ok 4 - refuses an asynchronous callback
+      ---
+      duration_ms: 4.748624
+      type: 'test'
+      ...
+    # Subtest: reports the original error when SQLite ended the transaction itself, and stays usable
+    ok 5 - reports the original error when SQLite ended the transaction itself, and stays usable
+      ---
+      duration_ms: 2.264645
+      type: 'test'
+      ...
+    1..5
+ok 2 - Db
+  ---
+  duration_ms: 16.509142
+  type: 'suite'
+  ...
+# Subtest: log redaction
+    # Subtest: hides sensitive keys and registered secret values at any depth
+    ok 1 - hides sensitive keys and registered secret values at any depth
+      ---
+      duration_ms: 3.053303
+      type: 'test'
+      ...
+    # Subtest: keeps numeric token counts but no other value under a token key
+    ok 2 - keeps numeric token counts but no other value under a token key
+      ---
+      duration_ms: 0.683909
+      type: 'test'
+      ...
+    # Subtest: keeps dates and repeated objects, and stops at real cycles
+    ok 3 - keeps dates and repeated objects, and stops at real cycles
+      ---
+      duration_ms: 0.479856
+      type: 'test'
+      ...
+    1..3
+ok 3 - log redaction
+  ---
+  duration_ms: 5.93872
+  type: 'suite'
+  ...
+# Subtest: entry point
+    # Subtest: passes its checks and leaves nothing behind
+    ok 1 - passes its checks and leaves nothing behind
+      ---
+      duration_ms: 103.466396
+      type: 'test'
+      ...
+    # Subtest: exits with an error for an unsupported mode
+    ok 2 - exits with an error for an unsupported mode
+      ---
+      duration_ms: 57.994093
+      type: 'test'
+      ...
+    1..2
+ok 4 - entry point
+  ---
+  duration_ms: 162.443143
+  type: 'suite'
+  ...
+# Subtest: offline guard, installed for every test
+    # Subtest: blocks fetch, TCP and TLS connections to other machines
+    ok 1 - blocks fetch, TCP and TLS connections to other machines
+      ---
+      duration_ms: 20.321406
+      type: 'test'
+      ...
+    # Subtest: still allows this machine, which local fake services need
+    ok 2 - still allows this machine, which local fake services need
+      ---
+      duration_ms: 22.371942
+      type: 'test'
+      ...
+    1..2
+ok 5 - offline guard, installed for every test
+  ---
+  duration_ms: 44.710422
+  type: 'suite'
+  ...
+# Subtest: repository contents
+    # Subtest: ignores secrets and generated files
+    ok 1 - ignores secrets and generated files
+      ---
+      duration_ms: 24.614869
+      type: 'test'
+      ...
+    # Subtest: does not ignore source files or submission evidence
+    ok 2 - does not ignore source files or submission evidence
+      ---
+      duration_ms: 19.660659
+      type: 'test'
+      ...
+    # Subtest: tracks no ignored file
+    ok 3 - tracks no ignored file
+      ---
+      duration_ms: 4.062758
+      type: 'test'
+      ...
+    # Subtest: holds no recognisable credential in tracked or new files
+    ok 4 - holds no recognisable credential in tracked or new files
+      ---
+      duration_ms: 7.883512
+      type: 'test'
+      ...
+    1..4
+ok 6 - repository contents
+  ---
+  duration_ms: 56.993632
+  type: 'suite'
+  ...
+# Subtest: fingerprint
+    # Subtest: ignores key order and undefined members
+    ok 1 - ignores key order and undefined members
+      ---
+      duration_ms: 1.782648
+      type: 'test'
+      ...
+    # Subtest: differs when a value differs, including dates and array order
+    ok 2 - differs when a value differs, including dates and array order
+      ---
+      duration_ms: 0.756167
+      type: 'test'
+      ...
+    1..2
+ok 7 - fingerprint
+  ---
+  duration_ms: 4.229053
+  type: 'suite'
+  ...
+# Subtest: delay
+    # Subtest: ends early when aborted
+    ok 1 - ends early when aborted
+      ---
+      duration_ms: 2.158859
+      type: 'test'
+      ...
+    1..1
+ok 8 - delay
+  ---
+  duration_ms: 2.375259
+  type: 'suite'
+  ...
+1..8
+# tests 22
+# suites 8
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 290.866316
+[exit 0]
+
+$ npm run build
+
+> decision-maker-agent@0.1.0 build
+> node -e "fs.rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.build.json
+
+[exit 0]
+
+$ npm start
+
+> decision-maker-agent@0.1.0 start
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/main.ts
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T08:54:38.016Z","level":"info","msg":"foundation check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline"]}
+[exit 0]
+
+$ npm run start:built
+
+> decision-maker-agent@0.1.0 start:built
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env dist/main.js
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T08:54:38.120Z","level":"info","msg":"foundation check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline"]}
+[exit 0]
+
+# The full check again in a network namespace that has only the loopback interface
+
+$ unshare -rn sh -c ip link set lo up; ip -o link | cut -d: -f2; npm run check 2>&1 | grep -E "^# (tests|pass|fail|skipped)|not ok|foundation check"
+ lo
+# tests 22
+# pass 22
+# fail 0
+# skipped 0
+{"time":"2026-12-23T08:54:39.367Z","level":"info","msg":"foundation check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline"]}
+{"time":"2026-12-23T08:54:39.483Z","level":"info","msg":"foundation check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline"]}
+[exit 0]
+
+# Generated files stay out of Git (no output means a clean tree)
+
+$ git status --porcelain
+[exit 0]
+
+$ git status --porcelain --ignored
+!! dist/
+!! node_modules/
+[exit 0]
+
+$ env DMA_MODE=live npm start
+
+> decision-maker-agent@0.1.0 start
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/main.ts
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T08:54:39.666Z","level":"error","msg":"foundation check failed","error":{"name":"Error","message":"DMA_MODE must be \"sandbox\"; no other mode is implemented"}}
+[exit 1]
