@@ -36,7 +36,7 @@ These follow the Week 2 design but are rewritten, because Week 2 keys everything
 
 | Week 2 file | Here | Changed |
 | --- | --- | --- |
-| `src/discovery/untrusted.ts` | [src/context/untrusted.ts](../src/context/untrusted.ts) | The patterns look for what a prospect might try, such as a claimed approval or a new price. Text is no longer clipped inside a block. The flags are a signal only; the policy gate (Step 10) decides. |
+| `src/discovery/untrusted.ts` | [src/context/untrusted.ts](../src/context/untrusted.ts) | The patterns look for what a prospect might try, such as a claimed approval or a new price. Text is no longer clipped inside a block. The flags are a signal only; the policy gate (Step 11) decides. |
 
 Week 2 has no scoped memory, so the rest of Step 8 is new.
 
@@ -45,11 +45,11 @@ Week 2 has no scoped memory, so the rest of Step 8 is new.
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
-| Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those. |
+| Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those, unless the approved model access turns out to need one of them. |
 | Cost ledger, `src/model/ledger.ts` | 9 | Replace order and stage columns with agent, simulated day and trace. Known, reserved and unpriced costs stay separate. |
-| Tracing, `src/observability.ts` | 9 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
-| Kill switch, `src/safety/kill-switch.ts` | 10 | Rename the settings and add an owner resume for the global switch. |
-| Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 14, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
-| Relay and MCP, `src/relay/`, `src/mcp/` | 19 | Waits for the operator contract (`BLK-01`). |
+| Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
+| Kill switch, `src/safety/kill-switch.ts` | 11 | Rename the settings and add an owner resume for the global switch. |
+| Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
+| Relay and MCP, `src/relay/`, `src/mcp/` | 12, 19 | Waits for the operator contract (`BLK-01`). |
 
 **Not reused:** the coding-agent runners, product repositories, deployment and examiner code, `@earendil-works/pi-coding-agent`, and any Week 2 credential or GitHub App.

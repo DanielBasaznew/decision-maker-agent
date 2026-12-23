@@ -1,6 +1,6 @@
 # Traces
 
-**Status: convention only. No trace has been recorded yet.** Trace writing starts in Step 9; the submitted sales week is Step 18.
+**Status: convention only. No trace has been recorded yet.** Trace writing starts in Step 10; the submitted sales week is Step 18.
 
 - **Path:** `traces/<run-id>/steps.jsonl`, one JSON object per step, append-only.
 - **Run ID:** `<UTC start as YYYYMMDDTHHMMSSZ>-<short commit SHA>-<purpose>`, for example `20261224T081500Z-abc1234-slice`.

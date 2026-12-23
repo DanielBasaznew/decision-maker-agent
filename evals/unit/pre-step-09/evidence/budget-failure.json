@@ -1,0 +1,56 @@
+{
+  "error": "ContextBudgetError",
+  "message": "the mandatory context of conversation needs about 10671 tokens, but its budget is 7000. Largest parts: commitments 8268, product_offer 979, policies 626",
+  "needed_tokens_estimated": 10671,
+  "budget_tokens": 7000,
+  "mandatory_sections": [
+    {
+      "source": "commitments",
+      "tokens": 8268
+    },
+    {
+      "source": "product_offer",
+      "tokens": 979
+    },
+    {
+      "source": "policies",
+      "tokens": 626
+    },
+    {
+      "source": "role",
+      "tokens": 240
+    },
+    {
+      "source": "product_prices",
+      "tokens": 140
+    },
+    {
+      "source": "prospect_profile",
+      "tokens": 61
+    },
+    {
+      "source": "owner_answers",
+      "tokens": 48
+    },
+    {
+      "source": "owner_rules",
+      "tokens": 23
+    },
+    {
+      "source": "prospect_thread",
+      "tokens": 20
+    },
+    {
+      "source": "task",
+      "tokens": 14
+    },
+    {
+      "source": "opt_out_flag",
+      "tokens": 7
+    },
+    {
+      "source": "discovery_strategy",
+      "tokens": 0
+    }
+  ]
+}

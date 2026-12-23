@@ -2,7 +2,7 @@
 
 > **Status: Design-stage document (Step 2/20 — refined).** The owner goal, pricing, zero default discount authority, and 12 rules below are **`[APPROVED]`** proposed targets (2026-12-22) for implementation planning. Nothing is built or live yet; do not quote prices outside sandbox simulations.
 
-> **Since Step 6, [registries/](../registries/README.md) is the source of truth.** The goal, prices, limits and 12 rules were taken over unchanged. This document stays as the design record. The entries differ from it in these points:
+> **Since Step 6, [registries/](../registries/README.md) is the source of truth.** The goal, prices, limits and 12 rules were taken over unchanged. This document stays as the design record, with the step numbers of the [first roadmap](MASTER_ROADMAP_ORIGINAL.md). The entries differ from it in these points:
 >
 > | Topic | This design | Registry | Reason |
 > | --- | --- | --- | --- |

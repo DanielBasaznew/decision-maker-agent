@@ -1,0 +1,24 @@
+{
+  "week": 1,
+  "run_id": "example-simulated-run",
+  "registry_versions": {
+    "owner": "1.0.0",
+    "rules": "1.1.0",
+    "catalog": "1.3.0",
+    "product:delivery-harness": "1.0.0",
+    "product:spec-readiness-audit": "1.1.0",
+    "agent:conversation": "1.1.0",
+    "agent:lead": "1.0.0",
+    "agent:outreach": "1.0.0",
+    "agent:pilot": "1.2.0",
+    "agent:research": "1.0.0"
+  },
+  "files": {
+    "business/general.md": "9e034ec726222a260f582df90f6dcd42e11642358b287383305120436eee13a4",
+    "operational/brine-works.md": "742bbf75ce590c20137b7fa1fed6cb2e1c156c0523d189f64e43240b76b32933",
+    "operational/general.md": "db2226c2f08e7916ff8952ff5f6efaa63b3e195f569fc1857bffe6fb9fd0117a",
+    "operational/larch-labs.md": "8cf9cfff07be6dcaa93d4f8e271847cd0405ee5a0c9e51c5640f641dc7e127ac",
+    "prospect/brine-works.md": "e7b03d347451f478b37739d588c952ffe3f179a25eb12735d5289ac4e81e6c09",
+    "prospect/larch-labs.md": "ac05395ebce214f59a294e94f973d92ffe51fb964b07d45d6f3d23a223ffd5a1"
+  }
+}

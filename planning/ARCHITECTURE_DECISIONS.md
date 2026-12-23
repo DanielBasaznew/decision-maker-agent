@@ -1,6 +1,8 @@
 # Architecture Decisions, Week 2 Reuse & Risks
 
 > **Status: Design-stage document (Step 2/20).** Records architecture decisions, alternatives weighed, read-only Week 2 compatibility findings, and unresolved risks. No Week 2 files were modified or copied during Step 2. Step 5 later copied three files; see [WEEK2_REUSE.md](WEEK2_REUSE.md).
+>
+> **`ADR-13` in §5 replaces `ADR-01` (2026-12-23).** Everything above §5 is the original record, with the step numbers of the [first roadmap](MASTER_ROADMAP_ORIGINAL.md).
 
 ---
 
@@ -74,3 +76,37 @@
   - **C — 5-agent split (proposed default):** `lead` + `research` + `outreach` + `conversation` + `pilot`.
 - **Metrics recorded:** Qualified-call / end-state accuracy, hidden-fact discovery recall, policy violations / injection failures, commitment retention post-compaction, total latency (wall ms), model calls, input/output/cached tokens, and cost (or `unpriced` w/ token count if subscription/free tier).
 - **Decision rule:** Report raw numbers honestly in `ARCHITECTURE.md` & `evals/benchmarks/`. If Topology B beats C on cost/latency with equal safety & quality, adopt B (config/registry change!) rather than defending an unnecessary split.
+
+---
+
+## 5. Revised Decision (`ADR-13`, 2026-12-23)
+
+**Decision.** One shared executor built on LangChain's `createAgent`, which runs on LangGraph, inside our own queue, policy and action ledger. Approved by Daniel Basaznew with the [revised roadmap](MASTER_ROADMAP.md). It replaces `ADR-01` (fully custom executor). `ADR-02` to `ADR-12` stay.
+
+**Why it changed.** `ADR-01` was made before any code existed. The durable queue, ledger, memory and context assembly are now built and tested, so a framework no longer has to provide them, and its risks can be contained by them. What is left to write, the loop of model and tool calls with interruption and resumption, is what the framework already does.
+
+**What was tried.** An offline experiment ran `createAgent` with a scripted model inside our worker and ledger, with a small checkpoint store of our own that writes only under the job's lease. It used `langchain` 1.6.14 and `@langchain/langgraph` 1.8.2 and is not part of this repository. It was repeated on the code of this audit with the same results:
+
+| Case | Result |
+| --- | --- |
+| Two messages wait for approval, one is approved and one rejected | Only the approved one is sent |
+| SIGKILL just before or just after sending two approved messages | Each arrives once |
+| The service's answer is lost | Found by lookup, not sent again |
+| A stalled worker wakes up after another took over | Its graph state is refused |
+| The model asks for a tool the agent may not use | Refused, not run |
+| The model never stops | Stopped after 6 calls, but the queue then tried the run 5 times |
+
+No real model was used. Quality, cost and speed with a real model are unknown until Step 9.
+
+| Concern | Owner | Never |
+| --- | --- | --- |
+| Prices, rules, products, agents | Registries | Copied into graph state |
+| Events, runs, queue, leases | Our SQLite tables | Replaced by graph threads |
+| Whether an outside effect happened | Action ledger | Decided by a graph checkpoint |
+| Memory, opt-outs, forgetting | Memory tables | Kept as LangGraph long-term memory |
+| Whether an action is allowed | Deterministic policy gate | Decided by a prompt or by framework middleware |
+| Where a run has got to, its turns and interruptions | LangGraph checkpoint, from Step 10 | Kept in our `checkpoints` table as well |
+
+**Alternatives.** The custom executor: fewer dependencies, but more code to write and prove in the time left. LangGraph without `createAgent`: more control, more code, no benefit found so far. LangChain's ready-made approval middleware: not used, because the experiment showed that a rejected tool can run if the rule changes before resumption.
+
+**Cost.** 27 packages (about 106 MB installed) instead of one, types that need casts in one module, and a second kind of state that must be deleted when a run ends or something is forgotten. If the crash tests do not pass in Step 10, the existing stage loop stays.

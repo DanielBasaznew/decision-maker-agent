@@ -42,4 +42,4 @@ The code holds only the loosest outcome allowed for each safety limit. The outco
 
 `npm run registry:evidence` reads each cited file from Git at its commit and compares the hash. It needs the Week 2 repository at the path in `catalog.json`, so it is separate from `npm run check`. If a file no longer matches, set the claim's `status` to `needs_reverification`.
 
-**Limits.** Valid configuration does not prove that a rule is enforced when an agent acts. That is the job of the policy gate (Step 10). A hash proves that the cited file is unchanged, not that it supports the claim: a person has to read it.
+**Limits.** Valid configuration does not prove that a rule is enforced when an agent acts. That is the job of the policy gate (Step 11). A hash proves that the cited file is unchanged, not that it supports the claim: a person has to read it.

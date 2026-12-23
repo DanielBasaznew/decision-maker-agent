@@ -1,0 +1,8 @@
+{
+  "research reads operational memory": "AccessError: research may not read operational memory",
+  "pilot reads the conversation": "AccessError: pilot may not read prospect memory",
+  "outreach writes a fact about a prospect": "AccessError: outreach may not write prospect memory",
+  "research works for Larch Labs and cites a message from Brine Works": "MemoryError: the source is a message from another prospect",
+  "lead writes a price into business memory": "MemoryError: business memory cannot state an amount; prices and limits live only in the registries",
+  "lead reads the profile of a prospect": "AccessError: lead may not read prospect memory"
+}

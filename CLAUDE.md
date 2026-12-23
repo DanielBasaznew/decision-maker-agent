@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-Instructions for any coding agent working in this repository. Read [README.md](README.md) for current status, [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT.md](CONTEXT.md) for the approved design, and [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) for the 20 steps.
+Instructions for any coding agent working in this repository. Read [README.md](README.md) for current status, [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT.md](CONTEXT.md) for the approved design, and [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) for the 20 steps and what each must take over from earlier ones.
 
 ## Scope
 
 - Do only the step Daniel approved, then stop and report. Do not build ahead for later steps.
-- The custom TypeScript design is decided (`ADR-01`). Do not reopen it without a concrete blocker.
+- The architecture is decided (`ADR-13`): LangChain `createAgent` on LangGraph as the shared executor from Step 10, inside our own queue, policy, ledger, memory and context code. Do not reopen it without a concrete blocker, and do not install the framework earlier.
 - Prefer an existing file, a Node built-in or a Week 2 component to new code. Add a dependency only when the current step uses it, with an exact version.
 - Leave unrelated changes alone. Preserve planning documents, `simhours/` and recorded evidence.
 
@@ -26,6 +26,7 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 
 - Follow [src/store/README.md](src/store/README.md). Every outside effect goes through `ActionRunner`; never call a service directly.
 - Migrations are append-only. Decide what to send in one stage and send it in the next.
+- Graph checkpoints hold where a run has got to, never business facts. Only one system records a run's progress: keep [checkpoints.ts](src/store/checkpoints.ts) until its replacement passes the crash tests, then remove it.
 - An adapter states only the idempotency and lookup that its service really guarantees. If you are not sure, leave it out.
 
 ## Memory and context

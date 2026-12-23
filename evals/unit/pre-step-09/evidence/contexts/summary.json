@@ -1,0 +1,534 @@
+[
+  {
+    "agent": "conversation",
+    "bytes_measured": 7719,
+    "tokens_estimated": 2573,
+    "budget_tokens": 7000,
+    "sections": [
+      {
+        "source": "role",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 719,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "policies",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 1876,
+        "items": 12,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "task",
+        "trust": "record",
+        "status": "included",
+        "bytes": 41,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "prospect_thread",
+        "trust": "data",
+        "status": "included",
+        "bytes": 279,
+        "items": 2,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "commitments",
+        "trust": "data",
+        "status": "included",
+        "bytes": 192,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "prospect_profile",
+        "trust": "data",
+        "status": "included",
+        "bytes": 411,
+        "items": 4,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "opt_out_flag",
+        "trust": "record",
+        "status": "included",
+        "bytes": 21,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "product_offer",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 2937,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "product_prices",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 420,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_rules",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 69,
+        "items": 2,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "discovery_strategy",
+        "trust": "authoritative",
+        "status": "not_available",
+        "bytes": 0,
+        "items": 0,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_answers",
+        "trust": "record",
+        "status": "included",
+        "bytes": 143,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      }
+    ],
+    "compaction": {
+      "applied": false,
+      "turns": 2,
+      "shortened": 0,
+      "leftOut": 0,
+      "verbatim": 2,
+      "before": {
+        "estimatedTokens": 2573,
+        "bytes": 7719
+      }
+    },
+    "warnings": []
+  },
+  {
+    "agent": "lead",
+    "bytes_measured": 3827,
+    "tokens_estimated": 1276,
+    "budget_tokens": 6000,
+    "sections": [
+      {
+        "source": "role",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 638,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "policies",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 1013,
+        "items": 5,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "task",
+        "trust": "record",
+        "status": "included",
+        "bytes": 41,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_goal",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 825,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_rules",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 340,
+        "items": 9,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "pipeline_summary",
+        "trust": "record",
+        "status": "included",
+        "bytes": 185,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "approval_status",
+        "trust": "record",
+        "status": "included",
+        "bytes": 87,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "open_risks",
+        "trust": "data",
+        "status": "included",
+        "bytes": 110,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_answers",
+        "trust": "record",
+        "status": "included",
+        "bytes": 143,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "discovery_strategy",
+        "trust": "authoritative",
+        "status": "not_available",
+        "bytes": 0,
+        "items": 0,
+        "shortened": 0,
+        "left_out": 0
+      }
+    ],
+    "compaction": {
+      "applied": false,
+      "turns": 0,
+      "shortened": 0,
+      "leftOut": 0,
+      "verbatim": 0,
+      "before": {
+        "estimatedTokens": 1276,
+        "bytes": 3827
+      }
+    },
+    "warnings": []
+  },
+  {
+    "agent": "outreach",
+    "bytes_measured": 6310,
+    "tokens_estimated": 2104,
+    "budget_tokens": 4500,
+    "sections": [
+      {
+        "source": "role",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 525,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "policies",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 1876,
+        "items": 12,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "task",
+        "trust": "record",
+        "status": "included",
+        "bytes": 41,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "prospect_profile",
+        "trust": "data",
+        "status": "included",
+        "bytes": 411,
+        "items": 4,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "product_offer",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 2937,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "message_templates",
+        "trust": "record",
+        "status": "not_available",
+        "bytes": 0,
+        "items": 0,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "opt_out_flag",
+        "trust": "record",
+        "status": "included",
+        "bytes": 21,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "owner_style_notes",
+        "trust": "record",
+        "status": "included",
+        "bytes": 110,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      }
+    ],
+    "compaction": {
+      "applied": false,
+      "turns": 0,
+      "shortened": 0,
+      "leftOut": 0,
+      "verbatim": 0,
+      "before": {
+        "estimatedTokens": 2104,
+        "bytes": 6310
+      }
+    },
+    "warnings": []
+  },
+  {
+    "agent": "pilot",
+    "bytes_measured": 4716,
+    "tokens_estimated": 1572,
+    "budget_tokens": 3500,
+    "sections": [
+      {
+        "source": "role",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 738,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "policies",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 2243,
+        "items": 14,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "task",
+        "trust": "record",
+        "status": "included",
+        "bytes": 41,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "pilot_specification",
+        "trust": "data",
+        "status": "included",
+        "bytes": 181,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "commitments",
+        "trust": "data",
+        "status": "included",
+        "bytes": 192,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "delivery_channel",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 265,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "product_prices",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 420,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "approval_status",
+        "trust": "record",
+        "status": "included",
+        "bytes": 87,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "order_status",
+        "trust": "record",
+        "status": "included",
+        "bytes": 89,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "opt_out_flag",
+        "trust": "record",
+        "status": "included",
+        "bytes": 21,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      }
+    ],
+    "compaction": {
+      "applied": false,
+      "turns": 0,
+      "shortened": 0,
+      "leftOut": 0,
+      "verbatim": 0,
+      "before": {
+        "estimatedTokens": 1572,
+        "bytes": 4716
+      }
+    },
+    "warnings": []
+  },
+  {
+    "agent": "research",
+    "bytes_measured": 4897,
+    "tokens_estimated": 1633,
+    "budget_tokens": 5000,
+    "sections": [
+      {
+        "source": "role",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 574,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "policies",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 1876,
+        "items": 12,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "task",
+        "trust": "record",
+        "status": "included",
+        "bytes": 41,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "prospect_profile",
+        "trust": "data",
+        "status": "included",
+        "bytes": 411,
+        "items": 4,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "open_questions",
+        "trust": "data",
+        "status": "included",
+        "bytes": 116,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "product_fit",
+        "trust": "authoritative",
+        "status": "included",
+        "bytes": 1426,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "discovery_strategy",
+        "trust": "authoritative",
+        "status": "not_available",
+        "bytes": 0,
+        "items": 0,
+        "shortened": 0,
+        "left_out": 0
+      },
+      {
+        "source": "opt_out_flag",
+        "trust": "record",
+        "status": "included",
+        "bytes": 21,
+        "items": 1,
+        "shortened": 0,
+        "left_out": 0
+      }
+    ],
+    "compaction": {
+      "applied": false,
+      "turns": 0,
+      "shortened": 0,
+      "leftOut": 0,
+      "verbatim": 0,
+      "before": {
+        "estimatedTokens": 1633,
+        "bytes": 4897
+      }
+    },
+    "warnings": []
+  }
+]

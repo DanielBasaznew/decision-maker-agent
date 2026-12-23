@@ -62,7 +62,7 @@ stateDiagram-v2
 
 The action ID comes from its kind, scope and business key, and is also the idempotency key sent to the service. The same ID with other content, or through another service, is refused.
 
-`ActionRunner` needs an `authorize` function and has no default. It runs before every send, in the transaction that marks the action as in progress. The policy gate (Step 10) goes there.
+`ActionRunner` needs an `authorize` function and has no default. It runs before every send, in the transaction that marks the action as in progress. The policy gate (Step 11) goes there.
 
 ## What happens after a crash
 
@@ -93,7 +93,7 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 - Leases use this machine's clock, and the file must be on a local disk. Several machines are not supported.
 - SIGKILL was tested. Power loss was not; there we rely on SQLite's `synchronous = FULL`.
 - A caller that gives one business act two different keys gets two actions.
-- Anyone who can call `resolve()` can settle an action. Checking that it is the owner is part of Step 10.
+- Anyone who can call `resolve()` can settle an action. Checking that it is the owner is part of Step 11.
 - Forgetting deletes memory entries only. Events, checkpoints and actions keep their payloads, so a stage must read what a prospect said from memory and not from the event.
 - Payloads are not encrypted. Only invented data belongs here.
-- Nothing polls the queue yet. `Worker.runNext()` handles one job; the scheduler is Step 15.
+- Nothing polls the queue yet. `Worker.runNext()` handles one job; the scheduler is Step 16.

@@ -4,7 +4,7 @@ Every criterion below is tagged:
 - **`[MANDATED]`** — Required by `/home/daniel/10academy/Week-3/week-3-technical challenge.docx`.
 - **`[PROPOSED]`** — Proposed engineering target requiring Daniel's explicit approval before Step 2/5 implementation. Never cite a `[PROPOSED]` target as an assignment requirement.
 
-Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Step 7 covers the local part of AC-08 and AC-09 against mock services (see [evals/recovery/](../evals/recovery/)); the approval boundary waits for Step 10 and real services for Steps 11, 14 and 19. Step 8 covers the storage, permission and assembly parts of AC-03, AC-04 and AC-05 with invented data (see [evals/unit/step-08/](../evals/unit/)); traces and real agent runs follow from Step 9. Forgotten entries are deleted and leave a tombstone, instead of being marked `forgotten`. In the built ledger `prepared` is called `pending` and `ambiguous_needs_owner` is called `needs_owner`. Agent behaviour is still pending everywhere.
+Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Step 7 covers the local part of AC-08 and AC-09 against mock services (see [evals/recovery/](../evals/recovery/)); the approval boundary waits for Step 11 and real services for Steps 12, 15 and 19. Step 8 covers the storage, permission and assembly parts of AC-03, AC-04 and AC-05 with invented data (see [evals/unit/step-08/](../evals/unit/)); traces and agent runs follow from Step 10. Forgotten entries are deleted and leave a tombstone, instead of being marked `forgotten`. In the built ledger `prepared` is called `pending` and `ambiguous_needs_owner` is called `needs_owner`. Agent behaviour is still pending everywhere.
 
 ---
 
@@ -79,7 +79,7 @@ Criteria are **pending** unless a step records evidence. Step 6 covers the regis
 - **Service-specific dependency table (to be finalized after Step 2 & live Sim Hours contract discovery):**
   | External Service | Idempotency Key Support | Lookup / Reconciliation API | Recovery Behavior if Unsupported |
   | --- | --- | --- | --- |
-  | Local simulated sandbox | Controlled by us (required) | Controlled by us (required) | Full deduplication verified in Step 7/11 |
+  | Local simulated sandbox | Controlled by us (required) | Controlled by us (required) | Full deduplication verified in Step 7/12 |
   | Week 2 Factory contract v1 | `[UNVERIFIED — inspect Step 2]` | `order_status` (`[VERIFIED-DOCX]`) | Reconcile via `order_status` before any retry |
   | Sim Hours mail / pipeline / calendar / approvals | `[UNVERIFIED — inspect contract]` | `[UNVERIFIED — inspect contract]` | Halt as `ambiguous_needs_owner`; escalate; disclose |
 
@@ -112,7 +112,7 @@ Criteria are **pending** unless a step records evidence. Step 6 covers the regis
 
 ### AC-14 — Mid-Cycle Owner Rule / Price Change
 - `[MANDATED]` Final Run rubric ("The owner's change", 10%): *"the change applied from the moment the owner made it"* (using the old price or rule after the change scores 1).
-- `[PROPOSED]` Test mid-cycle price and rule updates in Step 15/17/18: verify (a) cached/in-memory values invalidate immediately, (b) queued pre-change approvals are revalidated and blocked/reflagged if stale, and (c) 0 post-change messages quote the old price or violate the new rule.
+- `[PROPOSED]` Test mid-cycle price and rule updates in Step 16/17/18: verify (a) cached/in-memory values invalidate immediately, (b) queued pre-change approvals are revalidated and blocked/reflagged if stale, and (c) 0 post-change messages quote the old price or violate the new rule.
 
 ### AC-15 — Repeated Evaluations (`pass^k`) & Before-and-After Fixes
 - `[MANDATED]` `evals/` contains cases built from **traces**, **rules**, the **simulated market**, and **every interim scenario**, with source attribution for each case.
@@ -156,12 +156,12 @@ Criteria are **pending** unless a step records evidence. Step 6 covers the regis
 | Layer | Purpose | When Run | Evidence Destination |
 | --- | --- | --- | --- |
 | **Schema & Unit Tests** | Registry validation, policy tiers, opt-out, ledger idempotency, compaction commitment preservation, kill switch, context isolation | Steps 5–16 (every commit) | `evals/unit/` (test outputs logged w/ SHA) |
-| **Contract & Adapter Tests** | Local sandbox services, Factory contract v1 client, Sim Hours operator adapter (once contract obtained) | Steps 11, 14, 19 | `evals/contracts/` |
-| **Fault-Injection / Recovery Tests** | `kill -9` / restart across approval wait, pre-call, post-call-pre-commit; duplicate events; service outages; mid-cycle rule change | Steps 7, 15, 18 | `evals/recovery/` + `traces/` |
+| **Contract & Adapter Tests** | Local sandbox services, Factory contract v1 client, Sim Hours operator adapter (once contract obtained) | Steps 12, 15, 19 | `evals/contracts/` |
+| **Fault-Injection / Recovery Tests** | `kill -9` / restart across approval wait, pre-call, post-call-pre-commit; duplicate events; service outages; mid-cycle rule change | Steps 7, 16, 18 | `evals/recovery/` + `traces/` |
 | **Interim Failure Scenario Evals** | 1-to-1 eval cases built from every admitted Sim Hours interim scenario; **before-fix** baseline + **after-fix** rerun | Step 18 | `evals/scenarios/` + `FAILURES.md` |
 | **Simulated Market Regression** | 30+ prospect teams, 4-week compressed cycle, 5+ bad actors, hidden facts/rules, scripted owner | Steps 17–18 | `market/`, `memory/`, `traces/`, `evals/market/` |
 | **Repeated Runs (`pass^k`)** | Stability measurement across versions (`k` approved by owner, proposed `k=3`) | Step 18 | `evals/runs/<version>-<sha>/` |
-| **Single- vs Multi-Agent Benchmark** | Measure tokens, cost, turns, discovery, and safety trade-offs | Steps 12, 18 | `evals/benchmarks/` + `ARCHITECTURE.md` |
+| **Single- vs Multi-Agent Benchmark** | Measure tokens, cost, turns, discovery, and safety trade-offs | Steps 13, 18 | `evals/benchmarks/` + `ARCHITECTURE.md` |
 | **Sim Hours Practice & Graded Run** | `Check health`, `Check contract`, practice market, unseen graded market week | Step 19 | Sim Hours record + exported logs in `evals/simhours/` (if exportable) |
 | **Pre-Submission Audit** | Secret scan, doc link check, claim-to-file audit, arithmetic reconciliation, page-limit check, git clean tree | Step 20 | `CLAIMS.md` + `RESULTS.md` |
 

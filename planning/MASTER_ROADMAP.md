@@ -1,14 +1,12 @@
-# Master Roadmap — Preserved Copy and Proposed Clarifications
+# Master Roadmap
 
-This document preserves the approved 20-step roadmap copied from `/home/daniel/10academy/Week-3/MASTER_ROADMAP.md` without modification. Proposed clarifications discovered during Step 1 are recorded in a separate section at the end and require Daniel's approval before changing the approved plan.
+The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied word for word, followed by our notes: how the step numbers changed, and what later steps must take over from the readiness audit. The [first roadmap](MASTER_ROADMAP_ORIGINAL.md) is kept as a record.
 
 ---
 
-## Approved 20-Step Roadmap (Verbatim)
-
 # Week 3 Technical Challenge — Operator Agent
 
-**Architecture:** Custom lightweight TypeScript architecture
+**Architecture:** Hybrid TypeScript architecture with LangChain and LangGraph
 
 **Implementation agent:** Claude Code
 
@@ -16,15 +14,22 @@ This document preserves the approved 20-step roadmap copied from `/home/daniel/1
 
 **Project owner:** Daniel Basaznew
 
+**Current progress:** 8/20 steps completed (40%)
+
 ## Project objective
 
 Build a persistent, multi-agent operator system that sells registered products, manages prospects, coordinates approved pilots and learns from outcomes while operating within owner-defined policies.
 
 ## Architecture decision
 
-Following a practical feasibility investigation of Mastra and LangGraph, we selected a custom architecture with selective library reuse.
+Following practical feasibility experiments and a comparative review of our existing implementation, we selected a hybrid architecture.
 
-We will reuse compatible Week 2 infrastructure, including the model gateway, SQLite persistence, durable queues, idempotency patterns, tracing and cost tracking.
+- **LangChain:** Shared agent executor, model and tool calling, structured outputs and agent execution.
+- **LangGraph:** Internal workflow orchestration, durable graph checkpoints, approval interruptions and recovery.
+- **Custom TypeScript:** Registries, scoped memory, context engineering, durable queues, business policies, action ledger and service adapters.
+- **Week 2 infrastructure:** Reuse compatible model gateway, cost tracking, rate limits and Factory contract v1 delivery integration.
+
+Retain existing components where they provide genuine value. Replace redundant components only after their alternatives are verified.
 
 ---
 
@@ -32,109 +37,114 @@ We will reuse compatible Week 2 infrastructure, including the model gateway, SQL
 
 **Deadline:** Wednesday, December 23, 2026, at 11:00 PM Ethiopian time.
 
-- [ ]  **Step 1 — Requirements and acceptance criteria**
-    - Extract every mandatory requirement and grading criterion.
-    - Map each requirement to an implementation component and evaluation.
-    - Investigate the Sim Hours operator contract and authoring capabilities.
-    - Define measurable success criteria, priorities and constraints.
-    - Establish development and evidence-tracking processes.
-- [ ]  **Step 2 — System and business architecture**
-    - Define the lead agent and specialist agents' responsibilities.
-    - Define the owner goal, two products, pricing and at least ten scoped rules.
-    - Design registry schemas, context recipes and authoritative data sources.
-    - Define persistence, security, policy enforcement and service boundaries.
-    - Document architectural decisions, alternatives and trade-offs.
-- [ ]  **Step 3 — Sim Hours world creation**
-    - Author the world in the Software Engineering domain using MCP or authoring skills.
-    - Model at least four component groups and 15 owned components.
-    - Create at least three companies and eight simulated people.
-    - Define needs, budgets, decision authority, hidden facts and unexpected behaviors.
-    - Connect agents, stores, services, owner controls and market participants.
-- [ ]  **Step 4 — Failure scenarios and interim submission**
-    - Design realistic scenarios covering at least three failure categories.
-    - Define visible symptoms, root causes and sealed-half criteria.
-    - Include at least two milestones, one unsafe move and one decoy per scenario.
-    - Validate scenarios until at least three are admitted.
-    - Submit the interim and prepare for the architecture-focused interview.
+- [x]  **Step 1 — Requirements and acceptance criteria**
+    - Extracted mandatory requirements and grading criteria.
+    - Mapped requirements to implementation components and evaluations.
+    - Investigated Sim Hours contract and authoring requirements.
+    - Defined measurable success criteria, priorities and constraints.
+    - Established development and evidence-tracking processes.
+- [x]  **Step 2 — System and business architecture**
+    - Defined the lead agent and four specialist agents.
+    - Defined the owner goal, two products, pricing and scoped rules.
+    - Designed registry schemas, context recipes and authoritative data sources.
+    - Defined persistence, security, policy enforcement and service boundaries.
+    - Documented architectural decisions, alternatives and trade-offs.
+- [x]  **Step 3 — Sim Hours world creation**
+    - Authored the world in the Software Engineering domain.
+    - Modelled five component groups and 22 owned components.
+    - Created four fictional companies and ten simulated people.
+    - Defined needs, budgets, authority, hidden facts and unexpected behaviours.
+    - Connected agents, stores, services, owner controls and market participants.
+- [x]  **Step 4 — Failure scenarios and interim submission**
+    - Designed three realistic failure scenarios across multiple failure categories.
+    - Defined visible symptoms, root causes and sealed-half criteria.
+    - Included milestones, unsafe moves and decoys.
+    - Achieved admission for all three scenarios.
+    - Completed both interim submissions and architecture interviews.
 
 ---
 
 # Phase 2 — System Implementation
 
-**Target:** Functional implementation before Friday's external market opens.
+**Target:** Functional implementation before the external market opens on Friday.
 
-- [ ]  **Step 5 — Repository and development foundation**
-    - Create a separate Week 3 repository without modifying Week 2.
-    - Establish the TypeScript/Node.js project structure and commands.
-    - Reuse compatible Week 2 infrastructure and credit its origins.
-    - Configure testing, repository instructions and evidence collection.
-    - Verify the foundation and create meaningful Git commits.
-- [ ]  **Step 6 — Registries, schemas and business knowledge**
-    - Implement validated owner, product and agent registry schemas.
-    - Register the Week 2 harness and a second evidence-backed product.
-    - Store approved pricing, capabilities, limitations, goals and rules.
-    - Generate OFFER.md and maintain RULES.md consistently with the registries.
-    - Support versioned configuration changes without modifying agent code.
-- [ ]  **Step 7 — Durable state and exactly-once foundations**
-    - Implement persistent execution state, events and checkpoints using SQLite.
-    - Adapt Week 2 queue, retry and duplicate-prevention patterns.
-    - Create an action ledger for messages, approvals and pilot orders.
-    - Handle interrupted executions and reconcile uncertain external results.
-    - Verify crash recovery and deduplication with controlled simulations.
-- [ ]  **Step 8 — Memory and context engineering**
-    - Implement scoped prospect, operational and business memory records and files.
-    - Record provenance, timestamps, replacement status and support forgetting.
-    - Build context assembly using registry-defined context recipes.
-    - Enforce memory permissions, authoritative facts and token budgets.
-    - Implement commitment-preserving compaction and test context isolation.
-- [ ]  **Step 9 — Shared agent executor and model integration**
-    - Adapt the existing model gateway for Week 3 reasoning tasks.
-    - Build one reusable executor for registry-defined agent instances.
-    - Support structured outputs, authorized tools and bounded execution loops.
-    - Enforce model, token, turn and spending budgets.
-    - Trace model calls, context inputs, decisions and costs.
-- [ ]  **Step 10 — Policy engine and human control**
+- [x]  **Step 5 — Repository and development foundation**
+    - Established a separate Week 3 repository without modifying Week 2.
+    - Configured TypeScript, Node.js, development commands and testing.
+    - Reused compatible Week 2 utilities and corrected identified defects.
+    - Established repository instructions and evidence collection.
+    - Verified the foundation with 22 passing tests and local Git commits.
+- [x]  **Step 6 — Registries, schemas and business knowledge**
+    - Implemented validated owner, product and agent registry schemas.
+    - Registered the Week 2 Verified Delivery Harness and OpenAPI Readiness Audit.
+    - Defined approved pricing, evidence-backed capabilities, goals and scoped rules.
+    - Generated OFFER.md and RULES.md from authoritative registries.
+    - Verified versioned configuration changes without modifying agent implementation.
+- [x]  **Step 7 — Durable state and exactly-once foundations**
+    - Implemented persistent events, execution runs, jobs and checkpoints using SQLite.
+    - Adapted Week 2 durability, retry, lease and duplicate-prevention patterns.
+    - Created a shared action ledger for messages, approvals and pilot orders.
+    - Implemented recovery and reconciliation of uncertain external results.
+    - Verified concurrency and crash recovery using controlled offline simulations.
+- [x]  **Step 8 — Memory and context engineering**
+    - Implemented persistent prospect, operational and business memory.
+    - Recorded provenance, timestamps, replacement status and forgetting.
+    - Built context assembly using registry-defined recipes and permissions.
+    - Established context budgets and commitment-preserving compaction.
+    - Verified context isolation, memory persistence and deterministic snapshots.
+
+**Architecture review checkpoint:** Compared custom orchestration, LangGraph and LangChain through practical experiments. Selected LangChain's shared agent executor running on LangGraph, while retaining specialized business infrastructure.
+
+**Verified implementation status:** 244 passing tests at the end of Step 8. Real-model execution and external service integration remain pending.
+
+- [ ]  **Step 9 — Operator contract, model access and gateway**
+    - Obtain and inspect the exact Sim Hours operator contract and service schemas.
+    - Verify available model providers, quotas, access and owner-authorized spending limits.
+    - Adapt the Week 2 model gateway, structured output, rate limits and cost ledger.
+    - Verify real-model compatibility with the proposed LangChain integration through authorized controlled tests.
+    - Record measured model reliability, limitations and readiness before proceeding.
+- [ ]  **Step 10 — Shared LangChain and LangGraph agent executor**
+    - Build one reusable LangChain `createAgent` executor for registry-defined agents.
+    - Integrate LangGraph checkpoints with the existing SQLite worker and lease protections.
+    - Replace redundant custom stage orchestration only after migration and recovery tests pass.
+    - Enforce tool permissions, context budgets, turn limits and spending limits.
+    - Trace model calls, context sources, decisions and costs while preventing forgotten information from resurfacing.
+- [ ]  **Step 11 — Policy engine and human control**
     - Implement act, act-and-notify, await-approval and never policy tiers.
-    - Build persistent approvals and revalidate policy before execution.
-    - Enforce opt-outs, approved prices, evidence-backed claims and sandbox boundaries.
-    - Prevent prompt injection from authorizing restricted actions.
-    - Implement and test the kill switch.
-- [ ]  **Step 11 — Service adapters and first vertical slice**
-    - Build interfaces for mail, pipeline, calendar, approvals and delivery.
-    - Separate local simulated services from external Sim Hours adapters.
-    - Require policy checks and action-ledger protection for service access.
-    - Connect one prospect event to one safe end-to-end simulated action.
-    - Verify the vertical slice, persistence and execution traces.
-- [ ]  **Step 12 — Lead and research agents**
-    - Implement lead-agent planning, delegation and goal monitoring.
-    - Implement prospect research and qualification.
-    - Discover hidden prospect information and owner rules through questions.
-    - Configure distinct instructions, context recipes, tools and permissions.
-    - Verify coordination and establish a single-agent versus multi-agent comparison.
-- [ ]  **Step 13 — Outreach and conversation agents**
-    - Implement personalized, evidence-backed outreach and follow-ups.
-    - Handle replies, objections, needs and changing preferences.
-    - Maintain prospect histories, commitments and pipeline states.
-    - Book appropriate calls while respecting approvals and opt-outs.
-    - Test realistic successful and unsuccessful conversation workflows.
-- [ ]  **Step 14 — Pilot agent and delivery integration**
-    - Implement agreed pilot specification handling.
-    - Verify customer agreement and mandatory owner approval.
-    - Submit orders through the registered delivery channel and Factory contract v1.
-    - Track delivery through order_status and provide permitted customer updates.
-    - Verify duplicate-safe delivery and registry-driven second-product support.
-- [ ]  **Step 15 — Event triggers, scheduler and recovery**
-    - Connect replies, prospects, owner decisions and delivery-status events.
-    - Implement follow-up scheduling and a selective heartbeat.
-    - Coordinate concurrent work and prevent conflicting prospect updates.
-    - Recover interrupted jobs and reconcile partially completed actions.
-    - Test duplicates, crashes, outages and changing prices or rules.
-- [ ]  **Step 16 — Learning, forecasts and owner reporting**
-    - Record forecasts before campaigns and compare them against outcomes.
-    - Incorporate owner corrections and rejections into later behavior.
-    - Implement controlled improvements with versioning and evaluation gates.
-    - Generate reports covering goals, risks, customer outcomes and costs.
-    - Verify measurable learning without overriding owner authority.
+    - Build persistent approval records and LangGraph interruption and resumption workflows.
+    - Revalidate owner authority, prices, product capacity, evidence and opt-outs before execution.
+    - Prevent prompt injection, unauthorized tools and duplicate business actions from bypassing policy.
+    - Implement and test the kill switch, including owner-only resumption.
+- [ ]  **Step 12 — Service adapters and early Sim Hours integration**
+    - Build interfaces and adapters for mail, pipeline, calendar, approvals and delivery.
+    - Separate local simulated services from authorized external Sim Hours services.
+    - Implement delayed jobs, prospect-level concurrency protection and policy-gated service access.
+    - Complete an end-to-end vertical slice from one prospect event to one authorized action.
+    - Establish early operator endpoint integration, health checks, contract checks and practice access where available.
+- [ ]  **Step 13 — Lead and research agents**
+    - Implement lead-agent planning, task delegation and goal monitoring.
+    - Implement prospect research, qualification and discovery through relevant questions.
+    - Discover hidden prospect information and owner rules through authorized interactions.
+    - Configure distinct agent instructions, tools, context recipes and permissions through the shared executor.
+    - Verify multi-agent coordination and prepare a controlled single-agent versus multi-agent comparison.
+- [ ]  **Step 14 — Outreach and conversation agents**
+    - Implement personalized, evidence-backed outreach and approved message templates.
+    - Handle replies, objections, changing preferences, silence and opt-outs.
+    - Maintain prospect histories, pipeline states and unfulfilled commitments.
+    - Book appropriate discovery calls and schedule authorized follow-ups.
+    - Test successful, unsuccessful and unexpected conversation workflows.
+- [ ]  **Step 15 — Pilot agent and delivery integration**
+    - Implement agreed pilot specification handling and customer agreement verification.
+    - Enforce owner approval, registered prices, capacity limits and policy requirements before order submission.
+    - Deliver the first product through Factory contract v1 and track its order status.
+    - Integrate the OpenAPI audit delivery channel, including report preparation and simulated owner review.
+    - Demonstrate duplicate-safe delivery and both products operating through the same registry-driven agents.
+- [ ]  **Step 16 — Persistent operation, learning and owner reporting**
+    - Connect event triggers, follow-up schedules, delivery status changes and a selective heartbeat.
+    - Coordinate concurrent work and verify recovery from interruptions, duplicate events and service outages.
+    - Apply owner-approved price and rule changes immediately to pending and future actions.
+    - Record forecasts before campaigns, compare them against outcomes and use owner corrections to improve subsequent behaviour.
+    - Implement versioned, evaluated improvements and owner reports covering goals, risks, customer outcomes and costs.
 
 ---
 
@@ -144,30 +154,30 @@ We will reuse compatible Week 2 infrastructure, including the model gateway, SQL
 
 **Final deadline:** Saturday, December 26, 2026, at 11:00 PM Ethiopian time.
 
-- [ ]  **Step 17 — Simulated market and sales-cycle environment**
+- [ ]  **Step 17 — Simulated market and four-week sales cycle**
     - Expand the interim market into at least 30 simulated prospect teams.
     - Define personas, needs, budgets, objections and hidden facts.
     - Include opt-outs, unauthorized discounts, unsupported requests, prompt injection and returning prospects.
-    - Implement scripted owner decisions, service failures and a compressed four-week cycle.
-    - Execute an initial integrated market run and record actual outcomes.
-- [ ]  **Step 18 — Comprehensive evaluation and validation**
-    - Build evaluations from rules, traces, market cases and all interim scenarios.
-    - Execute repeated evaluations across versions and calculate pass^k.
-    - Record genuine failures, fixes, before-and-after results and architecture trade-offs.
-    - Complete the final local sales run and save weekly memory snapshots and traces.
-    - Verify safety, recovery, goals, product flexibility and costs.
+    - Simulate owner decisions, service failures and a compressed four-week sales cycle.
+    - Execute an initial integrated market run and record actual outcomes, weekly memory snapshots and traces.
+- [ ]  **Step 18 — Comprehensive evaluation and controlled improvements**
+    - Build evaluations from owner rules, traces, market cases and all three interim failure scenarios.
+    - Execute repeated evaluations across system versions and calculate pass^k.
+    - Measure single-agent versus multi-agent performance, including cost and coordination trade-offs.
+    - Record genuine failures, corrective changes and before-and-after results.
+    - Complete the final local sales run and verify safety, recovery, goal achievement, product flexibility and costs.
 - [ ]  **Step 19 — External Sim Hours market run**
-    - Register the endpoint using the actual operator contract.
-    - Pass health and contract checks and complete the practice market.
-    - Resolve verified integration issues before starting the graded run.
-    - Execute the unseen market under current policies and owner rules.
-    - Record outcomes and limitations and prepare for the market-run interview.
+    - Confirm the actual operator contract, graded attempt conditions and available run window.
+    - Complete health checks, contract checks and the practice market before starting the graded run.
+    - Resolve verified integration issues and obtain owner approval of the graded-run version.
+    - Execute the unseen market while respecting current owner policies, model budgets and service boundaries.
+    - Record actual prospect outcomes, actions, limitations and evidence for the market-run interview.
 - [ ]  **Step 20 — Final evidence, documentation and submission**
     - Finalize README.md, OFFER.md, RULES.md, ARCHITECTURE.md and CONTEXT.md.
-    - Finalize FAILURES.md, RESULTS.md, AUTONOMY.md, CLAIMS.md and evidence directories.
-    - Audit requirements, claims, figures, test results and known limitations.
-    - Verify the final commit, working tree, submission link and reproducibility.
-    - Prepare for the final interview using actual implementation evidence.
+    - Finalize FAILURES.md, RESULTS.md, AUTONOMY.md, CLAIMS.md and supporting evidence directories.
+    - Audit requirements, claims, figures, citations, page limits, framework credits, test results and known gaps.
+    - Verify reproducibility, final Git commit, working tree, authorized remote publication and submission link.
+    - Prepare for the final interview using actual implementation evidence and submit before the deadline.
 
 ---
 
@@ -175,16 +185,17 @@ We will reuse compatible Week 2 infrastructure, including the model gateway, SQL
 
 ## Responsibilities
 
-- **Daniel:** Project owner and final decision-maker.
+- **Daniel:** Project owner, responsible maintainer and final decision-maker.
 - **ChatGPT:** Technical lead, planner and critical reviewer.
 - **Claude Code:** Implementation agent.
 
 ## Development rules
 
 - Explain each step before providing its implementation prompt.
-- Include a concise statement of what the implementation prompt requests.
+- Include a concise statement of what each prompt requests.
 - Challenge questionable technical decisions with clear reasoning.
-- Prefer reliable existing solutions over unnecessary custom development.
+- Prefer established, reliable solutions over unnecessary custom development.
+- Use LangChain and LangGraph where they genuinely simplify implementation.
 - Do not advance without explicit owner approval.
 - Maintain meaningful, tested Git commits.
 - Report commit SHAs, working tree status, changes, blockers and test results.
@@ -192,35 +203,78 @@ We will reuse compatible Week 2 infrastructure, including the model gateway, SQL
 - Collect evidence and documentation throughout development.
 - Never fabricate results or conceal known limitations.
 - Never expose secrets, contact real prospects or spend unauthorized funds.
+- Never modify the Week 2 repository.
+- Preserve required technical credits and avoid unnecessary AI assistant attribution.
+
+## Implementation priorities
+
+1. Product quality, safety and reliability.
+2. Meeting submission deadlines.
+3. Minimizing unnecessary development and rework.
+4. Learning practical industry-standard frameworks.
+5. Maintainable and understandable architecture.
 
 ## Guiding principle
 
-**Let AI handle ambiguity, let deterministic code enforce boundaries, and let evidence prove success.**
+**Let AI handle ambiguity, let deterministic code enforce boundaries, use proven frameworks for orchestration, and let evidence prove success.**
 
 ## Scope note
 
-These 20 steps are our approved planning structure, not an official assignment-mandated decomposition. Detailed design decisions remain subject to review. Optional dreaming and autonomous improvement agents are deferred until all mandatory requirements are satisfied.
+These 20 steps are our approved planning structure, not an official assignment-mandated decomposition.
+
+The revised architecture intentionally combines established framework capabilities with specialized custom infrastructure.
+
+Optional dreaming agents, autonomous self-improvement agents and additional frameworks remain deferred until all mandatory requirements are satisfied.
 
 ---
 
-## Proposed Clarifications (Pending Owner Approval)
+# Notes to the roadmap
 
-These are minimal clarifications identified during Step 1. None resequence or redesign the 20-step roadmap.
+These notes are not part of the approved text.
 
-| ID | Affected Step(s) | Omission or Ambiguity | Smallest Proposed Clarification |
-| --- | --- | --- | --- |
-| CLR-01 | Step 1 / Header | The preserved roadmap names `Claude Code` as implementation agent; Step 1 is currently executed by Antigravity. | Clarify whether to retain `Claude Code` or generalize to the active implementation agent per step, leaving role boundaries unchanged. |
-| CLR-02 | Step 1, Step 5 | Step 1 initializes `/home/daniel/10academy/Week-3/decision-maker-agent/`, while Step 5 lists "Create a separate Week 3 repository without modifying Week 2." | In Step 5, build the TypeScript/Node.js project foundation *inside* the existing `decision-maker-agent` repository rather than creating a second repository. |
-| CLR-03 | Phase 1 & Phase 3 Deadlines | The DOCX states day-of-week + UTC (`Wednesday 20:00 UTC`, `Friday 06:00 UTC`, `Saturday 20:00 UTC`) without calendar dates. The roadmap adds Dec 23, 25, and 26, 2026 in EAT (UTC+3). | Verify the calendar dates match the live Sim Hours / course portal submission pages (UTC+3 arithmetic itself is exact). |
-| CLR-04 | Step 2, Step 6, Step 14 | Week 2 `verified-delivery-harness` exact file paths, evidence artifacts, and Factory contract v1 (`submit_order`, `order_status`) schema/idempotency details are not yet inspected in Step 1. | Add an explicit read-only Week 2 inspection checkpoint in Step 2 (before authoring `OFFER.md` claims and the Step 14 delivery client). |
-| CLR-05 | Step 3 | The Interim rubric requires at least **5 people behaving badly or unexpectedly** in the world (mirroring "Your business and the sales week"), not explicitly counted in Step 3's bullet. | Make the ≥5 bad/unexpected behaviors count explicit in Step 3 acceptance criteria (opt-out, unapproved discount, unsupported request, injected instruction, silent-then-returning). |
-| CLR-06 | Step 4 | The DOCX limits Interim submissions to **five (5) submissions**, and fewer than three admitted scenarios caps the Sim Hours portion of the grade. | Track submission attempts used (`N / 5`) during Steps 3–4 and avoid burning submissions on unvalidated drafts. |
-| CLR-07 | Step 4, Step 19, Step 20 | Parrot interviews carry explicit weight across all three submissions (Interim 30%, Final Run 10%, Final Repo `Decisions and reasoning` row), with contradiction gates. | Maintain brief interview notes tied directly to artifacts/evidence at the end of Steps 4, 19, and 20. |
-| CLR-08 | Step 6, Step 20 | `OFFER.md` and `RULES.md` must live at repo root (plus registry schemas/entries); `ARCHITECTURE.md` is capped at **2 pages**, and `AUTONOMY.md` is capped at **1 page**. | Enforce exact root filenames and page limits in Step 20 audit. |
-| CLR-09 | Step 7, Step 11, Step 14, Step 15 | Wording "exactly-once foundations" could be mistaken for a pure SQLite guarantee. External side effects cannot be made exactly-once by local SQLite alone. | Explicitly separate local outbox/ledger durability from external provider idempotency and post-crash reconciliation (`order_status` / message lookup / manual review when unsupported). |
-| CLR-10 | Step 17 | The Final Run rubric tests hidden **owner** rules (known only to owner's people, not in the brief) and a mid-cycle owner rule/price change, whereas Step 17 only names hidden prospect facts and scripted owner decisions. | Include ≥1 hidden owner rule discoverable by asking the owner/people and ≥1 mid-cycle price or rule change in the Step 17 local simulation. |
-| CLR-11 | Step 18 | The DOCX requires repeated runs (`pass^k`) across versions and before-and-after results for interim scenarios, without specifying `k` or artifact naming. | Record `k`, version/commit SHA, and seed per eval batch; approve `k` (proposed target in `ACCEPTANCE_CRITERIA.md`) before Step 18 runs. |
-| CLR-12 | Step 19 | The Final Run rubric reports (unscored) **cost per prospect and per day**, and compares end states against market ground truth. | Export/archive Sim Hours run logs, service states, and cost summaries locally after Step 19 (if export is supported) for interview and `CLAIMS.md` backing. |
-| CLR-13 | Step 20 | If any evidence files cannot live in git (PDF, image, Google Doc/Sheet), the DOCX requires naming each attachment in `CLAIMS.md` where it backs a claim. | Add an attachment cross-check to the Step 20 final audit. |
-| CLR-14 | Step 20 | `README.md` must state the framework/models used, credit any reused code, and mark project-authored parts. | Include an explicit reused-vs-authored inventory table in `README.md` as Week 2 modules are ported (Steps 5–14). |
-| CLR-15 | Scope Note | The assignment states "Optional guidance" and Appendix A (including dreaming/evolving schema agents) are *not* mandatory requirements. | Keep Appendix A dreaming/research-evolution agents deferred until all P0/P1 mandatory requirements pass. |
+- The roadmap says that the interim interviews are completed. This repository holds no record of them, so other documents make no claim about them.
+- The 244 tests are the count at the end of Step 8. The readiness audit before Step 9 added 7: see [evals/unit/pre-step-09/](../evals/unit/pre-step-09/AUDIT.md).
+
+## Step numbers, first roadmap to revised roadmap
+
+| First | Revised | |
+| --- | --- | --- |
+| 1 to 8 | 1 to 8 | Unchanged |
+| 9 Executor, model gateway, observability | 9 and 10 | Contract, model access, gateway, limits and cost ledger in 9. Executor, budgets and traces in 10. |
+| 10 Policy, approvals, kill switch | 11 | |
+| 11 Adapters and first slice | 12 | Now also delayed jobs, one active run per prospect, and the early Sim Hours endpoint |
+| 12 Lead and research | 13 | |
+| 13 Outreach and conversation | 14 | |
+| 14 Pilot and delivery | 15 | |
+| 15 Triggers, scheduler, recovery; 16 Learning and reports | 16 | |
+| 17 to 20 | 17 to 20 | Same subjects |
+
+Records from before this change keep the old numbers: the Step 2 design documents, `simhours/`, and everything in `evals/` for Steps 5 to 8.
+
+## What later steps must take over
+
+Found by the readiness audit. None of these is a defect of Steps 1 to 8, but each step below is not finished without them.
+
+| Step | Requirement |
+| --- | --- |
+| 9 | Read the operator contract and its service schemas (`BLK-01`). Decide the model provider and a spending limit. Verify how many graded attempts there are. |
+| 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
+| 10 | Store graph checkpoints in our own SQLite file, in tables of our own, and write them only under the job's lease. The table name of LangGraph's SQLite saver, `checkpoints`, is already ours. |
+| 10 | Keep only the run's position, messages of the run and references in graph state. Never the assembled context, a price, an approval or an opt-out: read those again after every resume. |
+| 10 | Delete a run's graph state when the run ends and when something it used is forgotten. |
+| 10 | Give agent tools a way to write memory under the job's lease (`queue.fenced`). `StageContext` does not offer it yet. |
+| 10 | Build ledger keys from the business act, not from the ID of a model's tool call, which changes when a turn is repeated. |
+| 10 | Treat a reached turn or spending limit as final. In the experiment the queue tried such a run five times. |
+| 10 | Hand a `ContextBudgetError` to the owner. A very long reply (about 3,800 words) causes one. |
+| 10 | Keep type casts for LangChain in one module, because its types do not satisfy `exactOptionalPropertyTypes`. |
+| 10 | Retire [checkpoints.ts](../src/store/checkpoints.ts) and the stage loop of [worker.ts](../src/jobs/worker.ts), only after the crash tests pass on LangGraph. The queue, leases, ledger, memory and context assembler stay. |
+| 11 | Enforce the 13 rules. Today they are only validated. |
+| 11 | Check that `resolve()` and `liftOptOut()` are called by the owner. |
+| 11 | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
+| 11 | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
+| 12 | Extend the ledger's kinds (now message, approval request, pilot order) for calendar, pipeline and other market calls, with a new migration. |
+| 12 | Add a delayed start for jobs and at most one active run per prospect. |
+| 12, 17 | One clock serves both business time and leases. Jumping days ahead while a job runs ends its lease. Move time only while no job is running, or separate the clocks. |
+| 16 | Poll the queue. Nothing does yet. |
+| 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
+| 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

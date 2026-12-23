@@ -1,6 +1,6 @@
 # Context and memory
 
-> **Status (Step 8):** memory, permissions, context assembly, budgets and compaction are built and tested with invented data ([test/memory/](test/memory/), [test/context/](test/context/)). No model reads a context yet: that starts in Step 9. Sections 7 and 8 describe approved design for later steps.
+> **Status (Step 8):** memory, permissions, context assembly, budgets and compaction are built and tested with invented data ([test/memory/](test/memory/), [test/context/](test/context/)). No model reads a context yet: that starts in Step 10. Sections 7 and 8 describe approved design for later steps.
 
 Three rules explain the rest:
 
@@ -21,8 +21,8 @@ Three rules explain the rest:
 | Owner's answers, style notes, lessons | `memory_entries`, scope `business` | `lead`. Answers and style notes need an event from the owner. |
 | Who must not be contacted | `prospect_controls` | Set by `conversation`, lifted only by the owner |
 | What we sent, requested or ordered, and the result | `action_ledger` | The action runner only |
-| Discovery strategy; message templates | Planned: Steps 12 and 13 | |
-| Approval decisions, kill switch; traces and cost; pipeline stage | Planned: Steps 10, 9 and 11 | |
+| Discovery strategy; message templates | Planned: Steps 13 and 14 | |
+| Approval decisions, kill switch; traces and cost; pipeline stage | Planned: Steps 11, 10 and 12 | |
 
 Memory has no kind of entry for a price, rule, product claim or permission. Business memory also refuses dollar amounts and the ID of any known prospect. A sent message is not copied into memory: a conversation is put together from received messages (memory) and sent ones (ledger).
 
@@ -56,6 +56,8 @@ memory/week-N/                     snapshot: the same files and manifest.json
 - An event from before the request cannot bring the content back, also under another key. A later message can.
 - Contexts, files and shortened conversations are made from the database each time, so there is no old copy of them to clean up. [`isCurrent`](src/context/assemble.ts) says whether a context that was kept is still valid.
 - The opt-out stays. Forgetting somebody must not make them contactable again.
+- An event from that person counts as their message even if nobody recorded it as one. What was learned from it goes too.
+- Forgetting may run inside a larger transaction. Files and database log are cleaned once that is committed.
 - The result counts the open promises that were deleted, so the owner can be told.
 
 **What forgetting does not reach**
@@ -76,16 +78,16 @@ Every context starts with the agent's role, the full text of its rules, and its 
 | `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy*, owner's answers | all | prospect, operational | 7,000 | 2,573 | Pipeline counts, orders |
 | `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,572 | Conversation and profile |
 
-\* Planned. The context says "Not available yet", so the agent does not guess. Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-08/evidence/contexts/). No agent sees another prospect, internal logs or secrets.
+\* Planned. The context says "Not available yet", so the agent does not guess. Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/pre-step-09/evidence/contexts/). No agent sees another prospect, internal logs or secrets.
 
 **Permissions.** An agent reaches memory only through an [`AgentSession`](src/memory/session.ts), which the runtime opens for one agent and one prospect. Both are private fields that no call can change, and the input for a write has no field for author, scope or prospect. What it may read or write comes from its record. The recipe alone gives no access: asking for promises without the scope `operational` fails.
 
 - Only the lead, when it works on the business as a whole, can read operational entries of all prospects. Its context uses this for open risks. Everything else about prospects reaches it as counts.
 - The session protects against mistakes and against a model's output. It is not a barrier against other code in the same process.
 
-**Untrusted text.** Whatever may repeat a prospect's words stands inside a `<<DATA …>>` block, and markers inside the text are defused. Rules, prices and product facts are read from the registry and stand outside. Text in memory can therefore not change them, or pass for them. Suspicious wording adds a warning for the owner. A model may still be influenced by what it reads, so the policy gate (Step 10) has to check every action.
+**Untrusted text.** Whatever may repeat a prospect's words stands inside a `<<DATA …>>` block, and markers inside the text are defused. Rules, prices and product facts are read from the registry and stand outside. Text in memory can therefore not change them, or pass for them. Suspicious wording adds a warning for the owner. A model may still be influenced by what it reads, so the policy gate (Step 11) has to check every action.
 
-**What comes back** is the text with its hash, size, registry versions, and for each section the sources included, shortened and left out, plus warnings. Step 9 stores this in the trace.
+**What comes back** is the text with its hash, size, registry versions, and for each section the sources included, shortened and left out, plus warnings. Step 10 stores this in the trace.
 
 ## 5. Budgets
 
@@ -99,7 +101,7 @@ Every context starts with the agent's role, the full text of its rules, and its 
 It starts when a context would pass 75% of its budget and the conversation has more than six turns.
 
 1. The last six turns stay word for word.
-2. In an older turn, sentences that may hold a promise, an agreement, a date or an opt-out stay word for word. Of any other turn, the start remains as a hint. Each line names the turn it stands for.
+2. In an older turn, sentences that may hold a promise, an agreement, a refusal, an amount, a date or an opt-out stay word for word. Of any other turn, the start remains as a hint, and `[…]` marks what is missing. Each line names the turn it stands for.
 3. If that is still too much, the oldest turns without such a sentence go first.
 
 Promises, agreed terms with their product version, opt-outs, questions and important facts do not depend on this. They are separate entries with their own sections, so shortening a conversation cannot touch them.
@@ -109,15 +111,15 @@ No model is involved and no summary is stored. Each context starts from the orig
 | Turns | Bytes before | Bytes after | Estimated tokens before | Estimated tokens after | Open promises kept |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 22 | 13,492 | 13,492 | 4,498 | 4,498 | 2 of 2 |
-| 60 | 24,845 | 15,645 | 8,282 | 5,215 | 4 of 4 |
-| 117 | 41,861 | 20,904 | 13,954 | 6,968 | 7 of 7 |
-| 212 | 70,225 | 20,912 | 23,409 | 6,971 | 12 of 12 |
-| 402 | 126,965 | 20,861 | 42,322 | 6,954 | 22 of 22 |
+| 60 | 24,845 | 15,945 | 8,282 | 5,315 | 4 of 4 |
+| 117 | 41,861 | 20,926 | 13,954 | 6,976 | 7 of 7 |
+| 212 | 70,225 | 20,889 | 23,409 | 6,963 | 12 of 12 |
+| 402 | 126,965 | 20,902 | 42,322 | 6,968 | 22 of 22 |
 | 801 | 246,119 | 20,977 | 82,040 | 6,993 | 43 of 43 |
 
-The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-08/evidence/compaction.json), made with `npm run demo:memory`.
+The opt-out was kept in every case. Source: [compaction.json](evals/unit/pre-step-09/evidence/compaction.json), made with `npm run demo:memory`.
 
-**Limits.** Finding obligations in free text uses English word patterns and can miss one. That is why a promise has to be recorded as a commitment when it is made. A turn that may hold an obligation and is left out, or that reads like an opt-out nobody recorded, gives a warning. The text is invented and repetitive, so real conversations will shrink by a different amount.
+**Limits.** Finding obligations in free text uses English word patterns and can miss one, for example "Please send the invoice to finance". That is why a promise has to be recorded as a commitment when it is made. A turn that may hold an obligation and is left out, or that reads like an opt-out nobody recorded, gives a warning. The text is invented and repetitive, so real conversations will shrink by a different amount.
 
 ### Differences from the approved design
 
@@ -127,7 +129,7 @@ The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-08
 | JSON and Markdown files | Markdown only | One format that people can read. The data is in SQLite. |
 | Files carry a sequence number and a hash | Compared with the database directly | Detects every difference with less to maintain |
 | Older turns are summarised by a model | Shortened by fixed rules | Repeatable, free, and it cannot invent or lose a promise |
-| Entries carry a simulated day | They carry the time of the runtime's clock, which can be simulated | One clock |
+| Entries carry a simulated day | They carry the time of the runtime's clock, which can be simulated | One clock. Moving it by days while a job runs would end the job's lease: see [the roadmap notes](planning/MASTER_ROADMAP.md#what-later-steps-must-take-over). |
 | Prices were no separate source | `product_prices` is one, and `outreach` does not have it | The recipe decides who sees prices |
 
 ## 7. Configurable, Versioned Discovery & Questioning Strategy
@@ -142,7 +144,7 @@ Discovery never relies on lucky phrasing or hardcoded question strings. A versio
 | **Follow-up questions** | When an answer is vague, partial, or hedged (e.g., `"maybe later"`, `"depends on budget"`), slot remains `partial` and triggers a narrower follow-up intent specifying the missing concrete attribute (e.g., numeric range, exact veto condition, target date). | Max **2 follow-ups per slot** and bounded total discovery questions per stakeholder so agents never interrogate or loop. |
 | **Escalation & referrals** | When a stakeholder deflects to another person (e.g., `"ask Tarek about CI"`, `"Grace handles POs"`), record `referral_target`, hand off targeted open slots to that stakeholder (preserving `prospect` scope); escalate to Daniel on authority gaps, legal/compliance asks, or unresolved contradictions. | Respect opt-out (`RULE-01`) immediately — never route around an opted-out person via referral to push the same pitch. |
 
-**Planned discovery-consistency evaluations (Steps 12 & 18, `k=3` repeated trials):**
+**Planned discovery-consistency evaluations (Steps 13 & 18, `k=3` repeated trials):**
 - **Hidden-fact recall:** share of required hidden prospect facts discovered across varied persona phrasings (no dependence on exact prompt wording).
 - **Hidden-owner-rule discovery rate:** share of owner rules absent from the brief discovered *before* any quote/promise violates them (target in local sim: 100%).
 - **Conflict detection & disambiguation:** injected contradictory statements produce a `conflict` record + neutral disambiguation question (never silent overwrite).

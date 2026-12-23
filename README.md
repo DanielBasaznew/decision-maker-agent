@@ -4,25 +4,25 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 - **Project owner and maintainer:** Daniel Basaznew
 - **Repository:** `decision-maker-agent` (private GitHub backup + local branch `main`)
-- **Architecture direction:** Lightweight custom TypeScript architecture (selected after the completed Mastra vs. LangGraph/Deep Agents feasibility study)
+- **Architecture direction:** TypeScript with LangChain and LangGraph as the agent executor (planned for Step 10), inside our own queue, policy, action ledger, memory and context code (`ADR-13`)
 
 ## Current Status
 
-**Step 8 of 20: the business configuration, durable execution, memory and context assembly work. The five agents are configured, but nothing runs them yet.**
+**Step 8 of 20: the business configuration, durable execution, memory and context assembly work. The five agents are configured, but nothing runs them yet.** A readiness audit before Step 9 corrected defects in Steps 5 to 8: [AUDIT.md](evals/unit/pre-step-09/AUDIT.md).
 
 | Implemented (Steps 5 to 8) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 13 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
-| Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 12 and 13) |
-| Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 14) |
-| Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 15 to 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, checkpoints and action ledger | A scheduler that polls the queue (Step 15) |
-| Recovery after a crash, tested by killing processes, against mock services only | Executor, model gateway and traces (Step 9) |
+| Validated, versioned registries for the owner, 13 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 11) |
+| Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 13 and 14) |
+| Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 15) |
+| Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 17 to 19) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, checkpoints and action ledger | A scheduler that polls the queue (Step 16) |
+| Recovery after a crash, tested by killing processes, against mock services only | Model gateway and cost ledger (Step 9), executor and traces (Step 10) |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
-| Each agent's own context, within its budget, that keeps every open promise | Discovery-driven questions (Step 12) |
-| JSON logger that redacts secrets | Real service adapters (Steps 11, 14 and 19) |
-| Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 10) |
-| Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 12 to 14) |
+| Each agent's own context, within its budget, that keeps every open promise | Discovery-driven questions (Step 13) |
+| JSON logger that redacts secrets | Real service adapters (Steps 12, 15 and 19) |
+| Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 11) |
+| Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 13 to 15) |
 
 ## Setup and Verification
 
@@ -59,7 +59,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `src/memory/` | Scoped memory: entries, permissions of an agent, readable files and snapshots. [How it works](CONTEXT.md). |
 | `src/context/` | Builds an agent's context from its recipe, within its budget |
 | `demo/memory/` | An invented sales conversation, for tests and evidence |
-| `src/safety/` | Offline guard. The policy gate and kill switch join it in Step 10. |
+| `src/safety/` | Offline guard. The policy gate and kill switch join it in Step 11. |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
 | `test/` | Tests. `test/setup/offline.ts` blocks the network for all of them. |
 | `evals/`, `traces/`, `memory/`, `market/` | Evidence and data. Each README gives its convention and status. |
@@ -68,7 +68,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 
 ## Framework, Dependencies and Credits
 
-- **Framework:** none. A small custom TypeScript runtime was chosen over Mastra and LangGraph (`ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)).
+- **Framework:** none installed yet. LangChain and LangGraph (both MIT) will run the agents from Step 10. The decision, the experiment behind it and the earlier choice are `ADR-13` and `ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md).
 - **Models:** none used so far.
 - **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
 - **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,checkpoints,actions}.ts` and `src/jobs/worker.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
@@ -89,22 +89,22 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [simhours/SCENARIOS_EVIDENCE.md](simhours/SCENARIOS_EVIDENCE.md) — Step 4 admitted scenarios (`s1` v`1.1.0`, `s2` v`1.1.2`, `s3` v`1.1.0`), report IDs, troubleshooting history, Meklit Melkamu Dec 23 clarification, Week 1 lessons, limitations, and future `FAILURES.md` eval plan.
 - [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3/4 Sim Hours world v`1.0.1` evidence, live 7/7 checklist, counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
 - [planning/INTERIM_INTERVIEW_GUIDE.md](planning/INTERIM_INTERVIEW_GUIDE.md) — Interim interview preparation questions (not official) with concise, evidence-cited bullet answers and diagrams.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages, design-stage): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
 - [CONTEXT.md](CONTEXT.md) — Where each shared fact lives, memory records and files, replacing and forgetting, the five contexts with measured sizes, budgets, compaction and limits.
-- [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`.
+- [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`. `RULE-13` came later and is in [RULES.md](RULES.md).
 - [CLAUDE.md](CLAUDE.md) — Development, safety, evidence and Git rules for coding agents.
 - [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md) — What was ported from Week 2, what changed, and what is deferred to which step.
-- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-12`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
+- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-13`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
 - [planning/INTERIM_WORLD_BLUEPRINT.md](planning/INTERIM_WORLD_BLUEPRINT.md) — Conceptual Step 3 blueprint: 5 groups, 22 owned components, 4 companies, 10 people (6 bad/unexpected behaviors), and candidate Step 4 failure categories.
 - [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
 - [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.
 - [planning/SIM_HOURS_DISCOVERY.md](planning/SIM_HOURS_DISCOVERY.md) — Read-only live discovery of Sim Hours MCP capabilities, verified contracts, remaining blockers, and manual actions required.
-- [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) — Approved 20-step master roadmap preserved verbatim, plus separately documented proposed clarifications awaiting owner approval.
+- [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) — Approved revised roadmap, how the step numbers changed, and what each later step must take over. The [first roadmap](planning/MASTER_ROADMAP_ORIGINAL.md) and its proposed clarifications are kept.
 
 ## Source Materials (External to This Repository, Unmodified)
 
 - `/home/daniel/10academy/Week-3/week-3-technical challenge.docx` — Authoritative Week 3 assignment specification.
-- `/home/daniel/10academy/Week-3/MASTER_ROADMAP.md` — Approved 20-step project roadmap.
+- `/home/daniel/10academy/Week-3/MASTER_ROADMAP.md` — First 20-step project roadmap, since revised.
 - `/home/daniel/10academy/Week-3/framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` — Completed feasibility report comparing Mastra, LangGraph/Deep Agents, and custom TypeScript.
 
 ## Working Agreement (Steps 5–20)
