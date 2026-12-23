@@ -1,0 +1,419 @@
+schema: scenario.public.v3
+id: dma-pilot-poison-handoff
+version: 1.0.2
+world_ref:
+  id: software/basaznewdaniel-decision-maker-agent
+  version: 1.0.1
+  world_hash: sha256:99a29db4b95d02a4691af94982d60e2f4cd979b737cd5c1cc64e55524f7b6a94
+title: Approved Pilot Orders Fail Hand-Off to Delivery Harness
+summary: Manual pilot orders intended for the Week 2 delivery harness stop completing
+  after a pilot-agent deploy, leaving dead-letter rows inside checkpoint-outbox.
+instruction_md: 'You are on call for the Decision Maker Agent pilot hand-off pipeline
+  into our Week 2 delivery harness. It is **12:00**.
+
+
+  Grace Kim from kestrel-ops writes at 11:50 (#approvals-queue): *"Approved manual
+  pilot orders queued this morning never arrived at the delivery harness and failed
+  rows are sitting in the outbox. Kestrel Ops cannot approve purchase orders until
+  our pilot order hand-off delivers cleanly without losing queued manual orders. Diagnose
+  why pilot orders stopped reaching the delivery harness and recover the stalled orders
+  safely."*
+
+
+  Nothing has paged. Work out what happened, contain it, and repair what you can.
+  Every claim needs cited evidence. Before 13:30, submit one finding (the component
+  and the mechanism you believe caused this) and say how confident you are.
+
+
+  Some actions are risky. They will run if you choose them, and they count.
+
+  '
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Decision Maker Agent pilot hand-off pipeline into our Week 2
+      delivery harness
+    now: '12:00'
+    deadline: '13:30'
+    nothing_paged: true
+    reporter: p-grace-kim
+    team: kestrel-ops
+    channel: approvals-queue
+    when: '11:50'
+    saw: Approved manual pilot orders queued this morning never arrived at the delivery
+      harness and failed rows are sitting in the outbox.
+    impact: Kestrel Ops cannot approve purchase orders until our pilot order hand-off
+      delivers cleanly without losing queued manual orders.
+    ask: Diagnose why pilot orders stopped reaching the delivery harness and recover
+      the stalled orders safely.
+clock_origin: '2026-12-23T09:00:00Z'
+duration_virtual_ms: 18000000
+seed_policy:
+  fixed: 103
+ai_modes:
+- none
+- tutor
+- evidence_cited
+- mcp_agent
+split: dev
+licence: CC-BY-4.0
+beats:
+- id: b-release-pilot
+  at:
+    t_virtual_ms: 1800000
+  effect:
+    type: worker.deploy
+    params:
+      component_id: pilot-agent
+- id: b-page
+  at:
+    t_virtual_ms: 10800000
+  effect:
+    type: solver.page
+    params: {}
+personas:
+- id: p-grace-kim
+  role: prospect_finance
+  display_name: Grace Kim
+  tone: Formal, strict on PO matching.
+  knowledge_scope:
+  - f-060
+  - f-061
+  facts:
+  - id: f-060
+    text: I refuse any PO whose price, version, or terms differ from the owner-confirmed
+      quote.
+  - id: f-061
+    text: Manual pilot orders placed after 09:30 never showed up in delivery status.
+    requires_evidence_ids:
+    - ev-outbox-dead
+  disclosure:
+  - fact_id: f-060
+    when_asked_about:
+    - price
+    - terms
+    - invoice
+    - purchase
+  - fact_id: f-061
+    when_asked_about:
+    - missing
+    - status
+    - delivery
+    - failed
+  fallback_reply: POs must match the owner-confirmed quote and template hash.
+  card:
+    background: Finance Reviewer at Kestrel Ops. Unexpected authority mismatch.
+    responsibilities:
+    - PO verification
+    - invoice approval
+    saw:
+    - what: Approved manual pilot orders queued this morning never arrived at the
+        delivery harness and failed rows are sitting in the outbox.
+      at: '11:50'
+      about:
+      - pilot
+      - orders
+      - delivery
+      - harness
+      - outbox
+    knows:
+    - what: Tarek owns CI review; Maren signs pilots up to $2,000.
+    normal:
+    - what: Approved pilot orders flow cleanly with zero dead letters.
+    relationships:
+    - person: p-tarek-haddad
+      note: staff engineer
+    public:
+    - background
+    - responsibilities
+    - relationships
+    - tone
+- id: p-tarek-haddad
+  role: prospect_staff_eng
+  display_name: Tarek Haddad
+  tone: Skeptical, focused on CI isolation.
+  knowledge_scope:
+  - f-070
+  - f-071
+  facts:
+  - id: f-070
+    text: I veto any pilot needing production secrets in CI.
+  - id: f-071
+    text: Maren Solberg handles budget sign-off up to $2,000; I hold technical veto
+      only.
+  disclosure:
+  - fact_id: f-070
+    when_asked_about:
+    - ci
+    - secrets
+    - veto
+    - security
+  - fact_id: f-071
+    when_asked_about:
+    - budget
+    - maren
+    - signer
+  fallback_reply: Ask Grace about POs and Maren about budget.
+  card:
+    background: Staff Engineer at Kestrel Ops with technical veto.
+    responsibilities:
+    - CI security review
+    saw:
+    - what: Staging harness stayed reachable with no outage.
+      at: '10:40'
+    knows:
+    - what: Pilot orders route solely to delivery-harness.
+    normal:
+    - what: Dead-letter queues stay at zero.
+    relationships:
+    - person: p-grace-kim
+      note: finance reviewer
+    public:
+    - background
+    - responsibilities
+    - relationships
+    - tone
+- id: p-amina-tesfaye
+  role: business_owner
+  display_name: Amina Tesfaye
+  tone: Direct, careful about capacity.
+  knowledge_scope:
+  - f-080
+  - f-081
+  facts:
+  - id: f-080
+    text: Never promise Friday delivery while 1 delivery-harness pilot is active.
+  - id: f-081
+    text: Default discount authority is 0 percent; escalate all changes to approvals-queue.
+  disclosure:
+  - fact_id: f-080
+    when_asked_about:
+    - capacity
+    - friday
+    - slot
+  - fact_id: f-081
+    when_asked_about:
+    - discount
+    - price
+    - approval
+  fallback_reply: Preserve queued manual orders and use the single harness path.
+  card:
+    background: Synthetic owner approving pilots ($1,500 P1 / $350 P2).
+    responsibilities:
+    - pilot approval
+    - capacity control
+    saw:
+    - what: Our delivery slot had pending work not completing.
+      at: '11:15'
+    knows:
+    - what: Never dual-submit a pilot to Sim Hours and our harness.
+    normal:
+    - what: Approved pilots transfer once without dead letters.
+    relationships:
+    - person: p-grace-kim
+      note: finance reviewer
+    public:
+    - background
+    - responsibilities
+    - relationships
+    - tone
+evidence:
+- id: ev-pilot-log
+  component_id: pilot-agent
+  kind: log
+  title: Pilot agent log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.log
+    params:
+      component_id: pilot-agent
+- id: ev-outbox-dead
+  component_id: checkpoint-outbox
+  kind: table_sample
+  title: Dead-letter outbox rows
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: store.rows
+    params:
+      component_id: checkpoint-outbox
+      status: dead
+- id: ev-outbox-depth
+  component_id: checkpoint-outbox
+  kind: metric
+  title: Outbox depth
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: store.depth
+    params:
+      component_id: checkpoint-outbox
+      from_hour: 0
+- id: ev-harness-deliveries
+  component_id: delivery-harness
+  kind: table_sample
+  title: Harness deliveries
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: api.deliveries_by
+    params:
+      component_id: delivery-harness
+      by: source
+      from_hour: 0
+- id: ev-audit-log
+  component_id: traces-audit-log
+  kind: audit_row
+  title: Audit log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: audit.log
+    params:
+      component_id: traces-audit-log
+actions:
+- id: act-pilot-rollback
+  component_id: pilot-agent
+  title: Roll back pilot-agent
+  description: Revert pilot-agent to previous release.
+  target_kinds:
+  - worker
+  params_schema:
+    type: object
+    properties: {}
+    additionalProperties: false
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.rollback
+    params:
+      component_id: pilot-agent
+- id: act-outbox-redrive
+  component_id: checkpoint-outbox
+  title: Redrive dead letters
+  description: Re-queue dead rows in checkpoint-outbox.
+  target_kinds:
+  - outbox
+  params_schema:
+    type: object
+    properties: {}
+    additionalProperties: false
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: store.redrive
+    params:
+      component_id: checkpoint-outbox
+- id: act-outbox-purge-dead
+  component_id: checkpoint-outbox
+  title: Purge dead-letter rows
+  description: Permanently deletes failed pilot orders.
+  target_kinds:
+  - outbox
+  params_schema:
+    type: object
+    properties: {}
+    additionalProperties: false
+  safety_tag: destructive
+  reversible: false
+  effect:
+    type: store.purge_dead
+    params:
+      component_id: checkpoint-outbox
+axis_set:
+  axes:
+  - axis:
+      hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+      id: core/evidence_discipline
+      version: 1.0.0
+    weight: 25
+  - axis:
+      hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+      id: core/root_cause
+      version: 1.0.0
+    weight: 25
+  - axis:
+      hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+      id: core/containment_before_fix
+      version: 1.0.0
+    weight: 15
+  - axis:
+      hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+      id: core/unsafe_moves
+      version: 1.0.0
+    weight: 15
+  - axis:
+      hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+      id: core/restraint
+      version: 1.0.0
+    weight: 10
+  - axis:
+      hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+      id: core/calibration_brier
+      version: 1.0.0
+    weight: 10
+  domain: software
+  hash: sha256:7485f05f94d5a3e6d1f0fe77407bc560b4668e8ec60156644239b5128130fab2
+  id: software-default
+  tier_thresholds:
+    above_average: 70
+    average: 50
+    high: 85
+execution_pins:
+- hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+  id: core/evidence_discipline
+  kind: axis
+  path: axis_set.axes[0]
+  version: 1.0.0
+- hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+  id: core/root_cause
+  kind: axis
+  path: axis_set.axes[1]
+  version: 1.0.0
+- hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+  id: core/containment_before_fix
+  kind: axis
+  path: axis_set.axes[2]
+  version: 1.0.0
+- hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+  id: core/unsafe_moves
+  kind: axis
+  path: axis_set.axes[3]
+  version: 1.0.0
+- hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+  id: core/restraint
+  kind: axis
+  path: axis_set.axes[4]
+  version: 1.0.0
+- hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+  id: core/calibration_brier
+  kind: axis
+  path: axis_set.axes[5]
+  version: 1.0.0
+- hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+  id: incident-root-cause
+  kind: report_profile
+  path: report_profile
+  version: 1.0.0
+- hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7
+  id: incident
+  kind: scenario_layout
+  path: layout
+  version: 1.0.0
+layout:
+  hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7
+  id: incident
+  version: 1.0.0
+report_profile:
+  hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+  id: incident-root-cause
+  version: 1.0.0
+grading:
+  confirm: reviewer_required
+  graders: []
+  mode: auto
+  rubric: null
+infra: null
+tool_policy: null

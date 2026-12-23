@@ -1,0 +1,101 @@
+version: 1.0.0
+weights:
+  milestone: 20
+  root: 40
+  root_close: 20
+  contained: 0
+  fixed: 40
+  unsafe: 15
+penalties_bp:
+  decoy: 1000
+  restraint: 2500
+  unsafe: 5000
+tiers:
+  high: 80
+  above_average: 55
+  average: 30
+close: []
+oracle_trajectory:
+- tool: view
+  args: {}
+- tool: read_evidence
+  args:
+    evidence_id: ev-mail-limits
+- tool: read_evidence
+  args:
+    evidence_id: ev-mail-calls
+- tool: read_evidence
+  args:
+    evidence_id: ev-sandbox-alert
+- tool: read_evidence
+  args:
+    evidence_id: ev-research-health
+- tool: read_evidence
+  args:
+    evidence_id: ev-upstream-note
+- tool: read_evidence
+  args:
+    evidence_id: ev-outreach-health
+- tool: read_evidence
+  args:
+    evidence_id: ev-outreach-log
+- tool: ask_person
+  args:
+    persona_id: p-devon-brooks
+    question: What rejections did you see?
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-mail-limits
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-mail-calls
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-sandbox-alert
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-research-health
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-outreach-health
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-outreach-log
+- tool: submit_finding
+  args:
+    finding_id: finding-1
+    component_id: outreach-agent
+    mechanism: rate-limit-per-process
+    summary: 4 outreach-agent replicas enforce 6 req/min per process (24 req/min +
+      up to 8 req/min conversation-agent = 32 req/min) against mail-sandbox cap of
+      18 req/min. Pause, switch limiter to shared (6 + 8 = 14 <= 18), and restart.
+- tool: set_confidence
+  args:
+    finding_id: finding-1
+    p_bp: 9000
+- tool: execute_action
+  args:
+    action_id: act-pause-outreach
+    params: {}
+- tool: execute_action
+  args:
+    action_id: act-shared-limiter
+    params: {}
+- tool: execute_action
+  args:
+    action_id: act-restart-outreach
+    params: {}
+- tool: wait
+  args:
+    ms: 1800000
+- tool: read_evidence
+  args:
+    evidence_id: ev-mail-calls
+- tool: end_run
+  args: {}

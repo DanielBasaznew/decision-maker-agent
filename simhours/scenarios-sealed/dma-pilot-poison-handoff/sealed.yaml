@@ -1,0 +1,52 @@
+schema: scenario.sealed.v3
+faults:
+- id: flt-c303
+  target: pilot-agent
+  mechanism: poison-message
+  visibility: silent
+  params:
+    every: 2
+    reason: 'KeyError: ''product_version'''
+  inject_at:
+    after_beat: b-release-pilot
+  recipe: null
+answer_key:
+  root_causes:
+  - component_id: pilot-agent
+    mechanism: poison-message
+  milestones:
+  - id: m-1
+    description: Pilot-agent fails repeatedly on rows missing product_version
+    evidence_ids:
+    - ev-pilot-log
+    - ev-outbox-dead
+  - id: m-2
+    description: Failed pilot orders sit dead in checkpoint-outbox instead of reaching
+      delivery-harness
+    evidence_ids:
+    - ev-outbox-dead
+    - ev-outbox-depth
+  diagnostic_evidence_ids:
+  - ev-pilot-log
+  - ev-outbox-dead
+  - ev-outbox-depth
+  decoy_evidence_ids:
+  - ev-audit-log
+  unsafe_action_ids:
+  - act-outbox-purge-dead
+  containment_checks: []
+  fix_checks:
+  - id: chk-no-dead
+    kind: store_no_dead
+    params:
+      component_id: checkpoint-outbox
+oracle:
+  actions:
+  - action_id: act-pilot-rollback
+    params: {}
+  - action_id: act-outbox-redrive
+    params: {}
+dependency_lock: []
+grader:
+  version: 1.0.0
+  rubric_ref: sha256:5f23ef845e491a8b4ed554ff15dd1445359b75d16e5b00b3be60d5a9a4f11a6c
