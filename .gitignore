@@ -48,4 +48,8 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Source and test files are never ignored, whatever their name (for example src/secrets.ts)
+!src/**/*.ts
+!test/**/*.ts
+
 # Note: Do NOT ignore market/, memory/, traces/, or evals/ — those hold required submission artifacts.
