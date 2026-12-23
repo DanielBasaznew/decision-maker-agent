@@ -1,0 +1,79 @@
+{
+  "replacement": {
+    "old": {
+      "id": "mem_f1d0a9664860",
+      "version": 1,
+      "scope": "prospect",
+      "prospect": "larch-labs",
+      "person": null,
+      "kind": "fact",
+      "key": "team-size",
+      "value": {
+        "important": true,
+        "text": "Twelve people"
+      },
+      "source": "event mail/e1",
+      "sourceAt": "2027-01-04T08:01:00.000Z",
+      "confidence": "confirmed",
+      "writtenBy": "research",
+      "recordedAt": "2027-01-04T08:01:00.000Z",
+      "status": "superseded",
+      "supersededBy": "mem_79367d9e742c"
+    },
+    "new": {
+      "id": "mem_79367d9e742c",
+      "version": 2,
+      "scope": "prospect",
+      "prospect": "larch-labs",
+      "person": null,
+      "kind": "fact",
+      "key": "team-size",
+      "value": {
+        "important": true,
+        "text": "Fifteen people"
+      },
+      "source": "event mail/e12",
+      "sourceAt": "2027-01-04T08:12:00.000Z",
+      "confidence": "confirmed",
+      "writtenBy": "research",
+      "recordedAt": "2027-01-04T08:12:00.000Z",
+      "status": "active",
+      "supersededBy": null
+    },
+    "the earlier context is still current": false
+  },
+  "forgetting": {
+    "content present before": {
+      "files": true,
+      "contexts": true
+    },
+    "result": {
+      "forgotten": 2,
+      "openCommitments": 0,
+      "fileCleaned": true
+    },
+    "content present after": {
+      "files": false,
+      "contexts": false
+    },
+    "tombstones": [
+      {
+        "entry_id": "mem_8e70a23d21d0",
+        "prospect_id": "larch-labs",
+        "person_id": "ada",
+        "forgotten_at": "2027-01-04T08:14:00.000Z",
+        "requested_by": "conversation",
+        "request_ref": "mail/e14"
+      },
+      {
+        "entry_id": "mem_a223855f7efa",
+        "prospect_id": "larch-labs",
+        "person_id": null,
+        "forgotten_at": "2027-01-04T08:14:00.000Z",
+        "requested_by": "conversation",
+        "request_ref": "mail/e14"
+      }
+    ],
+    "the old event is processed again": "ForgottenError: larch-labs asked us to forget this; a source from before that request cannot restore it"
+  }
+}
