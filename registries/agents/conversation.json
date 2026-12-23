@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Prices are now a separate context source."
     }
   ],
   "id": "conversation",
@@ -95,7 +101,11 @@
       },
       {
         "source": "product_offer",
-        "form": "Prices, claims with evidence IDs, and limitations"
+        "form": "Claims with evidence IDs, and limitations"
+      },
+      {
+        "source": "product_prices",
+        "form": "Current prices with the product version"
       },
       {
         "source": "owner_rules",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "Describes each stage of the owner-review channel, and measures a discount against the owner's pre-approved limit."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Context sources that now have a reader are implemented. Prices are a source of their own, so an agent can get the offer without them. Everything that can repeat a prospect's words is marked untrusted."
     }
   ],
   "repositories": [
@@ -75,7 +81,7 @@
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 8
+      "step": 11
     },
     {
       "id": "ask_discovery_question",
@@ -268,7 +274,7 @@
       "source_of_truth": "registries/owner.json",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -276,7 +282,7 @@
       "source_of_truth": "registries/rules.json",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -284,15 +290,23 @@
       "source_of_truth": "registries/products/ (fit, limitations)",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "product_offer",
-      "source_of_truth": "registries/products/ (offer, prices, sellable claims)",
+      "source_of_truth": "registries/products/ (offer, sellable claims, limitations)",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
+      "step": 8
+    },
+    {
+      "id": "product_prices",
+      "source_of_truth": "registries/products/ (prices, approved discounts)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "implemented",
       "step": 8
     },
     {
@@ -300,7 +314,7 @@
       "source_of_truth": "registries/products/ (channel, capacity)",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -309,7 +323,7 @@
       "memory_scope": null,
       "untrusted": false,
       "status": "planned",
-      "step": 8
+      "step": 12
     },
     {
       "id": "message_templates",
@@ -317,22 +331,22 @@
       "memory_scope": null,
       "untrusted": false,
       "status": "planned",
-      "step": 8
+      "step": 13
     },
     {
       "id": "pipeline_summary",
-      "source_of_truth": "SQLite pipeline_state",
+      "source_of_truth": "Counts from the SQLite memory, ledger and run tables. Pipeline stages join in Step 11.",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "approval_status",
-      "source_of_truth": "SQLite approvals",
+      "source_of_truth": "SQLite action_ledger (requests). The owner's decisions join in Step 10.",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -340,39 +354,39 @@
       "source_of_truth": "SQLite prospect_controls",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "order_status",
-      "source_of_truth": "SQLite action_ledger and the delivery channel",
+      "source_of_truth": "SQLite action_ledger. The delivery channel's own status joins in Step 14.",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "open_risks",
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "operational",
-      "untrusted": false,
-      "status": "planned",
+      "untrusted": true,
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "commitments",
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "operational",
-      "untrusted": false,
-      "status": "planned",
+      "untrusted": true,
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "pilot_specification",
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "operational",
-      "untrusted": false,
-      "status": "planned",
+      "untrusted": true,
+      "status": "implemented",
       "step": 8
     },
     {
@@ -380,7 +394,7 @@
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "business",
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -388,7 +402,7 @@
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "business",
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
@@ -396,23 +410,23 @@
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "prospect",
       "untrusted": true,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "open_questions",
       "source_of_truth": "SQLite memory_entries",
       "memory_scope": "prospect",
-      "untrusted": false,
-      "status": "planned",
+      "untrusted": true,
+      "status": "implemented",
       "step": 8
     },
     {
       "id": "prospect_thread",
-      "source_of_truth": "SQLite memory_entries",
+      "source_of_truth": "SQLite memory_entries (received) and action_ledger (sent)",
       "memory_scope": "prospect",
       "untrusted": true,
-      "status": "planned",
+      "status": "implemented",
       "step": 8
     }
   ],

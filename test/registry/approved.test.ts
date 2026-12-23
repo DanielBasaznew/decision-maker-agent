@@ -1,3 +1,4 @@
+import { READERS } from "../../src/context/sources.ts";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
@@ -47,12 +48,11 @@ describe("approved configuration", () => {
     assert.deepEqual(holders("delegate_task"), ["lead"]);
   });
 
-  it("marks runtime names as planned while no code implements them", () => {
+  it("marks a runtime name as implemented only when code implements it", () => {
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
-    // Change this list in the step that builds the first of them.
-    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id), []);
-    assert.ok(names.every((entry) => entry.step > 6));
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), Object.keys(READERS).sort());
+    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 8));
   });
 
   it("cannot be changed by a consumer, and refuses unknown names", () => {

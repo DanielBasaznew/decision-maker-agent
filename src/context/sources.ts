@@ -1,0 +1,109 @@
+import { describe, trace } from "../memory/describe.ts";
+import type { Entry, Kind, Turn } from "../memory/schema.ts";
+import type { AgentSession } from "../memory/session.ts";
+import type { Product } from "../registry/schema.ts";
+import { neutralise } from "./untrusted.ts";
+
+/** One piece of context. It is included whole or left out; it is never cut. */
+export interface Item {
+  /** The entry, turn, action or record it comes from. */
+  ref: string;
+  text: string;
+  /** If a mandatory item does not fit, there is no context at all. */
+  mandatory: boolean;
+  /** Among the others, a lower number goes first, and within it the newest. */
+  priority: number;
+  at?: string;
+  shortened?: boolean;
+}
+
+export interface TaskInput {
+  /** What the agent has to do now, in the runtime's or the lead's words. */
+  instruction: string;
+  /** Limits product facts to one product. Absent: every live product. */
+  productId?: string;
+}
+
+export type Reading = { items: Item[] } | { turns: Turn[] };
+type Reader = (session: AgentSession, task: TaskInput) => Reading;
+
+const must = (ref: string, text: string): Item => ({ ref, text, mandatory: true, priority: 0 });
+const json = (value: unknown) => JSON.stringify(value);
+
+/** An entry as one line of data, with the marker that lets anybody look up its source. */
+function line(entry: Entry, mandatory: boolean, priority = 3, note = ""): Item {
+  return { ref: entry.id, at: entry.recordedAt, mandatory, priority, text: `- ${note}${entry.person ? `${entry.person}: ` : ""}${neutralise(describe(entry)).replace(/\s*\n\s*/g, " / ")} ${neutralise(trace(entry))}` };
+}
+
+/** Marks facts with more than one current value, so the agent asks instead of choosing. */
+function withConflicts(entries: Entry[], toItem: (entry: Entry, note: string, conflict: boolean) => Item): Item[] {
+  const key = (entry: Entry) => json([entry.kind, entry.person, entry.key]);
+  return entries.map((entry) => {
+    const conflict = entries.some((other) => other !== entry && key(other) === key(entry));
+    return toItem(entry, conflict ? `CONFLICTING ANSWERS on "${entry.key}", ask which is right: ` : "", conflict);
+  });
+}
+
+function read<K extends Kind>(session: AgentSession, scope: Entry["scope"], ...kinds: K[]): Entry<K>[] {
+  return session.read(scope, kinds);
+}
+
+function products(session: AgentSession, { productId }: TaskInput): Product[] {
+  return productId === undefined ? session.registry.liveProducts() : [session.registry.product(productId)];
+}
+
+const productFacts = (pick: (product: Product, session: AgentSession) => object): Reader => (session, task) => ({
+  items: products(session, task).map((product) => must(`product:${product.id}`, json({ product: product.id, version: product.version, name: product.name, status: product.status, ...pick(product, session) }))),
+});
+
+/**
+ * How each registered context source is read. A recipe can use any of them, and none of them knows which agent it serves.
+ * Everything from memory goes through the session, so an agent's record decides what it gets.
+ */
+export const READERS: Readonly<Record<string, Reader>> = {
+  owner_goal: ({ registry: { owner } }) => ({ items: [must("owner", json({ owner: owner.name, version: owner.version, ...owner.goal }))] }),
+  owner_rules: ({ registry, agent }) => ({
+    items: registry.rules.filter((rule) => !agent.policies.includes(rule.id)).map((rule) => must(rule.id, `- ${rule.id} ${rule.title} (${rule.scope})`)),
+  }),
+  product_fit: productFacts(({ summary, customer_fit, limitations }) => ({ summary, customer_fit, limitations })),
+  product_offer: productFacts((product, { registry }) => ({
+    summary: product.summary, deliverables: product.deliverables,
+    claims: registry.sellableClaims(product.id).map(({ id, claim, qualifier }) => ({ evidence: id, claim, qualifier })),
+    limitations: product.limitations, not_claimed: product.not_claimed.map(({ claim }) => claim),
+  })),
+  product_prices: productFacts(({ pricing: { currency, pilot, after_pilot }, approved_discounts }) => ({ currency, pilot, after_pilot, approved_discounts })),
+  delivery_channel: productFacts(({ delivery_channel, capacity }) => ({ delivery_channel, capacity })),
+
+  pipeline_summary: (session) => ({ items: [must("pipeline", json(session.pipelineSummary()))] }),
+  approval_status: (session) => ({ items: session.actions("approval_request").map((action) => must(action.action_id, `- request "${neutralise(action.business_key)}": ${action.state}. The owner's decision is not recorded here before Step 10.`)) }),
+  order_status: (session) => ({ items: session.actions("pilot_order").map((action) => must(action.action_id, `- order "${neutralise(action.business_key)}" through ${action.service}: ${action.state}${action.external_id ? `, their ID ${neutralise(action.external_id)}` : ""}, ${action.updated_at}`)) }),
+  opt_out_flag: (session) => {
+    const optOuts = session.optOuts();
+    if (optOuts.length === 0) return { items: [must("opt-out", "NO opt-out on record.")] };
+    return { items: optOuts.map((entry) => must("opt-out", `OPTED OUT: ${entry.person ?? "the whole team"}, on ${entry.at.slice(0, 10)}. Send them nothing.`)) };
+  },
+
+  prospect_profile: (session) => ({
+    items: withConflicts(read(session, "prospect", "fact", "preference", "objection"), (entry, note, conflict) => {
+      const important = conflict || (entry.kind === "fact" && (entry as Entry<"fact">).value.important);
+      const open = entry.kind === "objection" && (entry as Entry<"objection">).value.status === "open";
+      return line(entry, important, open ? 2 : entry.kind === "preference" ? 3 : 4, note);
+    }),
+  }),
+  open_questions: (session) => ({
+    items: read(session, "prospect", "question").filter(({ value }) => value.status === "open").map((entry) => line(entry, entry.value.priority === "required", 3)),
+  }),
+  prospect_thread: (session) => ({ turns: session.thread() }),
+  /** Open promises are mandatory. Settled ones only explain the past. */
+  commitments: (session) => ({
+    items: read(session, "operational", "commitment").map((entry) => {
+      const late = entry.value.status === "open" && entry.value.due !== null && entry.value.due < session.today;
+      return line(entry, entry.value.status === "open", 5, late ? "OVERDUE. " : "");
+    }),
+  }),
+  pilot_specification: (session) => ({ items: withConflicts(read(session, "operational", "pilot_specification"), (entry, note) => line(entry, true, 0, note)) }),
+  open_risks: (session) => ({ items: read(session, "operational", "risk").filter(({ value }) => value.status === "open").map((entry) => line(entry, false, 2)) }),
+  /** They can hold rules that the registry does not have yet, so none may go missing. */
+  owner_answers: (session) => ({ items: withConflicts(read(session, "business", "owner_answer"), (entry, note) => line(entry, true, 0, note)) }),
+  owner_style_notes: (session) => ({ items: read(session, "business", "style_note").map((entry) => line(entry, false, 4)) }),
+};

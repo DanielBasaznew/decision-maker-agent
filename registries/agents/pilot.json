@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "References the new capacity rule, RULE-13."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Reads the current price from the product record, because the approval request must state it."
     }
   ],
   "id": "pilot",
@@ -92,6 +98,10 @@
       {
         "source": "delivery_channel",
         "form": "Channel and capacity"
+      },
+      {
+        "source": "product_prices",
+        "form": "Current prices with the product version, for the approval request"
       },
       {
         "source": "approval_status",

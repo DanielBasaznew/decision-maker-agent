@@ -68,5 +68,20 @@
     "record": "agent:pilot",
     "version": "1.1.0",
     "sha256": "a3e1d5f95db0552bc7207be3c88d8056247c9a03c114830b93a0c8a35a54654f"
+  },
+  {
+    "record": "catalog",
+    "version": "1.2.0",
+    "sha256": "25f7389e2dbe18fd3b19c30c860305b82c0535c38b8e6801e34d5d3833250c76"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.1.0",
+    "sha256": "2a2f3938652c1347604154b88989dd285ea7bdf07691c8d77b0769a18edbd4d2"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.2.0",
+    "sha256": "f0dcbfcc22472bc3292e8e7f697e4ed9b9280e11adf1c4d95011c047ba049c58"
   }
 ]
