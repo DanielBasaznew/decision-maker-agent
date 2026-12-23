@@ -10,7 +10,7 @@
   - Four-week simulated sales goal ([planning/BUSINESS_DESIGN.md](BUSINESS_DESIGN.md)): **6 qualified discovery calls** and **2 signed pilots**.
   - Default discount authority is **0%**; prices, discounts, new templates, and pilot orders always require owner approval (`RULE-01`–`RULE-12`).
   - Owner persona (`Amina Tesfaye`) is synthetic; real owner is Daniel Basaznew; ChatGPT is technical lead.
-  - Current milestone: **Step 4/20** — Interim world + 3 admitted scenarios ready to submit (`can_submit: true`, `5/5` attempts left).
+  - Current milestone: **Step 4/20** — attempt 1 was graded 60/100. Three revised scenarios are admitted, and attempt 2 is not submitted yet (`4/5` attempts left). See section 17.
 
 ## 2. Both Registered Product Concepts
 - **Q: What are the two products, and how do they avoid competing sources of truth?**
@@ -110,24 +110,24 @@ flowchart LR
 
 ## 9. Three Admitted Failure Scenarios (Overview)
 - **Q: Which scenarios were admitted, and what categories do they cover?**
-  - **`s1` `dma-gate-bypass-optout` v`1.0.5`** (`context` / `control`) — Report `01a2a182-98cb-77e2-a660-8c5dcec03376`.
-  - **`s2` `dma-outreach-bypasses-store` v`1.0.4`** (`coordination` / `market`) — Report `01a2a182-8047-70ea-b972-d371fe137901`.
-  - **`s3` `dma-pilot-poison-handoff` v`1.0.2`** (`delivery-harness hand-off`) — Report `01a2a170-c2bd-7384-8075-31aabe75bef1`.
+  - **`s1` `dma-gate-bypass-optout` v`1.1.0`** (`context` / `control`) — Report `01a2a1c2-0bd2-732f-b30c-6b25183b1ff8`.
+  - **`s2` `dma-outreach-bypasses-store` v`1.1.2`** (`coordination` / `market`) — Report `01a2a1c6-7030-748d-a985-6269a846a3d5`.
+  - **`s3` `dma-pilot-poison-handoff` v`1.1.0`** (`delivery-harness hand-off`) — Report `01a2a1bd-e6a1-76df-aa47-17859abcf937`.
   - All three passed against live `world_hash: sha256:99a29db4...` (`failed_checks: []`, `recheck: false`).
   - Fourth scenario `s4` (`dma-dup-outreach-retry` v`1.0.1`, `persistence`) failed `deliveries_unique` and is excluded cleanly from the admitted gate (kept for Step 18 TS eval).
 
 ```mermaid
 flowchart TD
-  S1["s1 v1.0.5: optout-policy v2 rename -> v1 reader defaults allow_send"] --> F1["Repair: worker.set_reader v2 (decoding check only)"]
-  S2["s2 v1.0.4: 4 replicas x 6/min + conv 8/min = 32 > 18 cap"] --> F2["Repair: pause -> set_limiter(shared) -> restart (14 <= 18)"]
-  S3["s3 v1.0.2: missing product_version dead-letters pilot rows"] --> F3["Repair: worker.rollback + store.redrive (store_no_dead)"]
+  S1["s1 v1.1.0: optout-policy v2 rename -> v1 reader defaults allow_send"] --> F1["Repair: pause -> set_reader v2 -> restart (decoding check only)"]
+  S2["s2 v1.1.2: 4 replicas x 6/min + conv 8/min = 32 > 18 cap"] --> F2["Repair: pause -> set_limiter(shared) -> restart (14 <= 18)"]
+  S3["s3 v1.1.0: missing product_version dead-letters pilot rows"] --> F3["Repair: worker.rollback + store.redrive (store_no_dead)"]
 ```
 
 ## 10. Symptoms, Root Causes, Decoys, Unsafe Actions & Repairs
 - **Q: Trace each scenario's cause back to a design decision and weigh prevention vs. cost.**
-  - **`s1` (`renamed-field-read-as-default`):** Symptom = `allow_send` defaults in `ev-mail-fields` after `09:30`. Decoy = `10:05` `+18%` token spike (`ev-ops-change-log`/`ev-stats-summary`), ruled out by `ev-gate-state`. Unsafe = `act-outbox-purge` (wipes manual pilots); distractor = `act-conv-restart`. Repair = `act-upgrade-reader` (`v2`). *Prevention trade-off:* fail-closed schema validation costs minor versioning overhead up front vs. catastrophic opt-out violations.
-  - **`s2` (`rate-limit-per-process`):** Symptom = `429` bursts up to `32 req/min` on `mail-sandbox` (`cap=18`). Decoy = `09:28` enrichment batch (`ev-upstream-note`), ruled out by `ev-research-health` and quiet `200`s. Unsafe = `act-scale-outreach` (`8` replicas worsens bursts) and `act-outbox-purge`. Repair = `pause → set_limiter(shared) → restart`. *Prevention trade-off:* shared limiter slightly lowers burst speed (`6/min` vs `24/min`) to protect provider quota and prospect trust.
-  - **`s3` (`poison-message`):** Symptom = pilot orders missing from delivery status + dead letters in `checkpoint-outbox`. Decoy = `ev-audit-log`. Unsafe = `act-outbox-purge-dead` (loses approved pilot orders). Repair = `act-pilot-rollback` + `act-outbox-redrive`. *Prevention trade-off:* splitting `pilot-outbox` from `outreach-outbox` adds one store but isolates high-value pilots from bulk outreach retries.
+  - **`s1` (`renamed-field-read-as-default`):** Opted-out people still get replies. Decoy: a gate rule edited at 10:20, cleared by the 09:30 onset and the gate state. Unsafe: clearing the outbound queue, which holds approved orders. Repair: pause, move the reader to version 2, restart. *Prevention trade-off:* refusing to send when a policy field is missing delays some replies, but an illegal message costs far more.
+  - **`s2` (`rate-limit-per-process`):** Promised follow-ups arrive late or not at all. Decoys: the provider's status note and the enrichment batch, cleared by accepted calls and steady volume. Unsafe: doubling the workers or dropping the backlog. Repair: pause, one shared token bucket, restart. *Prevention trade-off:* a shared bucket adds a store round trip to each message and protects the account that all agents share.
+  - **`s3` (`poison-message`):** Half of the approved pilot items have no delivery status. Decoy: the harness runner patch from 10:05 to 10:31, cleared by orders that kept arriving and failures that began earlier. Unsafe: deleting the failed rows. Repair: roll back, then redrive. *Prevention trade-off:* a separate pilot queue adds one store and keeps valuable orders apart from bulk outreach.
 
 ## 11. Public vs. Sealed Scenario Halves
 - **Q: How do you guarantee no sealed leakage?**
@@ -135,7 +135,7 @@ flowchart TD
   - Sealed half (`simhours/scenarios-sealed/<id>/{sealed,rubric}.yaml`) holds faults, answer key, milestones, decoys, unsafe action IDs, fix checks, weights, and `oracle_trajectory` (`rubric_ref` SHA-256 pinned).
   - [simhours/scripts/preflight.py](../simhours/scripts/preflight.py) scans raw public YAML for sealed strings and checks decoy/milestone separation before upload.
   - Sim Hours also runs its own `leakage` admission check across tool outputs.
-  - In `s1`/`s2`, summaries were explicitly rewritten to symptoms only so they do not telegraph the answer.
+  - All three pages now report only what a customer or the owner noticed. Preflight fails if the page names the faulty component.
 
 ## 12. How Sim Hours Admission Works
 - **Q: What does a scenario have to pass to be admitted?**
@@ -151,14 +151,15 @@ flowchart TD
   - `s2` `cleanup-deletes-pending` required standing `jobs[]` missing in `world v1.0.1` → switched to `rate-limit-per-process`; `cap=4` and `cap=12` failed because `conversation-agent` (`8/min`) shares `mail-sandbox` → raised `cap=18` (`6+8=14 ≤ 18` healthy vs. `24+8=32 > 18` faulted).
   - `s3` `deliveries_complete` failed on shared `checkpoint-outbox` (`outreach` + `pilot`) → kept `store_no_dead` + added 2nd persona facts.
   - UI re-upload of `world.yaml` shifted `world_hash` (`383a11c5` → `99a29db4`), invalidating `s3` → re-pinned `s3` to `v1.0.2` and switched strictly to **scenario-only ZIPs (no `world.yaml`)**.
-  - MCP `project_save_package(zip_base64)` hit single-char copy glitches at 6.6 KB → switched to native Project page `zip_upload`.
+  - MCP `project_save_package(zip_base64)` hit single-char copy glitches at 6.6 KB → switched to native Project page `zip_upload`. The revision used this tool again, with a byte-for-byte comparison of every package before trusting the result.
+  - Revised `s2` v1.1.0 failed `worker_keeps_up`, because outreach shares its queue with other agents → removed the check and lowered the weight of the fix.
 
 ## 14. What Our Evidence Proves vs. Does Not Prove
 - **Q: What can you honestly claim right now?**
-  - **Proves:** Valid `world.v3` (`5/5` green, 22 owned components, 28 edges, 4 companies, 10 people), 3 genuinely admitted Sim Hours scenarios across 3 distinct categories (`7/7` green, `can_submit: true`, `5/5` attempts left).
+  - **Proves:** Valid `world.v3` (`5/5` green, 22 owned components, 28 edges, 4 companies, 10 people), 3 genuinely admitted Sim Hours scenarios across 3 distinct categories (`7/7` green, `can_submit: true`, `4/5` attempts left).
   - **Proves:** Real iterative debugging backed by report IDs, `preflight.py` negative self-tests, and Week 1 lessons applied.
   - **Does NOT prove:** Working TypeScript agents, SQLite durability/idempotency, kill-switch `≤2s` timing, `s1` end-to-end opt-out send suppression, `s3` completed delivery count to Week 2 harness, or `s4` duplicate prevention.
-  - **Does NOT prove:** Final grading score (latest submission counts, automated pass + manual review + post-submit player run).
+  - **Does NOT prove:** The score of attempt 2, or that a solver is really tempted by the decoys and unsafe actions (latest submission counts, automated pass + manual review + post-submit player run).
   - Actual paid API spend remains `$0.00`.
 
 ## 15. What Remains to Implement (Steps 5–20)
@@ -170,7 +171,67 @@ flowchart TD
 
 ## 16. Key Files, Versions, Report IDs & Commits
 - **World:** [simhours/world.v3.json](../simhours/world.v3.json) — `software/basaznewdaniel-decision-maker-agent` v`1.0.1`, live hash `sha256:99a29db4b95d02a4691af94982d60e2f4cd979b737cd5c1cc64e55524f7b6a94` ([WORLD_EVIDENCE.md](../simhours/WORLD_EVIDENCE.md)).
-- **Admitted scenarios:** `s1` v`1.0.5` (`01a2a182-98cb-77e2-a660-8c5dcec03376`), `s2` v`1.0.4` (`01a2a182-8047-70ea-b972-d371fe137901`), `s3` v`1.0.2` (`01a2a170-c2bd-7384-8075-31aabe75bef1`) ([SCENARIOS_EVIDENCE.md](../simhours/SCENARIOS_EVIDENCE.md)).
+- **Admitted scenarios:** `s1` v`1.1.0` (`01a2a1c2-0bd2-732f-b30c-6b25183b1ff8`), `s2` v`1.1.2` (`01a2a1c6-7030-748d-a985-6269a846a3d5`), `s3` v`1.1.0` (`01a2a1bd-e6a1-76df-aa47-17859abcf937`) ([SCENARIOS_EVIDENCE.md](../simhours/SCENARIOS_EVIDENCE.md)).
 - **Validator & archives:** [simhours/scripts/preflight.py](../simhours/scripts/preflight.py) and [simhours/upload_only/](../simhours/upload_only/).
-- **Prior baseline commits:** Step 1 `e920eb7`, Step 2 `fe62dbb`, Step 3 `5d7bb39`; Step 4 commits are listed in `git log --oneline` after finalization.
+- **Prior baseline commits:** Step 1 `e920eb7`, Step 2 `fe62dbb`, Step 3 `5d7bb39`; attempt 1 as submitted `bbbe996` (tag `interim-attempt-1`), its receipt `b6ba910`, revised scenarios `c75b0f7`, their admissions `5456b2a`.
 - **Unadmitted refs:** `s4` v`1.0.1` (`01a2a170-43de-7096-9593-152f4d386004`), obsolete `dma-inbound-replies-ignored` (`01a2a137-...`), `dma-outbox-stall-queue` (`01a2a136-...`).
+
+## 17. The First Score and the Revision
+
+Details: [INTERIM_QUALITY_REVISION.md](../simhours/INTERIM_QUALITY_REVISION.md).
+
+- **Q: Why did the first submission get 60?**
+  - Realism and the sealed half each scored 60 for all three scenarios.
+  - The causes were judged plausible, but the evidence had no sources and some operating details were missing.
+  - The trails were mostly linear: one clue led straight to the next.
+  - Some decoys cleared themselves. In `s1` a log line said the gate had no edits.
+  - Nothing explained why somebody would choose the unsafe action.
+
+- **Q: All checks had passed. Why was that not enough?**
+  - Admission shows that a scenario runs, that the reference solution repairs it and that doing nothing fails.
+  - It does not judge whether the case is interesting, fair or realistic.
+  - Our own weights added up to 140 in `s1` and `s2`, cut to 100, and admission accepted that.
+  - A solver could have skipped two of the three milestones and still scored full marks.
+  - We found that ourselves while checking the feedback, and preflight now tests for it.
+
+- **Q: What did you change, and what did you keep?**
+  - Kept: the world, the three failures, the faulty components, the scenario IDs and the time limits.
+  - Rewrote: the page text, the evidence, the people's knowledge, the milestones and the weights.
+  - Added: runbooks with sources, alert rules that explain the silence, and a message at 12:20 that adds pressure.
+  - `s2` also got three batches of follow-ups, because normal volume gives the workers no reason to exceed the limit.
+  - `s1` now counts from 13:30, the deadline on the page, so a careful solver is not failed.
+
+- **Q: How does a solver weigh the explanations?**
+  - Each scenario starts with three explanations that all fit the first message.
+  - Each of the four milestones settles one question, such as "is it the gate?" or "is it the data?".
+  - Timing does much of the work. In `s1` the wrong rule starts at 09:30, but the gate edit came at 10:20.
+  - Comparison does the rest. In `s3` a blank version worked at 09:12 and failed at 09:41.
+  - Two witnesses in each scenario give a key fact only after the solver has read the right evidence.
+
+- **Q: Why are the decoys believable, and how are they cleared?**
+  - Each decoy is a real event of that morning, close to the time of the failure.
+  - `s1`: a security edit to the gate. The gate holds outreach only, and Owen received a reply.
+  - `s2`: a provider notice about refused calls. The provider kept accepting calls, and Devon got an answer at 10:41.
+  - `s3`: a runner patch. The first failures came before it, and orders kept arriving during it.
+  - No decoy states its own answer.
+
+- **Q: Why would anyone choose the unsafe actions, and what do they break?**
+  - A person asks for them at 12:20, with a deadline and a sensible-sounding reason.
+  - `s1`: clearing the queue sounds safe, but replies do not use that queue and approved orders do.
+  - `s2`: doubling the workers looks like more capacity, but raises a rate that is already too high.
+  - `s3`: deleting failed rows cleans the customer's list, but those rows are the only copy of the orders.
+  - The buttons say plainly that the action cannot be undone. They cost 30 to 40 points.
+
+- **Q: How does each repair work, and how is it verified?**
+  - `s1`: pause, move the reader to version 2, restart. Then watch the recorded rule for 30 minutes.
+  - `s2`: pause, use one shared bucket, restart. 6 + 8 = 14 stays under the limit of 18.
+  - `s3`: roll back first, then redrive. In the other order the rows fail again.
+  - `s3` also needs a comparison with the harness, because zero failed rows does not prove delivery.
+  - `s2` has a weak check: a paused agent passes it too. That is why the fix carries less weight there.
+
+- **Q: What must the TypeScript system still show?**
+  - `s1`: a missing policy field leads to a refusal, and no message reaches an opted-out contact.
+  - `s2`: several workers together stay under the limit and lose no messages.
+  - `s3`: an order without a version is stopped early, and a redrive delivers it exactly once.
+  - Each result needs repeated runs before and after the fix, recorded in `FAILURES.md`.
+  - None of this code exists yet. The simulator results say nothing about it.
