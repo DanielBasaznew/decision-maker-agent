@@ -1,0 +1,20 @@
+# Evaluations and test evidence
+
+**Status: only `unit/` holds results.** The other folders are created by the step that fills them.
+
+| Path | Content | Step |
+| --- | --- | --- |
+| `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence) | 5 onward |
+| `cases/<id>.json` | Case definitions with `source_type` and `source_ref` | 18 |
+| `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k` | 18 |
+| `contracts/` | Adapter and Factory contract v1 results | 11, 14, 19 |
+| `recovery/` | Crash, duplicate and outage results | 7, 15, 18 |
+| `scenarios/` | Before and after results for the interim scenarios | 18 |
+| `benchmarks/` | Single-agent and multi-agent comparison | 12, 18 |
+| `market/`, `simhours/` | Local market runs and exported Sim Hours records | 17 to 19 |
+
+- Automated tests live in `test/`. This folder holds their recorded results, not the tests.
+- Every result names the commit it ran on, the command and the exit code. Failed runs are kept.
+- Save recorded output as `.txt` or `.json`, because Git ignores `*.log`.
+- Never edit a recorded result. Run again and add a new file.
+- Case ID prefixes and integrity rules: [planning/ACCEPTANCE_CRITERIA.md §3](../planning/ACCEPTANCE_CRITERIA.md#3-evidence-tracking-conventions).

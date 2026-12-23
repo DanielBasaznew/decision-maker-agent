@@ -169,7 +169,7 @@ All criteria are currently **pending** (not implemented or tested in Step 1).
 
 ## 3. Evidence-Tracking Conventions
 
-*(Planned structure — directories will be created as implementation proceeds in Steps 5–20.)*
+*(Step 5 created the four directories, each with a README that states its convention and status. Their contents arrive in Steps 5–20.)*
 
 - **Directory destinations:**
   - `market/` — Prospect definitions (≥30 teams), hidden facts/rules, bad-actor specs, scripted owner decision timeline, compressed-cycle config.

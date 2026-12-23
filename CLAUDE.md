@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+Instructions for any coding agent working in this repository. Read [README.md](README.md) for current status, [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT.md](CONTEXT.md) for the approved design, and [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) for the 20 steps.
+
+## Scope
+
+- Do only the step Daniel approved, then stop and report. Do not build ahead for later steps.
+- The custom TypeScript design is decided (`ADR-01`). Do not reopen it without a concrete blocker.
+- Prefer an existing file, a Node built-in or a Week 2 component to new code. Add a dependency only when the current step uses it, with an exact version.
+- Leave unrelated changes alone. Preserve planning documents, `simhours/` and recorded evidence.
+
+## Code
+
+- Node.js 22.18 or later, ES modules, strict TypeScript run directly by Node. Use only erasable syntax: no enums, namespaces or parameter properties. Import local files with their `.ts` extension.
+- Run `npm run check` before every commit. Add tests for new behaviour, including the failure case.
+- A file ported from Week 2 starts with its source path, commit and changes, and is listed in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
+
+## Safety
+
+- Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.
+- Tests and default runs stay offline. Do not remove or bypass [the offline guard](src/safety/offline-guard.ts). An external mode needs its own approved step.
+- Never commit, log or print secrets. Settings go in `.env`, which Git ignores; document new ones in `.env.example` without values.
+- Never modify the Week 1 or Week 2 repositories. Do not reuse their credentials.
+- Do not submit anything to Sim Hours or start a graded run. Daniel does that.
+- Limits on what agents may do belong in deterministic code, not in prompts.
+
+## Evidence
+
+- Never invent, edit or backdate a result. Report failures and skipped checks.
+- Follow the conventions in [evals/](evals/README.md), [traces/](traces/README.md), [memory/](memory/README.md) and [market/](market/README.md).
+- Documents must separate what works now from what is planned.
+
+## Git
+
+- Small, tested commits with Conventional Commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
+- Do not amend, squash, rebase or force-push existing history.
+- Push only when Daniel's instructions for the current step allow it.

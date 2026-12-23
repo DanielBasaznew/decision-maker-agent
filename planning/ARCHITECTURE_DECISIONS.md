@@ -1,6 +1,6 @@
 # Architecture Decisions, Week 2 Reuse & Risks
 
-> **Status: Design-stage document (Step 2/20).** Records architecture decisions, alternatives weighed, read-only Week 2 compatibility findings, and unresolved risks. No Week 2 files were modified or copied into this repository.
+> **Status: Design-stage document (Step 2/20).** Records architecture decisions, alternatives weighed, read-only Week 2 compatibility findings, and unresolved risks. No Week 2 files were modified or copied during Step 2. Step 5 later copied three files; see [WEEK2_REUSE.md](WEEK2_REUSE.md).
 
 ---
 

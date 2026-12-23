@@ -1,6 +1,6 @@
 # Architecture — decision-maker-agent
 
-> **Status: Design-stage document (Step 2/20 — closed).** No application code, registries, agents, adapters, or tests exist yet. Core targets, pricing, and initial token/turn limits are approved (`planning/BUSINESS_DESIGN.md`, `CONTEXT.md` §6); actual **paid API spend stays `$0.00`** unless Daniel authorizes it. Framework feasibility is closed (custom lightweight TypeScript on Node.js ≥22.18, selective Week 2 reuse).
+> **Status: approved design (Step 2).** Built so far: the Step 5 foundation only (SQLite wrapper, redacting logger, sandbox configuration, offline guard, tests). No registry, agent, policy gate or adapter exists yet. Core targets, pricing, and initial token/turn limits are approved (`planning/BUSINESS_DESIGN.md`, `CONTEXT.md` §6); actual **paid API spend stays `$0.00`** unless Daniel authorizes it. Framework feasibility is closed (custom lightweight TypeScript on Node.js ≥22.18, selective Week 2 reuse).
 
 ## 1. System Overview & Control Flow
 
