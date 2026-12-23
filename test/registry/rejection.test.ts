@@ -124,7 +124,7 @@ describe("missing or changed critical policy never becomes permission", () => {
         fixture.write("rules.json", rules);
         return problems();
       };
-      assert.match(attempt((rule) => { rule.effects = [{ when: "capacity_reached", tier: "never" }]; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
+      assert.match(attempt((rule) => { rule.effects = [{ when: "promises_unattended_use", tier: "never" }]; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
       assert.match(attempt((rule) => { rule.scope = "product:delivery-harness"; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
       assert.match(attempt((rule) => { rule.applies_to = ["internal"]; }), new RegExp(`mandatory policy ${condition} has no business-wide rule`));
       assert.match(attempt((rule) => { rule.effects.find((effect: Loose) => effect.when === condition).tier = "act"; }), new RegExp(`loosens mandatory policy ${condition} to act; the loosest outcome allowed is ${loosest}`));
@@ -134,11 +134,14 @@ describe("missing or changed critical policy never becomes permission", () => {
   it("a second rule cannot open an exception to a safety limit, whatever its scope", () => {
     for (const scope of ["business", "product:delivery-harness", "agent:outreach"]) {
       fixture.edit("rules.json", ({ rules }) => {
-        rules[12] = { ...rules[0], id: "RULE-13", scope, effects: [{ when: "recipient_opted_out", tier: "await_approval" }] };
+        rules[13] = { ...rules[0], id: "RULE-14", scope, effects: [{ when: "recipient_opted_out", tier: "await_approval" }] };
       });
-      assert.match(problems(), /RULE-13 loosens mandatory policy recipient_opted_out to await_approval; the loosest outcome allowed is never/);
+      assert.match(problems(), /RULE-14 loosens mandatory policy recipient_opted_out to await_approval; the loosest outcome allowed is never/);
     }
   });
+  rejects("a full product that approval could overrule", "rules.json", (r) => { r.rules[12].effects[0].tier = "await_approval"; },
+    /RULE-13 holds requests on capacity_reached, which needs the outcome never[^]*loosest outcome allowed is never/);
+  rejects("a capacity rule for one product only", "rules.json", (r) => { r.rules[12].scope = "product:delivery-harness"; }, /capacity_reached has no business-wide rule for pilot_order/);
   rejects("a contact limit that only notifies", "rules.json", (r) => { r.rules[6].effects[0].tier = "act_and_notify"; }, /contact_limit_reached to act_and_notify; the loosest outcome allowed is await_approval/);
 
   it("a missing registry stops loading instead of giving an empty one", () => {

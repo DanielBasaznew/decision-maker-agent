@@ -36,6 +36,22 @@ describe("changes made only in configuration", () => {
     run("check");
   });
 
+  it("the capacity rule covers a product that is added later, and the number stays in the product record", () => {
+    const { capabilities, ...rest } = fixture.read(AUDIT);
+    fixture.write("products/test-plan-review.json", {
+      ...rest, version: "1.0.0", lineage: [rest.lineage[0]], id: "test-plan-review", name: "Test Plan Review", capabilities: [{ ...capabilities[0], id: "EV-P3-01" }],
+      capacity: { concurrent_pilots: 3, turnaround: "One day" },
+    });
+    run("update");
+    const registry = load();
+    const covering = registry.rules.filter((rule) => rule.effects.some((effect) => effect.when === "capacity_reached"));
+    assert.deepEqual(covering.map((rule) => [rule.id, rule.scope, rule.applies_to, rule.effects]), [["RULE-13", "business", ["pilot_order"], [{ when: "capacity_reached", tier: "never", then: "hold_and_notify_owner" }]]]);
+    for (const product of registry.products) assert.ok(!covering[0]!.statement.includes(product.id) && !covering[0]!.statement.includes(product.name));
+    assert.equal(registry.product("test-plan-review").capacity.concurrent_pilots, 3);
+    assert.match(fixture.document("OFFER.md"), /## Test Plan Review[^]*\*\*Capacity:\*\* 3 pilots at a time/);
+    assert.match(fixture.document("RULES.md"), /\| RULE-13 \| [^|]+ \| Not allowed while this lasts\. The request waits, and the owner is told\. \|/);
+  });
+
   it("a new price needs a new version, then reaches lookups and OFFER.md at once", () => {
     run("update");
     const before = load();
@@ -69,19 +85,19 @@ describe("changes made only in configuration", () => {
     fixture.release("rules.json", "The owner may allow one more message, and writes a new rule", ({ rules }) => {
       rules.find((rule: Loose) => rule.id === "RULE-07").effects[0].tier = "await_approval";
       rules.push({
-        ...rules[0], id: "RULE-13", title: "Capacity", scope: "product:spec-readiness-audit", statement: "Ask the owner before accepting a pilot beyond the registered capacity.",
-        applies_to: ["pilot_order"], effects: [{ when: "capacity_reached", tier: "await_approval" }],
+        ...rules[0], id: "RULE-14", title: "Rush orders", scope: "product:spec-readiness-audit", statement: "Ask the owner before promising a faster audit.",
+        applies_to: ["pilot_order"], effects: [{ when: "customer_agreement_missing", tier: "await_approval" }],
       });
     });
     fixture.release(AUDIT, "Launch discount", (record) => { record.approved_discounts = [{ id: "launch", percent: 10, reason: "Launch" }]; });
-    fixture.release("agents/pilot.json", "New rule", (record) => { record.policies.push("RULE-13"); });
+    fixture.release("agents/pilot.json", "New rule", (record) => { record.policies.push("RULE-14"); });
     run("update");
 
     const rules = fixture.document("RULES.md");
     assert.match(rules, /1 first message and 4 follow-ups, at least 7 simulated days apart/);
     assert.match(rules, /\| RULE-07 \| [^|]+ \| Waits for the owner's approval \|/);
     assert.match(rules, /The pre-approved discount is 10%/);
-    assert.match(rules, /\| RULE-13 \| [^|]+ \| Waits for the owner's approval \|/);
+    assert.match(rules, /\| RULE-14 \| [^|]+ \| Waits for the owner's approval \|/);
     assert.match(fixture.document("OFFER.md"), /Approved discount: 10%\. Launch/);
   });
 
@@ -156,7 +172,7 @@ describe("generated documents", () => {
 
   it("are reported when edited by hand or missing", () => {
     run("update");
-    assert.match(run("check"), /12 rules, 2 products, 5 agents/);
+    assert.match(run("check"), /13 rules, 2 products, 5 agents/);
     writeFileSync(join(fixture.root, "OFFER.md"), fixture.document("OFFER.md").replace("$1,500", "$1,400"));
     assert.throws(() => run("check"), /^Error: OFFER\.md do not match the registry/);
     rmSync(join(fixture.root, "RULES.md"));

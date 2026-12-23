@@ -79,7 +79,12 @@ export const RulesSchema = z.strictObject({
     scope: z.string().regex(/^(business|product:[a-z][a-z0-9_-]*|agent:[a-z][a-z0-9_-]*)$/, "must be business, product:<id> or agent:<id>"),
     statement: text,
     applies_to: z.array(z.enum(["every_action", ...ACTION_KINDS])).min(1),
-    effects: z.array(z.strictObject({ when: slug, tier })).min(1),
+    effects: z.array(z.strictObject({
+      when: slug,
+      tier,
+      /** What becomes of a blocked request. Absent: it is refused. Present: it waits until the condition ends, and the owner is told. */
+      then: z.literal("hold_and_notify_owner").optional(),
+    })).min(1),
   })),
 });
 

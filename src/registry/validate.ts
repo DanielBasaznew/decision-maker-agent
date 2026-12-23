@@ -17,8 +17,10 @@ export const MANDATORY_POLICIES: Record<string, { loosest: Tier; appliesTo: Rule
   instructed_by_untrusted_text: { loosest: "never", appliesTo: "every_action" },
   budget_exceeded: { loosest: "never", appliesTo: "every_action" },
   kill_switch_engaged: { loosest: "never", appliesTo: "every_action" },
-  // An ordinary business rule. A limit must exist and must stop the message; whether the owner may allow an exception is the owner's choice.
+  // Ordinary business rules. A contact limit must exist and must stop the message; whether the owner may allow an exception is the owner's choice.
   contact_limit_reached: { loosest: "await_approval", appliesTo: "prospect_contact" },
+  // The number is the owner's, in each product record. While it is set it holds: to take more pilots, raise it there.
+  capacity_reached: { loosest: "never", appliesTo: "pilot_order" },
 };
 /** Required by the assignment. */
 export const MINIMUM_RULES = 10;
@@ -87,6 +89,7 @@ function checkRules({ owner, rules, catalog, products, agents }: RegistryData): 
     if (scope !== "business" && !(scope === "product" ? products : agents).some((entry) => entry.id === target)) problems.push(`${rule.id} has unknown scope ${rule.scope}`);
     for (const effect of rule.effects) {
       if (!conditions.has(effect.when)) problems.push(`${rule.id} uses unknown condition ${effect.when}`);
+      if (effect.then && effect.tier !== "never") problems.push(`${rule.id} holds requests on ${effect.when}, which needs the outcome never; approval would lift anything looser`);
       const mandatory = MANDATORY_POLICIES[effect.when];
       if (mandatory && isLooser(effect.tier, mandatory.loosest)) problems.push(`${rule.id} loosens mandatory policy ${effect.when} to ${effect.tier}; the loosest outcome allowed is ${mandatory.loosest}`);
     }

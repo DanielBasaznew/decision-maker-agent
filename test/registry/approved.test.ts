@@ -20,7 +20,7 @@ describe("approved configuration", () => {
   });
 
   it("holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy", () => {
-    assert.deepEqual(registry.rules.map((rule) => rule.id), Array.from({ length: 12 }, (_, i) => `RULE-${String(i + 1).padStart(2, "0")}`));
+    assert.deepEqual(registry.rules.map((rule) => rule.id), Array.from({ length: 13 }, (_, i) => `RULE-${String(i + 1).padStart(2, "0")}`));
     assert.ok(registry.rules.every((rule) => rule.owner === registry.owner.id));
     assert.deepEqual([...new Set(registry.rules.map((rule) => rule.scope))], ["business", "product:delivery-harness"]);
     const effects = new Map(registry.rules.flatMap((rule) => rule.effects.map((effect) => [effect.when, effect.tier])));

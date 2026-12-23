@@ -12,7 +12,7 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 | Implemented (Steps 5 to 7) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 12 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
+| Validated, versioned registries for the owner, 13 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 12 and 13) |
 | Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 14) |
 | Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 15 to 19) |

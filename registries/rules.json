@@ -1,18 +1,24 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from the 12 rules approved in DEC-07."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "The capacity limit now covers every product (RULE-13) instead of the harness only, and approval alone no longer lifts it (DEC-08). RULE-12 keeps the ban on promising unattended use."
     }
   ],
   "approved": {
     "by": "daniel-basaznew",
-    "reference": "DEC-07",
-    "on": "2026-12-22"
+    "reference": "DEC-07, DEC-08",
+    "on": "2026-12-23"
   },
   "rules": [
     {
@@ -200,19 +206,31 @@
       "title": "Supervised pilots",
       "owner": "daniel-basaznew",
       "scope": "product:delivery-harness",
-      "statement": "Never promise that the harness can run unattended in production. A pilot beyond the product's registered capacity needs the owner's approval.",
+      "statement": "Never promise that the harness can run unattended in production.",
       "applies_to": [
-        "prospect_contact",
-        "pilot_order"
+        "prospect_contact"
       ],
       "effects": [
         {
           "when": "promises_unattended_use",
           "tier": "never"
-        },
+        }
+      ]
+    },
+    {
+      "id": "RULE-13",
+      "title": "Pilot capacity",
+      "owner": "daniel-basaznew",
+      "scope": "business",
+      "statement": "Never run more pilots of a product at the same time than its registered capacity. A further request waits, and the owner is told. It goes ahead only when a place is free and the owner approves the order. Approval alone does not lift the limit.",
+      "applies_to": [
+        "pilot_order"
+      ],
+      "effects": [
         {
           "when": "capacity_reached",
-          "tier": "await_approval"
+          "tier": "never",
+          "then": "hold_and_notify_owner"
         }
       ]
     }

@@ -15,6 +15,7 @@
 > | `RULE-05` without customer agreement | Waits for approval | Never allowed | The rule requires both, so approval alone is not enough |
 > | Product 2 capacity | 2 audits at a time | 1 at a time (version 1.1.0) | Daniel's decision of 2026-12-23, a cautious start |
 > | Product 2 delivery | Owner's review | Same channel, `manual-owner-review`. The owner's review is simulated during market testing. | Daniel's decision of 2026-12-23. The delivery itself is Step 14. |
+> | `RULE-12` capacity part | Harness only; approval lifts it | `RULE-13`, every product; approval alone does not lift it | `DEC-08`, 2026-12-23 |
 > | `RULE-07` days, `RULE-10` caps, `RULE-11` seconds | Marked proposed | In force | Approved in `DEC-02`, `DEC-03` and `DEC-07` |
 
 ---

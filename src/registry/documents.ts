@@ -83,7 +83,8 @@ function renderRules(registry: Registry): string {
     ])),
     "## What happens",
     table(["Rule", "When", "Result"], registry.rules.flatMap((rule) => rule.effects.map((effect) => [
-      rule.id, catalog.conditions.find((entry) => entry.id === effect.when)?.meaning ?? effect.when, TIER_TEXT[effect.tier],
+      rule.id, catalog.conditions.find((entry) => entry.id === effect.when)?.meaning ?? effect.when,
+      effect.then ? "Not allowed while this lasts. The request waits, and the owner is told." : TIER_TEXT[effect.tier],
     ]))),
   ]);
 }
