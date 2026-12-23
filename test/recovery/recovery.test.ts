@@ -142,7 +142,7 @@ for (const [name, { options, expected }] of Object.entries(SERVICES)) {
 }
 
 describe("a frozen process", () => {
-  it("cannot send or write after another process took over its run", async () => {
+  it("cannot send or write after another process took over its run", async (t) => {
     const state = new State();
     const options = {};
     const { service, url, close } = await serve(state, options);
@@ -151,6 +151,8 @@ describe("a frozen process", () => {
       const { runId } = store.queue.accept(event("e1"), { workflow: "pilot", maxAttempts: 5 });
       const task = { task: "work", path: state.path, url, options } as const;
       const frozen = start({ ...task, pause: true });
+      // A frozen process never ends by itself, so a failure below would block the whole suite.
+      t.after(() => frozen.process.kill("SIGKILL"));
       await until(() => frozen.lines.includes('{"stage":"order"}'));
       frozen.process.kill("SIGSTOP");
       await delay(450);
