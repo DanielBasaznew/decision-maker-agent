@@ -32,12 +32,19 @@ These follow the Week 2 design but are rewritten, because Week 2 keys everything
 
 `src/jobs/transient.ts` was not needed: adapters say whether a request was applied, so nothing is guessed from error messages.
 
+## Ported in Step 8
+
+| Week 2 file | Here | Changed |
+| --- | --- | --- |
+| `src/discovery/untrusted.ts` | [src/context/untrusted.ts](../src/context/untrusted.ts) | The patterns look for what a prospect might try, such as a claimed approval or a new price. Text is no longer clipped inside a block. The flags are a signal only; the policy gate (Step 10) decides. |
+
+Week 2 has no scoped memory, so the rest of Step 8 is new.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
-| Untrusted text fencing, `src/discovery/untrusted.ts` | 8, 10 | Add sales patterns. Its flags are a signal only; the policy gate decides. |
 | Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those. |
 | Cost ledger, `src/model/ledger.ts` | 9 | Replace order and stage columns with agent, simulated day and trace. Known, reserved and unpriced costs stay separate. |
 | Tracing, `src/observability.ts` | 9 | Its audit is built from Week 2 orders. Use the pattern, not the code. |

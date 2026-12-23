@@ -8,16 +8,18 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 7 of 20: the business configuration and the durable execution layer work. The five agents are configured, but nothing runs them yet.**
+**Step 8 of 20: the business configuration, durable execution, memory and context assembly work. The five agents are configured, but nothing runs them yet.**
 
-| Implemented (Steps 5 to 7) | Planned |
+| Implemented (Steps 5 to 8) | Planned |
 | --- | --- |
 | Validated, versioned registries for the owner, 13 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 12 and 13) |
 | Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 14) |
 | Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 15 to 19) |
 | [Durable state](src/store/README.md) in SQLite: events, runs, queue, checkpoints and action ledger | A scheduler that polls the queue (Step 15) |
-| Recovery after a crash, tested by killing processes, against mock services only | Memory and context (Step 8), executor, model gateway and traces (Step 9) |
+| Recovery after a crash, tested by killing processes, against mock services only | Executor, model gateway and traces (Step 9) |
+| [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
+| Each agent's own context, within its budget, that keeps every open promise | Discovery-driven questions (Step 12) |
 | JSON logger that redacts secrets | Real service adapters (Steps 11, 14 and 19) |
 | Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 10) |
 | Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 12 to 14) |
@@ -38,6 +40,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run registry:update` | Record new versions after an edit and rewrite both documents |
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
+| `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
 `npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, no command needs the network, a key or an account. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/) and [evals/recovery/](evals/recovery/).
 
@@ -53,6 +56,9 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `src/store/` | SQLite: migrations, events, runs, queue, checkpoints and action ledger. [How it works and what it guarantees](src/store/README.md). |
 | `src/jobs/` | The worker that moves a run from stage to stage |
 | `src/actions/` | The only way to cause an outside effect: send, reconcile or ask the owner. Also the interface for service adapters. |
+| `src/memory/` | Scoped memory: entries, permissions of an agent, readable files and snapshots. [How it works](CONTEXT.md). |
+| `src/context/` | Builds an agent's context from its recipe, within its budget |
+| `demo/memory/` | An invented sales conversation, for tests and evidence |
 | `src/safety/` | Offline guard. The policy gate and kill switch join it in Step 10. |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
 | `test/` | Tests. `test/setup/offline.ts` blocks the network for all of them. |
@@ -65,7 +71,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - **Framework:** none. A small custom TypeScript runtime was chosen over Mastra and LangGraph (`ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)).
 - **Models:** none used so far.
 - **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
-- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,checkpoints,actions}.ts` and `src/jobs/worker.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
+- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,checkpoints,actions}.ts` and `src/jobs/worker.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 - **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
 
 ## Interim Status (Step 4)
@@ -84,7 +90,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3/4 Sim Hours world v`1.0.1` evidence, live 7/7 checklist, counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
 - [planning/INTERIM_INTERVIEW_GUIDE.md](planning/INTERIM_INTERVIEW_GUIDE.md) — Interim interview preparation questions (not official) with concise, evidence-cited bullet answers and diagrams.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages, design-stage): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
-- [CONTEXT.md](CONTEXT.md) — Single-source fact map, three memory scopes (provenance, replace, forget), per-agent context recipes, token budgets, and commitment-preserving compaction.
+- [CONTEXT.md](CONTEXT.md) — Where each shared fact lives, memory records and files, replacing and forgetting, the five contexts with measured sizes, budgets, compaction and limits.
 - [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`.
 - [CLAUDE.md](CLAUDE.md) — Development, safety, evidence and Git rules for coding agents.
 - [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md) — What was ported from Week 2, what changed, and what is deferred to which step.

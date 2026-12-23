@@ -10,9 +10,11 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `checkpoints` | The output of each finished stage. Append-only |
 | `action_ledger` | Every external effect we intend: messages, approval requests and pilot orders |
 | `action_history` | Every change of an action, written in the same transaction |
+| `memory_entries`, `memory_tombstones` | What we remember, and that something was forgotten. [CONTEXT.md](../../CONTEXT.md) explains both. |
+| `prospect_controls` | Opt-outs and the owner's decisions to lift them. Append-only |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
-[queue.ts](queue.ts) owns the first three, [checkpoints.ts](checkpoints.ts) and [actions.ts](actions.ts) own theirs, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
+[queue.ts](queue.ts) owns the first three, [checkpoints.ts](checkpoints.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
 
 ## A run
 
@@ -92,5 +94,6 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 - SIGKILL was tested. Power loss was not; there we rely on SQLite's `synchronous = FULL`.
 - A caller that gives one business act two different keys gets two actions.
 - Anyone who can call `resolve()` can settle an action. Checking that it is the owner is part of Step 10.
+- Forgetting deletes memory entries only. Events, checkpoints and actions keep their payloads, so a stage must read what a prospect said from memory and not from the event.
 - Payloads are not encrypted. Only invented data belongs here.
 - Nothing polls the queue yet. `Worker.runNext()` handles one job; the scheduler is Step 15.

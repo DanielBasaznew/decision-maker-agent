@@ -4,7 +4,7 @@ Every criterion below is tagged:
 - **`[MANDATED]`** — Required by `/home/daniel/10academy/Week-3/week-3-technical challenge.docx`.
 - **`[PROPOSED]`** — Proposed engineering target requiring Daniel's explicit approval before Step 2/5 implementation. Never cite a `[PROPOSED]` target as an assignment requirement.
 
-Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Step 7 covers the local part of AC-08 and AC-09 against mock services (see [evals/recovery/](../evals/recovery/)); the approval boundary waits for Step 10 and real services for Steps 11, 14 and 19. In the built ledger `prepared` is called `pending` and `ambiguous_needs_owner` is called `needs_owner`. Agent behaviour is still pending everywhere.
+Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Step 7 covers the local part of AC-08 and AC-09 against mock services (see [evals/recovery/](../evals/recovery/)); the approval boundary waits for Step 10 and real services for Steps 11, 14 and 19. Step 8 covers the storage, permission and assembly parts of AC-03, AC-04 and AC-05 with invented data (see [evals/unit/step-08/](../evals/unit/)); traces and real agent runs follow from Step 9. Forgotten entries are deleted and leave a tombstone, instead of being marked `forgotten`. In the built ledger `prepared` is called `pending` and `ambiguous_needs_owner` is called `needs_owner`. Agent behaviour is still pending everywhere.
 
 ---
 
@@ -196,7 +196,7 @@ Criteria are **pending** unless a step records evidence. Step 6 covers the regis
 | --- | --- | --- | --- |
 | `DEC-01` | `pass^k` repetition count | `k = 3` repeated evaluation trials | **`[APPROVED]`** (2026-12-22) |
 | `DEC-02` | Kill-switch latency SLA | `≤ 2 seconds` measured end-to-end | **`[APPROVED]`** (2026-12-22) |
-| `DEC-03` | Token budgets, turn caps & paid API spend | Token/turn limits approved (`CONTEXT.md` §6: `500k`/sim day, `14M`/4 weeks). **Actual paid API spend = `$0.00`** unless explicitly authorized (conditional caps `$2.50`/day, `$20.00`/total). | **`[APPROVED]`** (2026-12-22) |
+| `DEC-03` | Token budgets, turn caps & paid API spend | Token/turn limits approved (`CONTEXT.md` §8: `500k`/sim day, `14M`/4 weeks). **Actual paid API spend = `$0.00`** unless explicitly authorized (conditional caps `$2.50`/day, `$20.00`/total). | **`[APPROVED]`** (2026-12-22) |
 | `DEC-04` | Single- vs multi-agent benchmark sample size | `~10` representative prospects, same seed/model | **`[APPROVED]`** (2026-12-22) |
 | `DEC-05` | Cost reconciliation tolerance | `$0.0001` rounding tolerance | **`[APPROVED]`** (2026-12-22) |
 | `DEC-06` | Policy on external services lacking idempotency + lookup | Halt as `ambiguous_needs_owner`; never blind-retry | **`[APPROVED]`** (2026-12-22) |

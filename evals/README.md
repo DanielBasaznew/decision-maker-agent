@@ -4,7 +4,7 @@
 
 | Path | Content | Step |
 | --- | --- | --- |
-| `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence) | 5 onward |
+| `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence). Step 8 adds `evidence/`: example contexts, permissions, forgetting and compaction sizes from `npm run demo:memory`. | 5 onward |
 | `cases/<id>.json` | Case definitions with `source_type` and `source_ref` | 18 |
 | `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k` | 18 |
 | `contracts/` | Adapter and Factory contract v1 results | 11, 14, 19 |

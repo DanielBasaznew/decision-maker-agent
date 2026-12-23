@@ -28,6 +28,13 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - Migrations are append-only. Decide what to send in one stage and send it in the next.
 - An adapter states only the idempotency and lookup that its service really guarantees. If you are not sure, leave it out.
 
+## Memory and context
+
+- Follow [CONTEXT.md](CONTEXT.md). SQLite is the only place that is written; the memory files are made from it.
+- Agent code gets an `AgentSession`, never `Memory`. What an agent may see is changed in its record, not in code.
+- Do not copy a registry fact or a sent message into memory. Do not store an assembled context or a summary for later use.
+- Anything that may repeat a prospect's words is `untrusted` in the catalog. Never cut a mandatory item to make a context fit.
+
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.
