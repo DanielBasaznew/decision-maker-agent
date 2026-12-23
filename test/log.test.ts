@@ -25,6 +25,12 @@ describe("log redaction", () => {
       { tokens_in: 12, budget_tokens: 500, tokens: REDACTED, access_token: REDACTED, tokens_out: REDACTED });
   });
 
+  it("keeps the sizes that an assembled context reports", () => {
+    const sizes = { estimatedTokens: 12, budgetTokens: 7000, token_budget: 7000 };
+    assert.deepEqual(redact(sizes, new SecretRegistry()), sizes);
+    assert.deepEqual(redact({ accessToken: 12, token: 12, sessionTokens: "abc" }, new SecretRegistry()), { accessToken: REDACTED, token: REDACTED, sessionTokens: REDACTED });
+  });
+
   it("keeps dates and repeated objects, and stops at real cycles", () => {
     const shared = { id: 1 };
     const loop: Record<string, unknown> = { at: new Date(0), first: shared, second: shared };

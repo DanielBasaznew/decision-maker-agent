@@ -10,8 +10,8 @@ export type LogSink = (line: string) => void;
 
 export const REDACTED = "[REDACTED]";
 const SENSITIVE_KEY = /(token|secret|password|passwd|authorization|api[-_]?key|signature|cookie|credential|private[-_]?key)/i;
-/** Counts such as tokens_in or budget_tokens. Only numbers under these keys are kept. */
-const TOKEN_COUNT_KEY = /(^|_)tokens(_|$)/i;
+/** Counts such as tokens_in, budgetTokens or token_budget. Only numbers under these keys are kept. */
+const TOKEN_COUNT_KEY = /(^|_)tokens(_|$)|[a-z]Tokens([A-Z]|$)|^token_budget$/;
 const MIN_SECRET_LENGTH = 4;
 
 export class SecretRegistry {
