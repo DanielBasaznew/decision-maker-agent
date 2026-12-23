@@ -5,7 +5,7 @@ import { installOfflineGuard } from "./safety/offline-guard.ts";
 import { runSmokeCheck } from "./smoke.ts";
 
 // Starts, checks the machine and the business configuration, and exits. Nothing acts on the configuration yet:
-// the agent executor arrives in Step 9 and the policy gate in Step 10.
+// the agent executor arrives in Step 10 and the policy gate in Step 11.
 const log = new Logger();
 try {
   const config = loadConfig(process.env);

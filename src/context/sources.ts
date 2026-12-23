@@ -75,7 +75,7 @@ export const READERS: Readonly<Record<string, Reader>> = {
   delivery_channel: productFacts(({ delivery_channel, capacity }) => ({ delivery_channel, capacity })),
 
   pipeline_summary: (session) => ({ items: [must("pipeline", json(session.pipelineSummary()))] }),
-  approval_status: (session) => ({ items: session.actions("approval_request").map((action) => must(action.action_id, `- request "${neutralise(action.business_key)}": ${action.state}. The owner's decision is not recorded here before Step 10.`)) }),
+  approval_status: (session) => ({ items: session.actions("approval_request").map((action) => must(action.action_id, `- request "${neutralise(action.business_key)}": ${action.state}. The owner's decision is not recorded here before Step 11.`)) }),
   order_status: (session) => ({ items: session.actions("pilot_order").map((action) => must(action.action_id, `- order "${neutralise(action.business_key)}" through ${action.service}: ${action.state}${action.external_id ? `, their ID ${neutralise(action.external_id)}` : ""}, ${action.updated_at}`)) }),
   opt_out_flag: (session) => {
     const optOuts = session.optOuts();

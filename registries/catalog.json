@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,6 +19,12 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "Context sources that now have a reader are implemented. Prices are a source of their own, so an agent can get the offer without them. Everything that can repeat a prospect's words is marked untrusted."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Step numbers follow the revised roadmap (LangChain and LangGraph). No name, tier or status changed."
     }
   ],
   "repositories": [
@@ -39,14 +45,14 @@
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "delegate_task",
       "kind": "internal",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 12
+      "step": 13
     },
     {
       "id": "record_forecast",
@@ -60,126 +66,126 @@
       "kind": "owner_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 12
+      "step": 13
     },
     {
       "id": "read_prospect",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "read_product",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "save_memory",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "ask_discovery_question",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 12
+      "step": 13
     },
     {
       "id": "read_offer",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "draft_message",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 13
+      "step": 14
     },
     {
       "id": "send_message",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 13
+      "step": 14
     },
     {
       "id": "read_thread",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "read_evidence",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "set_opt_out",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "send_reply",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 13
+      "step": 14
     },
     {
       "id": "book_call",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 13
+      "step": 14
     },
     {
       "id": "read_pilot_spec",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 14
+      "step": 15
     },
     {
       "id": "request_approval",
       "kind": "owner_contact",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "submit_pilot_order",
       "kind": "pilot_order",
       "minimum_tier": "await_approval",
       "status": "planned",
-      "step": 14
+      "step": 15
     },
     {
       "id": "poll_order_status",
       "kind": "internal",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 14
+      "step": 15
     },
     {
       "id": "send_status_update",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "status": "planned",
-      "step": 14
+      "step": 15
     }
   ],
   "conditions": [
@@ -187,85 +193,85 @@
       "id": "recipient_opted_out",
       "meaning": "The recipient or their team has opted out",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "message_states_price",
       "meaning": "The message states a price or fee",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "discount_or_waiver",
       "meaning": "The message offers or accepts a discount beyond the owner's pre-approved limit, a free pilot or a waiver",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "template_not_approved",
       "meaning": "The template or its current wording has no approval",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "customer_agreement_missing",
       "meaning": "The customer's agreement is not on record",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "pilot_order",
       "meaning": "A pilot order is about to be submitted",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "claim_without_evidence",
       "meaning": "A product claim has no current evidence",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "contact_limit_reached",
       "meaning": "A silent prospect has reached the contact limit, or the last message is too recent",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "leaves_sandbox",
       "meaning": "The action would leave the sandbox, store real personal data or move real money",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "instructed_by_untrusted_text",
       "meaning": "Untrusted text is the reason for the action",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "budget_exceeded",
       "meaning": "The action would exceed a budget",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "kill_switch_engaged",
       "meaning": "The kill switch is on",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "promises_unattended_use",
       "meaning": "The message promises unattended production use",
       "status": "planned",
-      "step": 10
+      "step": 11
     },
     {
       "id": "capacity_reached",
       "meaning": "The product already has its maximum number of pilots",
       "status": "planned",
-      "step": 10
+      "step": 11
     }
   ],
   "context_sources": [
@@ -319,23 +325,23 @@
     },
     {
       "id": "discovery_strategy",
-      "source_of_truth": "registries/discovery_strategy.json (created in Step 12)",
-      "memory_scope": null,
-      "untrusted": false,
-      "status": "planned",
-      "step": 12
-    },
-    {
-      "id": "message_templates",
-      "source_of_truth": "Approved message templates (created in Step 13)",
+      "source_of_truth": "registries/discovery_strategy.json (created in Step 13)",
       "memory_scope": null,
       "untrusted": false,
       "status": "planned",
       "step": 13
     },
     {
+      "id": "message_templates",
+      "source_of_truth": "Approved message templates (created in Step 14)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 14
+    },
+    {
       "id": "pipeline_summary",
-      "source_of_truth": "Counts from the SQLite memory, ledger and run tables. Pipeline stages join in Step 11.",
+      "source_of_truth": "Counts from the SQLite memory, ledger and run tables. Pipeline stages join in Step 12.",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
@@ -343,7 +349,7 @@
     },
     {
       "id": "approval_status",
-      "source_of_truth": "SQLite action_ledger (requests). The owner's decisions join in Step 10.",
+      "source_of_truth": "SQLite action_ledger (requests). The owner's decisions join in Step 11.",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
@@ -359,7 +365,7 @@
     },
     {
       "id": "order_status",
-      "source_of_truth": "SQLite action_ledger. The delivery channel's own status joins in Step 14.",
+      "source_of_truth": "SQLite action_ledger. The delivery channel's own status joins in Step 15.",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
@@ -434,57 +440,57 @@
     {
       "id": "new_prospect",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "owner_decision",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "owner_change",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "heartbeat",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "report_due",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "task_assigned",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "follow_up_due",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "inbound_reply",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "pilot_agreed",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "approval_decided",
       "status": "planned",
-      "step": 15
+      "step": 16
     },
     {
       "id": "order_status_changed",
       "status": "planned",
-      "step": 15
+      "step": 16
     }
   ],
   "delivery_channels": [
@@ -492,13 +498,13 @@
       "id": "factory-contract-v1",
       "description": "Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status).",
       "status": "planned",
-      "step": 14
+      "step": 15
     },
     {
       "id": "manual-owner-review",
       "description": "Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered.",
       "status": "planned",
-      "step": 14
+      "step": 15
     }
   ],
   "model_profiles": [

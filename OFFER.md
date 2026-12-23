@@ -45,7 +45,7 @@ No discount is approved. Any request goes to the owner.
 
 **Capacity:** 1 pilot at a time. About 1 to 2 business days for each supervised order; this is an estimate.
 
-**Delivery:** Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status). The operator's connection to it is not built yet (Step 14).
+**Delivery:** Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status). The operator's connection to it is not built yet (Step 15).
 
 ### What it can do, and the evidence
 
@@ -115,7 +115,7 @@ No discount is approved. Any request goes to the owner.
 
 **Capacity:** 1 pilot at a time. About 2 business days; this is an estimate.
 
-**Delivery:** Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered. The operator's connection to it is not built yet (Step 14).
+**Delivery:** Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered. The operator's connection to it is not built yet (Step 15).
 
 ### What it can do, and the evidence
 

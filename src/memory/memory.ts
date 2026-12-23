@@ -167,7 +167,7 @@ export class Memory {
     this.#control(prospect, person, true, source, by);
   }
 
-  /** Only the owner can lift an opt-out (RULE-01). That the caller really is the owner is checked in Step 10. */
+  /** Only the owner can lift an opt-out (RULE-01). That the caller really is the owner is checked in Step 11. */
   liftOptOut(prospect: string, person: string | null, source: string, by: string): void {
     if (by !== this.registry.owner.id) throw new MemoryError("only the owner can lift an opt-out");
     this.#control(prospect, person, false, source, by);

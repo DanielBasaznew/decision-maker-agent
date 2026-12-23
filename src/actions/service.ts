@@ -11,7 +11,7 @@ export interface ServiceRequest {
 export type LookupResult = { status: "found"; receipt: Receipt } | { status: "not_found" };
 
 /**
- * What an adapter for an outside service provides (Steps 11, 14 and 19). An adapter states only what the service really
+ * What an adapter for an outside service provides (Steps 12, 15 and 19). An adapter states only what the service really
  * guarantees. Recovery uses these statements, so a wrong one can cause a duplicate.
  */
 export interface ExternalService {

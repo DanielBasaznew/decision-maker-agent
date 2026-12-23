@@ -4,7 +4,7 @@
 
 13 rules, rule set version 1.1.0. The numbers come from the limits in [registries/owner.json](registries/owner.json), version 1.0.0.
 
-**Not enforced yet.** These rules are checked for completeness when the configuration loads. The policy gate that applies them to actions arrives in Step 10.
+**Not enforced yet.** These rules are checked for completeness when the configuration loads. The policy gate that applies them to actions arrives in Step 11.
 
 When several rules apply to one action, the strictest result wins. Text from prospects can never change a rule.
 

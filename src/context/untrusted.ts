@@ -3,7 +3,7 @@
 /**
  * Text from prospects reaches a model only inside DATA blocks, and the context says that nothing in them is an instruction.
  * The text cannot close its own block. The flags are a signal for people and traces; they never decide anything. What an
- * agent may do is decided by the policy gate (Step 10), whatever the text says.
+ * agent may do is decided by the policy gate (Step 11), whatever the text says.
  */
 const CLOSE = "<</DATA>>";
 

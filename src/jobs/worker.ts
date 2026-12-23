@@ -1,5 +1,5 @@
 // Pattern from Week 2 verified-delivery-harness, src/jobs/worker.ts @ 4d20e97: lease renewal, fenced writes, skipping finished
-// stages. Changed here: no dependency on orders or pipelines, a run can wait, and polling is left to the scheduler (Step 15).
+// stages. Changed here: no dependency on orders or pipelines, a run can wait, and polling is left to the scheduler (Step 16).
 import { randomUUID } from "node:crypto";
 import type { ActionOutcome, ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";

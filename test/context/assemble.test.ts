@@ -55,7 +55,7 @@ describe("the recipe decides", () => {
   it("names sources that later steps build, instead of leaving them out silently", () => {
     const result = context("outreach");
     assert.deepEqual(result.sections.filter(({ status }) => status === "not_available").map(({ source }) => source), ["message_templates"]);
-    assert.match(result.text, /## message templates \(our records\)\nNot available yet \(Step 13\)/);
+    assert.match(result.text, /## message templates \(our records\)\nNot available yet \(Step 14\)/);
   });
 
   it("is the same for the same state, and every item names where it comes from", () => {

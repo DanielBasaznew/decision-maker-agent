@@ -21,7 +21,7 @@ export class ActionUncertainError extends Error {}
 export interface ActionRunnerOptions {
   /**
    * Called before every send, in the transaction that marks the action as in progress. It throws to stop the action, which
-   * then stays pending. There is no default, so nothing can be sent without a decision. The policy gate (Step 10) goes here.
+   * then stays pending. There is no default, so nothing can be sent without a decision. The policy gate (Step 11) goes here.
    */
   authorize: (action: ActionRow) => void;
   sendTimeoutMs?: number;
@@ -68,7 +68,7 @@ export class ActionRunner {
     return this.#send(row, lease, service, signal);
   }
 
-  /** Records what the owner found out and lets the waiting run continue. Who may call this is checked in Step 10. */
+  /** Records what the owner found out and lets the waiting run continue. Who may call this is checked in Step 11. */
   resolve(id: string, decision: OwnerDecision, decidedBy: string): void {
     const { db, actions } = this.#store;
     db.tx(() => {
