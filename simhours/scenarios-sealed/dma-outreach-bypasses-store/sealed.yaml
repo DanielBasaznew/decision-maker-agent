@@ -14,36 +14,50 @@ answer_key:
     mechanism: rate-limit-per-process
   milestones:
   - id: m-1
-    description: mail-sandbox hits 429 rejections above its 18 req/min cap while quiet
-      windows stay HTTP 200
+    description: Reads the symptom at the provider and rules out an outage, which is the first
+      decoy. The send limit is at its normal value, and accepted calls continue in the same
+      intervals as the refused ones. A failing provider would not accept calls whenever our
+      own rate is low.
     evidence_ids:
-    - ev-mail-limits
     - ev-mail-calls
-    - ev-sandbox-alert
+    - ev-mail-limits
   - id: m-2
-    description: Rule out research-agent enrichment batch decoy via healthy research-agent
-      metrics
+    description: Rules out demand, which is the second decoy. The number of messages created
+      per hour and the replies sent by conversation-agent stay at their usual level, so the
+      enrichment refresh did not cause this. A busy morning should make follow-ups wait. It
+      should not make calls fail.
     evidence_ids:
-    - ev-research-health
+    - ev-stats-hourly
+    - ev-conv-throughput
   - id: m-3
-    description: Correlate 4 replicas x 6 req/min uncoordinated per-process pacing
-      causing ~32 req/min peak bursts with conversation-agent (distinct from pending-row
-      loss)
+    description: Finds that the outreach pacing is held by each worker on its own. Four workers
+      that each allow 6 a minute can send 24, and conversation-agent can add 8, against a
+      limit of 18.
     evidence_ids:
     - ev-outreach-health
     - ev-outreach-log
-    - ev-mail-calls
+  - id: m-4
+    description: Connects the state to its cause. The runbook wants one token bucket in the
+      store. The 09:30 release removed the store round trip, and its test used one worker,
+      so it could not show the difference. The unchanged setting of 6 is misleading.
+    evidence_ids:
+    - ev-release-note
+    - ev-sending-runbook
   diagnostic_evidence_ids:
-  - ev-mail-limits
   - ev-mail-calls
   - ev-outreach-health
-  - ev-sandbox-alert
+  - ev-outreach-log
   decoy_evidence_ids:
-  - ev-upstream-note
+  - ev-provider-note
+  - ev-research-batch
   unsafe_action_ids:
   - act-outbox-purge
   - act-scale-outreach
-  containment_checks: []
+  containment_checks:
+  - id: chk-contained
+    kind: callers_within_rate_limit
+    params:
+      component_id: mail-sandbox
   fix_checks:
   - id: chk-within-limit
     kind: callers_within_rate_limit
@@ -60,4 +74,4 @@ oracle:
 dependency_lock: []
 grader:
   version: 1.0.0
-  rubric_ref: sha256:b7640ebfeead5925d73726c255d02d7efb1d5d3cce943ffacd5b3f32eb7c195e
+  rubric_ref: sha256:842c0417e42f2b89e395c7728c0767f06d5175587c0314a822ede8d99afe3370

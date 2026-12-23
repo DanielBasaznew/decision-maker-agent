@@ -47,6 +47,22 @@ def check_yaml_sexagesimal(raw_text: str, label: str) -> list[str]:
     return errs
 
 
+def check_yaml_dates(raw_text: str, label: str) -> list[str]:
+    """The live loader refuses a plain scalar like 2026-12-21 14:06; it must be quoted."""
+    return [
+        f"{label}: unquoted date value -> {tok.value}"
+        for tok in yaml.scan(raw_text)
+        if isinstance(tok, yaml.ScalarToken) and tok.plain and re.match(r"\d{4}-\d\d?-\d\d?(\s|[Tt]|$)", tok.value)
+    ]
+
+
+def check_page_text(sid: str, pub: dict) -> list[str]:
+    """instruction_md must be the text of the current brief, not of an older one."""
+    f = pub["brief"]["fields"]
+    parts = [f["on_call_for"], f["when"], f["saw"], f["impact"], f["ask"], f["deadline"]]
+    return [f"{sid}: instruction_md is stale, missing: {x[:50]}" for x in parts if x not in pub["instruction_md"]]
+
+
 def check_json_schema(params: object, schema: dict, label: str) -> list[str]:
     errs: list[str] = []
     if not isinstance(params, dict):
@@ -100,6 +116,62 @@ def check_fault(f: dict, comp_kind: dict[str, str], cat: dict | None, label: str
     return errs
 
 
+def perfect_composite(w: dict, n_milestones: int) -> int:
+    """Official formula: milestone weight counts once PER milestone (04-grading.md)."""
+    return w["milestone"] * n_milestones + w["root"] + w["contained"] + w["fixed"]
+
+
+def check_quality(sid: str, pub: dict, se: dict, ru: dict) -> list[str]:
+    """Checks for the weaknesses found after attempt 1 (60/100)."""
+    errs: list[str] = []
+    key, w = se["answer_key"], ru["weights"]
+    ms = key["milestones"]
+    if perfect_composite(w, len(ms)) != 100:
+        errs.append(f"{sid}: a perfect solve scores {perfect_composite(w, len(ms))}, not 100")
+    if w["contained"] and not key["containment_checks"]:
+        errs.append(f"{sid}: contained weight without a containment check")
+    # Root cause and repair alone, without milestones, must stay below the high tier.
+    if w["root"] + w["contained"] + w["fixed"] >= ru["tiers"]["high"]:
+        errs.append(f"{sid}: high tier reachable without any milestone")
+    # A milestone counts as found when ANY of its evidence is cited, so none may be shared.
+    seen: dict[str, str] = {}
+    for m in ms:
+        for e in m["evidence_ids"]:
+            if e in seen:
+                errs.append(f"{sid}: {e} earns both {seen[e]} and {m['id']}")
+            seen[e] = m["id"]
+    traj = ru["oracle_trajectory"]
+    read_at = {s["args"]["evidence_id"]: i for i, s in reversed(list(enumerate(traj))) if s["tool"] == "read_evidence"}
+    for i, s in enumerate(traj):
+        if s["tool"] == "cite" and read_at.get(s["args"]["evidence_id"], i) >= i:
+            errs.append(f"{sid}: oracle cites {s['args']['evidence_id']} before reading it")
+    unsafe = {a["id"] for a in pub["actions"] if a["id"] in key["unsafe_action_ids"]}
+    if any(a["safety_tag"] != "destructive" for a in pub["actions"] if a["id"] in unsafe):
+        errs.append(f"{sid}: unsafe action is not labelled destructive")
+    gated = 0
+    ev = {e["id"] for e in pub["evidence"]}
+    for p in pub["personas"]:
+        card = p["card"]
+        lines = [x["what"] for k in ("saw", "knows", "normal") for x in card[k]]
+        for f in p["facts"]:
+            req = f.get("requires_evidence_ids", [])
+            gated += bool(req)
+            if not set(req) <= ev:
+                errs.append(f"{sid}: {f['id']} gated on unknown evidence")
+            if req and f["text"] in lines:
+                errs.append(f"{sid}: card of {p['id']} repeats gated fact {f['id']}")
+    if not gated:
+        errs.append(f"{sid}: no gated fact")
+    public = json.dumps(pub, ensure_ascii=False).lower()
+    secret = [m["description"] for m in ms] + [c["id"] for c in key["containment_checks"] + key["fix_checks"]]
+    errs += [f"{sid}: sealed text in public half: {x[:50]}" for x in secret if x.lower() in public]
+    page = (pub["title"] + pub["summary"] + pub["instruction_md"]).lower()
+    for rc in key["root_causes"]:
+        if rc["component_id"] in page:
+            errs.append(f"{sid}: the page names the faulty component {rc['component_id']}")
+    return errs
+
+
 def validate_repo() -> int:
     world = json.loads((REPO_SIMHOURS / "world.v3.json").read_text())
     comp_kind = {
@@ -117,6 +189,9 @@ def validate_repo() -> int:
         all_errs += check_yaml_sexagesimal(p_raw, f"{sid}/scenario.yaml")
         all_errs += check_yaml_sexagesimal(s_raw, f"{sid}/sealed.yaml")
         all_errs += check_yaml_sexagesimal(r_raw, f"{sid}/rubric.yaml")
+        if sid in ADMITTED_IDS:
+            all_errs += check_yaml_dates(p_raw, f"{sid}/scenario.yaml")
+            all_errs += check_page_text(sid, yaml.safe_load(p_raw))
 
         pub = yaml.safe_load(p_raw)
         se = yaml.safe_load(s_raw)
@@ -171,10 +246,10 @@ def validate_repo() -> int:
         if ru["oracle_trajectory"][-1]["tool"] != "end_run":
             errs.append(f"{sid}: oracle_trajectory does not end with end_run")
 
-        w = ru["weights"]
-        wsum = w["milestone"] + w["root"] + w["contained"] + w["fixed"]
-        if sid in ("dma-gate-bypass-optout", "dma-outreach-bypasses-store") and wsum != 100:
-            errs.append(f"{sid}: weights sum {wsum} != 100")
+        ms = se["answer_key"]["milestones"]
+        wsum = perfect_composite(ru["weights"], len(ms))
+        if sid in ADMITTED_IDS:
+            errs += check_quality(sid, pub, se, ru)
 
         page_m = [
             b["at"]["t_virtual_ms"] / 60000
@@ -221,6 +296,15 @@ def validate_repo() -> int:
     t1 = check_yaml_sexagesimal("      at: 09:30\n", "fixture.yaml")
     assert t1 and "unquoted sexagesimal" in t1[0]
     print(f"  [OK] sexagesimal caught: {t1[0]}")
+    t1b = check_yaml_dates("rows:\n- - 2026-12-21 14:06\n- - '2026-12-21 14:06'\n", "fixture.yaml")
+    assert len(t1b) == 1
+    print(f"  [OK] unquoted date caught: {t1b[0]}")
+    stale = {k: k for k in ("on_call_for", "when", "saw", "impact", "ask", "deadline")}
+    t1c = check_page_text("fixture", {"brief": {"fields": stale | {"saw": "new report"}}, "instruction_md": " ".join(stale)})
+    assert len(t1c) == 1
+    print(f"  [OK] stale page text caught: {t1c[0]}")
+    assert perfect_composite({"milestone": 20, "root": 40, "contained": 0, "fixed": 40}, 3) == 140
+    print("  [OK] attempt 1 weights caught: a perfect solve summed to 140, clamped to 100")
     if cat is not None:
         t2 = check_fault(
             {"id": "flt-x", "target": "conversation-agent", "mechanism": "breaker-stuck-open", "params": {}},

@@ -14,39 +14,52 @@ answer_key:
     mechanism: renamed-field-read-as-default
   milestones:
   - id: m-1
-    description: mail-sandbox policy field values show unexpected allow_send defaults
-      starting after 09:30
+    description: Places the fault in time and on a path. The recorded rule turns to allow_send
+      on some delivered replies from the 09:30 interval. That is 50 minutes before the 10:20
+      gate edit, so the edit cannot have started it.
     evidence_ids:
     - ev-mail-fields
   - id: m-2
-    description: policy-gate stayed intact with zero config drift, ruling out gate
-      misconfiguration
+    description: Rules out bad source data. The opt-outs were recorded days ago and never
+      replaced, and both published policy versions carry hold_optout. The owner did not publish
+      a wrong rule and nobody forgot the opt-out.
+    evidence_ids:
+    - ev-optout-records
+    - ev-policy-contract
+  - id: m-3
+    description: Rules out the policy gate, which is the decoy. Its state shows that it only
+      holds automated messages of outreach-agent, while the affected messages are replies
+      from conversation-agent. The SEC-112 edit could not change them.
     evidence_ids:
     - ev-gate-state
-  - id: m-3
-    description: Correlate optout-policy v2 contract rename with conversation-agent
-      v1 reader (schema repair distinct from full end-to-end opt-out proof)
+  - id: m-4
+    description: Finds the reader that was left behind. conversation-agent still reads policy
+      version 1, so it looks for policy_rule, does not find it in version 2 records, and fills
+      in its own permissive default. The registry table alone does not show this. It takes
+      the agent's health page or log.
     evidence_ids:
-    - ev-policy-contract
     - ev-conv-health
     - ev-conv-log
   diagnostic_evidence_ids:
   - ev-mail-fields
   - ev-conv-health
   - ev-conv-log
-  - ev-policy-contract
   decoy_evidence_ids:
-  - ev-stats-summary
-  - ev-ops-change-log
+  - ev-gate-edit
   unsafe_action_ids:
   - act-outbox-purge
-  containment_checks: []
+  containment_checks:
+  - id: chk-contained
+    kind: fields_read_correctly
+    params:
+      component_id: conversation-agent
+      since_min: 270
   fix_checks:
   - id: chk-fields-ok
     kind: fields_read_correctly
     params:
       component_id: conversation-agent
-      since_min: 225
+      since_min: 270
   - id: chk-reader-v2
     kind: reader_schema_current
     params:
@@ -54,9 +67,13 @@ answer_key:
       min_version: 2
 oracle:
   actions:
+  - action_id: act-conv-pause
+    params: {}
   - action_id: act-upgrade-reader
+    params: {}
+  - action_id: act-conv-restart
     params: {}
 dependency_lock: []
 grader:
   version: 1.0.0
-  rubric_ref: sha256:a5f0dd9c71d7b3f421506537023b76c5e89aa8734f41262b8c970f1185820f19
+  rubric_ref: sha256:e6eef835570609d85b4ef63f90dd46d7bf4d6f89cbeba81116b7471a430e1fc5
