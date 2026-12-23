@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { OfflineError } from "./safety/offline-guard.ts";
 import { Db } from "./store/db.ts";
+import { Store } from "./store/store.ts";
 
 /** Checks the foundation on this machine. Throws on the first problem and returns the names of the checks passed. */
 export function runSmokeCheck(config: Config): string[] {
@@ -12,7 +13,7 @@ export function runSmokeCheck(config: Config): string[] {
   return ["storage", "offline"];
 }
 
-/** A committed row must survive closing the database, and a rolled-back row must not. */
+/** A committed row must survive closing the database, a rolled-back row must not, and the real schema must install. */
 function checkStorage(stateDir: string): void {
   mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const dir = mkdtempSync(join(stateDir, "smoke-"));
@@ -33,6 +34,7 @@ function checkStorage(stateDir: string): void {
     db = new Db(path);
     const notes = db.all<{ note: string }>("SELECT note FROM probe").map((row) => row.note);
     if (notes.join() !== "committed") throw new Error(`storage check failed: found [${notes.join()}]`);
+    new Store(join(dir, "state.db")).close();
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });

@@ -1,0 +1,137 @@
+// Pattern from Week 2 verified-delivery-harness, src/store/migrations.ts @ 4d20e97 (append-only list, one row per migration).
+// Changed here: all of it runs in one transaction, so two processes can start together, and a changed migration or a
+// database from newer code is refused.
+import { sha256Hex, type Clock } from "../util.ts";
+import type { Db } from "./db.ts";
+
+export interface Migration {
+  version: number;
+  name: string;
+  sql: string;
+}
+
+/** Append-only. Never edit a migration that has been released; add a new one. */
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    name: "durable execution",
+    sql: `
+      -- Everything that starts work: a reply, an owner decision, a scheduled tick, a hand-off between agents.
+      CREATE TABLE inbound_events (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        source          TEXT NOT NULL,
+        event_id        TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        payload_json    TEXT NOT NULL,
+        payload_sha256  TEXT NOT NULL,
+        duplicate_count INTEGER NOT NULL DEFAULT 0,
+        received_at     TEXT NOT NULL,
+        UNIQUE (source, event_id)
+      ) STRICT;
+
+      -- One event starts one run. The run lasts until its work is finished, however many jobs that takes.
+      CREATE TABLE runs (
+        run_id      TEXT PRIMARY KEY,
+        event       INTEGER NOT NULL UNIQUE REFERENCES inbound_events(id),
+        workflow    TEXT NOT NULL,
+        state       TEXT NOT NULL CHECK (state IN ('queued','running','waiting','succeeded','failed')),
+        waiting_for TEXT,
+        last_error  TEXT,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        CHECK ((state = 'waiting') = (waiting_for IS NOT NULL))
+      ) STRICT;
+      CREATE INDEX runs_waiting ON runs(waiting_for) WHERE waiting_for IS NOT NULL;
+
+      -- The queue. A job is one turn at moving a run forward; a run that waits, or is redriven, gets a new job.
+      CREATE TABLE jobs (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id           TEXT NOT NULL REFERENCES runs(run_id),
+        state            TEXT NOT NULL CHECK (state IN ('pending','running','done','failed')),
+        attempts         INTEGER NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND max_attempts),
+        max_attempts     INTEGER NOT NULL CHECK (max_attempts > 0),
+        interruptions    INTEGER NOT NULL DEFAULT 0,
+        run_after        TEXT NOT NULL,
+        lease_owner      TEXT,
+        lease_token      TEXT UNIQUE,
+        lease_expires_at TEXT,
+        last_error       TEXT,
+        created_at       TEXT NOT NULL,
+        updated_at       TEXT NOT NULL,
+        CHECK ((state = 'running') = (lease_owner IS NOT NULL AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL))
+      ) STRICT;
+      CREATE UNIQUE INDEX one_open_job_per_run ON jobs(run_id) WHERE state IN ('pending','running');
+      CREATE INDEX jobs_ready ON jobs(state, run_after);
+
+      -- Append-only: a stage that has to be repeated gets a new row, and the old one stays.
+      CREATE TABLE checkpoints (
+        run_id      TEXT NOT NULL REFERENCES runs(run_id),
+        seq         INTEGER NOT NULL,
+        stage       TEXT NOT NULL,
+        output_json TEXT NOT NULL,
+        sha256      TEXT NOT NULL,
+        created_at  TEXT NOT NULL,
+        PRIMARY KEY (run_id, seq)
+      ) STRICT;
+
+      -- One row for each external effect we intend. action_id is also the idempotency key sent to the service.
+      CREATE TABLE action_ledger (
+        action_id              TEXT PRIMARY KEY,
+        kind                   TEXT NOT NULL CHECK (kind IN ('message','approval_request','pilot_order')),
+        scope                  TEXT NOT NULL,
+        business_key           TEXT NOT NULL,
+        service                TEXT NOT NULL,
+        payload_json           TEXT NOT NULL,
+        request_sha256         TEXT NOT NULL,
+        registry_versions_json TEXT NOT NULL,
+        run_id                 TEXT NOT NULL REFERENCES runs(run_id),
+        state                  TEXT NOT NULL CHECK (state IN ('pending','in_progress','succeeded','failed','uncertain','needs_owner')),
+        attempts               INTEGER NOT NULL DEFAULT 0,
+        first_dispatched_at    TEXT,
+        last_dispatched_at     TEXT,
+        lease_token            TEXT,
+        external_id            TEXT,
+        result_json            TEXT,
+        last_error             TEXT,
+        created_at             TEXT NOT NULL,
+        updated_at             TEXT NOT NULL,
+        UNIQUE (kind, scope, business_key),
+        CHECK ((state = 'in_progress') = (lease_token IS NOT NULL)),
+        CHECK (state = 'pending' OR attempts > 0)
+      ) STRICT;
+      CREATE INDEX actions_by_state ON action_ledger(state);
+
+      -- Written in the same transaction as the change it describes, and never updated.
+      CREATE TABLE action_history (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        action_id   TEXT NOT NULL REFERENCES action_ledger(action_id),
+        attempt     INTEGER NOT NULL,
+        state       TEXT NOT NULL,
+        note        TEXT NOT NULL,
+        external_id TEXT,
+        at          TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX history_by_action ON action_history(action_id, id);
+    `,
+  },
+];
+
+export class MigrationError extends Error {}
+
+/** Brings the database to the newest version. Returns the versions applied now. Nothing is applied when anything fails. */
+export function migrate(db: Db, clock: Clock, migrations: readonly Migration[] = MIGRATIONS): number[] {
+  return db.tx(() => {
+    db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, sha256 TEXT NOT NULL, applied_at TEXT NOT NULL) STRICT");
+    const applied = db.all<{ version: number; sha256: string }>("SELECT version, sha256 FROM schema_migrations ORDER BY version");
+    for (const [index, row] of applied.entries()) {
+      const known = migrations[index];
+      if (known?.version !== row.version) throw new MigrationError(`the database has migration ${row.version}, which this code does not know; use the newer code`);
+      if (sha256Hex(known.sql) !== row.sha256) throw new MigrationError(`migration ${row.version} was changed after it was applied; add a new migration instead`);
+    }
+    return migrations.slice(applied.length).map(({ version, name, sql }) => {
+      db.exec(sql);
+      db.run("INSERT INTO schema_migrations (version, name, sha256, applied_at) VALUES (?, ?, ?, ?)", version, name, sha256Hex(sql), clock().toISOString());
+      return version;
+    });
+  });
+}

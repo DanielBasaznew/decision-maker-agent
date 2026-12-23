@@ -1,10 +1,14 @@
 // Ported from Week 2 verified-delivery-harness, src/store/db.ts @ 4d20e97.
-// Changed here: tx() keeps the original error when SQLite has already rolled back.
+// Changed here: tx() keeps the original error when SQLite has already rolled back, and several processes can open a new file
+// together. Before, some of them failed with "database is locked".
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
 
 export type Param = SQLInputValue;
+
+const LOCK_WAIT_MS = 5000;
+const SQLITE_BUSY = 5;
 
 /**
  * Thin synchronous wrapper over node:sqlite.
@@ -25,12 +29,23 @@ export class Db {
       const dir = dirname(path);
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
-    this.#db = new DatabaseSync(path);
+    this.#db = new DatabaseSync(path, { timeout: LOCK_WAIT_MS });
     if (path !== ":memory:") chmodSync(path, 0o600);
-    this.#db.exec("PRAGMA journal_mode = WAL");
+    this.#useWal();
     this.#db.exec("PRAGMA synchronous = FULL");
     this.#db.exec("PRAGMA foreign_keys = ON");
-    this.#db.exec("PRAGMA busy_timeout = 5000");
+  }
+
+  /** SQLite does not always wait for the lock while it switches a new file to WAL, so another process can get in the way. */
+  #useWal(): void {
+    for (const deadline = Date.now() + LOCK_WAIT_MS; ;) {
+      try {
+        return this.#db.exec("PRAGMA journal_mode = WAL");
+      } catch (error) {
+        if ((error as { errcode?: number }).errcode !== SQLITE_BUSY || Date.now() > deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+      }
+    }
   }
 
   exec(sql: string): void {

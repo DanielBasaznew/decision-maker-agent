@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { Db } from "../../src/store/db.ts";
+import { migrate, MigrationError, MIGRATIONS } from "../../src/store/migrations.ts";
+import { claimOne, event, order, State } from "../support/state.ts";
+
+let state: State;
+beforeEach(() => { state = new State(); });
+afterEach(() => state.remove());
+
+describe("database migrations", () => {
+  it("create the tables once and keep the data after reopening", () => {
+    const first = state.open();
+    const { lease, run } = claimOne(first);
+    first.queue.fenced(lease, () => { first.checkpoints.save(run.run_id, "read", { n: 1 }); first.actions.record(run.run_id, order()); });
+    first.close();
+
+    const again = state.open();
+    assert.deepEqual(migrate(again.db, state.clock), []);
+    assert.deepEqual(again.db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name),
+      ["action_history", "action_ledger", "checkpoints", "inbound_events", "jobs", "runs", "schema_migrations"]);
+    assert.equal(again.queue.run(run.run_id)?.state, "running");
+    assert.deepEqual(again.checkpoints.completed(run.run_id, ["read"]).map((c) => c.output), [{ n: 1 }]);
+    assert.equal(again.actions.inState("pending").length, 1);
+    assert.equal(again.queue.accept(event("e1"), { workflow: "test", maxAttempts: 3 }).duplicate, true);
+  });
+
+  it("apply only what is new, and nothing at all when one fails", () => {
+    const { db } = state.open();
+    const next = { version: 2, name: "more", sql: "ALTER TABLE runs ADD COLUMN extra TEXT" };
+    const broken = { version: 3, name: "broken", sql: "CREATE TABLE extra (x); INSERT INTO nowhere VALUES (1)" };
+    assert.throws(() => migrate(db, state.clock, [...MIGRATIONS, next, broken]), /no such table: nowhere/);
+    assert.deepEqual(db.all("SELECT version FROM schema_migrations").length, 1);
+    assert.deepEqual(migrate(db, state.clock, [...MIGRATIONS, next]), [2]);
+  });
+
+  it("refuse a changed migration and a database written by newer code", () => {
+    const { db } = state.open();
+    assert.throws(() => migrate(db, state.clock, [{ ...MIGRATIONS[0]!, sql: "SELECT 1" }]), /migration 1 was changed/);
+    migrate(db, state.clock, [...MIGRATIONS, { version: 2, name: "newer", sql: "SELECT 1" }]);
+    assert.throws(() => state.open(), MigrationError);
+  });
+
+  it("reject rows that break the state rules", () => {
+    const { db, queue } = state.open();
+    const { runId } = queue.accept(event("e1"), { workflow: "test", maxAttempts: 3 });
+    assert.throws(() => db.run("UPDATE jobs SET state = 'running'"), /CHECK/);
+    assert.throws(() => db.run("UPDATE runs SET state = 'lost'"), /CHECK/);
+    assert.throws(() => db.run("UPDATE runs SET state = 'waiting'"), /CHECK/);
+    assert.throws(() => db.run("INSERT INTO jobs (run_id, state, max_attempts, run_after, created_at, updated_at) VALUES (?, 'pending', 1, '', '', '')", runId), /UNIQUE/);
+    assert.throws(() => db.run("INSERT INTO checkpoints VALUES ('nobody', 1, 's', 'null', '', '')"), /FOREIGN KEY/);
+  });
+});
+
+describe("Db.close", () => {
+  it("can be repeated", () => {
+    const db = new Db(state.path);
+    db.close();
+    db.close();
+  });
+});
