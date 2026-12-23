@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    }
+  ],
+  "id": "pilot",
+  "status": "active",
+  "kind": "specialist",
+  "role": "Turns an agreed pilot into one approved order and follows it",
+  "goal": {
+    "statement": "Deliver every signed pilot through its product's channel, once, and keep the customer informed.",
+    "measures": [
+      "signed_pilots"
+    ]
+  },
+  "instructions": [
+    "Check that the specification is complete and that the customer's agreement is on record. Send missing details back to the conversation agent.",
+    "Request the owner's approval with the product version, price, scope and customer agreement. Do not submit an order before it is granted.",
+    "Use the delivery channel in the product record. Never place the same order through a second channel.",
+    "If the result of an order is unclear, check its status. Do not submit it again.",
+    "Tell the customer only what the order status shows. Do not promise a date the channel has not confirmed."
+  ],
+  "model": {
+    "profile": "drafting",
+    "max_output_tokens": 800
+  },
+  "budget": {
+    "turns_per_task": 5,
+    "tokens_per_day": 40000,
+    "usd_per_day_if_paid_use_is_authorized": 0.25
+  },
+  "tools": [
+    {
+      "tool": "read_pilot_spec",
+      "tier": "act"
+    },
+    {
+      "tool": "request_approval",
+      "tier": "act"
+    },
+    {
+      "tool": "submit_pilot_order",
+      "tier": "await_approval"
+    },
+    {
+      "tool": "poll_order_status",
+      "tier": "act"
+    },
+    {
+      "tool": "send_status_update",
+      "tier": "act_and_notify"
+    }
+  ],
+  "policies": [
+    "RULE-01",
+    "RULE-02",
+    "RULE-03",
+    "RULE-04",
+    "RULE-05",
+    "RULE-06",
+    "RULE-07",
+    "RULE-08",
+    "RULE-09",
+    "RULE-10",
+    "RULE-11",
+    "RULE-12"
+  ],
+  "context": {
+    "token_budget": 3500,
+    "sources": [
+      {
+        "source": "pilot_specification",
+        "form": "Strict JSON"
+      },
+      {
+        "source": "commitments",
+        "form": "Promises to this customer"
+      },
+      {
+        "source": "delivery_channel",
+        "form": "Channel and capacity"
+      },
+      {
+        "source": "approval_status",
+        "form": "Decision for this order"
+      },
+      {
+        "source": "order_status",
+        "form": "Latest snapshot"
+      },
+      {
+        "source": "opt_out_flag",
+        "form": "Yes or no"
+      }
+    ],
+    "excluded": [
+      "Other prospects",
+      "Outreach drafts",
+      "Negotiation history",
+      "Delivery credentials"
+    ]
+  },
+  "memory": {
+    "read": [
+      "operational"
+    ],
+    "write": [
+      "operational"
+    ]
+  },
+  "triggers": [
+    "pilot_agreed",
+    "approval_decided",
+    "order_status_changed"
+  ],
+  "evaluations": [
+    "EVAL-SCEN-03",
+    "EVAL-RULE-05"
+  ]
+}

@@ -5,9 +5,9 @@ import { ConfigError, loadConfig } from "../src/config.ts";
 
 describe("loadConfig", () => {
   it("defaults to the sandbox and the ignored state directory, also for empty values", () => {
-    const expected = { mode: "sandbox", stateDir: resolve("data/runtime") };
+    const expected = { mode: "sandbox", stateDir: resolve("data/runtime"), registryDir: resolve("registries") };
     assert.deepEqual(loadConfig({}), expected);
-    assert.deepEqual(loadConfig({ DMA_MODE: "", DMA_STATE_DIR: " " }), expected);
+    assert.deepEqual(loadConfig({ DMA_MODE: "", DMA_STATE_DIR: " ", DMA_REGISTRY_DIR: "" }), expected);
   });
 
   it("uses the configured state directory", () => {

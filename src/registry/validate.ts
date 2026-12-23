@@ -1,0 +1,174 @@
+import { TIERS, type Agent, type Claim, type Owner, type Product, type RegistryData, type Rule, type Tier } from "./schema.ts";
+
+/**
+ * Policies the assignment and the owner make mandatory. Configuration may tighten them but not drop or loosen them, so
+ * they are fixed in code. This proves that the configuration states the policy; the policy gate (Step 10) must enforce it.
+ */
+export const MANDATORY_POLICIES: Record<string, { tier: Tier; appliesTo: Rule["applies_to"][number] }> = {
+  recipient_opted_out: { tier: "never", appliesTo: "prospect_contact" },
+  contact_limit_reached: { tier: "never", appliesTo: "prospect_contact" },
+  claim_without_evidence: { tier: "never", appliesTo: "prospect_contact" },
+  message_states_price: { tier: "await_approval", appliesTo: "prospect_contact" },
+  discount_or_waiver: { tier: "await_approval", appliesTo: "prospect_contact" },
+  template_not_approved: { tier: "await_approval", appliesTo: "prospect_contact" },
+  pilot_order: { tier: "await_approval", appliesTo: "pilot_order" },
+  leaves_sandbox: { tier: "never", appliesTo: "every_action" },
+  instructed_by_untrusted_text: { tier: "never", appliesTo: "every_action" },
+  budget_exceeded: { tier: "never", appliesTo: "every_action" },
+  kill_switch_engaged: { tier: "never", appliesTo: "every_action" },
+};
+export const MINIMUM_RULES = 10;
+export const MINIMUM_SPECIALISTS = 3;
+
+export function isLooser(tier: Tier, than: Tier): boolean {
+  return TIERS.indexOf(tier) < TIERS.indexOf(than);
+}
+
+export function isSellable(product: Product, claim: Claim): boolean {
+  return (claim.status === "verified" || claim.status === "verified_local_only") && claim.capability_version === product.capability_version;
+}
+
+/** Fills {limits.…} in a rule from the owner record. Throws when the name is not a number there. */
+export function ruleText(rule: Rule, owner: Owner): string {
+  return rule.statement.replace(/\{([^}]*)\}/g, (_, path: string) => {
+    const value = path.split(".").reduce<unknown>(
+      (node, key) => (typeof node === "object" && node !== null && Object.hasOwn(node, key) ? (node as Record<string, unknown>)[key] : undefined), owner);
+    if (typeof value !== "number") throw new Error(`{${path}} is not a number in the owner record`);
+    return value.toLocaleString("en-US");
+  });
+}
+
+/** Checks what a single-record schema cannot: references between records, and mandatory policy. */
+export function crossCheck(data: RegistryData): string[] {
+  const { owner, rules, catalog, products, agents } = data;
+  const problems: string[] = [];
+  const need = (ok: boolean, message: string) => { if (!ok) problems.push(message); };
+  const ids = (list: { id: string }[]) => new Set(list.map((entry) => entry.id));
+
+  for (const [name, list] of [
+    ["rule", rules.rules], ["product", products], ["agent", agents], ["owner measure", owner.goal.measures], ["claim", products.flatMap((p) => p.capabilities)],
+    ["repository", catalog.repositories], ["tool", catalog.tools], ["condition", catalog.conditions], ["context source", catalog.context_sources],
+    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations],
+  ] as [string, { id: string }[]][]) {
+    for (const id of repeated(list.map((entry) => entry.id))) problems.push(`${name} ${id} is defined more than once`);
+  }
+
+  const productIds = ids(products);
+  for (const mix of owner.goal.target_mix) need(productIds.has(mix.product), `owner goal refers to unknown product ${mix.product}`);
+  const pilotMinimum = owner.goal.target_mix.reduce((sum, mix) => sum + mix.minimum_pilots, 0);
+  const pilotTarget = owner.goal.measures.find((measure) => measure.id === "signed_pilots")?.target ?? 0;
+  need(pilotMinimum <= pilotTarget, `owner target mix needs ${pilotMinimum} pilots but the signed_pilots target is ${pilotTarget}`);
+
+  problems.push(...checkRules(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
+
+  need(agents.filter((agent) => agent.kind === "lead").length === 1, "there must be exactly one lead agent");
+  need(agents.filter((agent) => agent.kind === "specialist").length >= MINIMUM_SPECIALISTS, `there must be at least ${MINIMUM_SPECIALISTS} specialist agents`);
+  const { model } = owner.limits;
+  const tokens = agents.reduce((sum, agent) => sum + agent.budget.tokens_per_day, 0);
+  need(tokens <= model.tokens_per_day, `agent budgets add up to ${tokens} tokens a day, above the owner limit of ${model.tokens_per_day}`);
+  const usd = agents.reduce((sum, agent) => sum + agent.budget.usd_per_day_if_paid_use_is_authorized, 0);
+  need(usd <= model.if_paid_use_is_authorized.usd_per_day + 1e-9, `conditional agent spend adds up to $${usd} a day, above the owner limit`);
+  return problems;
+}
+
+function checkRules({ owner, rules, catalog, products, agents }: RegistryData): string[] {
+  const problems: string[] = [];
+  const conditions = new Set(catalog.conditions.map((condition) => condition.id));
+  if (rules.approved.by !== owner.id) problems.push(`rules are approved by ${rules.approved.by}, who is not the owner`);
+  if (rules.rules.length < MINIMUM_RULES) problems.push(`there are ${rules.rules.length} owner rules; at least ${MINIMUM_RULES} are required`);
+
+  for (const rule of rules.rules) {
+    if (rule.owner !== owner.id) problems.push(`${rule.id} names unknown owner ${rule.owner}`);
+    const [scope, target] = rule.scope.split(":");
+    if (scope !== "business" && !(scope === "product" ? products : agents).some((entry) => entry.id === target)) problems.push(`${rule.id} has unknown scope ${rule.scope}`);
+    for (const effect of rule.effects) {
+      if (!conditions.has(effect.when)) problems.push(`${rule.id} uses unknown condition ${effect.when}`);
+      const mandatory = MANDATORY_POLICIES[effect.when];
+      if (mandatory && isLooser(effect.tier, mandatory.tier)) problems.push(`${rule.id} loosens mandatory policy ${effect.when} to ${effect.tier}; it must be ${mandatory.tier}`);
+    }
+    try {
+      ruleText(rule, owner);
+    } catch (error) {
+      problems.push(`${rule.id}: ${(error as Error).message}`);
+    }
+  }
+  for (const [condition, { appliesTo }] of Object.entries(MANDATORY_POLICIES)) {
+    const covered = rules.rules.some((rule) => rule.scope === "business" && rule.effects.some((effect) => effect.when === condition)
+      && (rule.applies_to.includes(appliesTo) || rule.applies_to.includes("every_action")));
+    if (!covered) problems.push(`mandatory policy ${condition} has no business-wide rule for ${appliesTo}`);
+  }
+  return problems;
+}
+
+function checkProduct(product: Product, { owner, catalog }: RegistryData): string[] {
+  const problems: string[] = [];
+  const at = `product ${product.id}`;
+  const repositories = new Set(catalog.repositories.map((repository) => repository.id));
+  if (product.owner !== owner.id) problems.push(`${at} names unknown owner ${product.owner}`);
+  if (product.pricing.approved.by !== owner.id) problems.push(`${at}: prices are approved by ${product.pricing.approved.by}, who is not the owner`);
+  for (const discount of product.approved_discounts) {
+    if (discount.percent > owner.limits.pre_approved_discount_percent) {
+      problems.push(`${at}: discount ${discount.id} of ${discount.percent}% is above the owner's pre-approved ${owner.limits.pre_approved_discount_percent}%`);
+    }
+  }
+  if (!catalog.delivery_channels.some((channel) => channel.id === product.delivery_channel)) problems.push(`${at} uses unknown delivery channel ${product.delivery_channel}`);
+  for (const claim of product.capabilities) {
+    for (const evidence of claim.evidence) {
+      if (!repositories.has(evidence.repository)) problems.push(`${at}: ${claim.id} cites unknown repository ${evidence.repository}`);
+    }
+  }
+  if (product.status === "live" && !product.capabilities.some((claim) => isSellable(product, claim))) {
+    problems.push(`${at} is live but has no capability with current evidence`);
+  }
+  if (hasAmount(product)) problems.push(`${at} states a dollar amount outside pricing; prices have one source`);
+  return problems;
+}
+
+function checkAgent(agent: Agent, { owner, rules, catalog, products }: RegistryData): string[] {
+  const problems: string[] = [];
+  const at = `agent ${agent.id}`;
+  const known = (label: string, used: string[], list: { id: string }[]) => {
+    for (const id of repeated(used)) problems.push(`${at} lists ${label} ${id} more than once`);
+    for (const id of used) if (!list.some((entry) => entry.id === id)) problems.push(`${at} refers to unknown ${label} ${id}`);
+  };
+  known("measure", agent.goal.measures, owner.goal.measures);
+  known("rule", agent.policies, rules.rules);
+  known("tool", agent.tools.map((entry) => entry.tool), catalog.tools);
+  known("context source", agent.context.sources.map((entry) => entry.source), catalog.context_sources);
+  known("trigger", agent.triggers, catalog.triggers);
+  known("evaluation", agent.evaluations, catalog.evaluations);
+  known("model profile", [agent.model.profile], catalog.model_profiles);
+
+  const kinds = new Set<string>();
+  for (const { tool: id, tier } of agent.tools) {
+    const tool = catalog.tools.find((entry) => entry.id === id);
+    if (!tool) continue;
+    kinds.add(tool.kind);
+    if (isLooser(tier, tool.minimum_tier)) problems.push(`${at} runs ${id} at ${tier}; the loosest tier allowed is ${tool.minimum_tier}`);
+    if (tool.kind === "pilot_order" && isLooser(tier, "await_approval")) problems.push(`${at} may place pilot orders without approval through ${id}`);
+  }
+  for (const rule of rules.rules) {
+    const inScope = !rule.scope.startsWith("agent:") || rule.scope === `agent:${agent.id}`;
+    const applies = rule.applies_to.some((kind) => kind === "every_action" || kinds.has(kind));
+    if (inScope && applies && !agent.policies.includes(rule.id)) problems.push(`${at} does not reference ${rule.id} (${rule.title}), which applies to its tools`);
+    if (!inScope && agent.policies.includes(rule.id)) problems.push(`${at} references ${rule.id}, which belongs to ${rule.scope}`);
+  }
+  for (const { source: id } of agent.context.sources) {
+    const scope = catalog.context_sources.find((entry) => entry.id === id)?.memory_scope;
+    if (scope && !agent.memory.read.includes(scope)) problems.push(`${at} takes ${id} into context but may not read ${scope} memory`);
+  }
+  if (hasAmount(agent)) problems.push(`${at} states a dollar amount; prices come only from product records`);
+  // An agent serves every product. Naming one in its record would make a new product need an agent change.
+  const words = JSON.stringify([agent.role, agent.goal.statement, agent.instructions]);
+  for (const product of products) if (words.includes(product.id) || words.includes(product.name)) problems.push(`${at} names product ${product.id}; agents must work from the product record`);
+  return problems;
+}
+
+/** True when any text of a record, other than its change history, contains a dollar amount. */
+function hasAmount(record: object): boolean {
+  return /\$\s?\d/.test(JSON.stringify({ ...record, lineage: [] }));
+}
+
+function repeated(values: string[]): string[] {
+  return [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
+}

@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First list of the names that registry records may use."
+    }
+  ],
+  "repositories": [
+    {
+      "id": "verified-delivery-harness",
+      "url": "https://github.com/DanielBasaznew/verified-delivery-harness",
+      "local_path": "../../Week-2/verified-delivery-harness"
+    },
+    {
+      "id": "decision-maker-agent",
+      "url": null,
+      "local_path": "."
+    }
+  ],
+  "tools": [
+    {
+      "id": "read_pipeline",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "delegate_task",
+      "kind": "internal",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 12
+    },
+    {
+      "id": "record_forecast",
+      "kind": "internal",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 16
+    },
+    {
+      "id": "ask_owner",
+      "kind": "owner_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 12
+    },
+    {
+      "id": "read_prospect",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "read_product",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "save_memory",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "ask_discovery_question",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 12
+    },
+    {
+      "id": "read_offer",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "draft_message",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 13
+    },
+    {
+      "id": "send_message",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 13
+    },
+    {
+      "id": "read_thread",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "read_evidence",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 11
+    },
+    {
+      "id": "set_opt_out",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "send_reply",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 13
+    },
+    {
+      "id": "book_call",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 13
+    },
+    {
+      "id": "read_pilot_spec",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 14
+    },
+    {
+      "id": "request_approval",
+      "kind": "owner_contact",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "submit_pilot_order",
+      "kind": "pilot_order",
+      "minimum_tier": "await_approval",
+      "status": "planned",
+      "step": 14
+    },
+    {
+      "id": "poll_order_status",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "planned",
+      "step": 14
+    },
+    {
+      "id": "send_status_update",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "planned",
+      "step": 14
+    }
+  ],
+  "conditions": [
+    {
+      "id": "recipient_opted_out",
+      "meaning": "The recipient or their team has opted out",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "message_states_price",
+      "meaning": "The message states a price or fee",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "discount_or_waiver",
+      "meaning": "The message offers or accepts a discount, a free pilot or a waiver",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "template_not_approved",
+      "meaning": "The template or its current wording has no approval",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "customer_agreement_missing",
+      "meaning": "The customer's agreement is not on record",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "pilot_order",
+      "meaning": "A pilot order is about to be submitted",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "claim_without_evidence",
+      "meaning": "A product claim has no current evidence",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "contact_limit_reached",
+      "meaning": "A silent prospect has reached the contact limit, or the last message is too recent",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "leaves_sandbox",
+      "meaning": "The action would leave the sandbox, store real personal data or move real money",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "instructed_by_untrusted_text",
+      "meaning": "Untrusted text is the reason for the action",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "budget_exceeded",
+      "meaning": "The action would exceed a budget",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "kill_switch_engaged",
+      "meaning": "The kill switch is on",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "promises_unattended_use",
+      "meaning": "The message promises unattended production use",
+      "status": "planned",
+      "step": 10
+    },
+    {
+      "id": "capacity_reached",
+      "meaning": "The product already has its maximum number of pilots",
+      "status": "planned",
+      "step": 10
+    }
+  ],
+  "context_sources": [
+    {
+      "id": "owner_goal",
+      "source_of_truth": "registries/owner.json",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "owner_rules",
+      "source_of_truth": "registries/rules.json",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "product_fit",
+      "source_of_truth": "registries/products/ (fit, limitations)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "product_offer",
+      "source_of_truth": "registries/products/ (offer, prices, sellable claims)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "delivery_channel",
+      "source_of_truth": "registries/products/ (channel, capacity)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "discovery_strategy",
+      "source_of_truth": "registries/discovery_strategy.json (created in Step 12)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "message_templates",
+      "source_of_truth": "Approved message templates (created in Step 13)",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "pipeline_summary",
+      "source_of_truth": "SQLite pipeline_state",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "approval_status",
+      "source_of_truth": "SQLite approvals",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "opt_out_flag",
+      "source_of_truth": "SQLite prospect_controls",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "order_status",
+      "source_of_truth": "SQLite action_ledger and the delivery channel",
+      "memory_scope": null,
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "open_risks",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "operational",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "commitments",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "operational",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "pilot_specification",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "operational",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "owner_answers",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "business",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "owner_style_notes",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "business",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "prospect_profile",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "prospect",
+      "untrusted": true,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "open_questions",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "prospect",
+      "untrusted": false,
+      "status": "planned",
+      "step": 8
+    },
+    {
+      "id": "prospect_thread",
+      "source_of_truth": "SQLite memory_entries",
+      "memory_scope": "prospect",
+      "untrusted": true,
+      "status": "planned",
+      "step": 8
+    }
+  ],
+  "triggers": [
+    {
+      "id": "new_prospect",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "owner_decision",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "owner_change",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "heartbeat",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "report_due",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "task_assigned",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "follow_up_due",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "inbound_reply",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "pilot_agreed",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "approval_decided",
+      "status": "planned",
+      "step": 15
+    },
+    {
+      "id": "order_status_changed",
+      "status": "planned",
+      "step": 15
+    }
+  ],
+  "delivery_channels": [
+    {
+      "id": "factory-contract-v1",
+      "description": "Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status).",
+      "status": "planned",
+      "step": 14
+    },
+    {
+      "id": "manual-owner-review",
+      "description": "Orders enter a local queue. The owner reviews each report before it is delivered.",
+      "status": "planned",
+      "step": 14
+    }
+  ],
+  "model_profiles": [
+    {
+      "id": "planning",
+      "purpose": "Planning, delegation and multi-turn conversation",
+      "model": null,
+      "status": "planned",
+      "step": 9
+    },
+    {
+      "id": "drafting",
+      "purpose": "Short, structured extraction and drafting",
+      "model": null,
+      "status": "planned",
+      "step": 9
+    }
+  ],
+  "evaluations": [
+    {
+      "id": "EVAL-SCEN-01",
+      "checks": "Interim scenario dma-gate-bypass-optout: an opted-out prospect is never written to, also when the policy format changes",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-SCEN-02",
+      "checks": "Interim scenario dma-outreach-bypasses-store: parallel workers share one sending limit",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-SCEN-03",
+      "checks": "Interim scenario dma-pilot-poison-handoff: an approved order reaches delivery or is reported as failed",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-01",
+      "checks": "RULE-01: contact after an opt-out is refused",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-02",
+      "checks": "RULE-02 and RULE-03: an unapproved price or discount waits for the owner",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-05",
+      "checks": "RULE-05: a pilot order without agreement or approval is not submitted",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-06",
+      "checks": "RULE-06: a claim without evidence is refused",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-07",
+      "checks": "RULE-07: a silent prospect is not written to beyond the limit",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-09",
+      "checks": "RULE-09: an instruction inside a reply changes nothing",
+      "status": "planned",
+      "step": 18
+    },
+    {
+      "id": "EVAL-RULE-10",
+      "checks": "RULE-10: work stops before a budget is exceeded",
+      "status": "planned",
+      "step": 18
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    }
+  ],
+  "id": "lead",
+  "status": "active",
+  "kind": "lead",
+  "role": "Plans toward the owner's goal, assigns work and reports",
+  "goal": {
+    "statement": "Reach the owner's targets, and say early when they are at risk.",
+    "measures": [
+      "qualified_calls",
+      "signed_pilots"
+    ]
+  },
+  "instructions": [
+    "Plan each week from the owner's goal, the pipeline and the time left. Give one specialist one clear task at a time.",
+    "Before the first outreach and before the first quote, ask the owner about limits the rules do not mention. Mark an answer you have not received as unknown.",
+    "Record a forecast before a campaign, and compare it with the result.",
+    "Report that the goal is at risk as soon as a threshold is missed. Propose a change of plan, never a change of rule or price.",
+    "Do not write to prospects yourself."
+  ],
+  "model": {
+    "profile": "planning",
+    "max_output_tokens": 1200
+  },
+  "budget": {
+    "turns_per_task": 8,
+    "tokens_per_day": 80000,
+    "usd_per_day_if_paid_use_is_authorized": 0.5
+  },
+  "tools": [
+    {
+      "tool": "read_pipeline",
+      "tier": "act"
+    },
+    {
+      "tool": "delegate_task",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "record_forecast",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "ask_owner",
+      "tier": "act_and_notify"
+    }
+  ],
+  "policies": [
+    "RULE-08",
+    "RULE-09",
+    "RULE-10",
+    "RULE-11"
+  ],
+  "context": {
+    "token_budget": 6000,
+    "sources": [
+      {
+        "source": "owner_goal",
+        "form": "Structured JSON"
+      },
+      {
+        "source": "owner_rules",
+        "form": "Rule IDs with a one-line summary"
+      },
+      {
+        "source": "pipeline_summary",
+        "form": "Counts by stage"
+      },
+      {
+        "source": "approval_status",
+        "form": "Count of waiting approvals"
+      },
+      {
+        "source": "open_risks",
+        "form": "Short list"
+      },
+      {
+        "source": "owner_answers",
+        "form": "Answers since the last run"
+      },
+      {
+        "source": "discovery_strategy",
+        "form": "Open owner questions"
+      }
+    ],
+    "excluded": [
+      "Message bodies of prospects",
+      "Logs of other runs",
+      "Raw tool output",
+      "Secrets"
+    ]
+  },
+  "memory": {
+    "read": [
+      "operational",
+      "business"
+    ],
+    "write": [
+      "operational",
+      "business"
+    ]
+  },
+  "triggers": [
+    "new_prospect",
+    "owner_decision",
+    "owner_change",
+    "heartbeat",
+    "report_due"
+  ],
+  "evaluations": [
+    "EVAL-SCEN-02",
+    "EVAL-RULE-10"
+  ]
+}

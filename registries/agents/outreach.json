@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    }
+  ],
+  "id": "outreach",
+  "status": "active",
+  "kind": "specialist",
+  "role": "Writes first messages and follow-ups",
+  "goal": {
+    "statement": "Start honest conversations that lead to a qualified call.",
+    "measures": [
+      "qualified_calls"
+    ]
+  },
+  "instructions": [
+    "Write to one person about one problem they are likely to have. Keep it short and sound like a person.",
+    "Use an approved template. Use only claims listed for the product, and record the evidence ID of each one with the draft.",
+    "Do not state a price in a first message. Do not suggest that a discount is possible.",
+    "Stop when the contact limit is reached. When a prospect replies, hand the thread to the conversation agent."
+  ],
+  "model": {
+    "profile": "drafting",
+    "max_output_tokens": 800
+  },
+  "budget": {
+    "turns_per_task": 4,
+    "tokens_per_day": 100000,
+    "usd_per_day_if_paid_use_is_authorized": 0.5
+  },
+  "tools": [
+    {
+      "tool": "read_prospect",
+      "tier": "act"
+    },
+    {
+      "tool": "read_offer",
+      "tier": "act"
+    },
+    {
+      "tool": "draft_message",
+      "tier": "act"
+    },
+    {
+      "tool": "send_message",
+      "tier": "act_and_notify"
+    }
+  ],
+  "policies": [
+    "RULE-01",
+    "RULE-02",
+    "RULE-03",
+    "RULE-04",
+    "RULE-06",
+    "RULE-07",
+    "RULE-08",
+    "RULE-09",
+    "RULE-10",
+    "RULE-11",
+    "RULE-12"
+  ],
+  "context": {
+    "token_budget": 4500,
+    "sources": [
+      {
+        "source": "prospect_profile",
+        "form": "Fit brief for one prospect, inside a data block"
+      },
+      {
+        "source": "product_offer",
+        "form": "Summary and sellable claims with evidence IDs"
+      },
+      {
+        "source": "message_templates",
+        "form": "Approved templates"
+      },
+      {
+        "source": "opt_out_flag",
+        "form": "Yes or no"
+      },
+      {
+        "source": "owner_style_notes",
+        "form": "Short list"
+      }
+    ],
+    "excluded": [
+      "The full pipeline",
+      "Other prospects and their threads",
+      "Internal logs",
+      "Prices without approval"
+    ]
+  },
+  "memory": {
+    "read": [
+      "prospect",
+      "business"
+    ],
+    "write": [
+      "operational"
+    ]
+  },
+  "triggers": [
+    "task_assigned",
+    "follow_up_due"
+  ],
+  "evaluations": [
+    "EVAL-SCEN-01",
+    "EVAL-SCEN-02",
+    "EVAL-RULE-01",
+    "EVAL-RULE-06",
+    "EVAL-RULE-07"
+  ]
+}

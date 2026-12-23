@@ -1,16 +1,19 @@
 import { loadConfig } from "./config.ts";
 import { Logger } from "./log.ts";
+import { loadRegistry } from "./registry/load.ts";
 import { installOfflineGuard } from "./safety/offline-guard.ts";
 import { runSmokeCheck } from "./smoke.ts";
 
-// Step 5 foundation only: this starts, checks itself and exits. No agent, registry or service adapter exists yet.
+// Starts, checks the machine and the business configuration, and exits. Nothing acts on the configuration yet:
+// the agent executor arrives in Step 9 and the policy gate in Step 10.
 const log = new Logger();
 try {
   const config = loadConfig(process.env);
   installOfflineGuard();
   const checks = runSmokeCheck(config);
-  log.info("foundation check passed", { mode: config.mode, node: process.version, checks });
+  const registry = loadRegistry(config.registryDir);
+  log.info("startup check passed", { mode: config.mode, node: process.version, checks: [...checks, "registry"], versions: registry.versions });
 } catch (error) {
-  log.error("foundation check failed", { error });
+  log.error("startup check failed", { error });
   process.exitCode = 1;
 }

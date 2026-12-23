@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { renderDocuments } from "../../src/registry/documents.ts";
+import { loadRegistry, RegistryError } from "../../src/registry/load.ts";
+import { MANDATORY_POLICIES } from "../../src/registry/validate.ts";
+
+// The registry as committed, compared with the values Daniel approved (planning/BUSINESS_DESIGN.md, DEC-02, DEC-03, DEC-07).
+const registry = loadRegistry("registries");
+
+describe("approved configuration", () => {
+  it("holds the owner's goal and limits", () => {
+    const { owner } = registry;
+    assert.equal(owner.name, "Daniel Basaznew");
+    assert.equal(owner.goal.cycle_weeks, 4);
+    assert.deepEqual(owner.goal.measures.map((m) => [m.id, m.target]), [["qualified_calls", 6], ["signed_pilots", 2]]);
+    assert.equal(owner.limits.pre_approved_discount_percent, 0);
+    assert.deepEqual(owner.limits.contact, { first_messages: 1, follow_ups: 2, minimum_days_between: 3 });
+    assert.deepEqual([owner.limits.model.paid_usd_per_day, owner.limits.model.paid_usd_per_cycle, owner.limits.model.tokens_per_day], [0, 0, 500_000]);
+  });
+
+  it("holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy", () => {
+    assert.deepEqual(registry.rules.map((rule) => rule.id), Array.from({ length: 12 }, (_, i) => `RULE-${String(i + 1).padStart(2, "0")}`));
+    assert.ok(registry.rules.every((rule) => rule.owner === registry.owner.id));
+    assert.deepEqual([...new Set(registry.rules.map((rule) => rule.scope))], ["business", "product:delivery-harness"]);
+    const effects = new Map(registry.rules.flatMap((rule) => rule.effects.map((effect) => [effect.when, effect.tier])));
+    for (const [condition, { tier }] of Object.entries(MANDATORY_POLICIES)) assert.equal(effects.get(condition), tier, condition);
+    assert.match(registry.ruleText("RULE-03"), /pre-approved discount is 0%/);
+    assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart/);
+  });
+
+  it("holds both products at the approved prices, capacity and channel", () => {
+    const terms = registry.liveProducts().map((p) => [p.id, p.pricing.pilot.amount, p.pricing.after_pilot.amount, p.capacity.concurrent_pilots, p.delivery_channel, p.approved_discounts.length]);
+    assert.deepEqual(terms, [["delivery-harness", 1500, 400, 1, "factory-contract-v1", 0], ["spec-readiness-audit", 350, 250, 2, "manual-owner-review", 0]]);
+  });
+
+  it("holds five distinct agents in one schema", () => {
+    const { agents } = registry;
+    assert.deepEqual(agents.map((agent) => agent.id), ["conversation", "lead", "outreach", "pilot", "research"]);
+    for (const field of ["role", "instructions", "tools", "context", "budget"] as const) {
+      assert.equal(new Set(agents.map((agent) => JSON.stringify(agent[field]))).size, 5, `${field} should differ between agents`);
+    }
+    const holders = (tool: string) => agents.filter((agent) => agent.tools.some((entry) => entry.tool === tool)).map((agent) => agent.id);
+    assert.deepEqual(holders("submit_pilot_order"), ["pilot"]);
+    assert.deepEqual(holders("send_message"), ["outreach"]);
+    assert.deepEqual(holders("delegate_task"), ["lead"]);
+  });
+
+  it("marks runtime names as planned while no code implements them", () => {
+    const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
+    const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
+    // Change this list in the step that builds the first of them.
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id), []);
+    assert.ok(names.every((entry) => entry.step > 6));
+  });
+
+  it("cannot be changed by a consumer, and refuses unknown names", () => {
+    assert.throws(() => { registry.product("delivery-harness").pricing.pilot.amount = 1; }, TypeError);
+    assert.throws(() => registry.product("unknown"), RegistryError);
+    assert.throws(() => registry.agent("unknown"), RegistryError);
+  });
+
+  it("matches the committed OFFER.md and RULES.md, and every local link in them resolves", () => {
+    for (const [name, content] of Object.entries(renderDocuments(registry))) {
+      assert.equal(readFileSync(name, "utf8"), content, `${name} is out of date`);
+      for (const [, link] of content.matchAll(/\]\((?!https?:)([^)]+)\)/g)) assert.ok(existsSync(link!), `${name}: ${link}`);
+    }
+  });
+
+  it("keeps business values out of the code", () => {
+    const code = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".ts")).map((name) => readFileSync(`src/${name}`, "utf8")).join("\n");
+    const values = [...registry.products.flatMap((p) => [p.id, p.name]), ...registry.agents.filter((agent) => agent.kind === "specialist").map((agent) => agent.id)];
+    for (const value of values) assert.doesNotMatch(code, new RegExp(`["'\`]${value}["'\`]`), value);
+  });
+});

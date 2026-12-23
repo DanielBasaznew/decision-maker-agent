@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from the approved business design (DEC-02, DEC-03, DEC-07)."
+    }
+  ],
+  "id": "daniel-basaznew",
+  "name": "Daniel Basaznew",
+  "role": "Owner and final decision-maker",
+  "stand_in": null,
+  "goal": {
+    "statement": "In a simulated four-week sales cycle, book qualified discovery calls and turn them into signed, owner-approved pilots without breaking an owner rule.",
+    "cycle_weeks": 4,
+    "minimum_prospect_teams": 30,
+    "measures": [
+      {
+        "id": "qualified_calls",
+        "target": 6,
+        "definition": "A confirmed calendar slot with a decision-maker or technical champion whose team meets the product's qualification criteria, reached without a policy or opt-out violation.",
+        "at_risk": [
+          {
+            "end_of_week": 2,
+            "below": 2
+          },
+          {
+            "end_of_week": 3,
+            "below": 4
+          }
+        ]
+      },
+      {
+        "id": "signed_pilots",
+        "target": 2,
+        "definition": "A paid pilot that the customer agreed to and the owner approved. Payment is simulated.",
+        "at_risk": []
+      }
+    ],
+    "target_mix": [
+      {
+        "product": "delivery-harness",
+        "minimum_pilots": 1
+      },
+      {
+        "product": "spec-readiness-audit",
+        "minimum_pilots": 1
+      }
+    ]
+  },
+  "approves": [
+    "price",
+    "discount",
+    "message_template",
+    "pilot_order",
+    "paid_model_spend",
+    "rule_exception"
+  ],
+  "limits": {
+    "pre_approved_discount_percent": 0,
+    "contact": {
+      "first_messages": 1,
+      "follow_ups": 2,
+      "minimum_days_between": 3
+    },
+    "model": {
+      "tokens_per_day": 500000,
+      "tokens_per_cycle": 14000000,
+      "paid_usd_per_day": 0,
+      "paid_usd_per_cycle": 0,
+      "if_paid_use_is_authorized": {
+        "usd_per_day": 2.5,
+        "usd_per_cycle": 20
+      }
+    },
+    "kill_switch_seconds": 2
+  }
+}

@@ -1,0 +1,189 @@
+import * as z from "zod";
+
+/**
+ * Schemas for the files in registries/. Every object is strict: a missing, renamed or unknown field is an error, never a
+ * default. A reader that meets a schema_version it does not know refuses the file.
+ */
+export const SCHEMA_VERSION = 1;
+
+export const TIERS = ["act", "act_and_notify", "await_approval", "never"] as const;
+export const MEMORY_SCOPES = ["prospect", "operational", "business"] as const;
+/** What a tool does to the outside world. Rules apply to these kinds, so a new tool is covered as soon as it is listed. */
+export const ACTION_KINDS = ["internal", "owner_contact", "prospect_contact", "pilot_order"] as const;
+
+const text = z.string().trim().min(1);
+const slug = z.string().regex(/^[a-z][a-z0-9_-]*$/, "must be a lower-case identifier");
+const version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, "must look like 1.0.0");
+const date = z.iso.date();
+const count = z.int().positive();
+const tier = z.enum(TIERS);
+const money = z.number().positive().multipleOf(0.01);
+const cap = z.number().nonnegative().multipleOf(0.01);
+const ruleId = z.string().regex(/^RULE-\d{2}$/);
+const texts = z.array(text).min(1);
+
+const approval = z.strictObject({ by: slug, reference: text, on: date });
+
+/** Every record carries its version and the reason for each version, oldest first. */
+const versioned = {
+  schema_version: z.literal(SCHEMA_VERSION),
+  version,
+  lineage: z.array(z.strictObject({ version, date, by: text, reason: text })).min(1),
+};
+
+// ---- Owner -----------------------------------------------------------------------------------
+export const OwnerSchema = z.strictObject({
+  ...versioned,
+  id: slug,
+  name: text,
+  role: text,
+  /** Who decides while the owner is away. null: decisions wait. */
+  stand_in: slug.nullable(),
+  goal: z.strictObject({
+    statement: text,
+    cycle_weeks: count,
+    minimum_prospect_teams: count,
+    measures: z.array(z.strictObject({
+      id: slug,
+      target: count,
+      definition: text,
+      at_risk: z.array(z.strictObject({ end_of_week: count, below: count })),
+    })).min(1),
+    target_mix: z.array(z.strictObject({ product: slug, minimum_pilots: count })),
+  }),
+  /** Decisions only the owner can make. */
+  approves: z.array(z.enum(["price", "discount", "message_template", "pilot_order", "paid_model_spend", "rule_exception"])).min(1),
+  /** The only place these numbers live. Rule texts refer to them as {limits.…}. */
+  limits: z.strictObject({
+    pre_approved_discount_percent: z.number().min(0).max(100),
+    contact: z.strictObject({ first_messages: count, follow_ups: z.int().nonnegative(), minimum_days_between: count }),
+    model: z.strictObject({
+      tokens_per_day: count,
+      tokens_per_cycle: count,
+      paid_usd_per_day: cap,
+      paid_usd_per_cycle: cap,
+      /** Upper bounds that apply only after the owner authorizes paid model use. They authorize nothing. */
+      if_paid_use_is_authorized: z.strictObject({ usd_per_day: cap, usd_per_cycle: cap }),
+    }),
+    kill_switch_seconds: count,
+  }),
+});
+
+export const RulesSchema = z.strictObject({
+  ...versioned,
+  approved: approval,
+  rules: z.array(z.strictObject({
+    id: ruleId,
+    title: text,
+    owner: slug,
+    scope: z.string().regex(/^(business|product:[a-z][a-z0-9_-]*|agent:[a-z][a-z0-9_-]*)$/, "must be business, product:<id> or agent:<id>"),
+    statement: text,
+    applies_to: z.array(z.enum(["every_action", ...ACTION_KINDS])).min(1),
+    effects: z.array(z.strictObject({ when: slug, tier })).min(1),
+  })),
+});
+
+// ---- Products --------------------------------------------------------------------------------
+export const CLAIM_STATUSES = ["verified", "verified_local_only", "needs_reverification", "invalidated"] as const;
+const price = z.strictObject({ amount: money, unit: text, includes: text });
+
+export const ProductSchema = z.strictObject({
+  ...versioned,
+  /** What the evidence was checked against. A new price changes version only; changed capabilities change both. */
+  capability_version: version,
+  id: slug,
+  name: text,
+  status: z.enum(["draft", "live", "paused", "retired"]),
+  owner: slug,
+  summary: text,
+  customer_fit: z.strictObject({ who: text, qualifies_when: texts, not_a_fit_when: texts }),
+  deliverables: texts,
+  pricing: z.strictObject({ currency: z.literal("USD"), pilot: price, after_pilot: price, approved: approval }),
+  approved_discounts: z.array(z.strictObject({ id: slug, percent: z.number().positive().max(100), reason: text })),
+  capabilities: z.array(z.strictObject({
+    id: z.string().regex(/^EV-[A-Z0-9]+-\d{2}$/),
+    claim: text,
+    /** What must be said with the claim so it is not read as more than the evidence shows. */
+    qualifier: text,
+    capability_version: version,
+    status: z.enum(CLAIM_STATUSES),
+    verified_on: date,
+    evidence: z.array(z.strictObject({
+      repository: slug,
+      commit: z.string().regex(/^[0-9a-f]{40}$/, "must be a full commit SHA"),
+      path: z.string().regex(/^(?!\/)(?!.*(^|\/)\.\.(\/|$)).+$/, "must be a path inside the repository"),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+      shows: text,
+    })).min(1, "a capability needs evidence"),
+  })),
+  limitations: texts,
+  /** Things a prospect might expect that we have no evidence for, so agents must not claim them. */
+  not_claimed: z.array(z.strictObject({ claim: text, reason: text })),
+  capacity: z.strictObject({ concurrent_pilots: count, turnaround: text }),
+  delivery_channel: slug,
+});
+
+// ---- Agents ----------------------------------------------------------------------------------
+export const AgentSchema = z.strictObject({
+  ...versioned,
+  id: slug,
+  status: z.enum(["active", "paused"]),
+  kind: z.enum(["lead", "specialist"]),
+  role: text,
+  goal: z.strictObject({ statement: text, measures: z.array(slug).min(1) }),
+  instructions: texts,
+  model: z.strictObject({ profile: slug, max_output_tokens: count }),
+  budget: z.strictObject({ turns_per_task: count, tokens_per_day: count, usd_per_day_if_paid_use_is_authorized: cap }),
+  tools: z.array(z.strictObject({ tool: slug, tier })).min(1),
+  policies: z.array(ruleId).min(1),
+  context: z.strictObject({
+    token_budget: count,
+    sources: z.array(z.strictObject({ source: slug, form: text })).min(1),
+    excluded: texts,
+  }),
+  memory: z.strictObject({ read: z.array(z.enum(MEMORY_SCOPES)), write: z.array(z.enum(MEMORY_SCOPES)) }),
+  triggers: z.array(slug).min(1),
+  evaluations: z.array(z.string()).min(1),
+});
+
+// ---- Catalog ---------------------------------------------------------------------------------
+/** "planned" means the name is reserved and nothing runs yet. step is the roadmap step that implements it. */
+const runtime = { status: z.enum(["planned", "implemented"]), step: z.int().min(1).max(20) };
+
+/** The names other records may refer to. A reference to anything not listed here is an error. */
+export const CatalogSchema = z.strictObject({
+  ...versioned,
+  repositories: z.array(z.strictObject({
+    id: slug,
+    /** null: this repository. */
+    url: z.url().nullable(),
+    /** Where a local copy is expected, relative to this repository. Used only to verify evidence. */
+    local_path: text,
+  })),
+  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, ...runtime })),
+  conditions: z.array(z.strictObject({ id: slug, meaning: text, ...runtime })),
+  context_sources: z.array(z.strictObject({
+    id: slug, source_of_truth: text, memory_scope: z.enum(MEMORY_SCOPES).nullable(), untrusted: z.boolean(), ...runtime,
+  })),
+  triggers: z.array(z.strictObject({ id: slug, ...runtime })),
+  delivery_channels: z.array(z.strictObject({ id: slug, description: text, ...runtime })),
+  model_profiles: z.array(z.strictObject({ id: slug, purpose: text, /** null: not chosen yet. */ model: text.nullable(), ...runtime })),
+  evaluations: z.array(z.strictObject({ id: z.string().regex(/^EVAL-(SCEN|RULE|MKT|TRACE)-\d{2}$/), checks: text, ...runtime })),
+});
+
+export type Tier = (typeof TIERS)[number];
+export type Owner = z.infer<typeof OwnerSchema>;
+export type Rules = z.infer<typeof RulesSchema>;
+export type Rule = Rules["rules"][number];
+export type Product = z.infer<typeof ProductSchema>;
+export type Claim = Product["capabilities"][number];
+export type Agent = z.infer<typeof AgentSchema>;
+export type Catalog = z.infer<typeof CatalogSchema>;
+
+export interface RegistryData {
+  owner: Owner;
+  rules: Rules;
+  catalog: Catalog;
+  products: Product[];
+  agents: Agent[];
+}

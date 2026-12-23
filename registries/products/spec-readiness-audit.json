@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from the approved terms in DEC-07. Scope narrowed to OpenAPI descriptions, which is what the evidence shows."
+    }
+  ],
+  "capability_version": "1.0.0",
+  "id": "spec-readiness-audit",
+  "name": "OpenAPI Specification Readiness Audit",
+  "status": "live",
+  "owner": "daniel-basaznew",
+  "summary": "A written report on what is missing or unclear in an API specification before a team builds on it.",
+  "customer_fit": {
+    "who": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+    "qualifies_when": [
+      "The team has an OpenAPI 3.x description, with up to 3 related documents",
+      "The documents contain no production secrets or personal data",
+      "The team wants a gap report before it commits to building",
+      "The team accepts an advisory report reviewed by a person"
+    ],
+    "not_a_fit_when": [
+      "The team wants code written or deployed",
+      "The team has no API description yet"
+    ]
+  },
+  "deliverables": [
+    "A findings report with the location of each gap",
+    "A list of requirements and acceptance criteria, separating what is mandatory from what we propose",
+    "A recommendation: ready, ready with changes, or not ready"
+  ],
+  "pricing": {
+    "currency": "USD",
+    "pilot": {
+      "amount": 350,
+      "unit": "fixed",
+      "includes": "One repository or API package, with up to 3 specification documents"
+    },
+    "after_pilot": {
+      "amount": 250,
+      "unit": "per follow-up review",
+      "includes": "A review of the changes to a specification we already audited"
+    },
+    "approved": {
+      "by": "daniel-basaznew",
+      "reference": "DEC-07",
+      "on": "2026-12-22"
+    }
+  },
+  "approved_discounts": [],
+  "capabilities": [
+    {
+      "id": "EV-P2-01",
+      "claim": "Writes requirements and acceptance criteria that separate what is mandatory from what is proposed.",
+      "qualifier": "Shown on our own project brief, not on a customer's specification.",
+      "capability_version": "1.0.0",
+      "status": "verified_local_only",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "decision-maker-agent",
+          "commit": "bf95bcc5ddcf25f243fe5809aa20e72d26e1b51e",
+          "path": "planning/REQUIREMENTS.md",
+          "sha256": "97613e40df9a42537e950414dd53b2e9227805ebfb80ae8c28bfa2f5f0266cc1",
+          "shows": "The requirements with their sources"
+        },
+        {
+          "repository": "decision-maker-agent",
+          "commit": "bf95bcc5ddcf25f243fe5809aa20e72d26e1b51e",
+          "path": "planning/ACCEPTANCE_CRITERIA.md",
+          "sha256": "7c82deadda61d8a0903e1656b9e9c128842a5ab7e53947ab3880b737031390c7",
+          "shows": "Criteria tagged as mandated or proposed"
+        }
+      ]
+    },
+    {
+      "id": "EV-P2-03",
+      "claim": "States what it could not verify, next to what it did.",
+      "qualifier": "Shown in our own review of a platform's documentation, not in a customer report.",
+      "capability_version": "1.0.0",
+      "status": "verified_local_only",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "decision-maker-agent",
+          "commit": "e920eb7c5cd5d3997dc1c7c7120a22e82ac64c6f",
+          "path": "planning/SIM_HOURS_DISCOVERY.md",
+          "sha256": "32b19401035d552d0b191209b924a72ef5d70195cf6e2a4a71c48706e3a6a918",
+          "shows": "Findings marked verified, unverified or blocked"
+        }
+      ]
+    },
+    {
+      "id": "EV-P2-04",
+      "claim": "Finds eight kinds of gap in an OpenAPI 3.x description, such as missing error responses, schemas, security or retry protection, and gives the location of each.",
+      "qualifier": "Shown on one invented specification with planted gaps, in JSON. A person must still judge what matters.",
+      "capability_version": "1.0.0",
+      "status": "verified_local_only",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "decision-maker-agent",
+          "commit": "2bc08c6135026e07653188e0d9769724c96e7e5d",
+          "path": "demo/openapi-audit/report.md",
+          "sha256": "f2d030578e8e4cc81f898fec96d5bb989920c4e169919424b914b149f1ad8790",
+          "shows": "One finding for each of the eight checks"
+        },
+        {
+          "repository": "decision-maker-agent",
+          "commit": "2bc08c6135026e07653188e0d9769724c96e7e5d",
+          "path": "demo/openapi-audit/audit.ts",
+          "sha256": "f1c6d382cbadc7729ff0056e0eacbd4db9277d56d6b9c2ee9e4cf561dd41d718",
+          "shows": "The checks"
+        },
+        {
+          "repository": "decision-maker-agent",
+          "commit": "2bc08c6135026e07653188e0d9769724c96e7e5d",
+          "path": "test/openapi-audit.test.ts",
+          "sha256": "032aae70e1cce3b97ce7d0f52b2db9e40687ebca1182283718b80399974e7426",
+          "shows": "Planted gaps are found, and a repaired copy has none"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "It is an advisory report. It does not write, deploy or maintain software.",
+    "No customer has used it yet, so there is no track record.",
+    "It needs documents without secrets or personal data.",
+    "A person reviews each report, so it is not instant.",
+    "The automated checks read JSON only. They do not cover OpenAPI 2.0 or references to other files.",
+    "It does not judge whether the documented behaviour is right for the business."
+  ],
+  "not_claimed": [
+    {
+      "claim": "Schema validation as an audit method (EV-P2-02 in the design)",
+      "reason": "The cited files show how the Week 2 harness validates its own data, not an audit of a customer's specification."
+    },
+    {
+      "claim": "Fewer defects or faster delivery after an audit",
+      "reason": "Not measured."
+    }
+  ],
+  "capacity": {
+    "concurrent_pilots": 2,
+    "turnaround": "About 2 business days; this is an estimate."
+  },
+  "delivery_channel": "manual-owner-review"
+}

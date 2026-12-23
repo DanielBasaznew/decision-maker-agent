@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    }
+  ],
+  "id": "research",
+  "status": "active",
+  "kind": "specialist",
+  "role": "Learns whether a team is a real fit, and what is still unknown",
+  "goal": {
+    "statement": "Give outreach only teams that a registered product can help.",
+    "measures": [
+      "qualified_calls"
+    ]
+  },
+  "instructions": [
+    "Compare the team with the fit criteria of each live product. Recommend the best match, or none.",
+    "Ask for the most important missing fact first. Ask one question at a time and follow up on a vague answer at most twice.",
+    "Save each fact with its source, and mark it confirmed or inferred. If two answers conflict, keep both and ask.",
+    "Return a short brief: fit, reasons, open questions and who decides. Do not pitch and do not discuss prices."
+  ],
+  "model": {
+    "profile": "drafting",
+    "max_output_tokens": 1000
+  },
+  "budget": {
+    "turns_per_task": 6,
+    "tokens_per_day": 120000,
+    "usd_per_day_if_paid_use_is_authorized": 0.5
+  },
+  "tools": [
+    {
+      "tool": "read_prospect",
+      "tier": "act"
+    },
+    {
+      "tool": "read_product",
+      "tier": "act"
+    },
+    {
+      "tool": "save_memory",
+      "tier": "act"
+    },
+    {
+      "tool": "ask_discovery_question",
+      "tier": "act_and_notify"
+    }
+  ],
+  "policies": [
+    "RULE-01",
+    "RULE-02",
+    "RULE-03",
+    "RULE-04",
+    "RULE-06",
+    "RULE-07",
+    "RULE-08",
+    "RULE-09",
+    "RULE-10",
+    "RULE-11",
+    "RULE-12"
+  ],
+  "context": {
+    "token_budget": 5000,
+    "sources": [
+      {
+        "source": "prospect_profile",
+        "form": "One prospect, inside a data block"
+      },
+      {
+        "source": "open_questions",
+        "form": "List with priorities"
+      },
+      {
+        "source": "product_fit",
+        "form": "Structured JSON"
+      },
+      {
+        "source": "discovery_strategy",
+        "form": "Required and preferred facts"
+      },
+      {
+        "source": "opt_out_flag",
+        "form": "Yes or no"
+      }
+    ],
+    "excluded": [
+      "Data about other prospects",
+      "Pipeline totals",
+      "Price negotiations",
+      "Approval records"
+    ]
+  },
+  "memory": {
+    "read": [
+      "prospect"
+    ],
+    "write": [
+      "prospect"
+    ]
+  },
+  "triggers": [
+    "task_assigned"
+  ],
+  "evaluations": [
+    "EVAL-RULE-01",
+    "EVAL-RULE-09"
+  ]
+}

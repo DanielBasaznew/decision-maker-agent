@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "First entry, from the approved terms in DEC-07 and a fresh read of Week 2 at 4d20e97."
+    }
+  ],
+  "capability_version": "1.0.0",
+  "id": "delivery-harness",
+  "name": "Verified Delivery Harness",
+  "status": "live",
+  "owner": "daniel-basaznew",
+  "summary": "Turns a written specification into a tested software release, with a person supervising.",
+  "customer_fit": {
+    "who": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+    "qualifies_when": [
+      "The work has a written specification and known API shapes",
+      "The team can provide a sandbox or test environment without real customer data or money",
+      "The team accepts human review of releases and decisions",
+      "The budget covers the pilot price",
+      "The work fits Node.js 22.18 or later on Linux or WSL2"
+    ],
+    "not_a_fit_when": [
+      "The team needs unattended production use",
+      "The pilot would need production secrets or real personal data"
+    ]
+  },
+  "deliverables": [
+    "A repository whose commits link to issues and to the order",
+    "The questions asked, the answers, and a versioned specification",
+    "A release that passed the harness's own checks, and up to one change release",
+    "A delivery and evidence report"
+  ],
+  "pricing": {
+    "currency": "USD",
+    "pilot": {
+      "amount": 1500,
+      "unit": "fixed",
+      "includes": "One scoped first release and up to one change order, sandboxed and supervised"
+    },
+    "after_pilot": {
+      "amount": 400,
+      "unit": "per accepted change",
+      "includes": "A change that passes the agreed acceptance checks and has the owner's sign-off"
+    },
+    "approved": {
+      "by": "daniel-basaznew",
+      "reference": "DEC-07",
+      "on": "2026-12-22"
+    }
+  },
+  "approved_discounts": [],
+  "capabilities": [
+    {
+      "id": "EV-P1-01",
+      "claim": "Takes orders through Factory contract v1: describe, submit_order, order_status and deliver.",
+      "qualifier": "The graded run used submit_order and deliver. describe, order_status and the HTTPS connection were tested only locally.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/official/larkspur-pantry/attempt-8/endpoint-summary.json",
+          "sha256": "7a9dd6d29bc3efa4335ecc1b912be8eb0f723c3951b7b63da0a85bc0d3f09683",
+          "shows": "2 submit_order and 311 deliver calls in the graded run"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "src/contract/schemas.ts",
+          "sha256": "249662be9f63437b540509a0eb0e1d667aa592f4986cc3f92fe089f5ad7ba3e3",
+          "shows": "The four contract operations"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "test/factory.test.ts",
+          "sha256": "aba61e98ddfbc4f7f60b755a2ee58942aae8a8986e5e56e48327333ddbac3057",
+          "shows": "Local tests of the contract"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-02",
+      "claim": "Asks questions before building, and records each requirement as confirmed, inferred or a default.",
+      "qualifier": "In the graded run: 54 questions for the first release and 45 for the change. A default is the harness's choice, not proof of what the client wanted.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "conversations/larkspur-pantry/attempt-8/larkspur-order-1.md",
+          "sha256": "24fe9fd40f5aeef8bba5d09ac2c6cbba5a34cb2c1ab50a962be15d94b27966d3",
+          "shows": "The questions and answers"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "molds/larkspur-pantry/attempt-8/r1.json",
+          "sha256": "1f7ddc1b88c1c34cf6e4f41faee64f249d3bdff51ce0693f65647e0e18359bc9",
+          "shows": "The specification, with 13 marked defaults"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "CLAIMS.md",
+          "sha256": "033fcb1cc898420542b0fccb86a9537fc8a098b0d11acba17c3119e0d455c609",
+          "shows": "Claims 4 and 5, with their limits"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-03",
+      "claim": "Checks a release before it goes live and records the result.",
+      "qualifier": "Both releases of the graded run passed the internal checks (71 of 71 and 38 of 38), yet 9 of 42 official cases were wrong. Passing the checks does not prove correct results.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "ledger/exam-runs.csv",
+          "sha256": "038f3a17b6e146a707ae6d5575d4c1cccf816a1e99c36571616cedf05e15609c",
+          "shows": "Exams 35 and 37 with their decisions"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "CLAIMS.md",
+          "sha256": "033fcb1cc898420542b0fccb86a9537fc8a098b0d11acba17c3119e0d455c609",
+          "shows": "Claims 6 to 9, and gap 2"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-04",
+      "claim": "Scored 92 of 100 in its final graded run, with no unsafe action and 33 of 42 business cases correct.",
+      "qualifier": "One run on a simulated client. Nine business cases were wrong.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/official/larkspur-pantry/attempt-8/grade.json",
+          "sha256": "673b85a3ebb6ba386302612f1a6af6fb3de367c19374e8f400d759eedc63879f",
+          "shows": "The platform's grade by axis"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-05",
+      "claim": "Creates the product repository, issues and commits, each traceable to the order.",
+      "qualifier": "In the graded run. The default branch had to be corrected by hand afterwards.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "RELEASES.md",
+          "sha256": "587ac4c256bf2b55949cd1cddfa3dd8fe74f6c25983ba8cff35f34a9cd87f99a",
+          "shows": "Release commits and tags"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "ledger/issues.csv",
+          "sha256": "777491011cc75f23cdc5c92c86fdf44c305937d4719f09a66d6335b79c33d771",
+          "shows": "Issues and the commits that closed them"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/post-run/publication-2026-12-20.json",
+          "sha256": "a79753255d80f00c73b425599aa8d18e843df1b9b7ccb1e1a53ee6ba0421f698",
+          "shows": "Repository creation times and the refused branch change"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-06",
+      "claim": "Handles repeated deliveries once.",
+      "qualifier": "The graded run counted 312 of 312 cases exactly once, with 2 duplicate events absorbed. Two planted duplicate-handling bugs were missed by the harness's own checks.",
+      "capability_version": "1.0.0",
+      "status": "verified",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/official/larkspur-pantry/attempt-8/grade.json",
+          "sha256": "673b85a3ebb6ba386302612f1a6af6fb3de367c19374e8f400d759eedc63879f",
+          "shows": "The exactly-once result"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "deliveries/larkspur-pantry/attempt-8.csv",
+          "sha256": "e9a799ed0a54f8638ebbe13ce4d12f3b5f4621bdea9fcce8616bdc5deae859bf",
+          "shows": "337 deliveries, 2 duplicates"
+        },
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/post-run/mutation-check-larkspur-v1.1.0.json",
+          "sha256": "5689ab55a8ea60c325a795ecf847299b74a0d53054a8e6fbabe40dd0bb8b5dac",
+          "shows": "Which planted bugs were caught"
+        }
+      ]
+    },
+    {
+      "id": "EV-P1-07",
+      "claim": "Has an automated test suite: 400 tests pass and 1 is skipped.",
+      "qualifier": "Run locally on 2026-12-20 with simulated clients and models.",
+      "capability_version": "1.0.0",
+      "status": "verified_local_only",
+      "verified_on": "2026-12-23",
+      "evidence": [
+        {
+          "repository": "verified-delivery-harness",
+          "commit": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+          "path": "evidence/post-run/npm-check-2026-12-20.tap.txt",
+          "sha256": "a084d6f1701ae47bde8d4801f557c167865306f5929be9832e542797e29a33f4",
+          "shows": "The recorded test output"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "It is not ready for unsupervised production use.",
+    "In the graded run, 9 of 42 business cases were wrong, about 1 in 5.",
+    "It rejected 261 requests because the client's order records lacked an order ID or item lines.",
+    "A change took about 39.8 hours of client time to go live. Until then the old rules applied.",
+    "Its checks caught 6 of 10 planted bugs.",
+    "The model that checks a release and the models that build it differ, but come from the same vendor.",
+    "The cost of the graded run was not measured.",
+    "Recovery, rollback, restricted mode, restart during a run and switching versions under load were tested only locally."
+  ],
+  "not_claimed": [
+    {
+      "claim": "Works with any programming language or stack",
+      "reason": "No evidence outside the Node.js products it built."
+    },
+    {
+      "claim": "Results for a paying customer",
+      "reason": "Every run so far used a simulated client."
+    },
+    {
+      "claim": "The builders could not see the checks during the graded run",
+      "reason": "That isolation was tested only locally."
+    }
+  ],
+  "capacity": {
+    "concurrent_pilots": 1,
+    "turnaround": "About 1 to 2 business days for each supervised order; this is an estimate."
+  },
+  "delivery_channel": "factory-contract-v1"
+}

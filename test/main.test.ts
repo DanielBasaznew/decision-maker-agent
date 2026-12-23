@@ -19,8 +19,15 @@ describe("entry point", () => {
   it("passes its checks and leaves nothing behind", () => {
     const { status, record } = start({});
     assert.equal(status, 0);
-    assert.deepEqual([record.level, record.mode, record.checks], ["info", "sandbox", ["storage", "offline"]]);
+    assert.deepEqual([record.level, record.mode, record.checks], ["info", "sandbox", ["storage", "offline", "registry"]]);
+    assert.equal(record.versions.owner, "1.0.0");
     assert.deepEqual(readdirSync(dir), []);
+  });
+
+  it("does not start without a valid registry", () => {
+    const { status, record } = start({ DMA_REGISTRY_DIR: dir });
+    assert.equal(status, 1);
+    assert.match(record.error.message, /registry rejected[^]*owner\.json/);
   });
 
   it("exits with an error for an unsupported mode", () => {

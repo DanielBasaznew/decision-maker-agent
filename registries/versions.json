@@ -1,0 +1,52 @@
+[
+  {
+    "record": "owner",
+    "version": "1.0.0",
+    "sha256": "587891f4f6c6a29b80ff69b2b12a33b864a3210e798d5c7f156f060ca0130325"
+  },
+  {
+    "record": "rules",
+    "version": "1.0.0",
+    "sha256": "2a679832b5722fb3179f8f759e6046777c46e772b4c46e1dcd7eb3a5db8a5888"
+  },
+  {
+    "record": "catalog",
+    "version": "1.0.0",
+    "sha256": "968d26a37120c42f9312c5b9c384e7e7fc78c2fb23d27fb05bdc745b7a7de1a8"
+  },
+  {
+    "record": "product:delivery-harness",
+    "version": "1.0.0",
+    "sha256": "15553bd6d1fe5cda221b26fac06da9dc91146a1a88af2ff602469323039da94d"
+  },
+  {
+    "record": "product:spec-readiness-audit",
+    "version": "1.0.0",
+    "sha256": "f843fbc83d666715d749bdfa22a751ff051cb60e8780b0b99163a5f1f83c8d00"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.0.0",
+    "sha256": "90c755a95c15859201b51e47a2fbf9150b2264eb3fa77ab8eb735ec2b9dfeefe"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.0.0",
+    "sha256": "65d78977c9bb8fe52734eb390a3cafc5bedc776343786397f055bd18a411e8fa"
+  },
+  {
+    "record": "agent:outreach",
+    "version": "1.0.0",
+    "sha256": "cb66792fc89f77b185d427b9bca641f1ddd6077b31e928fa376005508fd633b3"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.0.0",
+    "sha256": "fa21382a3af79e4f6e864a95a6d67420c1d5b9df1f77641bd923c275a2940d14"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.0.0",
+    "sha256": "20fc78ef3097ae99506422b27b75731312bb4d28dfebb0242fad230e50cab5de"
+  }
+]
