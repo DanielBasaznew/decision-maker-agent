@@ -88,5 +88,15 @@
     "record": "catalog",
     "version": "1.3.0",
     "sha256": "3bcba6abafb48bfc7d4227bbec35a929948f5b5752b5321c1c0e56d3b4e6ae0b"
+  },
+  {
+    "record": "catalog",
+    "version": "1.4.0",
+    "sha256": "97d6c79ed1b5f714d6eaa81c9b8dc0fc5eb67a41659de8af6300a15af28ed5db"
+  },
+  {
+    "record": "models",
+    "version": "1.0.0",
+    "sha256": "c115cb8309ffc6888b25687da4345a071a4696c998347976a9cd5aa76fb5b315"
   }
 ]

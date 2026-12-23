@@ -175,6 +175,63 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX controls_by_prospect ON prospect_controls(prospect_id, id);
     `,
   },
+  {
+    version: 3,
+    name: "model calls",
+    sql: `
+      -- One row for each request to a model, written before it is sent. No prompt and no answer is stored.
+      -- open: sent or about to be sent. unknown: it may have used tokens. failed: the provider certainly did no work.
+      -- For open and unknown rows the reserved amounts count against the limits.
+      CREATE TABLE model_calls (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        request_id          TEXT NOT NULL,
+        attempt             INTEGER NOT NULL CHECK (attempt > 0),
+        agent_id            TEXT NOT NULL,
+        run_id              TEXT REFERENCES runs(run_id),
+        simulated_day       TEXT NOT NULL CHECK (simulated_day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        purpose             TEXT NOT NULL,
+        provider            TEXT NOT NULL,
+        model               TEXT NOT NULL,
+        reported_model      TEXT,
+        models_version      TEXT NOT NULL,
+        state               TEXT NOT NULL CHECK (state IN ('open','ok','unknown','failed')),
+        reserved_input      INTEGER NOT NULL,
+        reserved_output     INTEGER NOT NULL,
+        input_tokens        INTEGER,
+        cached_input_tokens INTEGER,
+        output_tokens       INTEGER,
+        total_tokens        INTEGER,
+        billing             TEXT NOT NULL CHECK (billing IN ('free_tier','subscription','paid')),
+        cost_bound_usd      REAL,
+        cost_usd            REAL,
+        list_price_usd      REAL,
+        pricing_source      TEXT NOT NULL,
+        http_status         INTEGER,
+        error               TEXT,
+        provider_day        TEXT NOT NULL,
+        started_at          TEXT NOT NULL,
+        finished_at         TEXT,
+        duration_ms         INTEGER,
+        UNIQUE (request_id, attempt),
+        CHECK ((state = 'open') = (finished_at IS NULL)),
+        CHECK ((input_tokens IS NULL) = (total_tokens IS NULL) AND (output_tokens IS NULL) = (total_tokens IS NULL)),
+        CHECK ((billing = 'paid') = (cost_bound_usd IS NOT NULL)),
+        CHECK (billing = 'paid' OR cost_usd IS NULL)
+      ) STRICT;
+      CREATE INDEX calls_by_day ON model_calls(simulated_day, agent_id);
+      CREATE INDEX calls_by_model ON model_calls(provider, model, started_at);
+      CREATE INDEX calls_by_run ON model_calls(run_id);
+
+      -- Set when a provider answers that a limit is reached. No request is sent to that model before the time given.
+      CREATE TABLE model_blocks (
+        provider TEXT NOT NULL,
+        model    TEXT NOT NULL,
+        scope    TEXT NOT NULL CHECK (scope IN ('minute','day')),
+        until    TEXT NOT NULL,
+        PRIMARY KEY (provider, model, scope)
+      ) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

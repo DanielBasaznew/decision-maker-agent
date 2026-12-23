@@ -46,7 +46,7 @@ export function ruleText(rule: Rule, owner: Owner): string {
 
 /** Checks what a single-record schema cannot: references between records, and mandatory policy. */
 export function crossCheck(data: RegistryData): string[] {
-  const { owner, rules, catalog, products, agents } = data;
+  const { owner, rules, catalog, models, products, agents } = data;
   const problems: string[] = [];
   const need = (ok: boolean, message: string) => { if (!ok) problems.push(message); };
   const ids = (list: { id: string }[]) => new Set(list.map((entry) => entry.id));
@@ -54,7 +54,7 @@ export function crossCheck(data: RegistryData): string[] {
   for (const [name, list] of [
     ["rule", rules.rules], ["product", products], ["agent", agents], ["owner measure", owner.goal.measures], ["claim", products.flatMap((p) => p.capabilities)],
     ["repository", catalog.repositories], ["tool", catalog.tools], ["condition", catalog.conditions], ["context source", catalog.context_sources],
-    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations],
+    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations], ["model", models.models],
   ] as [string, { id: string }[]][]) {
     for (const id of repeated(list.map((entry) => entry.id))) problems.push(`${name} ${id} is defined more than once`);
   }
@@ -65,7 +65,7 @@ export function crossCheck(data: RegistryData): string[] {
   const pilotTarget = owner.goal.measures.find((measure) => measure.id === "signed_pilots")?.target ?? 0;
   need(pilotMinimum <= pilotTarget, `owner target mix needs ${pilotMinimum} pilots but the signed_pilots target is ${pilotTarget}`);
 
-  problems.push(...checkRules(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
+  problems.push(...checkRules(data), ...checkModels(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
 
   need(agents.filter((agent) => agent.kind === "lead").length === 1, "there must be exactly one lead agent");
   need(agents.filter((agent) => agent.kind === "specialist").length >= MINIMUM_SPECIALISTS, `there must be at least ${MINIMUM_SPECIALISTS} specialist agents`);
@@ -103,6 +103,28 @@ function checkRules({ owner, rules, catalog, products, agents }: RegistryData): 
     const covered = rules.rules.some((rule) => rule.scope === "business" && rule.effects.some((effect) => effect.when === condition)
       && (rule.applies_to.includes(appliesTo) || rule.applies_to.includes("every_action")));
     if (!covered) problems.push(`mandatory policy ${condition} has no business-wide rule for ${appliesTo}`);
+  }
+  return problems;
+}
+
+function checkModels({ owner, catalog, models }: RegistryData): string[] {
+  const problems: string[] = [];
+  const known = new Set(models.models.map((model) => model.id));
+  if (models.approved && models.approved.by !== owner.id) problems.push(`model access is approved by ${models.approved.by}, who is not the owner`);
+  for (const profile of catalog.model_profiles) {
+    if (profile.model !== null && !known.has(profile.model)) problems.push(`model profile ${profile.id} uses unknown model ${profile.model}`);
+  }
+  for (const model of models.models) {
+    if ((model.billing === "paid") !== (model.price !== null)) problems.push(`model ${model.id}: a price belongs to paid models, and only to them`);
+    if (model.billing === "paid" && owner.limits.model.paid_usd_per_day === 0) problems.push(`model ${model.id} costs money, but the owner allows no paid model use`);
+    if (model.max_output_tokens >= model.context_tokens) problems.push(`model ${model.id}: max_output_tokens must be below context_tokens`);
+    for (const id of repeated(model.fallbacks)) problems.push(`model ${model.id} lists fallback ${id} more than once`);
+    for (const id of model.fallbacks) if (!known.has(id) || id === model.id) problems.push(`model ${model.id} cannot fall back to ${id}`);
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: models.limits.time_zone });
+  } catch {
+    problems.push(`models: unknown time zone ${models.limits.time_zone}`);
   }
   return problems;
 }

@@ -151,6 +151,45 @@ export const AgentSchema = z.strictObject({
   evaluations: z.array(z.string()).min(1),
 });
 
+// ---- Models ----------------------------------------------------------------------------------
+const modelId = z.string().regex(/^[a-z0-9][\w./:-]*$/i, "must be a model identifier");
+/** US dollars for a million tokens. */
+const tokenPrice = z.strictObject({ input: z.number().nonnegative(), output: z.number().positive() });
+
+/** Which models the agents may use, and through which provider. A key never belongs here. */
+export const ModelsSchema = z.strictObject({
+  ...versioned,
+  /** null: the owner has not approved this access, so the gateway sends nothing outside this machine. */
+  approved: approval.nullable(),
+  provider: z.strictObject({
+    id: slug,
+    /** The only protocol there is a transport for. */
+    protocol: z.literal("openai-chat"),
+    base_url: z.url({ protocol: /^https$/ }),
+    /** What the provider may do with our text, and other conditions of this access. */
+    terms: text,
+  }),
+  /** Our own ceilings for each model, below what the provider allows. */
+  limits: z.strictObject({ time_zone: text, requests_per_minute: count, input_tokens_per_minute: count, requests_per_day: count, source: text }),
+  models: z.array(z.strictObject({
+    id: modelId,
+    /** free_tier and subscription: nothing is billed per call, so no cost is recorded. */
+    billing: z.enum(["free_tier", "subscription", "paid"]),
+    /** Required for paid, and null otherwise. */
+    price: tokenPrice.nullable(),
+    /** The provider's paid price, used only for a clearly marked estimate. */
+    list_price: tokenPrice.nullable(),
+    price_source: text,
+    context_tokens: count,
+    max_output_tokens: count,
+    /** json: the model has no native tool calling, so proposals travel as JSON text. */
+    tool_calls: z.enum(["native", "json"]),
+    reasoning_effort: text.nullable(),
+    /** Tried in this order when the model is unavailable or its daily quota is used up. */
+    fallbacks: z.array(modelId),
+  })).min(1),
+});
+
 // ---- Catalog ---------------------------------------------------------------------------------
 /** "planned" means the name is reserved and nothing runs yet. step is the roadmap step that implements it. */
 const runtime = { status: z.enum(["planned", "implemented"]), step: z.int().min(1).max(20) };
@@ -184,11 +223,14 @@ export type Product = z.infer<typeof ProductSchema>;
 export type Claim = Product["capabilities"][number];
 export type Agent = z.infer<typeof AgentSchema>;
 export type Catalog = z.infer<typeof CatalogSchema>;
+export type Models = z.infer<typeof ModelsSchema>;
+export type ModelRecord = Models["models"][number];
 
 export interface RegistryData {
   owner: Owner;
   rules: Rules;
   catalog: Catalog;
+  models: Models;
   products: Product[];
   agents: Agent[];
 }

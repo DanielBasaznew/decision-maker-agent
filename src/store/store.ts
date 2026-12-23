@@ -1,3 +1,4 @@
+import { ModelCalls } from "../model/ledger.ts";
 import { systemClock, type Clock } from "../util.ts";
 import { ActionLedger } from "./actions.ts";
 import { CheckpointStore } from "./checkpoints.ts";
@@ -12,6 +13,7 @@ export class Store {
   readonly queue: RunQueue;
   readonly checkpoints: CheckpointStore;
   readonly actions: ActionLedger;
+  readonly modelCalls: ModelCalls;
 
   constructor(path: string, clock: Clock = systemClock) {
     this.db = new Db(path);
@@ -25,6 +27,7 @@ export class Store {
     this.queue = new RunQueue(this.db, clock);
     this.checkpoints = new CheckpointStore(this.db, clock);
     this.actions = new ActionLedger(this.db, clock);
+    this.modelCalls = new ModelCalls(this.db, clock);
   }
 
   close(): void {

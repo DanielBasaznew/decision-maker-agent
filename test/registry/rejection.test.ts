@@ -150,3 +150,17 @@ describe("missing or changed critical policy never becomes permission", () => {
     assert.match(problemsOf(() => loadRegistry(fixture.directory)), /owner\.json[^]*rules\.json[^]*products\/ is missing/);
   });
 });
+
+describe("model access", () => {
+  const M = "models.json";
+  rejects("a profile whose model is not registered", "catalog.json", (r) => { r.model_profiles[0].model = "other"; }, /planning uses unknown model other/);
+  rejects("a paid model while the owner allows $0", M, (r) => { Object.assign(r.models[0], { billing: "paid", price: { input: 1, output: 1 } }); }, /costs money, but the owner allows no paid model use/);
+  rejects("a paid model without a price", M, (r) => { r.models[0].billing = "paid"; }, /a price belongs to paid models/);
+  rejects("a price on a free model", M, (r) => { r.models[0].price = { input: 1, output: 1 }; }, /a price belongs to paid models/);
+  rejects("an approval by somebody else", M, (r) => { r.approved = { by: "someone", reference: "x", on: "2026-12-23" }; }, /approved by someone, who is not the owner/);
+  rejects("an unknown fallback", M, (r) => { r.models[0].fallbacks = ["other"]; }, /cannot fall back to other/);
+  rejects("a model that falls back to itself", M, (r) => { r.models[0].fallbacks = [r.models[0].id]; }, /cannot fall back to/);
+  rejects("an address without encryption", M, (r) => { r.provider.base_url = "http://provider.invalid/v1"; }, /models\.json: provider\.base_url/);
+  rejects("an unknown time zone", M, (r) => { r.limits.time_zone = "Mars/Base"; }, /unknown time zone/);
+  rejects("a key in the file", M, (r) => { r.provider.api_key = "x"; }, /models\.json: provider: Unrecognized key/);
+});

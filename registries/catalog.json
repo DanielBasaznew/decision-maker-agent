@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -25,6 +25,12 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "Step numbers follow the revised roadmap (LangChain and LangGraph). No name, tier or status changed."
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "The gateway serves both model profiles, and each names the model recommended in Step 9. No request has been sent to it for this project."
     }
   ],
   "repositories": [
@@ -511,15 +517,15 @@
     {
       "id": "planning",
       "purpose": "Planning, delegation and multi-turn conversation",
-      "model": null,
-      "status": "planned",
+      "model": "gemini-3.5-flash-lite",
+      "status": "implemented",
       "step": 9
     },
     {
       "id": "drafting",
       "purpose": "Short, structured extraction and drafting",
-      "model": null,
-      "status": "planned",
+      "model": "gemini-3.5-flash-lite",
+      "status": "implemented",
       "step": 9
     }
   ],

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "by": "daniel-basaznew",
+      "reason": "Recommended model access from Step 9, taken from public documentation and Week 2 records. Not approved and not tested for this project."
+    }
+  ],
+  "approved": null,
+  "provider": {
+    "id": "google-ai-studio",
+    "protocol": "openai-chat",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "terms": "On the free tier Google may use the text to improve its products, so send invented data only. The key must belong to a project without billing."
+  },
+  "limits": {
+    "time_zone": "America/Los_Angeles",
+    "requests_per_minute": 12,
+    "input_tokens_per_minute": 200000,
+    "requests_per_day": 165,
+    "source": "The ceilings used in Week 2, below the limits its dashboard showed on 2026-12-16 (15 requests and 250,000 input tokens a minute, 500 requests a day). Compare them with the dashboard again before use."
+  },
+  "models": [
+    {
+      "id": "gemini-3.5-flash-lite",
+      "billing": "free_tier",
+      "price": null,
+      "list_price": {
+        "input": 0.3,
+        "output": 2.5
+      },
+      "price_source": "ai.google.dev/gemini-api/docs/pricing, read 2026-12-23: free tier, no charge for input or output",
+      "context_tokens": 1048576,
+      "max_output_tokens": 65536,
+      "tool_calls": "native",
+      "reasoning_effort": "low",
+      "fallbacks": [
+        "gemini-3.1-flash-lite"
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "billing": "free_tier",
+      "price": null,
+      "list_price": {
+        "input": 0.25,
+        "output": 1.5
+      },
+      "price_source": "ai.google.dev/gemini-api/docs/pricing, read 2026-12-23: free tier, no charge for input or output",
+      "context_tokens": 1048576,
+      "max_output_tokens": 65536,
+      "tool_calls": "native",
+      "reasoning_effort": "low",
+      "fallbacks": []
+    }
+  ]
+}
