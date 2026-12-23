@@ -15,6 +15,13 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - Run `npm run check` before every commit. Add tests for new behaviour, including the failure case.
 - A file ported from Week 2 starts with its source path, commit and changes, and is listed in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 
+## Business configuration
+
+- `registries/` is the only source of prices, limits, rules, claims and agent definitions. Do not repeat these values in code, prompts or tests of behaviour. Follow [registries/README.md](registries/README.md) for every change.
+- Prices, discounts, rules and product claims change only on Daniel's decision. Never edit `OFFER.md`, `RULES.md` or `registries/versions.json` by hand.
+- A new claim needs evidence that somebody has read. When you build something the catalog lists as `planned`, mark it `implemented` in the same change.
+- Critical configuration that is missing or unclear stops the program. Never add a permissive default.
+
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.

@@ -15,6 +15,8 @@ These three files have no npm dependencies. Every ported file starts with its or
 
 One case in `test/log.test.ts` is adapted from `test/redaction.test.ts`. The `tsconfig.json` options and the use of `node:test` with type stripping also follow Week 2.
 
+Step 6 copied no code. It added `zod` 4.6.7, the version Week 2 uses, and cites Week 2 files as product evidence by commit and hash.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
@@ -24,11 +26,11 @@ One case in `test/log.test.ts` is adapted from `test/redaction.test.ts`. The `ts
 | Duplicate event store, `src/store/messages.ts` | 7, 15 | Generalize the transport name. |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
 | Untrusted text fencing, `src/discovery/untrusted.ts` | 8, 10 | Add sales patterns. Its flags are a signal only; the policy gate decides. |
-| Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those. Needs `zod`. |
+| Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those. |
 | Cost ledger, `src/model/ledger.ts` | 9 | Replace order and stage columns with agent, simulated day and trace. Known, reserved and unpriced costs stay separate. |
 | Tracing, `src/observability.ts` | 9 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
 | Kill switch, `src/safety/kill-switch.ts` | 10 | Rename the settings and add an owner resume for the global switch. |
-| Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 14, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. Needs `zod`. |
+| Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 14, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
 | Relay and MCP, `src/relay/`, `src/mcp/` | 19 | Waits for the operator contract (`BLK-01`). |
 
 **Not reused:** the coding-agent runners, product repositories, deployment and examiner code, `@earendil-works/pi-coding-agent`, and any Week 2 credential or GitHub App.

@@ -9,15 +9,18 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 5 of 20: the development foundation works. The agents do not exist yet.**
+**Step 6 of 20: the business configuration works. The five agents are configured, but nothing runs them yet.**
 
-| Implemented (Step 5) | Planned |
+| Implemented (Steps 5 and 6) | Planned |
 | --- | --- |
-| Strict TypeScript project, locked install, build and tests | Registries, `OFFER.md` and `RULES.md` (Step 6) |
+| Validated, versioned registries for the owner, 12 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
+| Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 12 and 13) |
+| Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 14) |
+| Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 15 to 19) |
 | SQLite wrapper with durable settings and transactions | Durable jobs, events and action ledger (Step 7) |
 | JSON logger that redacts secrets | Memory and context (Step 8), executor, model gateway and traces (Step 9) |
 | Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 10), service adapters (Step 11) |
-| Entry point that checks the machine and exits | The five agents and pilot delivery (Steps 12 to 14), market runs and evaluations (Steps 15 to 19) |
+| Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 12 to 14) |
 
 ## Setup and Verification
 
@@ -25,9 +28,16 @@ Requires Node.js 22.18 or later and Git.
 
 ```bash
 npm ci          # install the locked development tools
-npm run check   # type check, tests, build, then run the entry point from source and from the build
-npm start       # check local storage and the offline guard, then exit
+npm run check   # type check, tests, registry and document check, build, then start from source and from the build
+npm start       # check local storage, the offline guard and the registry, then exit
 ```
+
+| Command | Use |
+| --- | --- |
+| `npm run registry:check` | Validate the registry and confirm that OFFER.md and RULES.md match it |
+| `npm run registry:update` | Record new versions after an edit and rewrite both documents |
+| `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
+| `npm run demo:audit` | Run the OpenAPI audit demonstration |
 
 `npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, no command needs the network, a key or an account. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/).
 
@@ -37,6 +47,9 @@ npm start       # check local storage and the offline guard, then exit
 | --- | --- |
 | `src/main.ts`, `src/smoke.ts` | Entry point and the checks it runs |
 | `src/config.ts` | Settings from the environment |
+| `registries/` | The business configuration, the source of truth for goal, rules, products and agents. [How to change it](registries/README.md). |
+| `src/registry/` | Schemas, validation, loading, document generation and evidence check |
+| `demo/openapi-audit/` | The [demonstration](demo/openapi-audit/README.md) behind the second product |
 | `src/store/` | SQLite access. The ledger and job tables join it in Step 7. |
 | `src/safety/` | Offline guard. The policy gate and kill switch join it in Step 10. |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
@@ -49,9 +62,9 @@ Later steps add a folder when they add code. No empty module is created in advan
 
 - **Framework:** none. A small custom TypeScript runtime was chosen over Mastra and LangGraph (`ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)).
 - **Models:** none used so far.
-- **Third-party code:** no runtime dependency. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
+- **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
 - **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts` and one redaction test. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
-- **New in this project:** all other files in `src/` and `test/`.
+- **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
 
 ## Interim Status (Step 4)
 

@@ -2,6 +2,19 @@
 
 > **Status: Design-stage document (Step 2/20 — refined).** The owner goal, pricing, zero default discount authority, and 12 rules below are **`[APPROVED]`** proposed targets (2026-12-22) for implementation planning. Nothing is built or live yet; do not quote prices outside sandbox simulations.
 
+> **Since Step 6, [registries/](../registries/README.md) is the source of truth.** The goal, prices, limits and 12 rules were taken over unchanged. This document stays as the design record. The entries differ from it in these points:
+>
+> | Topic | This design | Registry | Reason |
+> | --- | --- | --- | --- |
+> | Product 2 name and scope | Spec & Contract Readiness Audit, any specification | OpenAPI Specification Readiness Audit, OpenAPI 3.x | Daniel's Step 6 instruction, and it is what the evidence shows. The ID and price are unchanged. |
+> | `EV-P2-02` | Sellable claim | Listed as not claimed | The cited files validate the harness's own data. They do not show an audit. |
+> | `EV-P2-04` | – | New claim | Backed by the offline demonstration in [demo/openapi-audit/](../demo/openapi-audit/README.md) |
+> | `EV-P1-01`, `EV-P1-03` | Relay or HTTPS; checks isolated from builders | Narrower wording | HTTPS and the isolation were tested only locally |
+> | Version of a claim | Every `product_version` change expires it | Only a `capability_version` change does | Otherwise a price change would withdraw every claim |
+> | Evidence hash check | On every load | `npm run registry:evidence` | The Week 2 repository is not on every machine |
+> | `RULE-05` without customer agreement | Waits for approval | Never allowed | The rule requires both, so approval alone is not enough |
+> | `RULE-07` days, `RULE-10` caps, `RULE-11` seconds | Marked proposed | In force | Approved in `DEC-02`, `DEC-03` and `DEC-07` |
+
 ---
 
 ## 1. Owner & Simulated Four-Week Goal (`[APPROVED]`)

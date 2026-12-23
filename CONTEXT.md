@@ -1,6 +1,6 @@
 # Context & Memory Architecture — decision-maker-agent
 
-> **Status: Design-stage document (Step 2/20 — closed).** Not yet implemented. Cost reconciliation (`$0.0001`), `k=3`, kill-switch target (`≤2 s`), and initial token/turn limits (§6) are **`[APPROVED]`**. Actual **paid API spend cap is `$0.00`** unless Daniel explicitly authorizes paid usage.
+> **Status: Design-stage document (Step 2/20 — closed).** Registries exist since Step 6 ([registries/](registries/README.md)); memory, context assembly and compaction do not. `discovery_strategy.json` arrives in Step 12. Cost reconciliation (`$0.0001`), `k=3`, kill-switch target (`≤2 s`), and initial token/turn limits (§6) are **`[APPROVED]`**. Actual **paid API spend cap is `$0.00`** unless Daniel explicitly authorizes paid usage.
 
 ---
 

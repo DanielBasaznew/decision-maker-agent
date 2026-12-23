@@ -4,7 +4,7 @@ Every criterion below is tagged:
 - **`[MANDATED]`** — Required by `/home/daniel/10academy/Week-3/week-3-technical challenge.docx`.
 - **`[PROPOSED]`** — Proposed engineering target requiring Daniel's explicit approval before Step 2/5 implementation. Never cite a `[PROPOSED]` target as an assignment requirement.
 
-All criteria are currently **pending** (not implemented or tested in Step 1).
+Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Runtime behaviour is still pending everywhere.
 
 ---
 
