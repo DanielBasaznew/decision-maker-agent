@@ -1,6 +1,6 @@
 # Sim Hours Interim World Evidence (Step 3/20)
 
-> **Status: Step 4 Complete — Ready for Interim Submission (`can_submit: true`, 7/7 green, NOT YET SUBMITTED).** No application runtime code exists yet.
+> **Status (2026-12-23): attempt 1 submitted with this world and graded 60/100. The world has not changed since. Attempt 2 is not submitted (`can_submit: true`, 7/7 green).** No application runtime code exists yet.
 
 ## 1. World Identity & Assignment Binding
 
@@ -17,7 +17,7 @@
 | Exact source file | [world.v3.json](world.v3.json) (`35,255` compact JSON bytes; limit `65,536` bytes) |
 | Draft state / warnings | `created: true`, `warnings: []`, `possible_duplicates: []` |
 | Scenarios admitted | **3 admitted** (+ 1 failed `s4` + 2 obsolete drafts — see [SCENARIOS_EVIDENCE.md](SCENARIOS_EVIDENCE.md)) |
-| Submission attempts left | **`5 / 5`** (zero attempts consumed) |
+| Submission attempts left | **`4 / 5`** (attempt 1 used on 2026-12-23) |
 | Unrelated worlds modified | **None** (Copperline and all other worlds untouched) |
 
 ## 2. Live `project_status` Checklist (Read-Back Verified)
@@ -67,4 +67,4 @@
 
 - **Why `builtin` units on `v1.0.1`:** Initial draft `v1.0.0` used 4 composed `software/*@1.0.0` components (`cron-scheduler`, `auth-service`, `llm-provider`, `usage-meter`), which passed `world_validate` but failed `project_status`'s `world.owners_on_every_node` check because those composed schemas omit `team`/`card.owner` props. Converting those 4 to `builtin` units (`worker`, `service`, `gateway`, `stats_board`) made **all 5/5 `world.*` checks PASS** with rich fault hooks ready for Step 4.
 - **Why top-level `world.v3` `people[]` is `[]` (resolved by tutor Dec 23, 2026):** The schema requires a published `persona_model` pin, and none are listed/exposed under this Interim authoring token. All 10 fictional personas (authority, free vs. hidden facts, referrals, 6 unexpected behaviors) live cleanly in `context.market.people` and `owner-rules-registry` (`kb-market-directory`), and **interactive scenario-level `personas[]`** are attached across scenarios. **Meklit Melkamu (Dec 23, 2026)** confirmed this satisfies the Interim people requirement and native `persona_model_*` tools are not required.
-- **Step 4 completion:** 3 admitted scenarios across 3 distinct failure categories (`context`/`control`, `coordination`/`market`, `delivery-harness hand-off`) passed all checks against live `world_hash: sha256:99a29db4...`. See [SCENARIOS_EVIDENCE.md](SCENARIOS_EVIDENCE.md) and [planning/INTERIM_INTERVIEW_GUIDE.md](../planning/INTERIM_INTERVIEW_GUIDE.md). Submission awaits Daniel's manual Submit action (`5/5` attempts left).
+- **Step 4 completion:** 3 admitted scenarios across 3 distinct failure categories (`context`/`control`, `coordination`/`market`, `delivery-harness hand-off`) passed all checks against live `world_hash: sha256:99a29db4...`. See [SCENARIOS_EVIDENCE.md](SCENARIOS_EVIDENCE.md) and [planning/INTERIM_INTERVIEW_GUIDE.md](../planning/INTERIM_INTERVIEW_GUIDE.md). Attempt 1 was submitted on 2026-12-23. Attempt 2 awaits Daniel's own Submit action (`4/5` attempts left).

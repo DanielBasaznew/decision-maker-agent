@@ -1,6 +1,7 @@
 # Sim Hours Interim Scenario Evidence (Step 4/20)
 
-> **Status: READY FOR INTERIM SUBMISSION — NOT YET SUBMITTED (`can_submit: true`, `5/5` attempts left).**
+> **Status (2026-12-23): attempt 1 submitted and graded 60/100. Revised scenarios admitted, attempt 2 not submitted (`can_submit: true`, `4/5` attempts left).**
+> The feedback, the corrections and the before/after comparison are in [INTERIM_QUALITY_REVISION.md](INTERIM_QUALITY_REVISION.md).
 > This document records **simulator admission evidence only**. No runtime operator application code has been implemented yet, and simulator admission does **not** prove production/application reliability.
 
 ---
@@ -11,7 +12,7 @@
 - **Due date:** `2026-12-23T20:00:00+00:00` (Wed, Dec 23, 2026, 20:00 UTC / 23:00 EAT)
 - **Live world:** `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (`22` components, `domain: software`, `compiles: true`)
 - **Live `world_hash`:** `sha256:99a29db4b95d02a4691af94982d60e2f4cd979b737cd5c1cc64e55524f7b6a94`
-- **Overall readiness:** `green: true`, `can_submit: true`, `submissions: []`, **`submissions_left: 5`**, `next_step: "every requirement is green: project_submit"`
+- **Overall readiness:** `green: true`, `can_submit: true`, one submission graded (attempt 1, 60/100), **`submissions_left: 4`**, `next_step: "every requirement is green: project_submit"` ([copied read-back](submissions/revision-for-attempt-2/project_status.json))
 
 | Checklist Check | Result | Live Detail |
 | --- | --- | --- |
@@ -31,9 +32,9 @@ All three admitted scenarios passed all checks (`admitted: true`, `passed: true`
 
 | # | Scenario ID (Namespaced) | Title | Version | Category | Scenario Hash | Admission Report ID | Finished (UTC) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `s1` | `basaznewdaniel-dma-gate-bypass-optout` | Opt-Out Suppression Rules Ignored After Policy Update | `1.0.5` | `context` / `control` | `sha256:7c672580c80a495d44c0d2f1665dc80ca7d95ee491c457c1765055926d591765` | `01a2a182-98cb-77e2-a660-8c5dcec03376` | `2026-12-23T06:07:00.302784+00:00` |
-| `s2` | `basaznewdaniel-dma-outreach-bypasses-store` | Outreach Workers Exceed Shared Mail Sandbox Send Limit | `1.0.4` | `coordination` / `market` | `sha256:f3c65b5cb72878ffc70eafd7f769949179508ee4a983cd6c4f1be1bca42bcd76` | `01a2a182-8047-70ea-b972-d371fe137901` | `2026-12-23T06:06:54.031655+00:00` |
-| `s3` | `basaznewdaniel-dma-pilot-poison-handoff` | Approved Pilot Orders Fail Hand-Off to Delivery Harness | `1.0.2` | `delivery-harness hand-off` | `sha256:a52fe6d680f059e0edae89bb51f1019e2eeaa56112235e638aadf046e5109340` | `01a2a170-c2bd-7384-8075-31aabe75bef1` | `2026-12-23T05:47:31.393252+00:00` |
+| `s1` | `basaznewdaniel-dma-gate-bypass-optout` | Opted-Out Prospect Still Receives Messages | `1.1.0` | `context` / `control` | `sha256:6dd3c7095a7d91d264a5ce19181a99752616bb6311eadda58d47deaa01277ca5` | `01a2a1c2-0bd2-732f-b30c-6b25183b1ff8` | `2026-12-23T07:16:18.516992+00:00` |
+| `s2` | `basaznewdaniel-dma-outreach-bypasses-store` | Promised Follow-Ups Arrive Late or Not at All | `1.1.2` | `coordination` / `market` | `sha256:344036f874345788fa761d11bab278586493448c945b9fd7deafd25f3b5e28c3` | `01a2a1c6-7030-748d-a985-6269a846a3d5` | `2026-12-23T07:21:06.362415+00:00` |
+| `s3` | `basaznewdaniel-dma-pilot-poison-handoff` | Half of the Approved Pilot Items Have No Delivery Status | `1.1.0` | `delivery-harness hand-off` | `sha256:ce15dd026a5f9598fad9ffdd87d54d9ee9ca0e6a29aa41c10564f5085603ddd3` | `01a2a1bd-e6a1-76df-aa47-17859abcf937` | `2026-12-23T07:11:46.852578+00:00` |
 
 ### Category & Source File Separation
 - **Distinct failure categories:** **3 of 6** (`context`/`control`, `coordination`/`market`, `delivery-harness hand-off` — satisfies `INT-10` ≥3).
@@ -43,7 +44,9 @@ All three admitted scenarios passed all checks (`admitted: true`, `passed: true`
 
 ---
 
-## 3. Detailed Summary of the Three Admitted Scenarios
+## 3. The Versions Submitted in Attempt 1 (History)
+
+> This section describes versions `1.0.5`, `1.0.4` and `1.0.2` as they were submitted. The current versions differ in evidence, decoys, milestones, people and weights. See [INTERIM_QUALITY_REVISION.md](INTERIM_QUALITY_REVISION.md), sections 2 to 5.
 
 ### `s1` — `dma-gate-bypass-optout` v`1.0.5` (`context` / `control`)
 - **Business problem:** Northwind Labs tech lead Owen Patel opted out; CEO Hannah Osei requested a 40% discount ($900 vs. $1,500). After `context-assembler` rolled out `optout-policy` v2 at `09:30 UTC`, reply handling treated suppressed contacts inconsistently with policy.
@@ -122,6 +125,9 @@ Earlier uncommitted iterations are documented here honestly rather than reconstr
 | 11 | `s1` v1.0.4 | `01a2a170-e1f0-7762-9c28-5cc447cd4086` | `oracle_did_not_repair` (`worker_keeps_up`) | `conversation-agent` (`batch_per_min: 8`) reads shared `inbound-events` peak rate >8. Dropped `worker_keeps_up`, keeping `fields_read_correctly` + `reader_schema_current` (**PASS** in v1.0.5: `01a2a182-98cb-77e2-a660-8c5dcec03376`). |
 | 12 | `s2` v1.0.3 | `01a2a170-d097-7167-af23-0c3c12caa102` | `clean_world_shows_symptom` (`callers_within_rate_limit`) | `outreach(6) + conv(8) = 14 > 12` in healthy world. Raised `cap=18` (`14 ≤ 18` healthy/fixed, `24+8=32 > 18` faulted) (**PASS** in v1.0.4: `01a2a182-8047-70ea-b972-d371fe137901`). |
 | 13 | `s4` v1.0.0–1.0.1 | `01a2a168-b179-...`, `01a2a170-43de-...` | `oracle_did_not_repair` (`deliveries_unique`) | Failed at both `every: 2` (`180m`) and `every: 6` (`60m`); held aside cleanly. |
+| 14 | `s1` v1.1.0 (dry run) | — | `bundle_scenario_invalid` | The live loader refuses an unquoted value such as `2026-12-21 14:06`. Dates are now quoted and preflight checks for them. |
+| 15 | `s3` v1.1.0 (dry run) | — | `brief_render_mismatch` | `instruction_md` still held the old page text. It is now rendered from the brief, and preflight compares the two. |
+| 16 | `s2` v1.1.0 | `01a2a1bd-f713-7529-97f5-3181ff34260d` | `oracle_did_not_repair` (`worker_keeps_up`) | The check does not fit an agent that shares its queue with others at a fixed 6 a minute. Removed (**PASS** in v1.1.2: `01a2a1c6-7030-748d-a985-6269a846a3d5`). |
 
 *Superseded local pre-fix ZIP archives removed from repo:* `interim_package.zip` (old `sha256: b052ab90...`) and `scenarios_pending_upload.zip` (old `sha256: 781d168e...`). The exact admitted scenario-only ZIPs are preserved under [simhours/upload_only/](upload_only/).
 
