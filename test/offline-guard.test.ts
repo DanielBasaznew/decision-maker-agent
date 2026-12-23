@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -28,5 +29,17 @@ describe("offline guard, installed for every test", () => {
       server.closeAllConnections();
       server.close();
     }
+  });
+
+  it("opens only the address it is given", () => {
+    const script = `
+      import { connect } from "node:net";
+      import { installOfflineGuard } from "./src/safety/offline-guard.ts";
+      installOfflineGuard(["192.0.2.1"]);
+      for (const host of ["192.0.2.1", "192.0.2.2", "x192.0.2.1"]) {
+        try { connect({ host, port: 9 }).on("error", () => {}).destroy(); console.log("open"); } catch { console.log("blocked"); }
+      }`;
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+    assert.deepEqual(result.stdout.trim().split("\n"), ["open", "blocked", "blocked"], result.stderr);
   });
 });
