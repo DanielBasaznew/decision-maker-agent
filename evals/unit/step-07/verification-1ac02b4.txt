@@ -1,0 +1,1489 @@
+Step 7 verification
+commit: 1ac02b4cf53658a6740784fdb9a630604677ee92
+date:   2026-12-23T11:55:32Z
+node:   v22.20.0, npm 10.9.3, Linux x86_64
+Commands ran in a fresh clone, except registry:evidence, which needs the Week 2 repository next to this one.
+
+$ npm ci --no-fund
+
+added 5 packages, and audited 6 packages in 959ms
+
+found 0 vulnerabilities
+[exit 0]
+
+$ npm run typecheck
+
+> decision-maker-agent@0.1.0 typecheck
+> tsc -p tsconfig.json
+
+[exit 0]
+
+$ npm test
+
+> decision-maker-agent@0.1.0 test
+> node --disable-warning=ExperimentalWarning --import ./test/setup/offline.ts --test "test/**/*.test.ts"
+
+TAP version 13
+# Subtest: identity and intent
+    # Subtest: stores the intent before the call, then the result, the versions and the history
+    ok 1 - stores the intent before the call, then the result, the versions and the history
+      ---
+      duration_ms: 11.504918
+      type: 'test'
+      ...
+    # Subtest: a repeated action returns the first result without a call, also after reopening the database
+    ok 2 - a repeated action returns the first result without a call, also after reopening the database
+      ---
+      duration_ms: 11.602774
+      type: 'test'
+      ...
+    # Subtest: refuses the same act with other content or through another service
+    ok 3 - refuses the same act with other content or through another service
+      ---
+      duration_ms: 6.808586
+      type: 'test'
+      ...
+    # Subtest: keeps messages, approval requests and orders apart, and needs registry versions
+    ok 4 - keeps messages, approval requests and orders apart, and needs registry versions
+      ---
+      duration_ms: 5.758218
+      type: 'test'
+      ...
+    # Subtest: sends nothing without permission, and asks again for every attempt
+    ok 5 - sends nothing without permission, and asks again for every attempt
+      ---
+      duration_ms: 5.861075
+      type: 'test'
+      ...
+    # Subtest: a worker without a lease cannot start a call
+    ok 6 - a worker without a lease cannot start a call
+      ---
+      duration_ms: 3.111353
+      type: 'test'
+      ...
+    1..6
+ok 1 - identity and intent
+  ---
+  duration_ms: 46.019615
+  type: 'suite'
+  ...
+# Subtest: clear answers
+    # Subtest: a refusal is final
+    ok 1 - a refusal is final
+      ---
+      duration_ms: 7.324354
+      type: 'test'
+      ...
+    # Subtest: a temporary refusal leaves the action pending, so it can be sent again even without reconciliation
+    ok 2 - a temporary refusal leaves the action pending, so it can be sent again even without reconciliation
+      ---
+      duration_ms: 7.368887
+      type: 'test'
+      ...
+    1..2
+ok 2 - clear answers
+  ---
+  duration_ms: 15.092647
+  type: 'suite'
+  ...
+# Subtest: a lost answer is not a failure
+    # Subtest: lookup finds the effect, and nothing is sent again
+    ok 1 - lookup finds the effect, and nothing is sent again
+      ---
+      duration_ms: 12.021831
+      type: 'test'
+      ...
+    # Subtest: an idempotent service gets the same key again and applies it once
+    ok 2 - an idempotent service gets the same key again and applies it once
+      ---
+      duration_ms: 6.06995
+      type: 'test'
+      ...
+    # Subtest: a service that never answers counts as unknown at the deadline
+    ok 3 - a service that never answers counts as unknown at the deadline
+      ---
+      duration_ms: 114.41474
+      type: 'test'
+      ...
+    # Subtest: without lookup or idempotency it waits for the owner and is never sent again
+    ok 4 - without lookup or idempotency it waits for the owner and is never sent again
+      ---
+      duration_ms: 95.540223
+      type: 'test'
+      ...
+    1..4
+ok 3 - a lost answer is not a failure
+  ---
+  duration_ms: 228.60896
+  type: 'suite'
+  ...
+# Subtest: reconciliation that gives no clear answer
+    # Subtest: stays uncertain while lookup is unavailable, and sends nothing
+    ok 1 - stays uncertain while lookup is unavailable, and sends nothing
+      ---
+      duration_ms: 50.526908
+      type: 'test'
+      ...
+    # Subtest: trusts 'not found' only after the request can no longer arrive
+    ok 2 - trusts 'not found' only after the request can no longer arrive
+      ---
+      duration_ms: 21.152531
+      type: 'test'
+      ...
+    # Subtest: asks the owner when 'not found' never proves anything
+    ok 3 - asks the owner when 'not found' never proves anything
+      ---
+      duration_ms: 10.501743
+      type: 'test'
+      ...
+    # Subtest: does not repeat a key that the service may have forgotten
+    ok 4 - does not repeat a key that the service may have forgotten
+      ---
+      duration_ms: 12.99955
+      type: 'test'
+      ...
+    # Subtest: a refused repeat says nothing about the first attempt
+    ok 5 - a refused repeat says nothing about the first attempt
+      ---
+      duration_ms: 16.511223
+      type: 'test'
+      ...
+    1..5
+ok 4 - reconciliation that gives no clear answer
+  ---
+  duration_ms: 112.755764
+  type: 'suite'
+  ...
+# Subtest: workers that overlap
+    # Subtest: an action that another live worker is sending is left alone
+    ok 1 - an action that another live worker is sending is left alone
+      ---
+      duration_ms: 8.520229
+      type: 'test'
+      ...
+    # Subtest: a late answer from the first worker settles the action and releases the waiting run
+    ok 2 - a late answer from the first worker settles the action and releases the waiting run
+      ---
+      duration_ms: 9.446709
+      type: 'test'
+      ...
+    1..2
+ok 5 - workers that overlap
+  ---
+  duration_ms: 18.266169
+  type: 'suite'
+  ...
+# Subtest: the owner settles what cannot be found out
+    # Subtest: happened: the run continues and nothing is sent
+    ok 1 - happened: the run continues and nothing is sent
+      ---
+      duration_ms: 7.730552
+      type: 'test'
+      ...
+    # Subtest: did not happen: it is sent once more. Give up: it is not
+    ok 2 - did not happen: it is sent once more. Give up: it is not
+      ---
+      duration_ms: 24.913426
+      type: 'test'
+      ...
+    1..2
+ok 6 - the owner settles what cannot be found out
+  ---
+  duration_ms: 32.945626
+  type: 'suite'
+  ...
+# Subtest: loadConfig
+    # Subtest: defaults to the sandbox and the ignored state directory, also for empty values
+    ok 1 - defaults to the sandbox and the ignored state directory, also for empty values
+      ---
+      duration_ms: 2.571413
+      type: 'test'
+      ...
+    # Subtest: uses the configured state directory
+    ok 2 - uses the configured state directory
+      ---
+      duration_ms: 0.452493
+      type: 'test'
+      ...
+    # Subtest: refuses every mode other than the sandbox
+    ok 3 - refuses every mode other than the sandbox
+      ---
+      duration_ms: 0.701022
+      type: 'test'
+      ...
+    1..3
+ok 7 - loadConfig
+  ---
+  duration_ms: 5.36092
+  type: 'suite'
+  ...
+# Subtest: Db
+    # Subtest: opens a private file with durable settings
+    ok 1 - opens a private file with durable settings
+      ---
+      duration_ms: 4.849851
+      type: 'test'
+      ...
+    # Subtest: keeps committed rows after reopening
+    ok 2 - keeps committed rows after reopening
+      ---
+      duration_ms: 4.804303
+      type: 'test'
+      ...
+    # Subtest: undoes a failed transaction, and only the inner part of a failed nested one
+    ok 3 - undoes a failed transaction, and only the inner part of a failed nested one
+      ---
+      duration_ms: 6.517455
+      type: 'test'
+      ...
+    # Subtest: refuses an asynchronous callback
+    ok 4 - refuses an asynchronous callback
+      ---
+      duration_ms: 2.79742
+      type: 'test'
+      ...
+    # Subtest: reports the original error when SQLite ended the transaction itself, and stays usable
+    ok 5 - reports the original error when SQLite ended the transaction itself, and stays usable
+      ---
+      duration_ms: 2.353958
+      type: 'test'
+      ...
+    1..5
+ok 8 - Db
+  ---
+  duration_ms: 24.472404
+  type: 'suite'
+  ...
+# Subtest: stages and checkpoints
+    # Subtest: run in order, see earlier outputs, and are not repeated after a failure and a reopened database
+    ok 1 - run in order, see earlier outputs, and are not repeated after a failure and a reopened database
+      ---
+      duration_ms: 30.434011
+      type: 'test'
+      ...
+    # Subtest: a stage's local change and its checkpoint are saved together or not at all
+    ok 2 - a stage's local change and its checkpoint are saved together or not at all
+      ---
+      duration_ms: 14.309329
+      type: 'test'
+      ...
+    # Subtest: a damaged checkpoint is not trusted: that stage and every later one run again
+    ok 3 - a damaged checkpoint is not trusted: that stage and every later one run again
+      ---
+      duration_ms: 22.973744
+      type: 'test'
+      ...
+    # Subtest: a stage built on a repeated one is repeated too, even when another failure comes in between
+    ok 4 - a stage built on a repeated one is repeated too, even when another failure comes in between
+      ---
+      duration_ms: 22.669352
+      type: 'test'
+      ...
+    1..4
+ok 9 - stages and checkpoints
+  ---
+  duration_ms: 92.143243
+  type: 'suite'
+  ...
+# Subtest: how a run ends
+    # Subtest: fails after its attempts, at once for a permanent error, and for an unknown workflow
+    ok 1 - fails after its attempts, at once for a permanent error, and for an unknown workflow
+      ---
+      duration_ms: 10.156814
+      type: 'test'
+      ...
+    # Subtest: a wait uses no attempt, and a release that came first is not missed
+    ok 2 - a wait uses no attempt, and a release that came first is not missed
+      ---
+      duration_ms: 7.987812
+      type: 'test'
+      ...
+    # Subtest: an orderly shutdown gives the job back without using an attempt
+    ok 3 - an orderly shutdown gives the job back without using an attempt
+      ---
+      duration_ms: 16.822678
+      type: 'test'
+      ...
+    # Subtest: a worker that was overtaken writes nothing
+    ok 4 - a worker that was overtaken writes nothing
+      ---
+      duration_ms: 6.691307
+      type: 'test'
+      ...
+    1..4
+ok 10 - how a run ends
+  ---
+  duration_ms: 47.968758
+  type: 'suite'
+  ...
+# Subtest: Scenario C: a bad release refuses half of the approved pilot orders
+    # Subtest: keeps the failed orders, and after the rollback a redrive delivers each order once
+    ok 1 - keeps the failed orders, and after the rollback a redrive delivers each order once
+      ---
+      duration_ms: 71.530427
+      type: 'test'
+      ...
+    1..1
+ok 11 - Scenario C: a bad release refuses half of the approved pilot orders
+  ---
+  duration_ms: 71.867383
+  type: 'suite'
+  ...
+# Subtest: log redaction
+    # Subtest: hides sensitive keys and registered secret values at any depth
+    ok 1 - hides sensitive keys and registered secret values at any depth
+      ---
+      duration_ms: 6.497466
+      type: 'test'
+      ...
+    # Subtest: keeps numeric token counts but no other value under a token key
+    ok 2 - keeps numeric token counts but no other value under a token key
+      ---
+      duration_ms: 0.454724
+      type: 'test'
+      ...
+    # Subtest: keeps dates and repeated objects, and stops at real cycles
+    ok 3 - keeps dates and repeated objects, and stops at real cycles
+      ---
+      duration_ms: 0.304601
+      type: 'test'
+      ...
+    1..3
+ok 12 - log redaction
+  ---
+  duration_ms: 8.264855
+  type: 'suite'
+  ...
+# Subtest: entry point
+    # Subtest: passes its checks and leaves nothing behind
+    ok 1 - passes its checks and leaves nothing behind
+      ---
+      duration_ms: 597.608297
+      type: 'test'
+      ...
+    # Subtest: does not start without a valid registry
+    ok 2 - does not start without a valid registry
+      ---
+      duration_ms: 267.968316
+      type: 'test'
+      ...
+    # Subtest: exits with an error for an unsupported mode
+    ok 3 - exits with an error for an unsupported mode
+      ---
+      duration_ms: 174.964495
+      type: 'test'
+      ...
+    1..3
+ok 13 - entry point
+  ---
+  duration_ms: 1042.786599
+  type: 'suite'
+  ...
+# Subtest: offline guard, installed for every test
+    # Subtest: blocks fetch, TCP and TLS connections to other machines
+    ok 1 - blocks fetch, TCP and TLS connections to other machines
+      ---
+      duration_ms: 82.460822
+      type: 'test'
+      ...
+    # Subtest: still allows this machine, which local fake services need
+    ok 2 - still allows this machine, which local fake services need
+      ---
+      duration_ms: 77.316237
+      type: 'test'
+      ...
+    1..2
+ok 14 - offline guard, installed for every test
+  ---
+  duration_ms: 164.709451
+  type: 'suite'
+  ...
+# Subtest: OpenAPI readiness demonstration
+    # Subtest: finds each planted gap once, at the right place
+    ok 1 - finds each planted gap once, at the right place
+      ---
+      duration_ms: 6.950153
+      type: 'test'
+      ...
+    # Subtest: reports nothing once the gaps are repaired
+    ok 2 - reports nothing once the gaps are repaired
+      ---
+      duration_ms: 11.264256
+      type: 'test'
+      ...
+    # Subtest: refuses input that is not OpenAPI 3.x, and survives a reference loop
+    ok 3 - refuses input that is not OpenAPI 3.x, and survives a reference loop
+      ---
+      duration_ms: 1.154838
+      type: 'test'
+      ...
+    # Subtest: matches the committed report
+    ok 4 - matches the committed report
+      ---
+      duration_ms: 11.103565
+      type: 'test'
+      ...
+    1..4
+ok 15 - OpenAPI readiness demonstration
+  ---
+  duration_ms: 34.323496
+  type: 'suite'
+  ...
+# Subtest: several processes on one new database
+    # Subtest: a new file that another process has locked is waited for
+    ok 1 - a new file that another process has locked is waited for
+      ---
+      duration_ms: 577.783857
+      type: 'test'
+      ...
+    # Subtest: accept 20 events, each delivered four times, once; then never claim the same job twice
+    ok 2 - accept 20 events, each delivered four times, once; then never claim the same job twice
+      ---
+      duration_ms: 964.337869
+      type: 'test'
+      ...
+    1..2
+ok 16 - several processes on one new database
+  ---
+  duration_ms: 967.216795
+  type: 'suite'
+  ...
+# Subtest: the operator is killed; the service offers lookup and idempotency keys
+    # Subtest: before dispatch
+    ok 1 - before dispatch
+      ---
+      duration_ms: 740.869662
+      type: 'test'
+      ...
+    # lookup and idempotency keys | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: marked but not sent
+    ok 2 - marked but not sent
+      ---
+      duration_ms: 735.181707
+      type: 'test'
+      ...
+    # lookup and idempotency keys | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after acceptance
+    ok 3 - after acceptance
+      ---
+      duration_ms: 740.760729
+      type: 'test'
+      ...
+    # lookup and idempotency keys | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: before checkpoint
+    ok 4 - before checkpoint
+      ---
+      duration_ms: 699.592146
+      type: 'test'
+      ...
+    # lookup and idempotency keys | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after checkpoint
+    ok 5 - after checkpoint
+      ---
+      duration_ms: 728.805375
+      type: 'test'
+      ...
+    # lookup and idempotency keys | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    1..5
+ok 17 - the operator is killed; the service offers lookup and idempotency keys
+  ---
+  duration_ms: 743.844685
+  type: 'suite'
+  ...
+# Subtest: the operator is killed; the service offers lookup only
+    # Subtest: before dispatch
+    ok 1 - before dispatch
+      ---
+      duration_ms: 709.868474
+      type: 'test'
+      ...
+    # lookup only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: marked but not sent
+    ok 2 - marked but not sent
+      ---
+      duration_ms: 721.37339
+      type: 'test'
+      ...
+    # lookup only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after acceptance
+    ok 3 - after acceptance
+      ---
+      duration_ms: 715.574958
+      type: 'test'
+      ...
+    # lookup only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: before checkpoint
+    ok 4 - before checkpoint
+      ---
+      duration_ms: 686.194784
+      type: 'test'
+      ...
+    # lookup only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after checkpoint
+    ok 5 - after checkpoint
+      ---
+      duration_ms: 695.440625
+      type: 'test'
+      ...
+    # lookup only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    1..5
+ok 18 - the operator is killed; the service offers lookup only
+  ---
+  duration_ms: 722.050234
+  type: 'suite'
+  ...
+# Subtest: the operator is killed; the service offers idempotency keys only
+    # Subtest: before dispatch
+    ok 1 - before dispatch
+      ---
+      duration_ms: 722.179844
+      type: 'test'
+      ...
+    # idempotency keys only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: marked but not sent
+    ok 2 - marked but not sent
+      ---
+      duration_ms: 726.276592
+      type: 'test'
+      ...
+    # idempotency keys only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after acceptance
+    ok 3 - after acceptance
+      ---
+      duration_ms: 721.675121
+      type: 'test'
+      ...
+    # idempotency keys only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 2
+    # Subtest: before checkpoint
+    ok 4 - before checkpoint
+      ---
+      duration_ms: 673.266845
+      type: 'test'
+      ...
+    # idempotency keys only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after checkpoint
+    ok 5 - after checkpoint
+      ---
+      duration_ms: 672.09121
+      type: 'test'
+      ...
+    # idempotency keys only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    1..5
+ok 19 - the operator is killed; the service offers idempotency keys only
+  ---
+  duration_ms: 727.441529
+  type: 'suite'
+  ...
+# Subtest: the operator is killed; the service offers neither
+    # Subtest: before dispatch
+    ok 1 - before dispatch
+      ---
+      duration_ms: 722.614371
+      type: 'test'
+      ...
+    # neither | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: marked but not sent
+    ok 2 - marked but not sent
+      ---
+      duration_ms: 665.308954
+      type: 'test'
+      ...
+    # neither | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action needs_owner, run waiting, effects 0, calls 0
+    # Subtest: after acceptance
+    ok 3 - after acceptance
+      ---
+      duration_ms: 668.386837
+      type: 'test'
+      ...
+    # neither | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action needs_owner, run waiting, effects 1, calls 1
+    # Subtest: before checkpoint
+    ok 4 - before checkpoint
+      ---
+      duration_ms: 698.155688
+      type: 'test'
+      ...
+    # neither | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    # Subtest: after checkpoint
+    ok 5 - after checkpoint
+      ---
+      duration_ms: 695.432873
+      type: 'test'
+      ...
+    # neither | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+    1..5
+ok 20 - the operator is killed; the service offers neither
+  ---
+  duration_ms: 722.79412
+  type: 'suite'
+  ...
+# Subtest: a frozen process
+    # Subtest: cannot send or write after another process took over its run
+    ok 1 - cannot send or write after another process took over its run
+      ---
+      duration_ms: 672.942632
+      type: 'test'
+      ...
+    1..1
+ok 21 - a frozen process
+  ---
+  duration_ms: 673.079581
+  type: 'suite'
+  ...
+# Subtest: approved configuration
+    # Subtest: holds the owner's goal and limits
+    ok 1 - holds the owner's goal and limits
+      ---
+      duration_ms: 3.012888
+      type: 'test'
+      ...
+    # Subtest: holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy
+    ok 2 - holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy
+      ---
+      duration_ms: 1.633531
+      type: 'test'
+      ...
+    # Subtest: holds both products at the approved prices, capacity and channel
+    ok 3 - holds both products at the approved prices, capacity and channel
+      ---
+      duration_ms: 0.584806
+      type: 'test'
+      ...
+    # Subtest: holds five distinct agents in one schema
+    ok 4 - holds five distinct agents in one schema
+      ---
+      duration_ms: 0.833403
+      type: 'test'
+      ...
+    # Subtest: marks runtime names as planned while no code implements them
+    ok 5 - marks runtime names as planned while no code implements them
+      ---
+      duration_ms: 0.457264
+      type: 'test'
+      ...
+    # Subtest: cannot be changed by a consumer, and refuses unknown names
+    ok 6 - cannot be changed by a consumer, and refuses unknown names
+      ---
+      duration_ms: 0.952562
+      type: 'test'
+      ...
+    # Subtest: matches the committed OFFER.md and RULES.md, and every local link in them resolves
+    ok 7 - matches the committed OFFER.md and RULES.md, and every local link in them resolves
+      ---
+      duration_ms: 3.631551
+      type: 'test'
+      ...
+    # Subtest: keeps business values out of the code
+    ok 8 - keeps business values out of the code
+      ---
+      duration_ms: 7.276432
+      type: 'test'
+      ...
+    1..8
+ok 22 - approved configuration
+  ---
+  duration_ms: 20.922071
+  type: 'suite'
+  ...
+# Subtest: changes made only in configuration
+    # Subtest: a new product is served by the same agents and appears in OFFER.md
+    ok 1 - a new product is served by the same agents and appears in OFFER.md
+      ---
+      duration_ms: 268.687708
+      type: 'test'
+      ...
+    # Subtest: a new price needs a new version, then reaches lookups and OFFER.md at once
+    ok 2 - a new price needs a new version, then reaches lookups and OFFER.md at once
+      ---
+      duration_ms: 66.694867
+      type: 'test'
+      ...
+    # Subtest: a new owner limit changes the rule text without editing the rule
+    ok 3 - a new owner limit changes the rule text without editing the rule
+      ---
+      duration_ms: 18.367112
+      type: 'test'
+      ...
+    # Subtest: ordinary business rules change without code: contact limit, its outcome, discount authority and a new rule
+    ok 4 - ordinary business rules change without code: contact limit, its outcome, discount authority and a new rule
+      ---
+      duration_ms: 18.248175
+      type: 'test'
+      ...
+    # Subtest: a sixth agent needs only a record, within the owner's budget
+    ok 5 - a sixth agent needs only a record, within the owner's budget
+      ---
+      duration_ms: 22.132021
+      type: 'test'
+      ...
+    1..5
+ok 23 - changes made only in configuration
+  ---
+  duration_ms: 396.194919
+  type: 'suite'
+  ...
+# Subtest: version history
+    # Subtest: rejects a lineage that does not match or goes backwards
+    ok 1 - rejects a lineage that does not match or goes backwards
+      ---
+      duration_ms: 7.357677
+      type: 'test'
+      ...
+    # Subtest: rejects a released record that was deleted, and a missing version list
+    ok 2 - rejects a released record that was deleted, and a missing version list
+      ---
+      duration_ms: 10.440224
+      type: 'test'
+      ...
+    1..2
+ok 24 - version history
+  ---
+  duration_ms: 18.372236
+  type: 'suite'
+  ...
+# Subtest: claims that lost their evidence
+    # Subtest: are withheld from agents and from the capability table
+    ok 1 - are withheld from agents and from the capability table
+      ---
+      duration_ms: 16.239653
+      type: 'test'
+      ...
+    # Subtest: are not offered for a product that is not live
+    ok 2 - are not offered for a product that is not live
+      ---
+      duration_ms: 16.778335
+      type: 'test'
+      ...
+    # Subtest: are found by reading the cited files from Git
+    ok 3 - are found by reading the cited files from Git
+      ---
+      duration_ms: 355.119698
+      type: 'test'
+      ...
+    1..3
+ok 25 - claims that lost their evidence
+  ---
+  duration_ms: 388.558807
+  type: 'suite'
+  ...
+# Subtest: generated documents
+    # Subtest: are identical for identical records
+    ok 1 - are identical for identical records
+      ---
+      duration_ms: 5.962282
+      type: 'test'
+      ...
+    # Subtest: are reported when edited by hand or missing
+    ok 2 - are reported when edited by hand or missing
+      ---
+      duration_ms: 15.998145
+      type: 'test'
+      ...
+    1..2
+ok 26 - generated documents
+  ---
+  duration_ms: 22.075498
+  type: 'suite'
+  ...
+# Subtest: malformed and incomplete records are rejected
+    # Subtest: owner.json without goal
+    ok 1 - owner.json without goal
+      ---
+      duration_ms: 75.359588
+      type: 'test'
+      ...
+    # Subtest: rules.json without rules
+    ok 2 - rules.json without rules
+      ---
+      duration_ms: 31.487453
+      type: 'test'
+      ...
+    # Subtest: catalog.json without tools
+    ok 3 - catalog.json without tools
+      ---
+      duration_ms: 13.283528
+      type: 'test'
+      ...
+    # Subtest: products/delivery-harness.json without pricing
+    ok 4 - products/delivery-harness.json without pricing
+      ---
+      duration_ms: 10.228952
+      type: 'test'
+      ...
+    # Subtest: agents/lead.json without policies
+    ok 5 - agents/lead.json without policies
+      ---
+      duration_ms: 9.297665
+      type: 'test'
+      ...
+    # Subtest: an unknown schema version
+    ok 6 - an unknown schema version
+      ---
+      duration_ms: 7.138763
+      type: 'test'
+      ...
+    # Subtest: an empty text
+    ok 7 - an empty text
+      ---
+      duration_ms: 37.781434
+      type: 'test'
+      ...
+    # Subtest: text that is not JSON, and a missing file
+    ok 8 - text that is not JSON, and a missing file
+      ---
+      duration_ms: 17.365083
+      type: 'test'
+      ...
+    # Subtest: a repeated key, which JSON.parse would resolve silently
+    ok 9 - a repeated key, which JSON.parse would resolve silently
+      ---
+      duration_ms: 26.33185
+      type: 'test'
+      ...
+    # Subtest: a stray file and a missing folder
+    ok 10 - a stray file and a missing folder
+      ---
+      duration_ms: 36.556789
+      type: 'test'
+      ...
+    1..10
+ok 27 - malformed and incomplete records are rejected
+  ---
+  duration_ms: 267.059749
+  type: 'suite'
+  ...
+# Subtest: identities and references
+    # Subtest: rejects a duplicate identity
+    ok 1 - rejects a duplicate identity
+      ---
+      duration_ms: 15.785325
+      type: 'test'
+      ...
+    # Subtest: rejects two versions of one product
+    ok 2 - rejects two versions of one product
+      ---
+      duration_ms: 13.440151
+      type: 'test'
+      ...
+    # Subtest: a duplicate rule
+    ok 3 - a duplicate rule
+      ---
+      duration_ms: 42.294378
+      type: 'test'
+      ...
+    # Subtest: an unknown product owner
+    ok 4 - an unknown product owner
+      ---
+      duration_ms: 14.551339
+      type: 'test'
+      ...
+    # Subtest: an unknown delivery channel
+    ok 5 - an unknown delivery channel
+      ---
+      duration_ms: 35.346208
+      type: 'test'
+      ...
+    # Subtest: an unknown rule scope
+    ok 6 - an unknown rule scope
+      ---
+      duration_ms: 4.646232
+      type: 'test'
+      ...
+    # Subtest: an unknown goal product
+    ok 7 - an unknown goal product
+      ---
+      duration_ms: 5.792883
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown tool
+    ok 8 - an agent with an unknown tool
+      ---
+      duration_ms: 14.524647
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown rule
+    ok 9 - an agent with an unknown rule
+      ---
+      duration_ms: 7.674109
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown context source
+    ok 10 - an agent with an unknown context source
+      ---
+      duration_ms: 11.892963
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown trigger
+    ok 11 - an agent with an unknown trigger
+      ---
+      duration_ms: 5.025838
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown evaluation
+    ok 12 - an agent with an unknown evaluation
+      ---
+      duration_ms: 4.793203
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown model profile
+    ok 13 - an agent with an unknown model profile
+      ---
+      duration_ms: 7.277554
+      type: 'test'
+      ...
+    # Subtest: an agent with an unknown measure
+    ok 14 - an agent with an unknown measure
+      ---
+      duration_ms: 5.490263
+      type: 'test'
+      ...
+    1..14
+ok 28 - identities and references
+  ---
+  duration_ms: 189.623592
+  type: 'suite'
+  ...
+# Subtest: capability claims need evidence
+    # Subtest: no evidence
+    ok 1 - no evidence
+      ---
+      duration_ms: 5.899781
+      type: 'test'
+      ...
+    # Subtest: no evidence field
+    ok 2 - no evidence field
+      ---
+      duration_ms: 6.235102
+      type: 'test'
+      ...
+    # Subtest: no hash
+    ok 3 - no hash
+      ---
+      duration_ms: 5.654516
+      type: 'test'
+      ...
+    # Subtest: a shortened commit
+    ok 4 - a shortened commit
+      ---
+      duration_ms: 5.722003
+      type: 'test'
+      ...
+    # Subtest: a path outside the repository
+    ok 5 - a path outside the repository
+      ---
+      duration_ms: 6.139309
+      type: 'test'
+      ...
+    # Subtest: an unknown repository
+    ok 6 - an unknown repository
+      ---
+      duration_ms: 13.319114
+      type: 'test'
+      ...
+    # Subtest: a live product whose claims all expired
+    ok 7 - a live product whose claims all expired
+      ---
+      duration_ms: 9.982509
+      type: 'test'
+      ...
+    1..7
+ok 29 - capability claims need evidence
+  ---
+  duration_ms: 53.634533
+  type: 'suite'
+  ...
+# Subtest: prices and discounts
+    # Subtest: a price of 0
+    ok 1 - a price of 0
+      ---
+      duration_ms: 6.239196
+      type: 'test'
+      ...
+    # Subtest: a price of -1
+    ok 2 - a price of -1
+      ---
+      duration_ms: 6.491051
+      type: 'test'
+      ...
+    # Subtest: a price of 9.999
+    ok 3 - a price of 9.999
+      ---
+      duration_ms: 2.833636
+      type: 'test'
+      ...
+    # Subtest: a price of "1500"
+    ok 4 - a price of "1500"
+      ---
+      duration_ms: 4.739999
+      type: 'test'
+      ...
+    # Subtest: a price of null
+    ok 5 - a price of null
+      ---
+      duration_ms: 8.499178
+      type: 'test'
+      ...
+    # Subtest: another currency
+    ok 6 - another currency
+      ---
+      duration_ms: 6.543592
+      type: 'test'
+      ...
+    # Subtest: a price without approval
+    ok 7 - a price without approval
+      ---
+      duration_ms: 5.050823
+      type: 'test'
+      ...
+    # Subtest: a price approved by someone else
+    ok 8 - a price approved by someone else
+      ---
+      duration_ms: 5.648088
+      type: 'test'
+      ...
+    # Subtest: a discount above the owner's limit
+    ok 9 - a discount above the owner's limit
+      ---
+      duration_ms: 5.9063
+      type: 'test'
+      ...
+    # Subtest: a second price in product text
+    ok 10 - a second price in product text
+      ---
+      duration_ms: 5.923281
+      type: 'test'
+      ...
+    # Subtest: a price in agent instructions
+    ok 11 - a price in agent instructions
+      ---
+      duration_ms: 2.795806
+      type: 'test'
+      ...
+    1..11
+ok 30 - prices and discounts
+  ---
+  duration_ms: 61.584541
+  type: 'suite'
+  ...
+# Subtest: agents stay inside the policy
+    # Subtest: a pilot order without approval
+    ok 1 - a pilot order without approval
+      ---
+      duration_ms: 4.807916
+      type: 'test'
+      ...
+    # Subtest: also when the catalog itself is loosened
+    ok 2 - also when the catalog itself is loosened
+      ---
+      duration_ms: 6.535863
+      type: 'test'
+      ...
+    # Subtest: a sender that does not reference the opt-out rule
+    ok 3 - a sender that does not reference the opt-out rule
+      ---
+      duration_ms: 5.107909
+      type: 'test'
+      ...
+    # Subtest: context from memory it may not read
+    ok 4 - context from memory it may not read
+      ---
+      duration_ms: 2.7453
+      type: 'test'
+      ...
+    # Subtest: budgets above the owner's daily limit
+    ok 5 - budgets above the owner's daily limit
+      ---
+      duration_ms: 5.696023
+      type: 'test'
+      ...
+    # Subtest: a product named in agent instructions
+    ok 6 - a product named in agent instructions
+      ---
+      duration_ms: 7.729914
+      type: 'test'
+      ...
+    # Subtest: no lead
+    ok 7 - no lead
+      ---
+      duration_ms: 2.022225
+      type: 'test'
+      ...
+    1..7
+ok 31 - agents stay inside the policy
+  ---
+  duration_ms: 35.171181
+  type: 'suite'
+  ...
+# Subtest: missing or changed critical policy never becomes permission
+    # Subtest: a renamed policy field
+    ok 1 - a renamed policy field
+      ---
+      duration_ms: 6.182538
+      type: 'test'
+      ...
+    # Subtest: an unknown outcome
+    ok 2 - an unknown outcome
+      ---
+      duration_ms: 5.325651
+      type: 'test'
+      ...
+    # Subtest: a missing limit
+    ok 3 - a missing limit
+      ---
+      duration_ms: 4.823039
+      type: 'test'
+      ...
+    # Subtest: a rule that points at a missing limit
+    ok 4 - a rule that points at a missing limit
+      ---
+      duration_ms: 5.864709
+      type: 'test'
+      ...
+    # Subtest: fewer than ten rules
+    ok 5 - fewer than ten rules
+      ---
+      duration_ms: 4.373059
+      type: 'test'
+      ...
+    # Subtest: recipient_opted_out: removed, loosened or limited to one product
+    ok 6 - recipient_opted_out: removed, loosened or limited to one product
+      ---
+      duration_ms: 13.427424
+      type: 'test'
+      ...
+    # Subtest: claim_without_evidence: removed, loosened or limited to one product
+    ok 7 - claim_without_evidence: removed, loosened or limited to one product
+      ---
+      duration_ms: 10.854124
+      type: 'test'
+      ...
+    # Subtest: message_states_price: removed, loosened or limited to one product
+    ok 8 - message_states_price: removed, loosened or limited to one product
+      ---
+      duration_ms: 17.116043
+      type: 'test'
+      ...
+    # Subtest: discount_or_waiver: removed, loosened or limited to one product
+    ok 9 - discount_or_waiver: removed, loosened or limited to one product
+      ---
+      duration_ms: 14.782828
+      type: 'test'
+      ...
+    # Subtest: template_not_approved: removed, loosened or limited to one product
+    ok 10 - template_not_approved: removed, loosened or limited to one product
+      ---
+      duration_ms: 18.383815
+      type: 'test'
+      ...
+    # Subtest: pilot_order: removed, loosened or limited to one product
+    ok 11 - pilot_order: removed, loosened or limited to one product
+      ---
+      duration_ms: 14.859113
+      type: 'test'
+      ...
+    # Subtest: leaves_sandbox: removed, loosened or limited to one product
+    ok 12 - leaves_sandbox: removed, loosened or limited to one product
+      ---
+      duration_ms: 11.817605
+      type: 'test'
+      ...
+    # Subtest: instructed_by_untrusted_text: removed, loosened or limited to one product
+    ok 13 - instructed_by_untrusted_text: removed, loosened or limited to one product
+      ---
+      duration_ms: 10.835902
+      type: 'test'
+      ...
+    # Subtest: budget_exceeded: removed, loosened or limited to one product
+    ok 14 - budget_exceeded: removed, loosened or limited to one product
+      ---
+      duration_ms: 10.688048
+      type: 'test'
+      ...
+    # Subtest: kill_switch_engaged: removed, loosened or limited to one product
+    ok 15 - kill_switch_engaged: removed, loosened or limited to one product
+      ---
+      duration_ms: 6.993053
+      type: 'test'
+      ...
+    # Subtest: contact_limit_reached: removed, loosened or limited to one product
+    ok 16 - contact_limit_reached: removed, loosened or limited to one product
+      ---
+      duration_ms: 6.850413
+      type: 'test'
+      ...
+    # Subtest: a second rule cannot open an exception to a safety limit, whatever its scope
+    ok 17 - a second rule cannot open an exception to a safety limit, whatever its scope
+      ---
+      duration_ms: 7.280482
+      type: 'test'
+      ...
+    # Subtest: a contact limit that only notifies
+    ok 18 - a contact limit that only notifies
+      ---
+      duration_ms: 2.298257
+      type: 'test'
+      ...
+    # Subtest: a missing registry stops loading instead of giving an empty one
+    ok 19 - a missing registry stops loading instead of giving an empty one
+      ---
+      duration_ms: 0.905942
+      type: 'test'
+      ...
+    1..19
+ok 32 - missing or changed critical policy never becomes permission
+  ---
+  duration_ms: 174.849225
+  type: 'suite'
+  ...
+# Subtest: repository contents
+    # Subtest: ignores secrets and generated files
+    ok 1 - ignores secrets and generated files
+      ---
+      duration_ms: 127.214812
+      type: 'test'
+      ...
+    # Subtest: does not ignore source files or submission evidence
+    ok 2 - does not ignore source files or submission evidence
+      ---
+      duration_ms: 81.878462
+      type: 'test'
+      ...
+    # Subtest: tracks no ignored file
+    ok 3 - tracks no ignored file
+      ---
+      duration_ms: 26.836359
+      type: 'test'
+      ...
+    # Subtest: holds no recognisable credential in tracked or new files
+    ok 4 - holds no recognisable credential in tracked or new files
+      ---
+      duration_ms: 39.927117
+      type: 'test'
+      ...
+    1..4
+ok 33 - repository contents
+  ---
+  duration_ms: 277.576647
+  type: 'suite'
+  ...
+# Subtest: database migrations
+    # Subtest: create the tables once and keep the data after reopening
+    ok 1 - create the tables once and keep the data after reopening
+      ---
+      duration_ms: 17.837951
+      type: 'test'
+      ...
+    # Subtest: apply only what is new, and nothing at all when one fails
+    ok 2 - apply only what is new, and nothing at all when one fails
+      ---
+      duration_ms: 5.68993
+      type: 'test'
+      ...
+    # Subtest: refuse a changed migration and a database written by newer code
+    ok 3 - refuse a changed migration and a database written by newer code
+      ---
+      duration_ms: 3.697475
+      type: 'test'
+      ...
+    # Subtest: reject rows that break the state rules
+    ok 4 - reject rows that break the state rules
+      ---
+      duration_ms: 3.329743
+      type: 'test'
+      ...
+    1..4
+ok 34 - database migrations
+  ---
+  duration_ms: 36.261924
+  type: 'suite'
+  ...
+# Subtest: Db.close
+    # Subtest: can be repeated
+    ok 1 - can be repeated
+      ---
+      duration_ms: 5.579617
+      type: 'test'
+      ...
+    1..1
+ok 35 - Db.close
+  ---
+  duration_ms: 5.714486
+  type: 'suite'
+  ...
+# Subtest: incoming events
+    # Subtest: a repeat returns the first run and starts nothing
+    ok 1 - a repeat returns the first run and starts nothing
+      ---
+      duration_ms: 16.16709
+      type: 'test'
+      ...
+    # Subtest: the same ID with other content is refused, and the first event stays as it was
+    ok 2 - the same ID with other content is refused, and the first event stays as it was
+      ---
+      duration_ms: 6.86922
+      type: 'test'
+      ...
+    # Subtest: the same ID from another source is another event
+    ok 3 - the same ID from another source is another event
+      ---
+      duration_ms: 8.197038
+      type: 'test'
+      ...
+    # Subtest: an event is not stored without its run and job
+    ok 4 - an event is not stored without its run and job
+      ---
+      duration_ms: 7.549778
+      type: 'test'
+      ...
+    1..4
+ok 36 - incoming events
+  ---
+  duration_ms: 40.419174
+  type: 'suite'
+  ...
+# Subtest: claims and leases
+    # Subtest: two connections never hold the same job
+    ok 1 - two connections never hold the same job
+      ---
+      duration_ms: 11.968505
+      type: 'test'
+      ...
+    # Subtest: a worker that lost its lease cannot change anything, also before somebody else takes the job
+    ok 2 - a worker that lost its lease cannot change anything, also before somebody else takes the job
+      ---
+      duration_ms: 7.764545
+      type: 'test'
+      ...
+    # Subtest: a renewed lease stays valid
+    ok 3 - a renewed lease stays valid
+      ---
+      duration_ms: 9.203217
+      type: 'test'
+      ...
+    1..3
+ok 37 - claims and leases
+  ---
+  duration_ms: 29.703254
+  type: 'suite'
+  ...
+# Subtest: retries
+    # Subtest: are paused, limited, and end in a failed run that keeps everything
+    ok 1 - are paused, limited, and end in a failed run that keeps everything
+      ---
+      duration_ms: 10.509384
+      type: 'test'
+      ...
+    # Subtest: a stopped worker uses up no attempt, but a job that keeps stopping workers is ended
+    ok 2 - a stopped worker uses up no attempt, but a job that keeps stopping workers is ended
+      ---
+      duration_ms: 9.396703
+      type: 'test'
+      ...
+    # Subtest: a waiting run is released only by what it waits for
+    ok 3 - a waiting run is released only by what it waits for
+      ---
+      duration_ms: 16.149364
+      type: 'test'
+      ...
+    1..3
+ok 38 - retries
+  ---
+  duration_ms: 36.598234
+  type: 'suite'
+  ...
+# Subtest: fingerprint
+    # Subtest: ignores key order and undefined members
+    ok 1 - ignores key order and undefined members
+      ---
+      duration_ms: 4.607243
+      type: 'test'
+      ...
+    # Subtest: differs when a value differs, including dates and array order
+    ok 2 - differs when a value differs, including dates and array order
+      ---
+      duration_ms: 0.800875
+      type: 'test'
+      ...
+    1..2
+ok 39 - fingerprint
+  ---
+  duration_ms: 6.722823
+  type: 'suite'
+  ...
+# Subtest: delay
+    # Subtest: ends early when aborted
+    ok 1 - ends early when aborted
+      ---
+      duration_ms: 25.012847
+      type: 'test'
+      ...
+    1..1
+ok 40 - delay
+  ---
+  duration_ms: 25.26809
+  type: 'suite'
+  ...
+1..40
+# tests 183
+# suites 40
+# pass 183
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5022.232164
+[exit 0]
+
+$ npm run registry:check
+
+> decision-maker-agent@0.1.0 registry:check
+> node src/registry/cli.ts check
+
+registry valid: 12 rules, 2 products, 5 agents. OFFER.md and RULES.md match it.
+[exit 0]
+
+$ npm run registry:evidence
+
+> decision-maker-agent@0.1.0 registry:evidence
+> node src/registry/cli.ts evidence
+
+evidence confirmed: 22 citations match their recorded hash.
+[exit 0]
+
+$ npm run build && npm start && npm run start:built
+
+> decision-maker-agent@0.1.0 build
+> node -e "fs.rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.build.json
+
+
+> decision-maker-agent@0.1.0 start
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/main.ts
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T11:55:20.603Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+
+> decision-maker-agent@0.1.0 start:built
+> node --disable-warning=ExperimentalWarning --env-file-if-exists=.env dist/main.js
+
+.env not found. Continuing without it.
+{"time":"2026-12-23T11:55:20.797Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+[exit 0]
+
+$ npm run demo:audit > /dev/null && npm run registry:update && git status --porcelain
+
+> decision-maker-agent@0.1.0 registry:update
+> node src/registry/cli.ts update
+
+new versions: none. OFFER.md and RULES.md written.
+[exit 0]
+
+$ unshare -rn sh -c 'ip link set lo up; ip -o link | cut -d: -f2; npm run check > ../offline.txt 2>&1; code=$?; grep -E "^# (tests|pass|fail|skipped)|^ *not ok|startup check|registry valid" ../offline.txt; exit $code'
+ lo
+# tests 183
+# pass 183
+# fail 0
+# skipped 0
+registry valid: 12 rules, 2 products, 5 agents. OFFER.md and RULES.md match it.
+{"time":"2026-12-23T11:55:27.188Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+{"time":"2026-12-23T11:55:27.382Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.0.0","catalog":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.0.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.0.0","agent:research":"1.0.0"}}
+[exit 0]
+

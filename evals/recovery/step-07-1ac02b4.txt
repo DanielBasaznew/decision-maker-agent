@@ -1,0 +1,120 @@
+Step 7 crash and recovery results
+commit: 1ac02b4cf53658a6740784fdb9a630604677ee92
+date:   2026-12-23T11:55:32Z
+node:   v22.20.0, npm 10.9.3, Linux x86_64
+Separate operator processes, killed with SIGKILL. The mock service has its own database and keeps running. No real service was used.
+
+$ node --disable-warning=ExperimentalWarning --import ./test/setup/offline.ts --test --test-reporter=spec test/recovery/recovery.test.ts test/actions/runner.test.ts test/jobs/worker.test.ts
+▶ identity and intent
+  ✔ stores the intent before the call, then the result, the versions and the history (16.725162ms)
+  ✔ a repeated action returns the first result without a call, also after reopening the database (5.98904ms)
+  ✔ refuses the same act with other content or through another service (6.79683ms)
+  ✔ keeps messages, approval requests and orders apart, and needs registry versions (7.371176ms)
+  ✔ sends nothing without permission, and asks again for every attempt (9.199682ms)
+  ✔ a worker without a lease cannot start a call (3.803203ms)
+✔ identity and intent (51.388412ms)
+▶ clear answers
+  ✔ a refusal is final (7.282714ms)
+  ✔ a temporary refusal leaves the action pending, so it can be sent again even without reconciliation (8.95415ms)
+✔ clear answers (17.24577ms)
+▶ a lost answer is not a failure
+  ✔ lookup finds the effect, and nothing is sent again (6.627167ms)
+  ✔ an idempotent service gets the same key again and applies it once (9.30831ms)
+  ✔ a service that never answers counts as unknown at the deadline (107.153363ms)
+  ✔ without lookup or idempotency it waits for the owner and is never sent again (3.057459ms)
+✔ a lost answer is not a failure (126.654285ms)
+▶ reconciliation that gives no clear answer
+  ✔ stays uncertain while lookup is unavailable, and sends nothing (2.871268ms)
+  ✔ trusts 'not found' only after the request can no longer arrive (2.720903ms)
+  ✔ asks the owner when 'not found' never proves anything (2.564596ms)
+  ✔ does not repeat a key that the service may have forgotten (3.532914ms)
+  ✔ a refused repeat says nothing about the first attempt (4.18189ms)
+✔ reconciliation that gives no clear answer (16.066624ms)
+▶ workers that overlap
+  ✔ an action that another live worker is sending is left alone (2.61186ms)
+  ✔ a late answer from the first worker settles the action and releases the waiting run (3.173493ms)
+✔ workers that overlap (5.88348ms)
+▶ the owner settles what cannot be found out
+  ✔ happened: the run continues and nothing is sent (2.659183ms)
+  ✔ did not happen: it is sent once more. Give up: it is not (5.68412ms)
+✔ the owner settles what cannot be found out (8.437587ms)
+▶ stages and checkpoints
+  ✔ run in order, see earlier outputs, and are not repeated after a failure and a reopened database (14.500625ms)
+  ✔ a stage's local change and its checkpoint are saved together or not at all (5.589177ms)
+  ✔ a damaged checkpoint is not trusted: that stage and every later one run again (7.97839ms)
+  ✔ a stage built on a repeated one is repeated too, even when another failure comes in between (9.143541ms)
+✔ stages and checkpoints (38.796857ms)
+▶ how a run ends
+  ✔ fails after its attempts, at once for a permanent error, and for an unknown workflow (8.181274ms)
+  ✔ a wait uses no attempt, and a release that came first is not missed (5.95109ms)
+  ✔ an orderly shutdown gives the job back without using an attempt (5.885264ms)
+  ✔ a worker that was overtaken writes nothing (3.378362ms)
+✔ how a run ends (23.924724ms)
+▶ Scenario C: a bad release refuses half of the approved pilot orders
+  ✔ keeps the failed orders, and after the rollback a redrive delivers each order once (18.531905ms)
+✔ Scenario C: a bad release refuses half of the approved pilot orders (18.697316ms)
+▶ several processes on one new database
+  ✔ a new file that another process has locked is waited for (403.535071ms)
+  ✔ accept 20 events, each delivered four times, once; then never claim the same job twice (912.160528ms)
+✔ several processes on one new database (913.731169ms)
+▶ the operator is killed; the service offers lookup and idempotency keys
+  ✔ before dispatch (710.803908ms)
+  ℹ lookup and idempotency keys | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ marked but not sent (755.076745ms)
+  ℹ lookup and idempotency keys | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after acceptance (720.076508ms)
+  ℹ lookup and idempotency keys | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ before checkpoint (706.504642ms)
+  ℹ lookup and idempotency keys | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after checkpoint (710.907984ms)
+  ℹ lookup and idempotency keys | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+✔ the operator is killed; the service offers lookup and idempotency keys (757.281215ms)
+▶ the operator is killed; the service offers lookup only
+  ✔ before dispatch (720.210613ms)
+  ℹ lookup only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ marked but not sent (745.132603ms)
+  ℹ lookup only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after acceptance (737.567219ms)
+  ℹ lookup only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ before checkpoint (700.837633ms)
+  ℹ lookup only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after checkpoint (685.006283ms)
+  ℹ lookup only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+✔ the operator is killed; the service offers lookup only (746.016277ms)
+▶ the operator is killed; the service offers idempotency keys only
+  ✔ before dispatch (698.698588ms)
+  ℹ idempotency keys only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ marked but not sent (725.215043ms)
+  ℹ idempotency keys only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after acceptance (713.009709ms)
+  ℹ idempotency keys only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 2
+  ✔ before checkpoint (662.898167ms)
+  ℹ idempotency keys only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after checkpoint (678.967385ms)
+  ℹ idempotency keys only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+✔ the operator is killed; the service offers idempotency keys only (725.907847ms)
+▶ the operator is killed; the service offers neither
+  ✔ before dispatch (755.550695ms)
+  ℹ neither | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ marked but not sent (703.92788ms)
+  ℹ neither | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action needs_owner, run waiting, effects 0, calls 0
+  ✔ after acceptance (697.759711ms)
+  ℹ neither | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action needs_owner, run waiting, effects 1, calls 1
+  ✔ before checkpoint (704.740987ms)
+  ℹ neither | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+  ✔ after checkpoint (717.388708ms)
+  ℹ neither | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+✔ the operator is killed; the service offers neither (755.703967ms)
+▶ a frozen process
+  ✔ cannot send or write after another process took over its run (670.762015ms)
+✔ a frozen process (671.058806ms)
+ℹ tests 53
+ℹ suites 15
+ℹ pass 53
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4724.165865
+[exit 0]
+
