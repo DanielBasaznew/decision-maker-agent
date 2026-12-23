@@ -4,7 +4,7 @@
 
 ## Defects found and corrected
 
-Each one was first shown by a test that fails on the old code, except the last.
+Numbers 1 to 7 were first shown by tests that fail on the old code.
 
 | # | Step | What went wrong | Correction | Commit |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,8 @@ Each one was first shown by a test that fails on the old code, except the last.
 | 5 | 7 | A worker that was shutting down could wait for ever for a service that ignores its stop signal | The stop is checked before the call | `c79526a` |
 | 6 | 5 | The logger hid context sizes such as `estimatedTokens`, which traces need | Numbers under such names stay readable | `8523a04` |
 | 7 | 8 | Shortening a long conversation dropped "We accept the pilot at 1500 dollars", "Not interested any more" or "Never call our office" without a warning | More patterns, and a mark where text is missing | `1c8af38` |
-| 8 | 2, 6, 8 | Documents, code comments and the agents' own contexts named steps and an architecture that the revised roadmap replaced | Catalog 1.3.0, `ADR-13`, updated documents | `f9e07f8` and the documentation commit after it |
+| 8 | 2, 6, 8 | Documents, code comments and the agents' own contexts named steps and an architecture that the revised roadmap replaced | Catalog 1.3.0, `ADR-13`, updated documents | `f9e07f8`, `c1de7f5` |
+| 9 | 7 | If the test with a frozen process failed, that process was never ended and the whole suite hung instead of reporting it. Seen when the suite ran without a loopback device. | The process is ended after the test | `5181700` |
 
 Number 7 still works with English word patterns and can miss a sentence, for example "Please send the invoice to finance". A promise has to be recorded as a commitment, which shortening cannot touch.
 
