@@ -1,0 +1,10 @@
+Correction to verification-9701267.txt, 2026-12-23
+
+That file says the memory demonstration differs from the Step 8 record only in registry versions, step numbers and one hash. That is incomplete.
+The compacted conversations differ too: a "[…]" mark after shortened turns, and other numbers of shortened and left-out turns.
+
+Cause, checked by running the demonstration at ca0db7c (the state before Step 9) and at 9701267, and comparing the two folders:
+- Step 9 changed only the registry versions in the example snapshot (catalog 1.3.0 to 1.4.0, new models 1.0.0) and the hash of the file that lists them.
+- The other differences were already there. They come from the readiness audit: 1c8af38 (compaction) and f9e07f8 (step numbers).
+
+All other results in that file stand.
