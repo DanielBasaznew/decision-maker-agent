@@ -10,7 +10,7 @@
   - Four-week simulated sales goal ([planning/BUSINESS_DESIGN.md](BUSINESS_DESIGN.md)): **6 qualified discovery calls** and **2 signed pilots**.
   - Default discount authority is **0%**; prices, discounts, new templates, and pilot orders always require owner approval (`RULE-01`–`RULE-12`).
   - Owner persona (`Amina Tesfaye`) is synthetic; real owner is Daniel Basaznew; ChatGPT is technical lead.
-  - Current milestone: **Step 4/20** — attempt 1 was graded 60/100. Three revised scenarios are admitted, and attempt 2 is not submitted yet (`4/5` attempts left). See section 17.
+  - Current milestone: **Step 4/20** — attempts 1 and 2 were both graded 60/100. Attempt 2 used the three revised scenarios. A manual review has not been confirmed. See section 17.
 
 ## 2. Both Registered Product Concepts
 - **Q: What are the two products, and how do they avoid competing sources of truth?**
@@ -156,10 +156,10 @@ flowchart TD
 
 ## 14. What Our Evidence Proves vs. Does Not Prove
 - **Q: What can you honestly claim right now?**
-  - **Proves:** Valid `world.v3` (`5/5` green, 22 owned components, 28 edges, 4 companies, 10 people), 3 genuinely admitted Sim Hours scenarios across 3 distinct categories (`7/7` green, `can_submit: true`, `4/5` attempts left).
+  - **Proves:** Valid `world.v3` (`5/5` green, 22 owned components, 28 edges, 4 companies, 10 people), 3 genuinely admitted Sim Hours scenarios across 3 distinct categories (`7/7` green before attempt 2).
   - **Proves:** Real iterative debugging backed by report IDs, `preflight.py` negative self-tests, and Week 1 lessons applied.
   - **Does NOT prove:** Working TypeScript agents, SQLite durability/idempotency, kill-switch `≤2s` timing, `s1` end-to-end opt-out send suppression, `s3` completed delivery count to Week 2 harness, or `s4` duplicate prevention.
-  - **Does NOT prove:** The score of attempt 2, or that a solver is really tempted by the decoys and unsafe actions (latest submission counts, automated pass + manual review + post-submit player run).
+  - **Does NOT prove:** That the revision raised the score (attempt 2 also got 60), or that a solver is really tempted by the decoys and unsafe actions (latest submission counts, automated pass + manual review + post-submit player run).
   - Actual paid API spend remains `$0.00`.
 
 ## 15. What Remains to Implement (Steps 5–20)
@@ -193,6 +193,11 @@ Details: [INTERIM_QUALITY_REVISION.md](../simhours/INTERIM_QUALITY_REVISION.md).
   - Our own weights added up to 140 in `s1` and `s2`, cut to 100, and admission accepted that.
   - A solver could have skipped two of the three milestones and still scored full marks.
   - We found that ourselves while checking the feedback, and preflight now tests for it.
+
+- **Q: Did the revision raise the score?**
+  - No. Attempt 2 also scored 60.
+  - We have not recorded its feedback, so we do not know why, and a manual review has not been confirmed.
+  - The revision fixed defects we could show, such as the weights. That is not proof of better quality.
 
 - **Q: What did you change, and what did you keep?**
   - Kept: the world, the three failures, the faulty components, the scenario IDs and the time limits.

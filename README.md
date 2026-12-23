@@ -55,10 +55,10 @@ Later steps add a folder when they add code. No empty module is created in advan
 
 ## Interim Status (Step 4)
 
-**Interim attempt 1 graded 60/100. Revised scenarios admitted, attempt 2 not submitted.**
+**Attempts 1 and 2 were both submitted and scored 60/100. A manual review has not been confirmed.** Attempt 2 used the revised scenarios below. Its score comes from Daniel; the receipt and feedback are not stored here.
 
 - Saved `world.v3` draft `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (live `source: ui` `world_hash: sha256:99a29db4...`; earlier `source: api` `sha256:383a11c5...` — local JSON/YAML roundtrip verified `True`) bound to Week 3 Interim (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`). All 5 `world.*` checks pass (`22` owned components, `5` groups, `28` connectors, `4` fictional companies, `10` fictional people, `6` unexpected/adversarial behaviors).
-- **3/3 admitted scenarios** across **3 distinct failure categories** (`context`/`control`: `s1` v`1.1.0`; `coordination`/`market`: `s2` v`1.1.2`; `delivery-harness hand-off`: `s3` v`1.1.0`), `3/3` complete sealed halves, 7/7 checklist items green, **`can_submit: true`**, **`4/5` submission attempts left**. Unadmitted `s4` v`1.0.1` (`persistence`) and 2 obsolete drafts remain excluded from the gate per `GATE-INT-01`.
+- **3/3 admitted scenarios** across **3 distinct failure categories** (`context`/`control`: `s1` v`1.1.0`; `coordination`/`market`: `s2` v`1.1.2`; `delivery-harness hand-off`: `s3` v`1.1.0`), `3/3` complete sealed halves, 7/7 checklist items green before attempt 2. Unadmitted `s4` v`1.0.1` (`persistence`) and 2 obsolete drafts remain excluded from the gate per `GATE-INT-01`.
 - Actual paid API spend stays `$0.00` unless Daniel explicitly authorizes paid spend.
 - Simulator admission and documentation checks do **not** prove working application software.
 

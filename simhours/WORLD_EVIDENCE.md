@@ -1,6 +1,6 @@
 # Sim Hours Interim World Evidence (Step 3/20)
 
-> **Status (2026-12-23): attempt 1 submitted with this world and graded 60/100. The world has not changed since. Attempt 2 is not submitted (`can_submit: true`, 7/7 green).** No application runtime code exists yet.
+> **Status (2026-12-23): attempts 1 and 2 were both submitted with this world and scored 60/100. A manual review has not been confirmed. The world has not changed.** This file covers the simulator only, not the application.
 
 ## 1. World Identity & Assignment Binding
 

@@ -1,15 +1,17 @@
 # Interim quality revision after attempt 1
 
-On 2026-12-23 the first Interim submission scored 60 out of 100. This document records what the feedback said, what changed in the three scenarios, what the simulator confirmed, and what is still unproven. The revised scenarios are admitted. They have **not** been submitted, and no new grade exists.
+On 2026-12-23 the first Interim submission scored 60 out of 100. This document records what the feedback said, what changed in the three scenarios, what the simulator confirmed, and what is still unproven. The revised scenarios were submitted as attempt 2, which **also scored 60**. Sections 2 to 8 were written before that and are unchanged.
 
 ## 1. Attempt history
 
 | Attempt | Submitted (UTC) | Submission ID | Scenarios | Score | Player run |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-12-23 06:24:16 | `37906e39-67d3-4271-9d49-ba77dc19eb53` | A 1.0.5, B 1.0.4, C 1.0.2 | 60 (realism 60, sealed half 60) | none recorded (`run_id: null`) |
-| 2 | not submitted | – | A 1.1.0, B 1.1.2, C 1.1.0 | – | – |
+| 2 | 2026-12-23 | not recorded here | A 1.1.0, B 1.1.2, C 1.1.0 | 60 | not recorded here |
 
-The receipt and the full feedback are in [submissions/attempt-1/](submissions/attempt-1/). The git tag `interim-attempt-1` points at the files that were submitted. Four of five attempts are left. The latest submission counts, not the best one.
+The receipt and the full feedback are in [submissions/attempt-1/](submissions/attempt-1/). The git tag `interim-attempt-1` points at the files that were submitted. Two of five attempts are used. The latest submission counts, not the best one.
+
+The result of attempt 2 comes from Daniel. Its receipt, feedback and time are not stored here, and a manual review has not been confirmed. The score did not rise, so the corrections in section 2 cannot be claimed as improvements in the grader's view.
 
 A, B and C stand for `dma-gate-bypass-optout`, `dma-outreach-bypasses-store` and `dma-pilot-poison-handoff`.
 

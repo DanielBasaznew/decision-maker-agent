@@ -4,7 +4,7 @@
 **Supporting inputs:** `MASTER_ROADMAP.md` (20 steps), `framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` (completed; custom TypeScript architecture approved).
 **Status rule:** Every unimplemented requirement is marked `pending`. Working code so far is the Step 5 foundation described in `README.md`.
 **Step 2 design references (not implemented):** [ARCHITECTURE.md](../ARCHITECTURE.md), [CONTEXT.md](../CONTEXT.md), [BUSINESS_DESIGN.md](BUSINESS_DESIGN.md), [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md), and [INTERIM_WORLD_BLUEPRINT.md](INTERIM_WORLD_BLUEPRINT.md). Core targets, pricing, 12 rules, and initial token/turn caps approved (`DEC-01`–`DEC-07`); paid API spend `$0.00` unless authorized.
-**Sim Hours world (unchanged since attempt 1):** [simhours/WORLD_EVIDENCE.md](../simhours/WORLD_EVIDENCE.md) (`software/basaznewdaniel-decision-maker-agent` v`1.0.1`, 5/5 `world.*` checks green). Attempt 1 was submitted on 2026-12-23 and graded 60/100; `4/5` submissions left.
+**Sim Hours world (unchanged since attempt 1):** [simhours/WORLD_EVIDENCE.md](../simhours/WORLD_EVIDENCE.md) (`software/basaznewdaniel-decision-maker-agent` v`1.0.1`, 5/5 `world.*` checks green). Attempts 1 and 2 were both submitted and scored 60/100. A manual review has not been confirmed.
 
 ## Summary Counts
 
@@ -143,7 +143,7 @@ Source: **Final: The Operator Agent — What you submit** (due Saturday 20:00 UT
 
 | ID | Source Section | Deadline Description | Exact UTC (DOCX) | Calendar / EAT (`MASTER_ROADMAP.md`) | Priority | Step | Acceptance Criteria | Evidence Artifact | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `DEAD-01` | Table 1; Interim | Interim: world & scenarios due in Sim Hours (5 submission cap) | Wednesday 20:00 UTC | Wed, Dec 23, 2026, 23:00 EAT | P0-Critical | Step 4 | Submitted before cutoff w/ ≥3 admitted scenarios | Sim Hours receipt | met by attempt 1 (2026-12-23 06:24 UTC); attempt 2 optional before the same cutoff |
+| `DEAD-01` | Table 1; Interim | Interim: world & scenarios due in Sim Hours (5 submission cap) | Wednesday 20:00 UTC | Wed, Dec 23, 2026, 23:00 EAT | P0-Critical | Step 4 | Submitted before cutoff w/ ≥3 admitted scenarios | Sim Hours receipt | met by attempt 1 (2026-12-23 06:24 UTC); attempt 2 also submitted; both scored 60/100 |
 | `DEAD-02` | Table 1; Final run | Final run: unseen market window **opens** in Sim Hours | Friday 06:00 UTC | Fri, Dec 25, 2026, 09:00 EAT | P0-Critical | Step 19 | System functional & checks passed before opening | Endpoint health/contract checks | pending |
 | `DEAD-03` | Table 1; Final run | Final run: unseen market run **due** in Sim Hours | Saturday 20:00 UTC | Sat, Dec 26, 2026, 23:00 EAT | P0-Critical | Step 19 | Graded run completed before cutoff | Sim Hours run record | pending |
 | `DEAD-04` | Table 1; Final repo | Final: operator agent repository link & final commit SHA due | Saturday 20:00 UTC | Sat, Dec 26, 2026, 23:00 EAT | P0-Critical | Step 20 | Repo link + SHA submitted before cutoff | Submission page receipt | pending |

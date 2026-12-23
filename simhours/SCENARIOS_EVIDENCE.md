@@ -1,12 +1,12 @@
 # Sim Hours Interim Scenario Evidence (Step 4/20)
 
-> **Status (2026-12-23): attempt 1 submitted and graded 60/100. Revised scenarios admitted, attempt 2 not submitted (`can_submit: true`, `4/5` attempts left).**
+> **Status (2026-12-23): attempts 1 and 2 were both submitted and scored 60/100. Attempt 2 used the revised scenarios. A manual review has not been confirmed.**
 > The feedback, the corrections and the before/after comparison are in [INTERIM_QUALITY_REVISION.md](INTERIM_QUALITY_REVISION.md).
-> This document records **simulator admission evidence only**. No runtime operator application code has been implemented yet, and simulator admission does **not** prove production/application reliability.
+> This document records **simulator admission evidence only**. Simulator admission does **not** prove production/application reliability.
 
 ---
 
-## 1. Live `project_status` Snapshot (Verified Read-Back)
+## 1. Live `project_status` Snapshot (Read Back Before Attempt 2)
 
 - **Assignment:** `TRP2 Week 3 Interim: The World of Your Agent System` (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`)
 - **Due date:** `2026-12-23T20:00:00+00:00` (Wed, Dec 23, 2026, 20:00 UTC / 23:00 EAT)
