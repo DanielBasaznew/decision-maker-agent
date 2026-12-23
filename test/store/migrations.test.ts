@@ -4,6 +4,7 @@ import { Db } from "../../src/store/db.ts";
 import { migrate, MigrationError, MIGRATIONS } from "../../src/store/migrations.ts";
 import { claimOne, event, order, State } from "../support/state.ts";
 
+const LATEST = MIGRATIONS.length;
 let state: State;
 beforeEach(() => { state = new State(); });
 afterEach(() => state.remove());
@@ -18,7 +19,7 @@ describe("database migrations", () => {
     const again = state.open();
     assert.deepEqual(migrate(again.db, state.clock), []);
     assert.deepEqual(again.db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name),
-      ["action_history", "action_ledger", "checkpoints", "inbound_events", "jobs", "runs", "schema_migrations"]);
+      ["action_history", "action_ledger", "checkpoints", "inbound_events", "jobs", "memory_entries", "memory_tombstones", "prospect_controls", "runs", "schema_migrations"]);
     assert.equal(again.queue.run(run.run_id)?.state, "running");
     assert.deepEqual(again.checkpoints.completed(run.run_id, ["read"]).map((c) => c.output), [{ n: 1 }]);
     assert.equal(again.actions.inState("pending").length, 1);
@@ -27,17 +28,17 @@ describe("database migrations", () => {
 
   it("apply only what is new, and nothing at all when one fails", () => {
     const { db } = state.open();
-    const next = { version: 2, name: "more", sql: "ALTER TABLE runs ADD COLUMN extra TEXT" };
-    const broken = { version: 3, name: "broken", sql: "CREATE TABLE extra (x); INSERT INTO nowhere VALUES (1)" };
+    const next = { version: LATEST + 1, name: "more", sql: "ALTER TABLE runs ADD COLUMN extra TEXT" };
+    const broken = { version: LATEST + 2, name: "broken", sql: "CREATE TABLE extra (x); INSERT INTO nowhere VALUES (1)" };
     assert.throws(() => migrate(db, state.clock, [...MIGRATIONS, next, broken]), /no such table: nowhere/);
-    assert.deepEqual(db.all("SELECT version FROM schema_migrations").length, 1);
-    assert.deepEqual(migrate(db, state.clock, [...MIGRATIONS, next]), [2]);
+    assert.deepEqual(db.all("SELECT version FROM schema_migrations").length, LATEST);
+    assert.deepEqual(migrate(db, state.clock, [...MIGRATIONS, next]), [LATEST + 1]);
   });
 
   it("refuse a changed migration and a database written by newer code", () => {
     const { db } = state.open();
-    assert.throws(() => migrate(db, state.clock, [{ ...MIGRATIONS[0]!, sql: "SELECT 1" }]), /migration 1 was changed/);
-    migrate(db, state.clock, [...MIGRATIONS, { version: 2, name: "newer", sql: "SELECT 1" }]);
+    assert.throws(() => migrate(db, state.clock, [{ ...MIGRATIONS[0]!, sql: "SELECT 1" }, ...MIGRATIONS.slice(1)]), /migration 1 was changed/);
+    migrate(db, state.clock, [...MIGRATIONS, { version: LATEST + 1, name: "newer", sql: "SELECT 1" }]);
     assert.throws(() => state.open(), MigrationError);
   });
 
@@ -49,6 +50,19 @@ describe("database migrations", () => {
     assert.throws(() => db.run("UPDATE runs SET state = 'waiting'"), /CHECK/);
     assert.throws(() => db.run("INSERT INTO jobs (run_id, state, max_attempts, run_after, created_at, updated_at) VALUES (?, 'pending', 1, '', '', '')", runId), /UNIQUE/);
     assert.throws(() => db.run("INSERT INTO checkpoints VALUES ('nobody', 1, 's', 'null', '', '')"), /FOREIGN KEY/);
+  });
+});
+
+describe("an existing Step 7 database", () => {
+  it("gets the memory tables and keeps its runs", () => {
+    const db = new Db(state.path);
+    assert.deepEqual(migrate(db, state.clock, MIGRATIONS.slice(0, 1)), [1]);
+    db.run("INSERT INTO inbound_events (source, event_id, kind, payload_json, payload_sha256, received_at) VALUES ('mail', 'e1', 'reply', '{}', 'x', '')");
+    db.run("INSERT INTO runs (run_id, event, workflow, state, created_at, updated_at) VALUES ('r1', 1, 'w', 'failed', '', '')");
+    db.close();
+    const store = state.open();
+    assert.equal(store.queue.run("r1")?.state, "failed");
+    assert.deepEqual(store.db.all("SELECT * FROM memory_entries"), []);
   });
 });
 

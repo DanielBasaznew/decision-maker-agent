@@ -1,6 +1,6 @@
 // Ported from Week 2 verified-delivery-harness, src/store/db.ts @ 4d20e97.
 // Changed here: tx() keeps the original error when SQLite has already rolled back, and several processes can open a new file
-// together. Before, some of them failed with "database is locked".
+// together. Before, some of them failed with "database is locked". Deleted content is overwritten.
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
@@ -34,6 +34,8 @@ export class Db {
     this.#useWal();
     this.#db.exec("PRAGMA synchronous = FULL");
     this.#db.exec("PRAGMA foreign_keys = ON");
+    // Overwrites deleted content with zeros, so a forgotten entry does not stay readable in free pages of this file.
+    this.#db.exec("PRAGMA secure_delete = ON");
   }
 
   /** SQLite does not always wait for the lock while it switches a new file to WAL, so another process can get in the way. */
@@ -85,6 +87,11 @@ export class Db {
     } finally {
       this.#depth--;
     }
+  }
+
+  /** Empties the write-ahead log, which still holds old page contents. False when another connection is reading. */
+  truncateLog(): boolean {
+    return this.get<{ busy: number }>("PRAGMA wal_checkpoint(TRUNCATE)")?.busy === 0;
   }
 
   close(): void {

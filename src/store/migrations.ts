@@ -114,6 +114,67 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX history_by_action ON action_history(action_id, id);
     `,
   },
+  {
+    version: 2,
+    name: "scoped memory",
+    sql: `
+      -- fact_id identifies the fact, entry_id one version of it. Replaced versions stay. Forgotten ones are deleted.
+      CREATE TABLE memory_entries (
+        seq           INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id      TEXT NOT NULL UNIQUE,
+        fact_id       TEXT NOT NULL,
+        version       INTEGER NOT NULL,
+        scope         TEXT NOT NULL CHECK (scope IN ('prospect','operational','business')),
+        prospect_id   TEXT,
+        person_id     TEXT,
+        kind          TEXT NOT NULL,
+        fact_key      TEXT NOT NULL,
+        value_json    TEXT NOT NULL,
+        source_type   TEXT NOT NULL CHECK (source_type IN ('event','action','entry','run')),
+        source_ref    TEXT NOT NULL,
+        source_at     TEXT NOT NULL,
+        confidence    TEXT NOT NULL CHECK (confidence IN ('confirmed','inferred')),
+        written_by    TEXT NOT NULL,
+        recorded_at   TEXT NOT NULL,
+        status        TEXT NOT NULL CHECK (status IN ('active','superseded')),
+        superseded_by TEXT,
+        UNIQUE (fact_id, version),
+        CHECK ((status = 'superseded') = (superseded_by IS NOT NULL)),
+        CHECK (scope <> 'prospect' OR prospect_id IS NOT NULL),
+        CHECK (scope <> 'business' OR prospect_id IS NULL),
+        CHECK (person_id IS NULL OR prospect_id IS NOT NULL)
+      ) STRICT;
+      CREATE INDEX memory_lookup ON memory_entries(scope, prospect_id, status);
+      CREATE INDEX memory_by_source ON memory_entries(source_type, source_ref);
+
+      -- What remains of a forgotten entry: that it existed and who asked. A row without entry_id covers everything about
+      -- the prospect or person up to that moment.
+      CREATE TABLE memory_tombstones (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id     TEXT,
+        fact_id      TEXT,
+        prospect_id  TEXT NOT NULL,
+        person_id    TEXT,
+        forgotten_at TEXT NOT NULL,
+        requested_by TEXT NOT NULL,
+        request_ref  TEXT NOT NULL,
+        CHECK ((entry_id IS NULL) = (fact_id IS NULL))
+      ) STRICT;
+      CREATE INDEX tombstones_by_prospect ON memory_tombstones(prospect_id);
+
+      -- Append-only. The newest row for a team or person counts, and forgetting never touches it.
+      CREATE TABLE prospect_controls (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        prospect_id TEXT NOT NULL,
+        person_id   TEXT,
+        opted_out   INTEGER NOT NULL CHECK (opted_out IN (0, 1)),
+        source_ref  TEXT NOT NULL,
+        recorded_by TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX controls_by_prospect ON prospect_controls(prospect_id, id);
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

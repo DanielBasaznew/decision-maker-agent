@@ -1,0 +1,151 @@
+import type { Registry } from "../registry/load.ts";
+import type { Agent } from "../registry/schema.ts";
+import type { ActionRow } from "../store/actions.ts";
+import { errorMessage } from "../util.ts";
+import type { ForgetResult, Memory, OptOut } from "./memory.ts";
+import { KINDS, ProspectId, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
+
+/** The agent's record does not allow this. */
+export class AccessError extends Error {}
+
+export interface AgentTask {
+  agentId: string;
+  /** The one prospect this task is about, or null for work on the business as a whole. */
+  prospect: string | null;
+}
+
+export interface PipelineSummary {
+  prospects: number;
+  opted_out: number;
+  open_commitments: number;
+  overdue_commitments: number;
+  messages_sent: number;
+  actions_waiting_for_owner: number;
+  pilot_orders: Record<string, number>;
+  runs: Record<string, number>;
+}
+
+/**
+ * What one agent may do with memory during one task. The runtime opens it; the agent only uses it. Which agent and which
+ * prospect it is for are private fields that no call can change, and everything it may do is read from the agent's record.
+ */
+export class AgentSession {
+  readonly #memory: Memory;
+  readonly #agent: Agent;
+  readonly #prospect: string | null;
+
+  constructor(memory: Memory, task: AgentTask) {
+    const agent = memory.registry.agents.find((entry) => entry.id === task.agentId);
+    if (agent?.status !== "active") throw new AccessError(`there is no active agent ${task.agentId}`);
+    if (task.prospect !== null && !ProspectId.safeParse(task.prospect).success) throw new AccessError(`${task.prospect} is not a prospect ID`);
+    this.#memory = memory;
+    this.#agent = agent;
+    this.#prospect = task.prospect;
+  }
+
+  /** False for an object that only looks like a session. */
+  static isGenuine(value: unknown): value is AgentSession {
+    return typeof value === "object" && value !== null && #agent in value;
+  }
+
+  get agent(): Agent { return this.#agent; }
+  get prospect(): string | null { return this.#prospect; }
+  get registry(): Registry { return this.#memory.registry; }
+  get today(): string { return this.#memory.store.clock().toISOString().slice(0, 10); }
+
+  /**
+   * Current entries of one scope. Prospect-related entries are always limited to the prospect of this task. Only the lead,
+   * working on the business as a whole, sees operational entries of every prospect.
+   */
+  read<K extends Kind>(scope: MemoryScope, kinds?: readonly K[]): Entry<K>[] {
+    this.#allow("read", scope);
+    if (scope === "prospect") this.#needProspect();
+    const filter = { scope, ...(kinds ? { kinds } : {}) };
+    if (scope === "business" || (this.#prospect === null && this.#agent.kind === "lead")) return this.#memory.entries(filter) as Entry<K>[];
+    return this.#memory.entries({ ...filter, prospect: this.#prospect }) as Entry<K>[];
+  }
+
+  thread(): Turn[] {
+    this.#allow("read", "prospect");
+    return this.#memory.thread(this.#needProspect());
+  }
+
+  /** The author and the prospect are added here. The input has no field for them. */
+  write(input: MemoryWrite): Entry {
+    const kind = Object.hasOwn(KINDS, input.kind) ? KINDS[input.kind] : undefined;
+    if (!kind) throw new AccessError(`${String(input.kind)} is not a kind of memory`);
+    this.#allow("write", kind.scope);
+    return this.#memory.write(input, { by: this.#agent.id, prospect: this.#prospect });
+  }
+
+  /** Carries out a request to forget. The request is a stored event, which the tombstones name. */
+  forget(request: { person?: string; entries?: readonly string[] }, source: Source): ForgetResult {
+    this.#allow("write", "prospect");
+    return this.#memory.forget({ ...request, prospect: this.#needProspect() }, this.#agent.id, this.#requestRef(source));
+  }
+
+  optOut(person: string | null, source: Source): void {
+    if (!this.#agent.tools.some((entry) => entry.tool === "set_opt_out")) throw new AccessError(`${this.#agent.id} does not have the tool set_opt_out`);
+    this.#memory.optOut(this.#needProspect(), person, this.#requestRef(source), this.#agent.id);
+  }
+
+  /** Everybody may know whom not to contact, but only for the prospect at hand. */
+  optOuts(): OptOut[] {
+    return this.#memory.optOuts(this.#needProspect());
+  }
+
+  /** Requests for approval or pilot orders, without their content. For one prospect, or for all when the lead looks at the whole. */
+  actions(kind: "approval_request" | "pilot_order"): Pick<ActionRow, "action_id" | "business_key" | "service" | "state" | "external_id" | "updated_at">[] {
+    this.#allowSource(kind === "pilot_order" ? "order_status" : "approval_status");
+    if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
+    return this.#memory.actions(kind, this.#prospect ?? undefined).map(({ action_id, business_key, service, state, external_id, updated_at }) => ({ action_id, business_key, service, state, external_id, updated_at }));
+  }
+
+  /** Counts only. Nothing in it names a prospect or repeats what one said. */
+  pipelineSummary(): PipelineSummary {
+    this.#allowSource("pipeline_summary");
+    const memory = this.#memory;
+    const prospects = memory.prospects();
+    const open = (memory.entries({ kinds: ["commitment"] }) as Entry<"commitment">[]).filter((entry) => entry.value.status === "open");
+    const messages = memory.actions("message");
+    const all = [...messages, ...memory.actions("approval_request"), ...memory.actions("pilot_order")];
+    const { queue } = memory.store;
+    return {
+      prospects: prospects.length,
+      opted_out: prospects.filter((id) => memory.optOuts(id).length > 0).length,
+      open_commitments: open.length,
+      overdue_commitments: open.filter((entry) => entry.value.due !== null && entry.value.due < this.today).length,
+      messages_sent: messages.filter((action) => action.state === "succeeded").length,
+      actions_waiting_for_owner: all.filter((action) => action.state === "needs_owner").length,
+      pilot_orders: count(memory.actions("pilot_order").map((action) => action.state)),
+      runs: { waiting: queue.runsIn("waiting").length, failed: queue.runsIn("failed").length },
+    };
+  }
+
+  #allow(what: "read" | "write", scope: MemoryScope): void {
+    if (!this.#agent.memory[what].includes(scope)) throw new AccessError(`${this.#agent.id} may not ${what} ${scope} memory`);
+  }
+
+  #allowSource(source: string): void {
+    if (!this.#agent.context.sources.some((entry) => entry.source === source)) throw new AccessError(`${source} is not in the context recipe of ${this.#agent.id}`);
+  }
+
+  #needProspect(): string {
+    if (this.#prospect === null) throw new AccessError(`${this.#agent.id} is not working on a prospect in this task`);
+    return this.#prospect;
+  }
+
+  #requestRef(source: Source): string {
+    try {
+      return this.#memory.requestRef(source, this.#prospect);
+    } catch (error) {
+      throw new AccessError(errorMessage(error));
+    }
+  }
+}
+
+function count(values: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const value of values.sort()) out[value] = (out[value] ?? 0) + 1;
+  return out;
+}
