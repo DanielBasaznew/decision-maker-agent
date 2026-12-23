@@ -1,0 +1,55 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Parcel Desk (invented sample with planted gaps)",
+    "version": "0.3.0"
+  },
+  "paths": {
+    "/parcels": {
+      "get": {
+        "operationId": "listParcels",
+        "security": [{ "apiKey": [] }],
+        "responses": {
+          "200": { "description": "All parcels", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ParcelList" } } } },
+          "401": { "description": "No valid key" }
+        }
+      },
+      "post": {
+        "operationId": "createParcel",
+        "security": [{ "apiKey": [] }],
+        "requestBody": { "content": { "application/json": {} } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Parcel" } } } },
+          "422": { "description": "Invalid parcel" }
+        }
+      }
+    },
+    "/parcels/{parcelId}": {
+      "get": {
+        "operationId": "listParcels",
+        "security": [{ "apiKey": [] }],
+        "parameters": [{ "name": "parcelId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "One parcel", "content": { "application/json": {} } },
+          "404": { "description": "Unknown parcel" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteParcel",
+        "responses": {
+          "204": { "description": "Deleted" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "apiKey": { "type": "apiKey", "in": "header", "name": "X-Api-Key" } },
+    "schemas": {
+      "Parcel": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "weightGrams": { "type": "integer" } }
+      }
+    }
+  }
+}
