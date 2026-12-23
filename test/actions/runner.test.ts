@@ -7,6 +7,7 @@ import { WaitError } from "../../src/errors.ts";
 import { ActionConflictError, actionId, type ActionSpec } from "../../src/store/actions.ts";
 import { LeaseLostError, type Claim } from "../../src/store/queue.ts";
 import type { Store } from "../../src/store/store.ts";
+import { delay } from "../../src/util.ts";
 import { MockService, type MockOptions } from "../support/mock-service.ts";
 import { claimOne, order, State } from "../support/state.ts";
 
@@ -153,6 +154,16 @@ describe("reconciliation that gives no clear answer", () => {
     service.lookupDown = false;
     await perform();
     assert.deepEqual([stateOf(), service.effects], ["succeeded", 1]);
+  });
+
+  it("does not hang when the worker is already shutting down and the lookup ignores its signal", async () => {
+    use({ settleMs: 0 });
+    service.faults = ["lose_request"];
+    await assert.rejects(perform(), ActionUncertainError);
+    service.lookup!.find = () => new Promise(() => {});
+    const attempt = runner.perform(claim.run.run_id, claim.lease, order(), service, AbortSignal.abort(new Error("shutdown")));
+    await assert.rejects(Promise.race([attempt, delay(1_000)]), /shutdown/);
+    assert.equal(stateOf(), "uncertain");
   });
 
   it("trusts 'not found' only after the request can no longer arrive", async () => {

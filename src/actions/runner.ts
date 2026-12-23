@@ -182,6 +182,8 @@ async function withDeadline<T>(ms: number, signal: AbortSignal, call: (signal: A
   const timer = setTimeout(() => deadline.abort(new Error(`no answer within ${ms} ms`)), ms);
   const limited = AbortSignal.any([signal, deadline.signal]);
   try {
+    // A signal that was aborted earlier fires no event, so the race below would never end.
+    signal.throwIfAborted();
     return await Promise.race([
       call(limited),
       new Promise<never>((_, reject) => limited.addEventListener("abort", () => reject(limited.reason), { once: true })),
