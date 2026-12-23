@@ -134,6 +134,8 @@ All criteria are currently **pending** (not implemented or tested in Step 1).
 - `[PROPOSED]` Step 20 pre-submission audit verifies every factual claim in `README.md`, `OFFER.md`, `ARCHITECTURE.md`, `CONTEXT.md`, `RESULTS.md`, and `AUTONOMY.md` is linked from `CLAIMS.md` and matches the actual code/traces on the final commit SHA.
 
 ### AC-18 — Interim Sim Hours World & Scenarios
+> **Step 4 simulator status (`ready-for-submit`, NOT yet submitted):** Live `project_status` reports `7/7` checklist items PASS (`world_hash: sha256:99a29db4...`, `3/3` admitted scenarios across 3 distinct categories, `3` complete sealed halves, `8/10` fictional personas in admitted scenarios + all `10/10` documented in world per Meklit Melkamu Dec 23 clarification, `can_submit: true`, `5/5` attempts left). See [simhours/SCENARIOS_EVIDENCE.md](../simhours/SCENARIOS_EVIDENCE.md). All future TypeScript application failure-reproduction checks (`k=3`, `FAILURES.md`) remain **pending** Steps 5–18.
+
 - `[MANDATED]` Domain: `Software engineering`. **1 world**, **≥4 component groups**, **≥15 components**, each with an owner.
 - `[MANDATED]` Market inside world: **≥3 companies**, **≥8 people** (with role, need, decision authority, answer style, hidden vs. free facts), **≥5 people** behaving badly/unexpectedly.
 - `[MANDATED]` **3 to 10 admitted scenarios** covering **≥3 of 6 failure categories** (`context`, `coordination`, `persistence`, `control`, `market`, `delivery-harness hand-off`).

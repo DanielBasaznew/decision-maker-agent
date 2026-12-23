@@ -9,17 +9,19 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 3 of 20 — Sim Hours World Creation (draft saved; NOT submitted, no scenarios yet).**
+**Step 4 of 20 — Interim Submission Ready (7/7 Checklist PASS; NOT Yet Submitted).**
 
-- Saved `world.v3` draft `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (`world_hash: sha256:383a11c5...`) bound to Week 3 Interim (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`). All 5 `world.*` checklist checks pass (`22` owned components, `5` groups, `28` connectors, `4` fictional companies, `10` fictional people, `6` unexpected/adversarial behaviors). `5/5` submission attempts remain.
-- No failure scenarios have been created yet (reserved for Step 4).
+- Saved `world.v3` draft `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (live `source: ui` `world_hash: sha256:99a29db4...`; earlier `source: api` `sha256:383a11c5...` — local JSON/YAML roundtrip verified `True`) bound to Week 3 Interim (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`). All 5 `world.*` checks pass (`22` owned components, `5` groups, `28` connectors, `4` fictional companies, `10` fictional people, `6` unexpected/adversarial behaviors).
+- **3/3 admitted scenarios** across **3 distinct failure categories** (`context`/`control`: `s1` v`1.0.5`; `coordination`/`market`: `s2` v`1.0.4`; `delivery-harness hand-off`: `s3` v`1.0.2`), `3/3` complete sealed halves, **`can_submit: true`**, **`5/5` submission attempts left**. Unadmitted `s4` v`1.0.1` (`persistence`) and 2 obsolete drafts remain excluded from the gate per `GATE-INT-01`.
 - No application code, registries, agents, adapters, simulated market runner, or tests have been implemented yet.
 - Actual paid API spend stays `$0.00` unless Daniel explicitly authorizes paid spend.
-- Documentation and world validation checks do **not** prove working application software.
+- Simulator admission and documentation checks do **not** prove working application software.
 
 ## Design & Planning Documents
 
-- [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3 Sim Hours world v`1.0.1` evidence, read-back checklist (5/5 `world.*` green), counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
+- [simhours/SCENARIOS_EVIDENCE.md](simhours/SCENARIOS_EVIDENCE.md) — Step 4 admitted scenarios (`s1` v`1.0.5`, `s2` v`1.0.4`, `s3` v`1.0.2`), report IDs, troubleshooting history, Meklit Melkamu Dec 23 clarification, Week 1 lessons, limitations, and future `FAILURES.md` eval plan.
+- [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3/4 Sim Hours world v`1.0.1` evidence, live 7/7 checklist, counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
+- [planning/INTERIM_INTERVIEW_GUIDE.md](planning/INTERIM_INTERVIEW_GUIDE.md) — Interim interview preparation questions (not official) with concise, evidence-cited bullet answers and diagrams.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages, design-stage): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
 - [CONTEXT.md](CONTEXT.md) — Single-source fact map, three memory scopes (provenance, replace, forget), per-agent context recipes, token budgets, and commitment-preserving compaction.
 - [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`.
@@ -35,6 +37,10 @@ A persistent, multi-agent operator system being designed and built to sell owner
 - `/home/daniel/10academy/Week-3/week-3-technical challenge.docx` — Authoritative Week 3 assignment specification.
 - `/home/daniel/10academy/Week-3/MASTER_ROADMAP.md` — Approved 20-step project roadmap.
 - `/home/daniel/10academy/Week-3/framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` — Completed feasibility report comparing Mastra, LangGraph/Deep Agents, and custom TypeScript.
+
+## Working Agreement (Steps 5–20)
+
+- **Progressive commits & milestone pushes:** Make meaningful, logical, independently reviewable local Git commits throughout every implementation step (do not bundle an entire step into one giant commit). Push completed milestones to the authorized private remote (`DanielBasaznew/decision-maker-agent`) with bounded network timeouts and no force-push. Do not rewrite history, backdate commits, or fabricate intermediate commits.
 
 ## Boundaries
 

@@ -1,6 +1,6 @@
 # Sim Hours Interim World Evidence (Step 3/20)
 
-> **Status: Draft saved in Sim Hours — NOT published, NOT submitted.** No failure scenarios have been created yet (reserved for Step 4). No application runtime code exists yet.
+> **Status: Step 4 Complete — Ready for Interim Submission (`can_submit: true`, 7/7 green, NOT YET SUBMITTED).** No application runtime code exists yet.
 
 ## 1. World Identity & Assignment Binding
 
@@ -9,14 +9,14 @@
 | World title | `Decision Maker Agent & Simulated Market` |
 | World ID (namespaced) | `software/basaznewdaniel-decision-maker-agent` |
 | Saved version | `1.0.1` *(initial draft `1.0.0` hash `sha256:e10955...` updated to `1.0.1` so all 22 nodes carry explicit owner props)* |
-| `world_hash` (`1.0.1`) | `sha256:383a11c5275a1b41667f4f558aef6401a8274e66307c47698b2b6a4efbe1ce74` |
+| `world_hash` (`1.0.1`, live `source: ui`) | `sha256:99a29db4b95d02a4691af94982d60e2f4cd979b737cd5c1cc64e55524f7b6a94` *(earlier MCP `source: api` save hash `sha256:383a11c5275a1b41667f4f558aef6401a8274e66307c47698b2b6a4efbe1ce74`; local `world.v3.json == world.yaml` roundtrip verified `True`)* |
 | Stored schema | `world.v3` (`world.version.v3`) |
 | Domain pin | `software` v`1.2.0` (`sha256:246520f664faaf9df0463c8f28451aed8ef621440ec10497fe865cee4ba52a39`) |
 | Bound assignment | `TRP2 Week 3 Interim: The World of Your Agent System` (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`) |
 | Assignment due date | `2026-12-23T20:00:00+00:00` (Wed, Dec 23, 2026, 20:00 UTC / 23:00 EAT) |
 | Exact source file | [world.v3.json](world.v3.json) (`35,255` compact JSON bytes; limit `65,536` bytes) |
 | Draft state / warnings | `created: true`, `warnings: []`, `possible_duplicates: []` |
-| Scenarios created | **0** (`scenarios: []` — reserved for Step 4) |
+| Scenarios admitted | **3 admitted** (+ 1 failed `s4` + 2 obsolete drafts — see [SCENARIOS_EVIDENCE.md](SCENARIOS_EVIDENCE.md)) |
 | Submission attempts left | **`5 / 5`** (zero attempts consumed) |
 | Unrelated worlds modified | **None** (Copperline and all other worlds untouched) |
 
@@ -29,8 +29,8 @@
 | `world.owners_on_every_node` | **PASS** | `every component names an owner` |
 | `world.has_observability` | **PASS** | `observed through traces-audit-log` |
 | `world.min_components` | **PASS** | `22 of 15 components` |
-| `scenarios.min_admitted` | PENDING (Step 4) | `0 of 3 admitted` |
-| `scenarios.sealed_complete` | PENDING (Step 4) | `no admitted scenario yet` |
+| `scenarios.min_admitted` | **PASS** | `3 of 3 admitted · re-check needed on basaznewdaniel-dma-inbound-replies-ignored, basaznewdaniel-dma-outbox-stall-queue` |
+| `scenarios.sealed_complete` | **PASS** | `3 sealed halves complete` |
 
 `world_graph` read-back verified exact counts: **22 nodes**, **28 edges**, **5 groups** (`operator-agents`, `state-memory`, `owner-products`, `security-infra`, `observability`).
 
@@ -66,5 +66,5 @@
 ## 6. Design Notes & Remaining Items for Step 4
 
 - **Why `builtin` units on `v1.0.1`:** Initial draft `v1.0.0` used 4 composed `software/*@1.0.0` components (`cron-scheduler`, `auth-service`, `llm-provider`, `usage-meter`), which passed `world_validate` but failed `project_status`'s `world.owners_on_every_node` check because those composed schemas omit `team`/`card.owner` props. Converting those 4 to `builtin` units (`worker`, `service`, `gateway`, `stats_board`) made **all 5/5 `world.*` checks PASS** with rich fault hooks ready for Step 4.
-- **Why top-level `world.v3` `people[]` is `[]`:** The schema requires a published `persona_model` pin, and none are listed/exposed under this Interim authoring token. All 10 fictional personas (authority, free vs. hidden facts, referrals, 6 unexpected behaviors) live cleanly in `context.market.people` and `owner-rules-registry` (`kb-market-directory`), and **Step 4 scenarios will attach interactive `personas[]`** directly on top of the world (matching `market-week-practice`).
-- **Remaining Step 4 work:** Author ≥3 (target 4–5) admitted scenarios covering ≥3 failure categories (`context`, `persistence`, `control`, `coordination`/`market`, optional `delivery-harness hand-off`), pass all admission checks via `project_scenario_check`, then confirm `can_submit: true` before submitting (consuming 1 of 5 attempts).
+- **Why top-level `world.v3` `people[]` is `[]` (resolved by tutor Dec 23, 2026):** The schema requires a published `persona_model` pin, and none are listed/exposed under this Interim authoring token. All 10 fictional personas (authority, free vs. hidden facts, referrals, 6 unexpected behaviors) live cleanly in `context.market.people` and `owner-rules-registry` (`kb-market-directory`), and **interactive scenario-level `personas[]`** are attached across scenarios. **Meklit Melkamu (Dec 23, 2026)** confirmed this satisfies the Interim people requirement and native `persona_model_*` tools are not required.
+- **Step 4 completion:** 3 admitted scenarios across 3 distinct failure categories (`context`/`control`, `coordination`/`market`, `delivery-harness hand-off`) passed all checks against live `world_hash: sha256:99a29db4...`. See [SCENARIOS_EVIDENCE.md](SCENARIOS_EVIDENCE.md) and [planning/INTERIM_INTERVIEW_GUIDE.md](../planning/INTERIM_INTERVIEW_GUIDE.md). Submission awaits Daniel's manual Submit action (`5/5` attempts left).
