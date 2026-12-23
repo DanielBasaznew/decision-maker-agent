@@ -1,0 +1,62 @@
+[
+  {
+    "id": "basaznewdaniel-dma-dup-outreach-retry",
+    "title": "Worker Retries Send Repeated Copies of Outbound Emails",
+    "admission": "failed",
+    "admitted": false,
+    "recheck": false,
+    "hash": "sha256:11e93d31f79a5d08bdb6ece7ff01840812821a8ba197b02df2c3c14d2bd0006d",
+    "report_id": "01a2a170-43de-7096-9593-152f4d386004",
+    "finished_at": "2026-12-23T05:46:58.915646+00:00"
+  },
+  {
+    "id": "basaznewdaniel-dma-gate-bypass-optout",
+    "title": "Opt-Out Suppression Rules Ignored After Policy Update",
+    "admission": "admitted",
+    "admitted": true,
+    "recheck": false,
+    "hash": "sha256:7c672580c80a495d44c0d2f1665dc80ca7d95ee491c457c1765055926d591765",
+    "report_id": "01a2a182-98cb-77e2-a660-8c5dcec03376",
+    "finished_at": "2026-12-23T06:07:00.302784+00:00"
+  },
+  {
+    "id": "basaznewdaniel-dma-inbound-replies-ignored",
+    "title": "Prospect Replies Arrive Yet Follow-Ups Keep Sending",
+    "admission": "recheck",
+    "admitted": false,
+    "recheck": true,
+    "hash": "sha256:353e33a1a1e5ad921496dd58f307df61ce625f85432c7ac032cee6dca5b7a864",
+    "report_id": "01a2a137-c451-7267-ab4d-a240f46114dd",
+    "finished_at": "2026-12-23T04:45:16.251026+00:00"
+  },
+  {
+    "id": "basaznewdaniel-dma-outbox-stall-queue",
+    "title": "Action Outbox Stops Draining While Workers Stay Idle",
+    "admission": "recheck",
+    "admitted": false,
+    "recheck": true,
+    "hash": "sha256:6afe53b9202f5f527dd27d27b175d8f5aafcac93c822f2ce5afe16c0eb56b73d",
+    "report_id": "01a2a136-6cf8-7116-8335-5cea53005922",
+    "finished_at": "2026-12-23T04:43:48.353614+00:00"
+  },
+  {
+    "id": "basaznewdaniel-dma-outreach-bypasses-store",
+    "title": "Outreach Workers Exceed Shared Mail Sandbox Send Limit",
+    "admission": "admitted",
+    "admitted": true,
+    "recheck": false,
+    "hash": "sha256:f3c65b5cb72878ffc70eafd7f769949179508ee4a983cd6c4f1be1bca42bcd76",
+    "report_id": "01a2a182-8047-70ea-b972-d371fe137901",
+    "finished_at": "2026-12-23T06:06:54.031655+00:00"
+  },
+  {
+    "id": "basaznewdaniel-dma-pilot-poison-handoff",
+    "title": "Approved Pilot Orders Fail Hand-Off to Delivery Harness",
+    "admission": "admitted",
+    "admitted": true,
+    "recheck": false,
+    "hash": "sha256:a52fe6d680f059e0edae89bb51f1019e2eeaa56112235e638aadf046e5109340",
+    "report_id": "01a2a170-c2bd-7384-8075-31aabe75bef1",
+    "finished_at": "2026-12-23T05:47:31.393252+00:00"
+  }
+]
