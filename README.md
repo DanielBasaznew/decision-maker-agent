@@ -2,8 +2,7 @@
 
 A persistent, multi-agent operator system being designed and built to sell owner-registered products, starting with the Week 2 verified delivery harness.
 
-- **Owner:** Daniel Basaznew
-- **Technical lead:** ChatGPT
+- **Project owner and maintainer:** Daniel Basaznew
 - **Repository:** `decision-maker-agent` (private GitHub backup + local branch `main`)
 - **Architecture direction:** Lightweight custom TypeScript architecture (selected after the completed Mastra vs. LangGraph/Deep Agents feasibility study)
 

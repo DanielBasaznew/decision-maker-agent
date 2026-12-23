@@ -2,6 +2,7 @@
   "name": "decision-maker-agent",
   "version": "0.1.0",
   "private": true,
+  "author": "Daniel Basaznew",
   "description": "Persistent multi-agent operator that sells owner-registered products inside owner-defined rules.",
   "type": "module",
   "engines": {

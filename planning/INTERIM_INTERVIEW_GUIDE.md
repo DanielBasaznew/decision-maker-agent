@@ -9,7 +9,7 @@
   - Persistent multi-agent operator system built to sell owner-registered products end-to-end in test mode (no real prospects, real PII, or real money).
   - Four-week simulated sales goal ([planning/BUSINESS_DESIGN.md](BUSINESS_DESIGN.md)): **6 qualified discovery calls** and **2 signed pilots**.
   - Default discount authority is **0%**; prices, discounts, new templates, and pilot orders always require owner approval (`RULE-01`–`RULE-12`).
-  - Owner persona (`Amina Tesfaye`) is synthetic; real owner is Daniel Basaznew; ChatGPT is technical lead.
+  - Owner persona (`Amina Tesfaye`) is synthetic; the real project owner and maintainer is Daniel Basaznew.
   - Current milestone: **Step 4/20** — attempts 1 and 2 were both graded 60/100. Attempt 2 used the three revised scenarios. A manual review has not been confirmed. See section 17.
 
 ## 2. Both Registered Product Concepts
