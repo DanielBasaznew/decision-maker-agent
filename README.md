@@ -8,17 +8,18 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 6 of 20: the business configuration works. The five agents are configured, but nothing runs them yet.**
+**Step 7 of 20: the business configuration and the durable execution layer work. The five agents are configured, but nothing runs them yet.**
 
-| Implemented (Steps 5 and 6) | Planned |
+| Implemented (Steps 5 to 7) | Planned |
 | --- | --- |
 | Validated, versioned registries for the owner, 12 rules, 2 products and 5 agents | Enforcement of the rules when an agent acts (Step 10) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 12 and 13) |
 | Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 14) |
 | Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 15 to 19) |
-| SQLite wrapper with durable settings and transactions | Durable jobs, events and action ledger (Step 7) |
-| JSON logger that redacts secrets | Memory and context (Step 8), executor, model gateway and traces (Step 9) |
-| Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 10), service adapters (Step 11) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, checkpoints and action ledger | A scheduler that polls the queue (Step 15) |
+| Recovery after a crash, tested by killing processes, against mock services only | Memory and context (Step 8), executor, model gateway and traces (Step 9) |
+| JSON logger that redacts secrets | Real service adapters (Steps 11, 14 and 19) |
+| Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 10) |
 | Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 12 to 14) |
 
 ## Setup and Verification
@@ -38,7 +39,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 
-`npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, no command needs the network, a key or an account. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/).
+`npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, no command needs the network, a key or an account. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/) and [evals/recovery/](evals/recovery/).
 
 ## Source Layout
 
@@ -49,7 +50,9 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `registries/` | The business configuration, the source of truth for goal, rules, products and agents. [How to change it](registries/README.md). |
 | `src/registry/` | Schemas, validation, loading, document generation and evidence check |
 | `demo/openapi-audit/` | The [demonstration](demo/openapi-audit/README.md) behind the second product |
-| `src/store/` | SQLite access. The ledger and job tables join it in Step 7. |
+| `src/store/` | SQLite: migrations, events, runs, queue, checkpoints and action ledger. [How it works and what it guarantees](src/store/README.md). |
+| `src/jobs/` | The worker that moves a run from stage to stage |
+| `src/actions/` | The only way to cause an outside effect: send, reconcile or ask the owner. Also the interface for service adapters. |
 | `src/safety/` | Offline guard. The policy gate and kill switch join it in Step 10. |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
 | `test/` | Tests. `test/setup/offline.ts` blocks the network for all of them. |
@@ -62,7 +65,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - **Framework:** none. A small custom TypeScript runtime was chosen over Mastra and LangGraph (`ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)).
 - **Models:** none used so far.
 - **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
-- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts` and one redaction test. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
+- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,checkpoints,actions}.ts` and `src/jobs/worker.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 - **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
 
 ## Interim Status (Step 4)

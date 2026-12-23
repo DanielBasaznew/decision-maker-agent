@@ -4,7 +4,7 @@ Every criterion below is tagged:
 - **`[MANDATED]`** — Required by `/home/daniel/10academy/Week-3/week-3-technical challenge.docx`.
 - **`[PROPOSED]`** — Proposed engineering target requiring Daniel's explicit approval before Step 2/5 implementation. Never cite a `[PROPOSED]` target as an assignment requirement.
 
-Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Runtime behaviour is still pending everywhere.
+Criteria are **pending** unless a step records evidence. Step 6 covers the registry and document parts of AC-02 and AC-04 (see [evals/unit/](../evals/unit/)). Step 7 covers the local part of AC-08 and AC-09 against mock services (see [evals/recovery/](../evals/recovery/)); the approval boundary waits for Step 10 and real services for Steps 11, 14 and 19. In the built ledger `prepared` is called `pending` and `ambiguous_needs_owner` is called `needs_owner`. Agent behaviour is still pending everywhere.
 
 ---
 

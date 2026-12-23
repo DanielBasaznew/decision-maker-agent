@@ -22,6 +22,12 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - A new claim needs evidence that somebody has read. When you build something the catalog lists as `planned`, mark it `implemented` in the same change.
 - Critical configuration that is missing or unclear stops the program. Never add a permissive default.
 
+## Durable state
+
+- Follow [src/store/README.md](src/store/README.md). Every outside effect goes through `ActionRunner`; never call a service directly.
+- Migrations are append-only. Decide what to send in one stage and send it in the next.
+- An adapter states only the idempotency and lookup that its service really guarantees. If you are not sure, leave it out.
+
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.

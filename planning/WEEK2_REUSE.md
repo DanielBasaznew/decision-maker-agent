@@ -17,13 +17,25 @@ One case in `test/log.test.ts` is adapted from `test/redaction.test.ts`. The `ts
 
 Step 6 copied no code. It added `zod` 4.6.7, the version Week 2 uses, and cites Week 2 files as product evidence by commit and hash.
 
+## Adapted in Step 7
+
+These follow the Week 2 design but are rewritten, because Week 2 keys everything by order.
+
+| Week 2 file | Here | Kept | Changed |
+| --- | --- | --- | --- |
+| `src/store/db.ts` | [src/store/db.ts](../src/store/db.ts) | Everything | Several processes can open a new file together. Before, some failed with "database is locked". |
+| `src/store/migrations.ts` | [src/store/migrations.ts](../src/store/migrations.ts) | Append-only list | One transaction for all; changed or unknown migrations are refused. The tables are new. |
+| `src/store/jobs.ts` | [src/store/queue.ts](../src/store/queue.ts), [checkpoints.ts](../src/store/checkpoints.ts) | Leases, a token per claim, refunded attempts, skipping finished stages | Keyed by run. Run and job change together. Jobs that keep stopping workers end. A damaged checkpoint is repeated. |
+| `src/store/messages.ts` | [src/store/queue.ts](../src/store/queue.ts) | One row per ID, repeat count | The same ID with other content is refused. An event creates its run in the same transaction. Payloads are not encrypted. |
+| `src/store/actions.ts` | [src/store/actions.ts](../src/store/actions.ts), [runner.ts](../src/actions/runner.ts) | Stable keys, request fingerprint, stored result | Week 2 repeated interrupted and failed actions. Here an unknown result is reconciled first, or waits for the owner (`DEC-06`). |
+| `src/jobs/worker.ts` | [src/jobs/worker.ts](../src/jobs/worker.ts) | Lease renewal, fenced writes, backoff | No orders, pipelines or kill switch. A run can wait. No polling loop yet. |
+
+`src/jobs/transient.ts` was not needed: adapters say whether a request was applied, so nothing is guessed from error messages.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
-| Action ledger, `src/store/actions.ts` | 7 | It repeats `started` and `failed` actions and trusts the remote service to remove duplicates. Week 3 must look up the result first, or stop as `ambiguous_needs_owner` (`DEC-06`). |
-| Job queue and retries, `src/store/jobs.ts`, `src/jobs/worker.ts`, `src/jobs/transient.ts` | 7, 15 | Leases and fencing tokens fit. Jobs are keyed by order, and the worker depends on Week 2 orders and pipelines. |
-| Duplicate event store, `src/store/messages.ts` | 7, 15 | Generalize the transport name. |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
 | Untrusted text fencing, `src/discovery/untrusted.ts` | 8, 10 | Add sales patterns. Its flags are a signal only; the policy gate decides. |
 | Model gateway, `src/model/gateway.ts`, `catalog.ts`, `ratelimit.ts`, `errors.ts`, `structured.ts` | 9 | The gateway imports the Codex, Claude Code and Antigravity clients. Keep the HTTP client, limits and budgets, and drop those. |
