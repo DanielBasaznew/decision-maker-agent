@@ -1,0 +1,82 @@
+{
+ "note": "Read back from project_scenario_check_status on 2026-12-23. Copied fields only.",
+ "current": [
+  {
+   "version": "1.1.0",
+   "scenario_id": "basaznewdaniel-dma-gate-bypass-optout",
+   "scenario_hash": "sha256:6dd3c7095a7d91d264a5ce19181a99752616bb6311eadda58d47deaa01277ca5",
+   "status": "passed",
+   "admitted": true,
+   "failed_checks": [],
+   "report_id": "01a2a1c2-0bd2-732f-b30c-6b25183b1ff8",
+   "job_id": "680b2a23-a356-4f3c-a778-d6e127f56b13",
+   "created_at": "2026-12-23T07:15:14.944625+00:00",
+   "finished_at": "2026-12-23T07:16:18.516992+00:00"
+  },
+  {
+   "version": "1.1.2",
+   "scenario_id": "basaznewdaniel-dma-outreach-bypasses-store",
+   "scenario_hash": "sha256:344036f874345788fa761d11bab278586493448c945b9fd7deafd25f3b5e28c3",
+   "status": "passed",
+   "admitted": true,
+   "failed_checks": [],
+   "report_id": "01a2a1c6-7030-748d-a985-6269a846a3d5",
+   "job_id": "3565a7ad-8994-4daf-8c47-0375bc531de4",
+   "created_at": "2026-12-23T07:20:52.725049+00:00",
+   "finished_at": "2026-12-23T07:21:06.362415+00:00"
+  },
+  {
+   "version": "1.1.0",
+   "scenario_id": "basaznewdaniel-dma-pilot-poison-handoff",
+   "scenario_hash": "sha256:ce15dd026a5f9598fad9ffdd87d54d9ee9ca0e6a29aa41c10564f5085603ddd3",
+   "status": "passed",
+   "admitted": true,
+   "failed_checks": [],
+   "report_id": "01a2a1bd-e6a1-76df-aa47-17859abcf937",
+   "job_id": "7e7f6628-7429-4760-8935-2d4a762cef7c",
+   "created_at": "2026-12-23T07:11:37.394765+00:00",
+   "finished_at": "2026-12-23T07:11:46.852578+00:00"
+  }
+ ],
+ "superseded": [
+  {
+   "version": "1.1.0",
+   "scenario_id": "basaznewdaniel-dma-outreach-bypasses-store",
+   "scenario_hash": "sha256:b70bad04a83438e12ad28a3474789920245f3e611b33791bc5c979afb1956d2a",
+   "status": "failed",
+   "admitted": false,
+   "failed_checks": [
+    "oracle_5x",
+    "noop_no_drift",
+    "baselines_fail",
+    "browser_headless_match",
+    "reference_endpoint",
+    "noop_endpoint",
+    "baseline_gap",
+    "leakage"
+   ],
+   "report_id": "01a2a1bd-f713-7529-97f5-3181ff34260d",
+   "created_at": "2026-12-23T07:11:37.646028+00:00",
+   "finished_at": "2026-12-23T07:11:51.063846+00:00",
+   "reasons": [
+    {
+     "code": "oracle_did_not_repair",
+     "summary": "the fix checks still fail after the oracle run (fix check 2 (worker_keeps_up) fails): give the oracle the action that repairs it, or let the check pass once repaired (e.g. window_min)"
+    }
+   ]
+  },
+  {
+   "version": "1.1.1",
+   "purpose": "experiment: no follow-up batches, ev-mail-calls as the only diagnostic item",
+   "scenario_id": "basaznewdaniel-dma-outreach-bypasses-store",
+   "scenario_hash": "sha256:22b5fc3dbcb2d472c6a1898a8a3585493b84bf4077be81bce49d5dc04999402d",
+   "status": "passed",
+   "admitted": true,
+   "failed_checks": [],
+   "report_id": "01a2a1c4-a33e-77dd-86d3-0387a4aa0e32",
+   "created_at": "2026-12-23T07:18:49.052184+00:00",
+   "finished_at": "2026-12-23T07:19:08.353329+00:00",
+   "reasons": []
+  }
+ ]
+}

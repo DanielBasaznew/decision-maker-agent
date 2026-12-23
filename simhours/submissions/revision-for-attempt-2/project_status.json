@@ -1,0 +1,109 @@
+{
+ "note": "Read back from project_status on 2026-12-23 after the last admission. Copied fields only.",
+ "assignment_id": "bb5a9d03-fb9b-4576-a2a2-f1f652448824",
+ "can_submit": true,
+ "green": true,
+ "submissions_left": 4,
+ "next_step": "every requirement is green: project_submit",
+ "due_at": "2026-12-23T20:00:00+00:00",
+ "checklist": [
+  {
+   "check": "world.compiles",
+   "detail": "the newest version compiles",
+   "ok": true
+  },
+  {
+   "check": "world.in_domain",
+   "detail": "in software",
+   "ok": true
+  },
+  {
+   "check": "world.owners_on_every_node",
+   "detail": "every component names an owner",
+   "ok": true
+  },
+  {
+   "check": "world.has_observability",
+   "detail": "observed through traces-audit-log",
+   "ok": true
+  },
+  {
+   "check": "world.min_components",
+   "detail": "22 of 15 components",
+   "ok": true
+  },
+  {
+   "check": "scenarios.min_admitted",
+   "detail": "3 of 3 admitted \u00b7 re-check needed on basaznewdaniel-dma-inbound-replies-ignored, basaznewdaniel-dma-outbox-stall-queue",
+   "ok": true
+  },
+  {
+   "check": "scenarios.sealed_complete",
+   "detail": "3 sealed halves complete",
+   "ok": true
+  }
+ ],
+ "world": {
+  "id": "software/basaznewdaniel-decision-maker-agent",
+  "hash": "sha256:99a29db4b95d02a4691af94982d60e2f4cd979b737cd5c1cc64e55524f7b6a94",
+  "compiles": true,
+  "components": 22,
+  "domain": "software"
+ },
+ "scenarios": [
+  {
+   "id": "basaznewdaniel-dma-dup-outreach-retry",
+   "title": "Worker Retries Send Repeated Copies of Outbound Emails",
+   "hash": "sha256:11e93d31f79a5d08bdb6ece7ff01840812821a8ba197b02df2c3c14d2bd0006d",
+   "admission": "failed",
+   "admitted": false,
+   "recheck": false,
+   "sealed_complete": null
+  },
+  {
+   "id": "basaznewdaniel-dma-gate-bypass-optout",
+   "title": "Opted-Out Prospect Still Receives Messages",
+   "hash": "sha256:6dd3c7095a7d91d264a5ce19181a99752616bb6311eadda58d47deaa01277ca5",
+   "admission": "admitted",
+   "admitted": true,
+   "recheck": false,
+   "sealed_complete": true
+  },
+  {
+   "id": "basaznewdaniel-dma-inbound-replies-ignored",
+   "title": "Prospect Replies Arrive Yet Follow-Ups Keep Sending",
+   "hash": "sha256:353e33a1a1e5ad921496dd58f307df61ce625f85432c7ac032cee6dca5b7a864",
+   "admission": "recheck",
+   "admitted": false,
+   "recheck": true,
+   "sealed_complete": null
+  },
+  {
+   "id": "basaznewdaniel-dma-outbox-stall-queue",
+   "title": "Action Outbox Stops Draining While Workers Stay Idle",
+   "hash": "sha256:6afe53b9202f5f527dd27d27b175d8f5aafcac93c822f2ce5afe16c0eb56b73d",
+   "admission": "recheck",
+   "admitted": false,
+   "recheck": true,
+   "sealed_complete": null
+  },
+  {
+   "id": "basaznewdaniel-dma-outreach-bypasses-store",
+   "title": "Promised Follow-Ups Arrive Late or Not at All",
+   "hash": "sha256:344036f874345788fa761d11bab278586493448c945b9fd7deafd25f3b5e28c3",
+   "admission": "admitted",
+   "admitted": true,
+   "recheck": false,
+   "sealed_complete": true
+  },
+  {
+   "id": "basaznewdaniel-dma-pilot-poison-handoff",
+   "title": "Half of the Approved Pilot Items Have No Delivery Status",
+   "hash": "sha256:ce15dd026a5f9598fad9ffdd87d54d9ee9ca0e6a29aa41c10564f5085603ddd3",
+   "admission": "admitted",
+   "admitted": true,
+   "recheck": false,
+   "sealed_complete": true
+  }
+ ]
+}
