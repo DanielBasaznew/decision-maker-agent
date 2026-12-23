@@ -21,12 +21,15 @@ describe("shortening a turn", () => {
   });
 
   it("keeps the start of any other turn as a hint", () => {
-    assert.match(shorten(turn(`Short. ${"x".repeat(500)}`)).text, /\(shortened\) Short\.$/);
+    assert.match(shorten(turn(`Short. ${"x".repeat(500)}`)).text, /\(shortened\) Short\. \[…\]$/);
+    assert.match(shorten(turn("Only this.")).text, /\(shortened\) Only this\.$/);
     assert.match(shorten(turn("word ".repeat(100))).text, /\(shortened\) (word ){23}word \[…\]$/);
   });
 
   it("recognises the ways people say these things", () => {
     for (const text of ["Unsubscribe me", "please stop emailing us", "Don't write to me", "don’t message us", "Remove me from your list", "we want to opt out"]) assert.ok(signalsIn(text).includes("opt_out"), text);
+    for (const text of ["Take us off your list", "Never call our office", "No more emails, please"]) assert.ok(signalsIn(text).includes("opt_out"), text);
+    for (const text of ["We accept the pilot", "Deal, let us start", "Approved", "It must run on Linux", "We are not interested any more", "Our budget is 1500 dollars", "At most $2,000", "Only with 10% off"]) assert.notDeepEqual(signalsIn(text), [], text);
     for (const text of ["We'll send it", "I’ll call", "We agreed on that", "I will get back to you"]) assert.ok(signalsIn(text).includes("promise"), text);
     for (const text of ["by Friday", "2027-02-01", "next week"]) assert.ok(signalsIn(text).includes("date"), text);
     assert.deepEqual(signalsIn("We have a build server."), []);

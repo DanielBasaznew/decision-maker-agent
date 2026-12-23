@@ -5,10 +5,13 @@ import { neutralise } from "./untrusted.ts";
 export const RECENT_TURNS = 6;
 const CLIP = 120;
 
-/** Sentences that may carry an obligation, an agreed term or a wish not to be contacted. */
+/** Sentences that may carry an obligation, an agreed term, a refusal or a wish not to be contacted. */
 const SIGNALS: [string, RegExp][] = [
-  ["opt_out", /\b(unsubscribe|opt(ed)?[ -]?out|stop (writing|e?mailing|contacting|messaging)|do(n['’]t| not) (contact|e?mail|write|message)|remove (me|us)|leave (me|us) alone)\b/i],
+  ["opt_out", /\b(unsubscribe|opt(ed)?[ -]?out|stop (writing|e?mailing|contacting|messaging)|do(n['’]t| not) (contact|e?mail|write|message)|remove (me|us)|take (me|us) off|leave (me|us) alone|never (contact|call|e?mail|write|message)|no more (e?mails|messages|calls))\b/i],
   ["promise", /\b(we|i)(['’]ll| will| can)\b|\b(promise|commit(ted)?|guarantee|agreed?|deadline|follow[ -]?up|get back to|remind)\b/i],
+  ["agreement", /\b(accept(ed)?|approved?|confirm(ed)?|deal|go ahead|sign(ed)?|must|never)\b/i],
+  ["refusal", /\b((not|no longer|n['’]t) interested|declined?|cancel(led)?)\b/i],
+  ["amount", /[$€£]\s?\d|\b\d[\d.,]*\s?(k|usd|eur|dollars?|euros?|percent)\b|\d\s?%/i],
   ["date", /\b\d{4}-\d{2}-\d{2}\b|\b(by|on|before|until) (mon|tues|wednes|thurs|fri|satur|sun)day\b|\bnext (week|month)\b/i],
 ];
 
@@ -33,7 +36,7 @@ export function shorten(turn: Turn): Item {
   const sentences = turn.text.split(/(?<=[.!?])\s+|\n+/).map((sentence) => sentence.trim()).filter(Boolean);
   const kept = sentences.filter((sentence) => signalsIn(sentence).length > 0);
   const first = sentences[0] ?? "";
-  const body = kept.length > 0 ? kept.join(" […] ") : first.length <= CLIP ? first : `${first.slice(0, CLIP).trimEnd()} […]`;
+  const body = kept.length > 0 ? kept.join(" […] ") : `${first.slice(0, CLIP).trimEnd()}${turn.text.trim().length > Math.min(first.length, CLIP) ? " […]" : ""}`;
   return { ref: turn.id, at: turn.at, text: `${heading(turn)} (shortened) ${neutralise(body)}`, mandatory: false, priority: kept.length > 0 ? 2 : 5, shortened: true };
 }
 
