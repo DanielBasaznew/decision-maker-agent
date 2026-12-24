@@ -9,6 +9,7 @@ import { assembleOperator, type Operator, type OperatorParts } from "../../src/o
 import { Registry, readRegistry } from "../../src/registry/load.ts";
 import { crossCheck } from "../../src/registry/validate.ts";
 import { coreTools } from "../../src/tools/core.ts";
+import { salesTools } from "../../src/tools/sales.ts";
 import { MockService } from "../../test/support/mock-service.ts";
 import { MockOwner } from "../agents/mock-owner.ts";
 import { Scenario } from "../memory/scenario.ts";
@@ -29,10 +30,11 @@ export class House {
 
   get discovery(): Discovery { return new Discovery(this.s.memory); }
 
-  /** The operator as the program builds it: only the tools that exist, and no stand-ins. */
+  /** The operator as the program builds it, on one local mock service. */
   operator(): Operator {
     const { s, service, owner } = this;
-    return assembleOperator({ store: s.store, registry: () => s.registry, tools: coreTools({ approvals: service }), sandbox: [service.name], ownerKey: owner.key, ...this.#parts });
+    const services = { approvals: service, mail: service, calendar: service };
+    return assembleOperator({ store: s.store, registry: () => s.registry, tools: [...coreTools(services), ...salesTools(services)], sandbox: [service.name], ownerKey: owner.key, ...this.#parts });
   }
 
   /** The wish not to be written to comes before the listings, as if we knew the team already. */

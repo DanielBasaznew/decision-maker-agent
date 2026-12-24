@@ -23,6 +23,8 @@
     "demo:agents:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/agents/live.ts",
     "demo:discovery": "node --disable-warning=ExperimentalWarning demo/discovery/run.ts",
     "demo:discovery:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/discovery/live.ts",
+    "demo:sales": "node --disable-warning=ExperimentalWarning demo/sales/run.ts",
+    "demo:sales:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/sales/live.ts",
     "demo:memory": "node --disable-warning=ExperimentalWarning demo/memory/run.ts",
     "model:check": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/model/cli.ts",
     "registry:check": "node src/registry/cli.ts check",

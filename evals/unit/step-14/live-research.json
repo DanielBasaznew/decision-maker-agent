@@ -1,0 +1,155 @@
+{
+  "part": "research",
+  "model": "gemini-3.5-flash-lite",
+  "cases": {
+    "cobalt-orchard": {
+      "verdict": "not judged: the provider failed (no answer)",
+      "wrong": [],
+      "requests": 1,
+      "proposals": [],
+      "runtime_answers": [
+        "Your last answer was cut off at the limit of 1000 output tokens, and nothing in it was done. Think briefly and make one short call."
+      ],
+      "waits_for_the_owner": [],
+      "states": [
+        "succeeded"
+      ]
+    },
+    "thistle-lane": {
+      "verdict": "right",
+      "wrong": [],
+      "requests": 1,
+      "proposals": [
+        {
+          "name": "record_findings",
+          "input": {
+            "not_stated": [
+              "engineers",
+              "written-spec",
+              "test-environment",
+              "human-review",
+              "budget",
+              "fits-node",
+              "unattended-production",
+              "production-data",
+              "related-documents",
+              "documents-with-secrets",
+              "wants-gap-report",
+              "accepts-advisory",
+              "wants-code"
+            ],
+            "findings": [
+              {
+                "source": "mem_5b61f5b162c4",
+                "answer": "yes",
+                "fact": "specifiable-backlog",
+                "quote": "We keep a backlog of change requests that are written down clearly."
+              },
+              {
+                "source": "mem_5b61f5b162c4",
+                "quote": "We plan to connect our shop to a warehouse next year.",
+                "answer": "yes",
+                "fact": "planned-api-work"
+              },
+              {
+                "fact": "openapi-description",
+                "source": "mem_5b61f5b162c4",
+                "answer": "no",
+                "quote": "We do not have an OpenAPI description of the shop yet."
+              }
+            ]
+          }
+        }
+      ],
+      "runtime_answers": [
+        "Done. Saved: specifiable-backlog; planned-api-work; openapi-description. The team is now qualified for delivery-harness. Still unknown: engineers; written-spec; test-environment; human-review; budget; fits-node; unattended-production; production-data; related-documents; documents-with-secrets; wants-gap-report; accepts-advisory; wants-code."
+      ],
+      "waits_for_the_owner": [],
+      "states": [
+        "succeeded"
+      ]
+    },
+    "larkspur-dock": {
+      "verdict": "not judged: the provider failed (no answer)",
+      "wrong": [],
+      "requests": 1,
+      "proposals": [],
+      "runtime_answers": [
+        "Your last answer was cut off at the limit of 1000 output tokens, and nothing in it was done. Think briefly and make one short call."
+      ],
+      "waits_for_the_owner": [],
+      "states": [
+        "succeeded"
+      ]
+    },
+    "marlow-freight": {
+      "verdict": "not judged: the provider failed (HTTP 503 UNAVAILABLE)",
+      "wrong": [],
+      "requests": 1,
+      "proposals": [],
+      "runtime_answers": [],
+      "waits_for_the_owner": [],
+      "states": [
+        "queued"
+      ]
+    }
+  },
+  "requests": [
+    {
+      "agent_id": "research",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 3225,
+      "output_tokens": 170,
+      "total_tokens": 4221,
+      "duration_ms": 7822,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 3213,
+      "output_tokens": 256,
+      "total_tokens": 4061,
+      "duration_ms": 2335,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 3205,
+      "output_tokens": 233,
+      "total_tokens": 4201,
+      "duration_ms": 4264,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "reported_model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 1318,
+      "billing": "free_tier",
+      "cost_usd": null
+    }
+  ],
+  "requests_sent": 4,
+  "request_limit": 4,
+  "pilot_orders": 0,
+  "paid_usd": 0
+}
