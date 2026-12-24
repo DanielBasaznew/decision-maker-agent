@@ -1,0 +1,40 @@
+{
+  "our_git_sha": "cdaacecf8ae63f723192d5cff55cd6a18fb0e880",
+  "week2_git_sha": "4d20e972fcd805b8d53bc7c634049b7f65a0c236",
+  "same_as_the_stand_in": true,
+  "stored_in_the_temporary_database": {
+    "orders": 1,
+    "jobs_waiting_for_a_worker_that_does_not_exist": 1
+  },
+  "week2_repository_unchanged": true,
+  "results": {
+    "unknown_before": {
+      "status": "not_found"
+    },
+    "placed": {
+      "externalId": "act_1",
+      "result": {
+        "accepted": true,
+        "product_id": "prd_a2819f97897fd8d2239a"
+      }
+    },
+    "found": "found",
+    "the_same_again": {
+      "externalId": "act_1",
+      "result": {
+        "accepted": true,
+        "product_id": "prd_a2819f97897fd8d2239a"
+      }
+    },
+    "status": {
+      "state": "accepted",
+      "stage": "queued",
+      "note": "Accepted and queued for background processing.",
+      "release": null
+    },
+    "status_again": "accepted",
+    "wrong_secret": "certainly not placed",
+    "signature_older_than_the_wait": "certainly not placed",
+    "nothing_came_of_these": "not_found"
+  }
+}

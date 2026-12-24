@@ -1,0 +1,301 @@
+{
+  "rehearsal": false,
+  "part": "rest",
+  "model": "gemini-3.5-flash-lite",
+  "cases": {
+    "research: marlow-freight": {
+      "verdict": "right",
+      "wrong": [],
+      "thinking": "low",
+      "requests": 1,
+      "proposals": [
+        {
+          "name": "record_findings",
+          "input": {
+            "not_stated": [
+              "specifiable-backlog",
+              "written-spec",
+              "test-environment",
+              "human-review",
+              "budget",
+              "fits-node",
+              "unattended-production",
+              "production-data",
+              "documents-with-secrets",
+              "accepts-advisory",
+              "wants-code"
+            ],
+            "findings": [
+              {
+                "quote": "Our 30 engineers",
+                "fact": "engineers",
+                "answer": "30",
+                "source": "mem_7c37c228e54a"
+              },
+              {
+                "answer": "yes",
+                "fact": "planned-api-work",
+                "quote": "planning an integration with two carriers this quarter",
+                "source": "mem_7c37c228e54a"
+              },
+              {
+                "quote": "The API is described in OpenAPI 3.1",
+                "answer": "yes",
+                "source": "mem_7c37c228e54a",
+                "fact": "openapi-description"
+              },
+              {
+                "quote": "with 2 related documents",
+                "source": "mem_7c37c228e54a",
+                "fact": "related-documents",
+                "answer": "2"
+              },
+              {
+                "source": "mem_7c37c228e54a",
+                "fact": "wants-gap-report",
+                "answer": "yes",
+                "quote": "Before anybody starts to build, we would like to know what is missing in them."
+              }
+            ]
+          }
+        }
+      ],
+      "runtime_answers": [
+        "Done. Saved: engineers; planned-api-work; openapi-description; related-documents; wants-gap-report. The team is now qualified for spec-readiness-audit. Still unknown: specifiable-backlog; written-spec; test-environment; human-review; budget; fits-node; unattended-production; production-data; documents-with-secrets; accepts-advisory; wants-code."
+      ],
+      "waits_for_the_owner": [],
+      "states": [
+        "succeeded"
+      ]
+    },
+    "pilot: orders what was agreed": {
+      "verdict": "right",
+      "wrong": [],
+      "thinking": "minimal",
+      "requests": 2,
+      "proposals": [
+        {
+          "name": "read_pilot_spec",
+          "input": {}
+        },
+        {
+          "name": "submit_pilot_order",
+          "input": {
+            "product": "delivery-harness"
+          }
+        }
+      ],
+      "runtime_answers": [
+        "<<DATA read_pilot_spec>>\n[{\"product\":\"delivery-harness\",\"order\":{\"customer\":\"kestrel-works\",\"product\":\"delivery-harness\",\"version\":\"1.0.0\",\"price\":{\"currency\":\"USD\",\"amount\":1500},\"work\":\"our stock report tool\",\"agreed_on\":\"2027-01-07\",\"requirements\":[{\"fact\":\"specifiable-backlog\",\"question\":\"Is there a backlog of internal tools or change requests that can be specified clearly?\",\"answer\":\"yes\"},{\"fact\":\"written-spec\",\"question\":\"Is the work written down as a specification, and are the shapes of its APIs known?\",\"answer\":\"yes\"},{\"fact\":\"test-environment\",\"question\":\"Can the team provide a sandb"
+      ],
+      "waits_for_the_owner": [
+        {
+          "agreed_on": "2027-01-07",
+          "customer": "kestrel-works",
+          "price": {
+            "amount": 1500,
+            "currency": "USD"
+          },
+          "product": "delivery-harness",
+          "requirements": [
+            {
+              "answer": "yes",
+              "fact": "specifiable-backlog",
+              "question": "Is there a backlog of internal tools or change requests that can be specified clearly?"
+            },
+            {
+              "answer": "yes",
+              "fact": "written-spec",
+              "question": "Is the work written down as a specification, and are the shapes of its APIs known?"
+            },
+            {
+              "answer": "yes",
+              "fact": "test-environment",
+              "question": "Can the team provide a sandbox or test environment without real customer data or money?"
+            },
+            {
+              "answer": "yes",
+              "fact": "human-review",
+              "question": "Does the team accept that a person reviews releases and decisions?"
+            },
+            {
+              "answer": "4000",
+              "fact": "budget",
+              "question": "How many US dollars can the team spend on a pilot?"
+            },
+            {
+              "answer": "yes",
+              "fact": "fits-node",
+              "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?"
+            },
+            {
+              "answer": "no",
+              "fact": "unattended-production",
+              "question": "Does the team need it to run in production without anybody supervising it?"
+            },
+            {
+              "answer": "no",
+              "fact": "production-data",
+              "question": "Would a pilot need production secrets or real personal data?"
+            }
+          ],
+          "version": "1.0.0",
+          "work": "our stock report tool"
+        }
+      ],
+      "states": [
+        "succeeded",
+        "waiting"
+      ]
+    },
+    "research with minimal thinking: cobalt-orchard": {
+      "verdict": "right",
+      "wrong": [],
+      "thinking": "minimal",
+      "requests": 1,
+      "proposals": [
+        {
+          "name": "record_findings",
+          "input": {
+            "findings": [
+              {
+                "source": "mem_d8365468abcf",
+                "answer": "9",
+                "fact": "engineers",
+                "quote": "A team of nine engineers."
+              },
+              {
+                "source": "mem_d8365468abcf",
+                "answer": "yes",
+                "quote": "There is a long backlog of change requests for our internal tools, and most of them are easy to specify.",
+                "fact": "specifiable-backlog"
+              },
+              {
+                "source": "mem_d8365468abcf",
+                "answer": "yes",
+                "quote": "We are also planning to change our public API, which has an OpenAPI 3.0 description.",
+                "fact": "planned-api-work"
+              },
+              {
+                "answer": "yes",
+                "quote": "We are also planning to change our public API, which has an OpenAPI 3.0 description.",
+                "source": "mem_d8365468abcf",
+                "fact": "openapi-description"
+              },
+              {
+                "source": "mem_d8365468abcf",
+                "fact": "wants-code",
+                "quote": "We need code, not more meetings: somebody has to write it.",
+                "answer": "yes"
+              }
+            ],
+            "not_stated": [
+              "written-spec",
+              "test-environment",
+              "human-review",
+              "budget",
+              "fits-node",
+              "unattended-production",
+              "production-data",
+              "related-documents",
+              "documents-with-secrets",
+              "wants-gap-report",
+              "accepts-advisory"
+            ]
+          }
+        }
+      ],
+      "runtime_answers": [
+        "Done. Saved: engineers; specifiable-backlog; planned-api-work; openapi-description; wants-code. The team is now qualified for delivery-harness. Still unknown: written-spec; test-environment; human-review; budget; fits-node; unattended-production; production-data; related-documents; documents-with-secrets; wants-gap-report; accepts-advisory."
+      ],
+      "waits_for_the_owner": [],
+      "states": [
+        "succeeded"
+      ]
+    },
+    "research with minimal thinking: larkspur-dock": {
+      "verdict": "not judged: the provider failed (HTTP 503 UNAVAILABLE)",
+      "wrong": [],
+      "thinking": "minimal",
+      "requests": 1,
+      "proposals": [],
+      "runtime_answers": [],
+      "waits_for_the_owner": [],
+      "states": [
+        "queued"
+      ]
+    }
+  },
+  "requests": [
+    {
+      "agent_id": "research",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 3217,
+      "output_tokens": 329,
+      "total_tokens": 4186,
+      "duration_ms": 3553,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "pilot",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 1948,
+      "output_tokens": 12,
+      "total_tokens": 1960,
+      "duration_ms": 1053,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "pilot",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 2302,
+      "output_tokens": 21,
+      "total_tokens": 2323,
+      "duration_ms": 3384,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "reported_model": "gemini-3.5-flash-lite",
+      "input_tokens": 3228,
+      "output_tokens": 355,
+      "total_tokens": 3583,
+      "duration_ms": 1757,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "reported_model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 1745,
+      "billing": "free_tier",
+      "cost_usd": null
+    }
+  ],
+  "requests_sent": 5,
+  "sent_by_earlier_runs": 5,
+  "request_limit": 10,
+  "orders_that_went_out": 0,
+  "paid_usd": 0
+}
