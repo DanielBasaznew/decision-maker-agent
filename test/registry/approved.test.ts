@@ -31,6 +31,16 @@ describe("approved configuration", () => {
     assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart/);
   });
 
+  it("gives all five agents one free model, which Daniel approved, and no other", () => {
+    const { approved, models, limits } = registry.models;
+    assert.deepEqual([approved?.by, approved?.reference], [registry.owner.id, "DEC-09"]);
+    assert.deepEqual(models.map((model) => [model.id, model.billing, model.price, model.fallbacks]), [["gemini-3.5-flash-lite", "free_tier", null, []]]);
+    const profiles = new Map(registry.catalog.model_profiles.map((profile) => [profile.id, profile.model]));
+    assert.deepEqual(registry.agents.map((agent) => profiles.get(agent.model.profile)), Array(5).fill("gemini-3.5-flash-lite"));
+    // The dashboard of the project showed 15, 250,000 and 500 on 2026-12-24.
+    assert.ok(limits.requests_per_minute < 15 && limits.input_tokens_per_minute < 250_000 && limits.requests_per_day < 500);
+  });
+
   it("holds both products at the approved prices, capacity and channel", () => {
     const terms = registry.liveProducts().map((p) => [p.id, p.pricing.pilot.amount, p.pricing.after_pilot.amount, p.capacity.concurrent_pilots, p.delivery_channel, p.approved_discounts.length]);
     assert.deepEqual(terms, [["delivery-harness", 1500, 400, 1, "factory-contract-v1", 0], ["spec-readiness-audit", 350, 250, 1, "manual-owner-review", 0]]);

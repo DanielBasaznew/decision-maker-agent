@@ -12,7 +12,12 @@ let bench: ModelBench;
 beforeEach(async () => { bench = new ModelBench(); await bench.provider.start(); });
 afterEach(() => bench.close());
 
-const withoutFallback = (data: RegistryData) => { data.models.models[0]!.fallbacks = []; };
+/** The approved registry has no fallback. These tests add a second model to show how one would behave. */
+const withFallback = (data: RegistryData) => {
+  const [model] = data.models.models;
+  data.models.models.push({ ...model!, id: FALLBACK });
+  model!.fallbacks = [FALLBACK];
+};
 const agentOf = (data: RegistryData, id: string) => data.agents.find((agent) => agent.id === id)!;
 
 describe("a model call", () => {
@@ -70,8 +75,13 @@ describe("access", () => {
     assert.equal(bench.rows().length, 1);
   });
 
-  it("is not approved in the committed registry", () => {
-    assert.equal(registryWith().models.approved, null);
+  it("goes to the one approved model and to no other, however it fails", async () => {
+    for (const answer of [{ status: 503 }, { status: 404 }, { status: 402 }, { status: 429, body: '{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}' }]) {
+      bench.provider.script = () => answer;
+      await assert.rejects(bench.gateway({ maxAttempts: 2 }).complete(ask()));
+    }
+    // Two attempts while busy, and one for each of the others: gone, payment required, and out of quota.
+    assert.deepEqual(bench.provider.requests.map((r) => r.body.model), Array(5).fill(PRIMARY));
   });
 
   it("needs an active agent and a chosen model", async () => {
@@ -161,13 +171,13 @@ describe("the provider's limits", () => {
 
   it("reads the pause from a Google error, and gives up when it is too long", async () => {
     bench.provider.script = () => ({ status: 429, body: JSON.stringify([{ error: { code: 429, status: "RESOURCE_EXHAUSTED", details: [{ retryDelay: "200s" }] } }]) });
-    await assert.rejects(bench.gateway({ registry: registryWith(withoutFallback) }).complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "minute");
+    await assert.rejects(bench.gateway().complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "minute");
     assert.equal(bench.provider.requests.length, 1);
   });
 
   it("does not ask a model again on a day when its quota is used up, also after a restart", async () => {
     bench.provider.script = () => ({ status: 429, body: '{"error":{"status":"RESOURCE_EXHAUSTED","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}}' });
-    const registry = registryWith(withoutFallback);
+    const registry = registryWith();
     await assert.rejects(bench.gateway({ registry, maxAttempts: 1 }).complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:00:00.000Z");
     bench.store.close();
     const again = bench.state.open();
@@ -194,11 +204,11 @@ describe("the provider's limits", () => {
 
   it("falls back when a model is unavailable or out of quota, and says so", async () => {
     bench.provider.script = (body) => (body.model === PRIMARY ? { status: 503 } : { text: "from the fallback" });
-    const answer = await bench.gateway({ maxAttempts: 2 }).complete(ask());
+    const answer = await bench.gateway({ maxAttempts: 2, registry: registryWith(withFallback) }).complete(ask());
     assert.deepEqual([answer.model, answer.attempts], [FALLBACK, 3]);
     assert.ok(bench.lines.some((line) => line.includes("model fallback")));
 
-    const limited = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_day = 2; }) });
+    const limited = bench.gateway({ registry: registryWith((data) => { withFallback(data); data.models.limits.requests_per_day = 2; }) });
     assert.equal((await limited.complete(ask())).model, FALLBACK);
     assert.equal(bench.provider.requests.length, 4, "the used-up model was not asked");
   });
@@ -224,7 +234,7 @@ describe("the owner's limits", () => {
   });
 
   it("count the reservation while the real usage is unknown, and nothing for a request that was not worked on", async () => {
-    const registry = registryWith((data) => { withoutFallback(data); agentOf(data, "research").budget.tokens_per_day = 2000; });
+    const registry = registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 2000; });
     bench.provider.script = () => ({ status: 503 });
     await assert.rejects(bench.gateway({ registry, maxAttempts: 3 }).complete(ask()), ModelUnavailableError);
     bench.provider.script = () => ({ status: 500 });
@@ -294,7 +304,7 @@ describe("a conversation with tool calls", () => {
   it("stays on its model and returns the provider's data unchanged", async () => {
     const signature = { google: { thought_signature: "opaque==" } };
     bench.provider.script = () => ({ toolCalls: [{ id: "a", name: "save_fact", arguments: '{"team": "larch-labs",  "size": 23}', extra_content: signature }] });
-    const gateway = bench.gateway({ maxAttempts: 1 });
+    const gateway = bench.gateway({ maxAttempts: 1, registry: registryWith(withFallback) });
     const first = await gateway.complete(ask({ tools: [TOOL] }));
     const messages = [...ask().messages, first.message, { role: "tool" as const, toolCallId: "a", name: "save_fact", content: "saved" }];
     bench.provider.script = () => ({ text: "done" });

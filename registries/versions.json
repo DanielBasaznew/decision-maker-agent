@@ -98,5 +98,10 @@
     "record": "models",
     "version": "1.0.0",
     "sha256": "c115cb8309ffc6888b25687da4345a071a4696c998347976a9cd5aa76fb5b315"
+  },
+  {
+    "record": "models",
+    "version": "1.1.0",
+    "sha256": "f353ab13b47de288f7100cbde033af801ce8cb8cb8c666f09e40d656108b622a"
   }
 ]

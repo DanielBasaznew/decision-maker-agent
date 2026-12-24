@@ -19,7 +19,11 @@ export interface CheckReport {
   totals: CallTotals;
 }
 
-const Reply = z.strictObject({ intent: z.enum(["interested", "not_interested", "opt_out"]), team_size: z.int() });
+/** What a specialist would have to read from a reply. budget_usd was not said, so it must stay empty. */
+const Reply = z.strictObject({
+  intent: z.enum(["interested", "not_interested", "opt_out"]), team_size: z.int().nullable(), objection: z.enum(["price", "timing", "trust"]).nullable(),
+  budget_usd: z.number().nullable(), questions: z.array(z.string()),
+});
 const TOOL: ToolSpec = {
   name: "look_up_team", description: "Returns facts about a prospect team.",
   inputSchema: { type: "object", properties: { team: { type: "string" } }, required: ["team"], additionalProperties: false },
@@ -46,10 +50,10 @@ export async function checkModelAccess(deps: { registry: Registry; store: Store;
 
   await check("structured answer", async () => {
     const { value } = await completeJson(gateway, {
-      ...base, agentId: drafter.id, purpose: "check.structured", system: "Classify the reply of an invented prospect.",
-      messages: [{ role: "user", content: "Sounds useful. We are 14 developers. Can you tell me more?" }],
+      ...base, agentId: drafter.id, purpose: "check.structured", system: "Read the reply of an invented prospect. Use null for anything it does not say.",
+      messages: [{ role: "user", content: "Sounds useful for the 14 of us, but it costs more than we planned. How long is the pilot, and does it work with GitHub?" }],
     }, Reply, 0);
-    return { value, passed: value.intent === "interested" && value.team_size === 14, detail: JSON.stringify(value) };
+    return { value, passed: value.intent === "interested" && value.team_size === 14 && value.objection === "price" && value.budget_usd === null && value.questions.length === 2, detail: JSON.stringify(value) };
   });
   const ask: ModelRequest = {
     ...base, agentId: lead.id, purpose: "check.tool_call", system: "You qualify invented prospect teams. Use the tool to look up facts. Never guess.",

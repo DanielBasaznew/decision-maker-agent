@@ -202,3 +202,4 @@ Criteria are **pending** unless a step records evidence. Step 6 covers the regis
 | `DEC-06` | Policy on external services lacking idempotency + lookup | Halt as `ambiguous_needs_owner`; never blind-retry | **`[APPROVED]`** (2026-12-22) |
 | `DEC-07` | 4-week goal & business terms | 6 qualified calls, 2 signed pilots; P1 `$1,500`/`$400`; P2 `$350`/`$250`; 0% default discount; 12 rules (`RULE-01`–`RULE-12`) | **`[APPROVED]`** (2026-12-22) |
 | `DEC-08` | Pilot capacity | Applies to every product (`RULE-13`). At capacity a request waits and the owner is told; it needs a free place **and** approval. Approval alone never lifts the limit. | **`[APPROVED]`** (2026-12-23) |
+| `DEC-09` | Model access | Gemini 3.5 Flash-Lite on the free tier of Google AI Studio for all five agents. No other model, no subscription and no paid use ($0). At most six real requests for the check in Step 9. | **`[APPROVED]`** (2026-12-24) |
