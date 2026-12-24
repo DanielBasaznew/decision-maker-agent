@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,6 +19,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 14: the plan also lists the teams that may get their first message, and the lead gives them to outreach."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Room for hidden thinking, which Gemini counts as output. In the live check of Step 14, 4 of 6 answers of the two agents that think ended at 1,000 tokens before a call was complete. The lead uses the same model and setting."
     }
   ],
   "id": "lead",
@@ -42,7 +48,7 @@
   ],
   "model": {
     "profile": "planning",
-    "max_output_tokens": 1200
+    "max_output_tokens": 3000
   },
   "budget": {
     "turns_per_task": 8,

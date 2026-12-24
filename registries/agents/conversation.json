@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.4.0",
+  "version": "1.6.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -31,6 +31,18 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 14: phrases of the registry for what is often said, and tools for decisions, promises and what only the owner can decide."
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Room in the context for longer conversations: the phrases and references of Step 14 left about 1,000 of 7,000 tokens. The daily token budget is the same."
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Room for hidden thinking, which Gemini counts as output. In the live check of Step 14, 4 of 6 answers of the two agents that think ended at 1,000 tokens before a call was complete."
     }
   ],
   "id": "conversation",
@@ -54,7 +66,7 @@
   ],
   "model": {
     "profile": "planning",
-    "max_output_tokens": 1000
+    "max_output_tokens": 3000
   },
   "budget": {
     "turns_per_task": 6,
@@ -117,7 +129,7 @@
     "RULE-12"
   ],
   "context": {
-    "token_budget": 7000,
+    "token_budget": 9000,
     "sources": [
       {
         "source": "prospect_thread",

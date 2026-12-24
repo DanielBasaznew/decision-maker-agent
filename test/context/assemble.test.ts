@@ -152,9 +152,9 @@ describe("the budget", () => {
     for (let i = 0; i < 120; i++) s.commit(`promise-${i}`, `Send document number ${i} together with a written explanation of every part of it`, "2027-02-01", source);
     assert.throws(() => context("conversation"), (error: ContextBudgetError) => {
       assert.ok(error instanceof ContextBudgetError);
-      assert.ok(error.needed > error.budget && error.budget === 7000);
+      assert.ok(error.needed > error.budget && error.budget === s.registry.agent("conversation").context.token_budget);
       assert.equal(error.sections[0]!.source, "commitments");
-      assert.match(error.message, /mandatory context of conversation needs about \d+ tokens, but its budget is 7000\. Largest parts: commitments \d+/);
+      assert.match(error.message, /mandatory context of conversation needs about \d+ tokens, but its budget is \d+\. Largest parts: commitments \d+/);
       return true;
     });
   });

@@ -59,7 +59,7 @@ describe("a long conversation", () => {
     assert.equal(result.compaction.turns, 434);
     assert.equal(result.compaction.applied, true);
     assert.equal(result.compaction.verbatim, RECENT_TURNS);
-    assert.ok(result.size.estimatedTokens <= 7000 && result.compaction.before.estimatedTokens > 40_000, JSON.stringify(result.compaction));
+    assert.ok(result.size.estimatedTokens <= result.size.budgetTokens && result.compaction.before.estimatedTokens > 40_000, JSON.stringify(result.compaction));
     assert.equal(result.compaction.verbatim + result.compaction.shortened + result.compaction.leftOut, 434);
     for (const text of [...promises, "Send the sandbox checklist", "terms of delivery-harness 1.0.0", "due 2027-06-01", "Twelve people", "OPTED OUT: bo"]) assert.ok(result.text.includes(text), text);
     assert.match(assembleContext(s.session("research"), TASK).text, /Do we need a security review\?/);

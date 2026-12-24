@@ -11,7 +11,7 @@ const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/);
 const quote = z.string().min(3).max(400);
 const choice = z.string().max(80).nullable();
 const choices = z.strictObject({ template: slug, observation: choice, claim: choice, question: choice });
-const CHOICES = "template: its ID. observation: the fact whose quote shows why we write to this team. claim: a reference such as EV-…. question: the fact to ask for. Use only what your context lists, and null for what the template does not have or you leave out.";
+const CHOICES = "template: its ID. observation: the ID of the fact whose quote shows why we write to this team, not the quote. claim: a reference such as EV-…. question: the fact to ask for. Use only what your context lists, and null for what the template does not have or you leave out.";
 
 /** Who wrote the message that the task is about. The answer goes to them. */
 const sender = ({ session, event }: ToolScope): string | null => {
@@ -32,7 +32,7 @@ export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" 
       plan: (input, { session, runId }) => message(mail, session.compose(input, runId)),
     }),
     defineTool({
-      id: "ask_discovery_question", description: "Asks a team that we cannot judge yet for one missing fact. question: the ID of the fact. observation: the fact whose quote shows why we write to them, or null. One question for each task.", does: "act", kind: "message",
+      id: "ask_discovery_question", description: "Asks a team that we cannot judge yet for one missing fact. question: the ID of the fact. observation: the ID of the fact whose quote shows why we write to them, or null. One question for each task.", does: "act", kind: "message",
       input: z.strictObject({ question: slug, observation: choice }),
       plan: ({ question, observation }, { session, runId }) => {
         const { use, templates: [template] } = session.messageOptions(runId);

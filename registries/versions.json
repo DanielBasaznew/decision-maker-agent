@@ -233,5 +233,25 @@
     "record": "agent:research",
     "version": "1.4.0",
     "sha256": "664c4d3911ca363293ac5c6ed051701eacc90798ad2f2a47759c790c93567df3"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.5.0",
+    "sha256": "eda28376b2396aca2ba4ec1cb6916a776abb124deaf25e0d86593ad9d0436d03"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.6.0",
+    "sha256": "cb223099da00f8d92980f3c8e41c5232b83d477b32735730c23eed79642bd75c"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.3.0",
+    "sha256": "43120a234e926c38e0718c89ed217fb193e25f5baea1f2613dbe2add9a1473b1"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.5.0",
+    "sha256": "e3d4437a524c0bfda4a840966647baf45954ad29145f66ba94e0a8133dc9797f"
   }
 ]
