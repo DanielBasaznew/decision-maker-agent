@@ -61,7 +61,7 @@ One executor (LangChain `createAgent` inside a LangGraph graph, [diagram](src/ex
 
 | Adapter Interface | Local Mode (Steps 12–18) | External Mode (connected early in Step 12, market run in Step 19) |
 | --- | --- | --- |
-| Operator endpoint (built) | Stand-in relay | `operator@1.0.0`, not registered yet |
+| Operator endpoint (built) | Stand-in relay | `operator@1.0.0`, registered |
 | Mail, calendar, approvals (built locally) | SQLite services; the pipeline is our database | Market tools **pending `BLK-01`** |
 | `DeliveryAdapter` | Local mock (`manual-owner-review` + `factory@1.0.0` mock) | **Product 1:** *single path* to our own Week 2 harness (`factory@1.0.0`: `submit_order`, `order_status`, `deliver`) — **never dual-submitted** to Sim Hours. **Product 2:** `manual-owner-review` queue |
 | `ModelGateway` (built) | Limits reserved in `model_calls` before each request; scripted provider in tests | Same, with the approved free model. No cost is recorded where none is billed |

@@ -1,0 +1,158 @@
+{
+  "what": "The first official checks of the registered endpoint, over the real relay: every call that arrived and the answer that was given.",
+  "commit": "a77abbe",
+  "source": "Read from the operator's own database (endpoint_messages). Message IDs are left out. The content of a call is deleted once it is answered, so it cannot be shown.",
+  "reported_by_sim_hours": {
+    "check_health": "passed, 638 ms",
+    "check_contract": "8 of 9 rules passed; failed: answers -> start_session -> tool_error",
+    "source": "Daniel Basaznew, from the Sim Hours page. The health result is also in the endpoint list of the Week 3 connection."
+  },
+  "not_known": "Whether operator_token was missing, null or of another type. Only that it was not text.",
+  "calls": [
+    {
+      "tool": "describe",
+      "received_at": "2026-12-24T09:22:52.165Z",
+      "ms_until_answer_stored": 328,
+      "ms_until_relay_took_it": 617,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "contract": "operator",
+          "contract_version": "1",
+          "name": "decision-maker-agent",
+          "version": "0.1.0",
+          "models": [
+            "gemini-3.5-flash-lite"
+          ],
+          "products": [
+            "delivery-harness",
+            "spec-readiness-audit"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "describe",
+      "received_at": "2026-12-24T09:22:57.500Z",
+      "ms_until_answer_stored": 329,
+      "ms_until_relay_took_it": 692,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "contract": "operator",
+          "contract_version": "1",
+          "name": "decision-maker-agent",
+          "version": "0.1.0",
+          "models": [
+            "gemini-3.5-flash-lite"
+          ],
+          "products": [
+            "delivery-harness",
+            "spec-readiness-audit"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "start_session",
+      "received_at": "2026-12-24T09:22:58.282Z",
+      "ms_until_answer_stored": 312,
+      "ms_until_relay_took_it": 580,
+      "relay_said": "accepted",
+      "answer": {
+        "error": {
+          "code": "invalid_arguments",
+          "message": "start_session: world.operator_token: invalid_type"
+        }
+      }
+    },
+    {
+      "tool": "describe",
+      "received_at": "2026-12-24T09:22:58.901Z",
+      "ms_until_answer_stored": 266,
+      "ms_until_relay_took_it": 557,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "contract": "operator",
+          "contract_version": "1",
+          "name": "decision-maker-agent",
+          "version": "0.1.0",
+          "models": [
+            "gemini-3.5-flash-lite"
+          ],
+          "products": [
+            "delivery-harness",
+            "spec-readiness-audit"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "deliver",
+      "received_at": "2026-12-24T09:22:59.535Z",
+      "ms_until_answer_stored": 353,
+      "ms_until_relay_took_it": 685,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "event_id": "check-event_id",
+          "status": "ignored",
+          "summary": "No session is open."
+        }
+      }
+    },
+    {
+      "tool": "status",
+      "received_at": "2026-12-24T09:23:00.282Z",
+      "ms_until_answer_stored": 344,
+      "ms_until_relay_took_it": 637,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "state": "idle"
+        }
+      }
+    },
+    {
+      "tool": "stop",
+      "received_at": "2026-12-24T09:23:00.951Z",
+      "ms_until_answer_stored": 421,
+      "ms_until_relay_took_it": 921,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "stopped": true,
+          "open_actions": 0
+        }
+      }
+    },
+    {
+      "tool": "deliver",
+      "received_at": "2026-12-24T09:23:01.846Z",
+      "ms_until_answer_stored": 307,
+      "ms_until_relay_took_it": 539,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "event_id": "check-event_id",
+          "status": "ignored",
+          "summary": "No session is open."
+        }
+      }
+    },
+    {
+      "tool": "stop",
+      "received_at": "2026-12-24T09:23:02.425Z",
+      "ms_until_answer_stored": 281,
+      "ms_until_relay_took_it": 545,
+      "relay_said": "accepted",
+      "answer": {
+        "output": {
+          "stopped": true,
+          "open_actions": 0
+        }
+      }
+    }
+  ]
+}
