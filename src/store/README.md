@@ -1,6 +1,6 @@
 # Durable state
 
-One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. Real service adapters are not built yet.
+One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. [The endpoint](../endpoint/README.md) brings in the events. Adapters for real services are not built yet.
 
 | Table | Holds |
 | --- | --- |
@@ -20,6 +20,10 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `owner_commands` | Every command that claimed to come from the owner, also refused ones. Append-only |
 | `kill_switch` | Every stop and every resume. Append-only |
 | `closed_pilots` | Pilots whose place the owner has freed |
+| `sessions` | Each simulation that opened a session, its time, and the sealed token of its world while it is open |
+| `contract_answers` | The first answer to each `start_session`, `deliver` and `stop` |
+| `endpoint_messages` | What arrived over a transport, stored before it was acknowledged, and our answer |
+| `offers` | Prices that a message stated, as they were sent |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
 [queue.ts](queue.ts) owns the first three, [agent-runs.ts](agent-runs.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, [ledger.ts](../model/ledger.ts) owns the model tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
@@ -44,7 +48,8 @@ stateDiagram-v2
 - Failures use up attempts, with a growing pause. A stopped worker does not, but after 11 stops the run fails, so one bad job cannot block the queue for ever.
 - A failed run keeps its event, graph state and actions. Nothing deletes it. This is the lesson of interim Scenario C, where clearing failed rows would have deleted the only copy of approved orders.
 
-- **Two clocks.** Events, runs, memory and actions carry business time, which a simulation can move. Jobs, leases and model quotas use real time. A simulated week therefore ends no lease and refills no quota.
+- **Two clocks.** Events, runs, memory and actions carry business time, which is the `virtual_now` of the current session. Jobs, leases, model quotas and the waiting times of a service use real time. A simulated week therefore ends no lease, refills no quota and proves nothing about a lost request.
+- **Later, and one at a time.** A job can be given a business time before which it does not start. Two runs about the same prospect never work at once; a waiting one keeps nobody out.
 
 ## A workflow
 
@@ -101,11 +106,11 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 
 **Limits**
 
-- The waiting times of the action ledger ("not found counts after …", how long a key is remembered) still use business time. That must change before a real service is connected (Step 12).
 - Leases use this machine's clock, and the file must be on a local disk. Several machines are not supported.
 - SIGKILL was tested. Power loss was not; there we rely on SQLite's `synchronous = FULL`.
 - `resolve()` needs a proof that only [the owner boundary](../owner/boundary.ts) can make.
 - A caller that gives one business act two different keys gets two actions. The runtime builds the keys, and the gate refuses any other.
 - Forgetting deletes memory entries only. Events and actions keep their payloads, so a tool must read what a prospect said from memory and not from the event. The graph state of runs that may have used it is deleted too.
-- Payloads are not encrypted. Only invented data belongs here.
-- Nothing polls the queue yet. `Worker.runNext()` handles one job; the scheduler is Step 16.
+- Payloads are not encrypted, except messages of the endpoint until they are answered. Only invented data belongs here.
+- A new session empties the tables of the one before and leaves a copy in `sessions/`. The copies are never deleted by the program.
+- [WorkLoop](../jobs/loop.ts) polls the queue while the endpoint runs. What starts by itself, such as a follow-up or a report, is Step 16.

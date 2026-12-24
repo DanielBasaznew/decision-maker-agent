@@ -2,11 +2,13 @@
 
 What we know about the contract our endpoint must meet in Sim Hours, read on 2026-12-23 through the read-only tools of the Week 3 connection. Nothing was registered, started or changed. This is not Factory contract v1, which our Week 2 harness serves and which has other tools.
 
-**Status: the guide with the fields of all five tools is here since 2026-12-24. What the events carry and what the market's own tools are is still unknown.** The sections from "Does this block Step 10?" on are the record of 2026-12-23 and are not updated.
+**Status: the endpoint is built from the guide (Step 12) and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). It is not registered yet. What the events carry and what the market's own tools are is still unknown.** The sections from "Before the guide" on are earlier records and are not updated.
 
 ## The guide (2026-12-24)
 
-Daniel added "Operator contract v1 (operator@1.0.0): the guide for the Week 3 front door" (PDF, 2 pages, SHA-256 `e4d9acfb…75a4c0e`) to `simhours/contracts/` while Step 11 was being built. We read it. Nothing was built from it, because that is Step 12.
+Daniel added "Operator contract v1 (operator@1.0.0): the guide for the Week 3 front door" (PDF, 2 pages, SHA-256 `e4d9acfb…75a4c0e`) to `simhours/contracts/` while Step 11 was being built. Step 12 is built from it.
+
+**Source evidence.** File `Operator contract v1 (operator@1.pdf`, 80,747 bytes, SHA-256 `e4d9acfbce82e046a065dcabc353791fc8d0fc939760335cf89210b9875a4c0e`, provided by Daniel from the course on 2026-12-24. It stays on this machine and out of Git, because neither the PDF nor the assignment says that it may be passed on. The table below restates its fields in our words.
 
 | Tool | Answer within | In | Out |
 | --- | --- | --- | --- |
@@ -28,12 +30,12 @@ Kinds of event: `tick`, `mail.received`, `approval.decided`, `owner.changed`; th
 | `status` while stopped | Reading works while the switch is on |
 | `virtual_now` | Business time is separate from real time |
 
-**What Step 12 has to solve**
+**What Step 12 had to solve, and how**
 
-- **A run takes longer than `deliver` may.** At 12 model requests a minute, several agents cannot finish in 60 seconds. Store the event, answer `accepted`, and work afterwards. Whether virtual time waits for us is not said.
-- **The first answer to a repeat** has to be stored for `start_session`, `deliver` and `stop`.
-- **Who is the owner?** Our boundary wants a signed command that names the exact proposal. On the relay nothing is signed, so the trust rests on the relay key. The payload of `approval.decided` decides whether an answer can be tied to our proposal at all.
-- **After `stop` no call starts the operator again.** We keep our rule that only the owner resumes.
+- **A run takes longer than `deliver` may.** At 12 model requests a minute, several agents cannot finish in 60 seconds. Done: the event is stored and answered, and the work follows. Whether virtual time waits for us is not said.
+- **The first answer to a repeat** is stored for `start_session`, `deliver` and `stop`, together with what the call did.
+- **Who is the owner?** Our boundary wants a signed command that names the exact proposal. On the relay nothing is signed, so the trust rests on the relay key. For now the owner answers on their own command line, and `approval.decided` approves nothing. Its payload decides whether an answer can be tied to our proposal at all.
+- **After `stop` no call starts the operator again.** Only the owner resumes: `npm run owner -- resume`. So **if "Check contract" calls `stop`, the owner has to resume before the next run.**
 
 **Still unknown**
 

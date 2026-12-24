@@ -115,7 +115,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Revalidate owner authority, prices, product capacity, evidence and opt-outs before execution.
     - Prevent prompt injection, unauthorized tools and duplicate business actions from bypassing policy.
     - Implement and test the kill switch, including owner-only resumption.
-- [ ]  **Step 12 — Service adapters and early Sim Hours integration**
+- [x]  **Step 12 — Service adapters and early Sim Hours integration**
     - Build interfaces and adapters for mail, pipeline, calendar, approvals and delivery.
     - Separate local simulated services from authorized external Sim Hours services.
     - Implement delayed jobs, prospect-level concurrency protection and policy-gated service access.
@@ -260,19 +260,20 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 9 | Read the operator contract and its service schemas (`BLK-01`). Decide the model provider and a spending limit. Verify how many graded attempts there are. |
 | 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
 | 9, closed | The model is chosen and was tried with five requests: [MODEL_ACCESS.md](MODEL_ACCESS.md). **Obtaining the exact operator schemas was not possible and moved to Step 12**, by Daniel's decision of 2026-12-24. It does not block Step 10: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). The number of graded attempts was not looked into, as Daniel asked. |
-| 10, closed | The requirements for the executor are met: [src/executor/README.md](../src/executor/README.md). One part is open: a run that fails, for example because its context does not fit, is kept with its reason, but nobody tells the owner yet (Step 12). |
+| 10, closed | The requirements for the executor are met: [src/executor/README.md](../src/executor/README.md). One part is open: a run that fails, for example because its context does not fit, is kept with its reason, but nobody tells the owner yet (Step 12). Closed there: `npm run owner -- status` lists it. |
 | 11, closed | The requirements below are met, with mock services and a stand-in for the owner: [src/policy/README.md](../src/policy/README.md). |
 | 11, closed | Implement `ToolGate.decide` and `ActionRunner`'s `authorize` ([gate.ts](../src/executor/gate.ts)). Until then `closedGate` refuses every outside act. Tie an approval to the exact input of the call, and connect the kill switch to the job's signal. |
 | 11, closed | Enforce the 13 rules. Today they are only validated. |
 | 11, closed | Check that `resolve()` and `liftOptOut()` are called by the owner. |
 | 11, closed | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
 | 11, closed | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
-| 12 | Extend the ledger's kinds (now message, approval request, pilot order) for calendar, pipeline and other market calls, with a new migration. |
-| 12 | Add a delayed start for a new job, and at most one active run per prospect. Waiting until a known time exists. |
-| 12 | Tell the owner about failed runs. |
-| 12 | Replace the mock tools of [demo/agents/](../demo/agents/). `book_call` has no mock, because the ledger has no kind for it. A tool must not return approval notes: they name the owner. |
-| 12 | Replace the stand-in for the owner: how they are recognised, how their answers and stops arrive, and how `requests()` and `notices()` reach them. Decide who may store an event with the source `owner`. |
-| 12 | Take over the operator contract from its guide, answer `deliver` before the work is done, and find out what is still unknown: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). |
+| 12, closed | Built and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). **Not done, because it needs a registered endpoint: the checks of Sim Hours, practice access, readers for real events, and adapters for the market's tools.** |
+| 12, closed | Extend the ledger's kinds for calendar, pipeline and other market calls. *Not needed yet:* an invitation is a message through the calendar service, and the pipeline is our own database. Decide again when the market's tools are known. |
+| 12, closed | Add a delayed start for a new job, and at most one active run per prospect. Waiting until a known time exists. |
+| 12, closed | Tell the owner about failed runs. |
+| 12, closed for the tools of this step; the others follow in 13 to 15 | Replace the mock tools of [demo/agents/](../demo/agents/). `book_call` has no mock, because the ledger has no kind for it. A tool must not return approval notes: they name the owner. |
+| 12, closed | Replace the stand-in for the owner: how they are recognised, how their answers and stops arrive, and how `requests()` and `notices()` reach them. Decide who may store an event with the source `owner`. |
+| 12, closed; the unknown parts move to the first practice session | Take over the operator contract from its guide, answer `deliver` before the work is done, and find out what is still unknown: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). |
 | 12 | Tell the policy gate which services are sandbox (`sandbox` in `assembleOperator`). Everything else is refused. |
 | 12 | Give the waiting times of the action ledger real time (`ActionRunner`). Jobs, leases and model quotas have it since Step 10, so business time may jump. |
 | 13, closed early | **Decide about the output limits** (`DEC-10`). Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |

@@ -7,7 +7,7 @@
 | `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence). Step 8 adds `evidence/`: example contexts, permissions, forgetting and compaction sizes from `npm run demo:memory`. Step 10 adds traces of the offline demonstration and of the live trials. Step 11 adds policy decisions, owner's answers and the kill switch. | 5 onward |
 | `cases/<id>.json` | Case definitions with `source_type` and `source_ref` | 18 |
 | `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k` | 18 |
-| `contracts/` | Adapter and Factory contract v1 results | 12, 15, 19 |
+| `contracts/` | Results of our own contract checks, and later of the official ones. `operator-v1/` is from Step 12. | 12, 15, 19 |
 | `unit/pre-step-NN/` | Findings and verification of an audit between two steps | before 9 |
 | `recovery/` | Crash, duplicate and outage results | 7, 10, 11, 16, 18 |
 | `scenarios/` | Before and after results for the interim scenarios | 18 |

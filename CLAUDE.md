@@ -64,7 +64,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 
 ## Policy and owner
 
-- Follow [src/policy/README.md](src/policy/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.
+- Follow [src/policy/README.md](src/policy/README.md) and, for everything that Sim Hours calls, [src/endpoint/README.md](src/endpoint/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.
 - What a condition leads to is decided in `rules.json`, not in code. A new condition needs its detector in [conditions.ts](src/policy/conditions.ts) in the same change.
 - What only the owner may do takes an `OwnerProof`. Only [the owner boundary](src/owner/boundary.ts) makes one. No agent, tool or message may reach the owner's key or approve anything.
 - An approval never lifts a rule that says `never` or a taken place. Do not pass an answer through a LangGraph interrupt: wake the run, and the gate asks again.
@@ -81,7 +81,8 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery.
-- Tests and default runs stay offline. Do not remove or bypass [the offline guard](src/safety/offline-guard.ts). An external mode needs its own approved step.
+- Tests and default runs stay offline. `npm run operator` may reach Sim Hours and nothing else, and Daniel decides when it runs with a real key.
+- Do not write a reader for an event or an adapter for a market tool before its real form has been seen. Do not remove or bypass [the offline guard](src/safety/offline-guard.ts). An external mode needs its own approved step.
 - Settings go in `.env`, which Git ignores; document new ones in `.env.example` without values.
 - Do not submit anything to Sim Hours or start a graded run. Daniel does that.
 - Limits on what agents may do belong in deterministic code, not in prompts.

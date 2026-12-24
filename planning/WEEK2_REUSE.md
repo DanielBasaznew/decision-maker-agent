@@ -65,13 +65,27 @@ No code was copied. The executor is new and uses LangChain and LangGraph. The We
 
 The policy gate, the approvals and the owner desk are new.
 
+## Ported in Step 12
+
+| Week 2 file | Here | Kept | Changed |
+| --- | --- | --- | --- |
+| `src/relay/connection.ts`, `limits.ts` | [connection.ts](../src/relay/connection.ts), [limits.ts](../src/relay/limits.ts) | One session with its own sockets, a limit on opening it, rate limits, backoff | Only the client's name |
+| `src/relay/items.ts` | [items.ts](../src/relay/items.ts) | The form of an item as seen in real traffic | Fields that were never seen are not read |
+| `src/relay/worker.ts` | [worker.ts](../src/relay/worker.ts) | Store, acknowledge, handle, reply; polling is never held up; recovery | Moves messages only. An error of ours is tried again. |
+| `src/store/messages.ts` | [inbox.ts](../src/store/inbox.ts), [reception.ts](../src/endpoint/reception.ts) | The first answer to a message is kept and sent again | No processing state, because every call is idempotent. Used by both transports. |
+| `src/http/auth.ts`, `server.ts`, `replay.ts`, `src/mcp/server.ts` | [signature.ts](../src/endpoint/signature.ts), [front-door.ts](../src/endpoint/front-door.ts) | Signature over the exact bytes, before parsing | The five operator tools, one tolerance, no batches |
+| `src/secrets.ts` | [secrets.ts](../src/secrets.ts) | AES-256-GCM | Own key label. The key is made on this machine. |
+| `src/world/destination.ts` | [destination.ts](../src/world/destination.ts) | Where a token may be sent | One fixed host, and the expiry is part of the check |
+| `test/fake-relay.ts` | [fake-relay.ts](../test/support/fake-relay.ts) | The simulated relay with outages and half-open connections | Deadlines of the operator contract |
+
+`@modelcontextprotocol/sdk` 1.32.2 is the version of Week 2. `undici` is 6.29.2 instead of 6.21.2, which has published security problems. **Week 2 still uses the old one.**
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
-| `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
 | Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
-| Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
-| Relay and MCP, `src/relay/`, `src/mcp/` | 12, 19 | Waits for the operator contract (`BLK-01`). |
+| Factory contract v1, `src/contract/schemas.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
+| `src/world/client.ts`, the client for the world's tools | First practice session | Which tools the market has (`BLK-01`) |
 
 **Not reused:** the coding-agent runners, product repositories, deployment and examiner code, `@earendil-works/pi-coding-agent`, and any Week 2 credential or GitHub App.

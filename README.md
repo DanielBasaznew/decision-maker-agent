@@ -8,24 +8,24 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 11 of 20: a deterministic [policy gate](src/policy/README.md) enforces the owner's 13 rules on every act of the five agents.** What needs the owner waits for a signed answer to that exact proposal, and a kill switch stops everything until the owner resumes. Tools, services and the owner's channel are still stand-ins with invented data, so nothing can act outside; real adapters are Step 12. A run survives a killed process and continues where it was. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, and few live trials were made ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider. The guide to the [Sim Hours operator contract](planning/OPERATOR_CONTRACT.md) is now known, but not the tools of the market itself.
+**Step 12 of 20: the [operator endpoint](src/endpoint/README.md) for Sim Hours is built and tested on this machine, but not registered yet.** It serves the five tools of the [operator contract](planning/OPERATOR_CONTRACT.md) over the relay or signed HTTPS, stores every event before it answers, and survives a killed process. Behind it, a deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. **What real market events contain and which tools the market offers is unknown until the first practice session**, so events are kept and not worked on, and all services are local. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with few live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
 
-| Implemented (Steps 5 to 11) | Planned |
+| Implemented (Steps 5 to 12) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 13 rules, 2 products and 5 agents | The owner's real channel for approvals and notices (Step 12) |
+| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | The checks of Sim Hours and a practice session (needs registration) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Discovery strategy and message templates (Steps 13 and 14) |
 | Offline demonstration of the OpenAPI audit | Delivery of either product through its channel (Step 15) |
 | Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 17 to 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A scheduler that polls the queue (Step 16) |
-| Recovery after a crash, tested by killing processes, against mock services only | Real tools for the agents (Steps 12 to 15) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | Work that starts by itself, such as follow-ups and reports (Step 16) |
+| Recovery after a crash, tested by killing processes, against mock services only | Tools to delegate, draft, send, book and order (Steps 13 to 15) |
 | [Shared agent executor](src/executor/README.md) on LangChain and LangGraph, with limits, a check of claimed acts, and traces | Discovery, drafting and negotiation that are measured (Steps 13 and 14) |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
 | Each agent's own context, within its budget, that keeps every open promise | Discovery-driven questions (Step 13) |
 | [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, with one approved free model | A second model or paid use: only by a new decision |
-| JSON logger that redacts secrets | Real service adapters (Steps 12, 15 and 19) |
+| [Local services](src/services/local.ts) for mail, calendar, approvals and delivery | Readers for market events and adapters for market tools (first practice session) |
 | [Policy gate, approvals and kill switch](src/policy/README.md) | Approved message templates (Step 14) |
-| Sandbox-only configuration and a guard that blocks outbound connections | The operator endpoint for Sim Hours (Step 12) |
-| Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 13 to 15) |
+| JSON logger that redacts secrets, and a guard that blocks outbound connections | Delivery through the Week 2 harness (Step 15) |
+| [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | The behaviour of the five agents (Steps 13 to 15) |
 
 ## Setup and Verification
 
@@ -39,6 +39,9 @@ npm start       # check local storage, the offline guard and the registry, then 
 
 | Command | Use |
 | --- | --- |
+| `npm run operator` | Start the operator endpoint. Needs a relay key in `.env` ([.env.example](.env.example)). |
+| `npm run owner -- <command>` | The owner's status, approvals, stop and resume. Without a command it lists them. |
+| `npm run demo:endpoint -- <new file>` | Our own contract check of the endpoint, with a stand-in for the relay |
 | `npm run registry:check` | Validate the registry and confirm that OFFER.md and RULES.md match it |
 | `npm run registry:update` | Record new versions after an edit and rewrite both documents |
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
@@ -48,28 +51,32 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
-`npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, only `model:check` and `demo:agents:live` need the network and a key. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/) and [evals/recovery/](evals/recovery/).
+`npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, only `operator`, `model:check` and `demo:agents:live` need the network and a key. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/) and [evals/recovery/](evals/recovery/).
 
 ## Source Layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/main.ts`, `src/smoke.ts` | Entry point and the checks it runs |
+| `src/main.ts`, `src/smoke.ts` | The check of the machine and the configuration |
+| `src/serve.ts`, `src/program.ts` | The operator program |
+| `src/endpoint/`, `src/relay/` | The operator contract and its two transports. [How it works, with a diagram](src/endpoint/README.md). |
+| `src/services/`, `src/tools/`, `src/world/` | Local services, the tools of the agents, and where a token may be sent |
 | `src/config.ts` | Settings from the environment |
 | `registries/` | The business configuration, the source of truth for goal, rules, products and agents. [How to change it](registries/README.md). |
 | `src/registry/` | Schemas, validation, loading, document generation and evidence check |
 | `demo/openapi-audit/` | The [demonstration](demo/openapi-audit/README.md) behind the second product |
 | `src/store/` | SQLite: migrations, events, runs, queue, graph state and action ledger. [How it works and what it guarantees](src/store/README.md). |
-| `src/jobs/` | The worker that holds the lease of a run and decides what an error means for it |
+| `src/jobs/` | The worker that holds the lease of a run, the loop that keeps it busy, and the way from a market event to an agent |
 | `src/executor/` | The shared executor of the agents. [How it works, with a diagram](src/executor/README.md). |
 | `src/actions/` | The only way to cause an outside effect: send, reconcile or ask the owner. Also the interface for service adapters. |
 | `src/memory/` | Scoped memory: entries, permissions of an agent, readable files and snapshots. [How it works](CONTEXT.md). |
 | `src/context/` | Builds an agent's context from its recipe, within its budget |
 | `src/model/` | The model gateway: requests, limits, ledger, checked proposals. [How it works](src/model/README.md). |
+| `demo/endpoint/` | The recorded contract check |
 | `demo/agents/` | Mock tools and the demonstration of the five agents |
 | `demo/memory/` | An invented sales conversation, for tests and evidence |
 | `src/policy/` | The policy gate: rules, decisions and what a text says. [How it works, with a diagram](src/policy/README.md). |
-| `src/owner/` | Who is the owner, and the commands only they can give |
+| `src/owner/` | Who is the owner, the commands only they can give, and their command line |
 | `src/operator.ts` | Puts the parts together, so that every act passes the gate |
 | `src/safety/` | Offline guard and kill switch |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
@@ -82,8 +89,9 @@ Later steps add a folder when they add code. No empty module is created in advan
 
 - **Framework:** [LangChain](https://github.com/langchain-ai/langchainjs) 1.6.14 and [LangGraph](https://github.com/langchain-ai/langgraphjs) 1.8.2 with `@langchain/core` 1.5.7 and `@langchain/langgraph-checkpoint` 1.2.3 (all MIT) run the agents. The decision, its outcome and the earlier choice are `ADR-13` and `ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md).
 - **Models:** Gemini 3.5 Flash-Lite through the free tier of Google AI Studio, so far for 37 test requests.
+- **Endpoint:** the [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) 1.32.2 and [undici](https://github.com/nodejs/undici) 6.29.2 (both MIT) carry the contract and the relay connection.
 - **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
-- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,actions}.ts`, `src/jobs/worker.ts`, `src/safety/kill-switch.ts` and `src/model/{gateway,http,ledger,structured,errors}.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
+- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts`, `src/relay/{connection,limits}.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,actions}.ts`, `src/jobs/worker.ts`, `src/safety/kill-switch.ts`, `src/relay/{items,worker}.ts`, `src/endpoint/{front-door,signature}.ts`, `src/store/inbox.ts`, `src/world/destination.ts`, `src/secrets.ts` and `src/model/{gateway,http,ledger,structured,errors}.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 - **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
 
 ## Interim Status (Step 4)
@@ -111,7 +119,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
 - [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.
 - [planning/SIM_HOURS_DISCOVERY.md](planning/SIM_HOURS_DISCOVERY.md) — Read-only live discovery of Sim Hours MCP capabilities, verified contracts, remaining blockers, and manual actions required.
-- [planning/OPERATOR_CONTRACT.md](planning/OPERATOR_CONTRACT.md) — What the guide to `operator@1.0.0` says, how our design meets it, and what is still unknown before Step 12.
+- [planning/OPERATOR_CONTRACT.md](planning/OPERATOR_CONTRACT.md) — What the guide to `operator@1.0.0` says, how the endpoint meets it, and what is still unknown.
 - [planning/MODEL_ACCESS.md](planning/MODEL_ACCESS.md) — The approved model, what was verified and measured, and how the choice was made.
 - [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) — Approved revised roadmap, how the step numbers changed, and what each later step must take over. The [first roadmap](planning/MASTER_ROADMAP_ORIGINAL.md) and its proposed clarifications are kept.
 

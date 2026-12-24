@@ -2,7 +2,7 @@
 
 Decides what an agent may do, before it does it. The 14 rules come from [registries/rules.json](../../registries/rules.json) and the limits from `owner.json`; the code only knows how to recognise each condition. No model takes part in a decision.
 
-**No real service is connected.** Everything here was tried with mock services, and the owner's commands come from a stand-in ([mock-owner.ts](../../demo/agents/mock-owner.ts)). Both are replaced in Step 12.
+**No real service is connected.** Everything here was tried with local services. The owner answers with [`npm run owner`](../endpoint/README.md#the-owners-channel); the demonstrations use a stand-in.
 
 ```mermaid
 flowchart TB
@@ -103,6 +103,7 @@ Every order still needs the owner's approval (RULE-05). An agent can repeat an o
 
 - **Anybody who runs the operator can stop it. Only a signed command of the owner starts it again**, and it must name the stop in force, so an old command cannot end a new stop.
 - While it is on, no job is claimed, no model is called, no run writes and nothing is sent. Running work is cut off and given back without losing an attempt.
+- The `stop` of the simulation sets it too, and also ends its session for good.
 - It is a row in the database, so every process sees it and a restart changes nothing. If it cannot be read, it counts as on.
 - Status, open requests and notices can still be read. `lookUp` asks a service what became of an unclear act and sends nothing.
 - An approval that arrives while it is on is kept, and checked again after the owner resumes.
@@ -123,6 +124,6 @@ A working process gave its run back 127 to 159 ms after the command in five meas
 - The text check uses English word patterns. It can refuse a harmless sentence: a discovery question of the real model with the words "without supervision" is denied under RULE-12. It could also miss a claim in unusual words, if the sentence still looked like a plain question or a courtesy.
 - Until there are approved templates (Step 14), almost every message that answers nothing waits for the owner.
 - The owner's reason for a no is stored, but the agent does not get it. A summary that an agent writes is not checked for truth.
-- `refresh()` runs before each job and each command. Nothing polls yet, so an expired request is closed when the next one comes (Step 16).
-- The key proves only that the adapter signed. How the owner is recognised there is Step 12. A stored event with the source `owner` is trusted too, so the adapter that stores events must not let anybody else use that name.
+- `refresh()` runs before each job and each command, and at least once a second while the endpoint runs.
+- The key proves only that somebody could read the owner's key file. A stored event with the source `owner` is trusted too. The endpoint never uses that name.
 - An approval's proposal is deleted when the prospect asks to be forgotten. A hash of its wording stays.
