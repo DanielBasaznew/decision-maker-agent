@@ -38,6 +38,7 @@ describe("one executor for all five agents", () => {
       assert.deepEqual(started.tools_not_built, id === "conversation" ? ["book_call"] : []);
       for (const other of AGENTS.filter((name) => name !== id)) assert.ok(!system.includes(registry.agent(other).instructions[0]!));
     }
+    assert.doesNotMatch(JSON.stringify(bench.provider.requests.map(({ body }) => body)), new RegExp(registry.owner.name.replace(" ", "|"), "i"), "a provider does not learn the owner's name");
     assert.equal(new Set(bench.provider.requests.map((_, i) => systemOf(body(i)))).size, 5);
     assert.equal(bench.store.db.get<{ n: number }>("SELECT COUNT(DISTINCT agent_id) AS n FROM model_calls WHERE state = 'ok'")!.n, 5);
   });
@@ -261,6 +262,7 @@ describe("isolation", () => {
       assert.equal(await bench.worker().runNext(), "succeeded", bench.run(runId).last_error ?? "");
     }
     assert.equal(bench.provider.requests.length, 10);
+    assert.doesNotMatch(JSON.stringify(bench.provider.requests.map(({ body }) => body)), new RegExp(bench.scenario.registry.owner.name.replace(" ", "|"), "i"), "nor does the name of the owner");
     assert.doesNotMatch(JSON.stringify(bench.provider.requests.filter((_, i) => i > 1)), /halibut|brine/i);
   });
 

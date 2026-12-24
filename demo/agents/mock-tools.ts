@@ -24,7 +24,11 @@ export function mockTools(service: ExternalService): AgentTool[] {
     defineTool({ id: "read_prospect", description: "Returns what we know about the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("prospect", ["fact", "preference", "objection", "question"])) }),
     defineTool({ id: "read_thread", description: "Returns the conversation with the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => session.thread().map(({ direction, person, text }) => ({ direction, person, text })) }),
     defineTool({ id: "read_product", description: "Returns fit criteria and limitations of the live products.", does: "read", authoritative: true, input: nothing, read: (_, { registry }) => registry.liveProducts().map(({ id, summary, customer_fit, limitations }) => ({ id, summary, customer_fit, limitations })) }),
-    defineTool({ id: "read_offer", description: "Returns the price and the claims of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => ({ pricing: registry.product(product).pricing, claims: registry.sellableClaims(product).map(({ id, claim, qualifier }) => ({ id, claim, qualifier })) }) }),
+    defineTool({ id: "read_offer", description: "Returns the price and the claims of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => {
+      // Not the note about who approved the price: it names the owner.
+      const { currency, pilot, after_pilot } = registry.product(product).pricing;
+      return { pricing: { currency, pilot, after_pilot }, claims: registry.sellableClaims(product).map(({ id, claim, qualifier }) => ({ id, claim, qualifier })) };
+    } }),
     defineTool({ id: "read_evidence", description: "Returns the claims of one product with their evidence.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => registry.sellableClaims(product).map(({ id, claim, qualifier }) => ({ id, claim, qualifier })) }),
     defineTool({ id: "read_pilot_spec", description: "Returns the agreed pilot specification.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("operational", ["pilot_specification"])) }),
     defineTool({ id: "poll_order_status", description: "Returns the state of the pilot orders of this prospect.", does: "read", input: nothing, read: (_, { session }) => session.actions("pilot_order") }),

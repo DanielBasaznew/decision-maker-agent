@@ -1,0 +1,64 @@
+// The same five tasks once with the real model: invented data, mock tools and a mock service. No prospect is contacted.
+// Usage: npm run demo:agents:live. It needs the owner's approval in registries/models.json and a key, and can reach no other
+// address. The limit counts every request this state folder has ever sent, so starting it again does not raise it.
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { loadConfig } from "../../src/config.ts";
+import { exportTrace } from "../../src/executor/trace.ts";
+import { Logger } from "../../src/log.ts";
+import { OpenAiTransport } from "../../src/model/http.ts";
+import type { Transport } from "../../src/model/types.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
+import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
+import { Scenario } from "../memory/scenario.ts";
+import { addTasks, dropHistory, makeWorker, MockOwner, openService } from "./office.ts";
+
+/** Approved for Step 10, repeats included. */
+const REQUESTS = 20;
+
+const log = new Logger();
+const config = loadConfig(process.env);
+const registry = loadRegistry(config.registryDir);
+const { provider, approved } = registry.models;
+installOfflineGuard(approved ? [new URL(provider.base_url).hostname] : []);
+const key = process.env["DMA_MODEL_API_KEY"] ?? "";
+log.registerSecret(key);
+if (!approved) throw new Error("the owner has not approved access to the model provider (registries/models.json); nothing was sent");
+const provided = new OpenAiTransport(provider.base_url, key);
+/** Everything sent is invented. The owner's name is the only real one in the registries, so a request with it stops here. */
+const transport: Transport = {
+  external: provided.external,
+  send: (request, signal) => {
+    if (registry.owner.name.split(" ").some((name) => JSON.stringify(request).toLowerCase().includes(name.toLowerCase()))) throw new Error("the request names the owner; nothing was sent");
+    return provided.send(request, signal);
+  },
+};
+
+const dir = join(config.stateDir, "step-10-live");
+const first = !existsSync(join(dir, "agent.db"));
+mkdirSync(dir, { recursive: true, mode: 0o700 });
+const s = new Scenario(registry, dir);
+if (first) { s.seed(); addTasks(s); dropHistory(s); }
+s.now = Date.parse("2027-01-04T12:00:00Z");
+const service = openService(s);
+const owner = new MockOwner();
+const work = async () => { while (await makeWorker(s, { service, owner, transport, log, gateway: { maxAttempts: 2, totalRequests: REQUESTS } }).runNext()) { /* until nothing is due */ } };
+try {
+  await work();
+  // The database is opened again and the stand-in for the owner says yes, so the waiting run continues from its saved state.
+  s.reopen();
+  owner.approve(s);
+  await work();
+  const runs = s.store.db.all<{ run_id: string; agent_id: string; result_json: string | null; state: string; last_error: string | null }>(
+    "SELECT a.run_id, a.agent_id, a.result_json, r.state, r.last_error FROM agent_runs a JOIN runs r USING (run_id) ORDER BY a.rowid");
+  const report = {
+    runs: runs.map(({ run_id, agent_id, result_json, state, last_error }) => ({ agent: agent_id, state, last_error, result: JSON.parse(result_json ?? "null") as unknown, trace: exportTrace(s.store, run_id, "").map(({ step, turn, action, result, reason, tokens_total }) => ({ step, turn, action, result, reason, tokens_total })) })),
+    sent_to_the_mock_service: s.store.db.all<{ kind: string; business_key: string; payload_json: string; state: string }>("SELECT kind, business_key, payload_json, state FROM action_ledger WHERE service = 'delivery' AND run_id IN (SELECT run_id FROM agent_runs) ORDER BY rowid").map((row) => ({ ...row, payload_json: JSON.parse(row.payload_json) as unknown })),
+    requests: s.store.db.all("SELECT agent_id, purpose, attempt, model, reported_model, state, http_status, error, input_tokens, output_tokens, total_tokens, duration_ms, billing, cost_usd, list_price_usd FROM model_calls ORDER BY id"),
+    totals: s.store.modelCalls.totals(), request_limit: REQUESTS, paid_usd: 0,
+  };
+  console.log(log.scrub(JSON.stringify(report, null, 2)));
+} finally {
+  service.close();
+  s.store.close();
+}

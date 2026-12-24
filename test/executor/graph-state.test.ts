@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { emptyCheckpoint } from "@langchain/langgraph-checkpoint";
 import { keepTracesHere } from "../../src/executor/graph.ts";
+import { exportTrace } from "../../src/executor/trace.ts";
 import { LeasedSaver } from "../../src/executor/saver.ts";
 import { nextDay } from "../../src/model/ledger.ts";
 import { AgentBench, allowAll, call, finish, lastResults, offered, ownerGate, say, systemOf, turnOf } from "../support/agent-bench.ts";
@@ -330,6 +331,23 @@ describe("what the graph state holds", () => {
     const [context] = bench.steps(runId, "context");
     assert.match(context.sha256, /^[0-9a-f]{64}$/);
     assert.ok(systemOf(bench.provider.requests[0]!.body).length > 500);
+  });
+});
+
+describe("the exported trace", () => {
+  it("has the agreed fields, what the ledger counted, and nothing anybody wrote", async () => {
+    script(say(hello("first", "SECRET MESSAGE"), order), say(finish(["send_message"], "SECRET SUMMARY")));
+    const runId = bench.assign("outreach");
+    await bench.worker().runNext();
+    const lines = exportTrace(bench.store, runId, "abc123");
+    assert.deepEqual(lines.map(({ step }) => step), ["started", "context", "model", "tool", "tool", "context", "model", "review", "finished"]);
+    for (const line of lines) assert.deepEqual([line.run_id, line.git_sha, line["agent_id"], line["trigger"], line["agent_version"], line.sim_day], [runId, "abc123", "outreach", "task_assigned", "1.0.0", bench.scenario.session("lead", null).today]);
+    const [, context, model, sent, refused] = lines as any[];
+    assert.ok(context.context_summary.sections.length > 3);
+    assert.deepEqual([model.model, model.tokens_in, model.tokens_out, model.tokens_total, model.cost_usd, model.attempts], ["gemini-3.5-flash-lite", 100, 20, 130, 0, 1]);
+    assert.deepEqual([sent.action, sent.policy_tier, sent.result, sent.idempotency_key], ["send_message", "act_and_notify", "done", bench.store.actions.inState("succeeded").find((row) => row.run_id === runId)!.action_id]);
+    assert.deepEqual([refused.action, refused.result, refused.reason], ["submit_pilot_order", "refused", "outreach has no tool with this name"]);
+    assert.doesNotMatch(JSON.stringify(lines), /SECRET|Twelve/);
   });
 });
 

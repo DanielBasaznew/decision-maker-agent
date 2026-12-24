@@ -13,8 +13,8 @@ const DAY = 86_400_000;
 const TOPICS = ["our build pipeline", "the staging database", "how releases are reviewed", "the payment integration", "test data", "on-call duty", "the mobile client", "error budgets"];
 
 export class Scenario {
-  readonly dir = mkdtempSync(join(tmpdir(), "dma-memory-"));
-  readonly path = join(this.dir, "agent.db");
+  readonly dir: string;
+  readonly path: string;
   now = Date.parse("2027-01-04T08:00:00Z");
   store: Store;
   registry: Registry;
@@ -25,7 +25,10 @@ export class Scenario {
   ahead = 0;
   #sequence = 0;
 
-  constructor(registry = loadRegistry("registries")) {
+  /** dir: a folder to keep, for example one that several processes use. Without it, a temporary one. */
+  constructor(registry = loadRegistry("registries"), dir = mkdtempSync(join(tmpdir(), "dma-memory-"))) {
+    this.dir = dir;
+    this.path = join(dir, "agent.db");
     this.registry = registry;
     this.store = this.connect();
     this.memory = new Memory(this.store, registry);

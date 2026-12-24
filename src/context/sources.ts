@@ -61,7 +61,8 @@ const productFacts = (pick: (product: Product, session: AgentSession) => object)
  * Everything from memory goes through the session, so an agent's record decides what it gets.
  */
 export const READERS: Readonly<Record<string, Reader>> = {
-  owner_goal: ({ registry: { owner } }) => ({ items: [must("owner", json({ owner: owner.name, version: owner.version, ...owner.goal }))] }),
+  // Without the owner's name: a model does not need it, and a provider may keep what it is sent.
+  owner_goal: ({ registry: { owner } }) => ({ items: [must("owner", json({ version: owner.version, ...owner.goal }))] }),
   owner_rules: ({ registry, agent }) => ({
     items: registry.rules.filter((rule) => !agent.policies.includes(rule.id)).map((rule) => must(rule.id, `- ${rule.id} ${rule.title} (${rule.scope})`)),
   }),
