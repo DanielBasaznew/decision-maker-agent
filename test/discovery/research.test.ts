@@ -51,6 +51,9 @@ describe("findings", () => {
     says("We are 30 engineers by now.");
     bench.finds(TEAM, [size(30)]);
     assert.deepEqual([result("engineers"), bench.view(TEAM).fits.find(({ product }) => product === HARNESS)!.verdict], ["failed", "rejected"]);
+    const [reason, ...more] = bench.discovery.notReady()[0]!.products.find(({ product }) => product === HARNESS)!.does_not_fit;
+    assert.deepEqual([more, reason!.criterion, reason!.fact, reason!.answer], [[], bench.scenario.registry.product(HARNESS).customer_fit.who, "engineers", "30"]);
+    assert.match(bench.scenario.memory.entry(reason!.entry)!.source, /^event mail\//);
     bench.receive(listing("Fennel Pike", { text: "We are 14 engineers. Come and see." }));
     await bench.work();
     const newest = bench.discovery.originals(TEAM).find(({ value }) => /14 engineers/.test(value.text))!.id;
@@ -138,6 +141,7 @@ describe("the research agent", () => {
     bench.provider.script = (body) => (offered(body).includes("record_findings") && turnOf(body) === 1 ? say(call("record_findings", { findings: [] })) : say(finish()));
     await bench.work();
     assert.equal(bench.view(TEAM).stage, "insufficient");
+    assert.deepEqual(bench.store.pipeline.history(TEAM).map(({ stage }) => stage), ["new", "insufficient"]);
     const [waiting] = bench.discovery.plan().waiting_for_answers;
     assert.deepEqual(waiting, { prospect: TEAM, unknown: ["engineers", "specifiable-backlog", "planned-api-work", "openapi-description"] });
   });

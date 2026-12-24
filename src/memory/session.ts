@@ -1,4 +1,4 @@
-import { Discovery, type Claimed, type OwnerQuestion, type Plan, type TeamView } from "../discovery/discovery.ts";
+import { Discovery, type Claimed, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
 import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
@@ -181,11 +181,10 @@ export class AgentSession {
   }
 
   /** Stores answers that stand in those texts, and returns what follows from them for the fit. */
-  recordFindings(claimed: readonly Claimed[], runId: string): ReturnType<Discovery["recordFindings"]> & { view: TeamView } {
+  recordFindings(claimed: readonly Claimed[], runId: string): ReturnType<Discovery["recordFindings"]> {
     this.#needTool("record_findings");
     this.#allow("write", "prospect");
-    const prospect = this.#needProspect();
-    return { ...this.#discovery.recordFindings(prospect, this.#agent.id, claimed, runId), view: this.#discovery.view(prospect) };
+    return this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */

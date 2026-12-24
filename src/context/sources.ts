@@ -84,6 +84,7 @@ export const READERS: Readonly<Record<string, Reader>> = {
   }),
   order_status: (session) => ({ items: session.actions("pilot_order").map((action) => must(action.action_id, `- order "${neutralise(action.business_key)}" through ${action.service}: ${action.state}${action.external_id ? `, their ID ${neutralise(action.external_id)}` : ""}, ${action.updated_at}`)) }),
   opt_out_flag: (session) => {
+    if (session.prospect === null) return { items: [] };
     const optOuts = session.optOuts();
     if (optOuts.length === 0) return { items: [must("opt-out", "NO opt-out on record.")] };
     return { items: optOuts.map((entry) => must("opt-out", `OPTED OUT: ${entry.person ?? "the whole team"}, on ${entry.at.slice(0, 10)}. Send them nothing.`)) };
@@ -106,7 +107,7 @@ export const READERS: Readonly<Record<string, Reader>> = {
   },
   /** For the work as a whole: what only the owner knows. For one team: what has to be found out about it. */
   discovery_strategy: (session, { productId }) => {
-    if (session.agent.kind === "lead") return { items: session.ownerQuestions().map(({ id, question, needed_before, state }) => must(id, `- ${id}, needed before ${needed_before === "offer" ? "an offer" : "the first message to anybody"}, ${state === "asked" ? "asked and not answered yet" : state}: ${question}`)) };
+    if (session.prospect === null || !session.agent.memory.read.includes("prospect")) return { items: session.ownerQuestions().map(({ id, question, needed_before, state }) => must(id, `- ${id}, needed before ${needed_before === "offer" ? "an offer" : "the first message to anybody"}, ${state === "asked" ? "asked and not answered yet" : state}: ${question}`)) };
     const facts = session.factsToFind(productId);
     const known = facts.filter(({ state }) => state === "known").map(({ id }) => id);
     return { items: [

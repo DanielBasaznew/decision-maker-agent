@@ -53,6 +53,13 @@ export interface Candidate {
   still_open: { fact: string; question: string; result: "missing" | "conflict" }[];
 }
 
+/** Why a team is rejected, or cannot be judged yet: for each product what does not fit, and what is unknown or contradicts itself. */
+export interface NotReady {
+  prospect: string;
+  stage: "rejected" | "insufficient";
+  products: { product: string; does_not_fit: { criterion: string; fact: string; answer: string; entry: string }[]; unknown: string[]; contradicts_itself: string[] }[];
+}
+
 export interface OwnerQuestion { id: string; question: string; needed_before: string; state: "answered" | "asked" | "open" }
 
 /** One answer that an agent read from a text. */
@@ -81,7 +88,8 @@ export class Discovery {
 
   // ---- One team --------------------------------------------------------------------------------
 
-  view(prospect: string, focus: readonly string[] = this.#products().map(({ product }) => product)): TeamView {
+  /** read: its texts have been read now, although the run that did it has not ended. */
+  view(prospect: string, focus: readonly string[] = this.#products().map(({ product }) => product), read = false): TeamView {
     const team = this.#store.pipeline.get(prospect);
     const originals = this.originals(prospect);
     const findings = this.#findings(prospect);
@@ -92,7 +100,7 @@ export class Discovery {
     const stage = ((): Stage => {
       if (team?.confirmed_same || this.#mayNotBeContacted(prospect)) return "closed";
       if (team?.same_as) return "possible_duplicate";
-      if (findings.length === 0 && ![...runs.values()].includes("succeeded")) return "new";
+      if (!read && findings.length === 0 && ![...runs.values()].includes("succeeded")) return "new";
       return products.length > 0 ? "qualified" : fits.every(({ verdict }) => verdict === "rejected") ? "rejected" : "insufficient";
     })();
     return {
@@ -108,11 +116,11 @@ export class Discovery {
   }
 
   /** Writes down the stage of a team if it has changed. Teams that wrote to us first join the pipeline here. */
-  sync(prospect: string, runId: string | null = null): TeamView {
+  sync(prospect: string, runId: string | null = null, read = false): TeamView {
     const { pipeline, db } = this.#store;
     return db.tx(() => {
       if (!pipeline.get(prospect)) pipeline.add({ prospect_id: prospect, name_key: nameKey(prospect), domain_key: null, same_as: null });
-      const view = this.view(prospect);
+      const view = this.view(prospect, undefined, read);
       const pick = (fit: ProductFit, result: string) => fit.checks.filter((check) => check.result === result).map(({ fact }) => fact);
       const known = view.stage === "closed" ? [] : view.fits;
       pipeline.record(prospect, {
@@ -133,7 +141,7 @@ export class Discovery {
    * Stores what an agent read in the texts about one team, if a text of that team really says it. What the team told us itself
    * counts more than a directory. Two answers of equal weight stand side by side until a later message settles it.
    */
-  recordFindings(prospect: string, by: string, claimed: readonly Claimed[], runId: string): { saved: string[]; known: string[]; refused: string[] } {
+  recordFindings(prospect: string, by: string, claimed: readonly Claimed[], runId: string): { saved: string[]; known: string[]; refused: string[]; view: TeamView } {
     const out = { saved: [] as string[], known: [] as string[], refused: [] as string[] };
     const originals = new Map(this.originals(prospect).map((entry) => [entry.id, entry]));
     for (const { fact: id, answer: raw, quote, source: sourceId } of claimed) {
@@ -159,8 +167,7 @@ export class Discovery {
       this.#memory.write({ kind: "finding", key: id, value: { answer, quote: quote.trim() }, source: { event: eventOf(source) }, confidence: confirmed ? "confirmed" : "inferred", ...place }, { by, prospect });
       out.saved.push(id);
     }
-    this.sync(prospect, runId);
-    return out;
+    return { ...out, view: this.sync(prospect, runId, true) };
   }
 
   /** What is asked about a team, and what of it is known. */
@@ -250,6 +257,20 @@ export class Discovery {
         still_open: checks.flatMap(({ fact, result }) => (result === "missing" || result === "conflict" ? [{ fact, question: question(fact), result }] : [])),
       };
     }).sort((a, b) => priority.indexOf(a.product) - priority.indexOf(b.product) || b.reasons.length - a.reasons.length);
+  }
+
+  /** The teams that were researched and may not be written to, with the reasons. unknown lists what is needed before a first message. */
+  notReady(): NotReady[] {
+    return this.#store.pipeline.all().flatMap(({ prospect_id: prospect }): NotReady[] => {
+      const { stage, fits } = this.view(prospect);
+      if (stage !== "rejected" && stage !== "insufficient") return [];
+      return [{ prospect, stage, products: fits.map(({ product, checks }) => ({
+        product,
+        does_not_fit: checks.filter(({ result }) => result === "failed").flatMap(({ criterion, fact, evidence }) => evidence.map(({ answer, entry }) => ({ criterion, fact, answer, entry }))),
+        unknown: [...new Set(checks.filter(({ result, neededBefore }) => result === "missing" && neededBefore === "first_message").map(({ fact }) => fact))],
+        contradicts_itself: checks.filter(({ result }) => result === "conflict").map(({ fact }) => fact),
+      })) }];
+    });
   }
 
   /** What only the owner can tell us. exceptRun: a run that continues does not count its own question as asked already. */

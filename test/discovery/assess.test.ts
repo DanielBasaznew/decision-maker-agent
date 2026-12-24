@@ -73,6 +73,10 @@ describe("an answer that a model read in a text", () => {
     for (const quote of ["we are twenty engineers", "We are twelve engineers. No OpenAPI file", "We", ""]) assert.equal(accepted(engineers, "12", quote), null, quote);
   });
 
+  it("does not count when the text gives a range", () => {
+    for (const range of ["We are 10-30 engineers", "We are 10 to 30 engineers", "between ten and thirty engineers", "8 or 9 engineers"]) assert.ok("problem" in checkAnswer(engineers, /9/.test(range) ? "9" : "30", range, range), range);
+  });
+
   it("does not count when the number is not in the quote, or the form is wrong", () => {
     assert.equal(accepted(engineers, "20", "We are twelve engineers"), null);
     assert.equal(accepted(engineers, "500", "backlog has 1,500 tickets"), null);

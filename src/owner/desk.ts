@@ -1,6 +1,6 @@
 import type { ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";
-import { Discovery, type Candidate, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
+import { Discovery, type Candidate, type NotReady, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
 import { OWNER_ANSWER_WORKFLOW } from "../discovery/intake.ts";
 import { Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
@@ -144,10 +144,10 @@ export class OwnerDesk {
       .map(({ run_id, business_at, detail_json }) => ({ run: run_id, at: business_at, detail: JSON.parse(detail_json) as Record<string, unknown> }));
   }
 
-  /** What was found and what it means: the plan, the teams that may be written to, and the questions for the owner. */
-  pipeline(): { plan: Plan; ready_for_outreach: Candidate[]; questions: OwnerQuestion[] } {
+  /** What was found and what it means: the plan, the teams that may be written to, why the others may not, and the questions for the owner. */
+  pipeline(): { plan: Plan; ready_for_outreach: Candidate[]; not_ready: NotReady[]; questions: OwnerQuestion[] } {
     const discovery = new Discovery(new Memory(this.#store, this.#registry()));
-    return { plan: discovery.plan(), ready_for_outreach: discovery.readyForOutreach(), questions: discovery.ownerQuestions() };
+    return { plan: discovery.plan(), ready_for_outreach: discovery.readyForOutreach(), not_ready: discovery.notReady(), questions: discovery.ownerQuestions() };
   }
 
   status(): Status {

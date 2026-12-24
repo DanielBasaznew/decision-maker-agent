@@ -135,6 +135,11 @@ function readSections(session: AgentSession, task: TaskInput) {
       section.unavailable = `Not available yet (Step ${entry.step}). Do not assume what it would say.`;
       continue;
     }
+    // A lead whose recipe has sources about one team still plans for all of them. A specialist without a team is an error.
+    if (entry.memory_scope === "prospect" && session.prospect === null && agent.kind === "lead") {
+      section.unavailable = "This task is about no single team.";
+      continue;
+    }
     const reader = READERS[source];
     if (!reader) throw new Error(`context source ${source} is marked implemented but has no reader`);
     const reading = reader(session, task);

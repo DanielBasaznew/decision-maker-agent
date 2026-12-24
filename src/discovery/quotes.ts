@@ -5,6 +5,7 @@ type Fact = DiscoveryStrategy["facts"][number];
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 const TENS: Record<string, number> = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const MIN_QUOTE = 5;
+const RANGE = /\d\s?(?:-|to|or)\s?\d|between\s\S+\sand\s/;
 
 const plain = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, "-").replace(/\s+/g, " ").trim();
 
@@ -27,5 +28,6 @@ export function checkAnswer(fact: Fact, answer: string, quote: string, source: s
   }
   const digits = plain(answer).replace(/^\$\s?/, "").replaceAll(",", "");
   if (!/^\d{1,9}$/.test(digits)) return { problem: "the answer has to be one whole number" };
+  if (RANGE.test(plain(quote))) return { problem: "the quote gives a range and not one number, so the answer is still unknown" };
   return numbersIn(quote).includes(Number(digits)) ? { answer: String(Number(digits)) } : { problem: `the quote does not state ${Number(digits)}` };
 }
