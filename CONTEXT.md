@@ -1,6 +1,6 @@
 # Context and memory
 
-> **Status (Step 8):** memory, permissions, context assembly, budgets and compaction are built and tested with invented data ([test/memory/](test/memory/), [test/context/](test/context/)). No model reads a context yet: that starts in Step 10. Sections 7 and 8 describe approved design for later steps.
+> **Status (Step 8):** memory, permissions, context assembly, budgets and compaction are built and tested with invented data ([test/memory/](test/memory/), [test/context/](test/context/)). Since Step 10 [the executor](src/executor/README.md) builds a context before each model turn. Sections 7 and 8 describe approved design for later steps.
 
 Three rules explain the rest:
 
@@ -23,7 +23,8 @@ Three rules explain the rest:
 | What we sent, requested or ordered, and the result | `action_ledger` | The action runner only |
 | Discovery strategy; message templates | Planned: Steps 13 and 14 | |
 | Model requests, usage and cost | `model_calls` | The model gateway only |
-| Approval decisions, kill switch; traces; pipeline stage | Planned: Steps 11, 10 and 12 | |
+| Results and traces of agent runs | `agent_runs`, `trace_steps` | The executor only |
+| Approval decisions, kill switch; pipeline stage | Planned: Steps 11 and 12 | |
 
 Memory has no kind of entry for a price, rule, product claim or permission. Business memory also refuses dollar amounts and the ID of any known prospect. A sent message is not copied into memory: a conversation is put together from received messages (memory) and sent ones (ledger).
 
@@ -63,7 +64,7 @@ memory/week-N/                     snapshot: the same files and manifest.json
 
 **What forgetting does not reach**
 
-- The event log, checkpoints and action ledger keep the original payloads, because recovery needs them. So do later traces, and any snapshot or backup made earlier. Forgotten entries are not read again from there.
+- The event log and action ledger keep the original payloads, because recovery needs them. So does any snapshot or backup made earlier. The graph state and results of runs about this prospect are deleted, and traces hold no text. Forgotten entries are not read again from there.
 - This is therefore **not secure erasure**. A test shows that deleted entries leave no readable bytes in the database file and its log when the content exists only in memory. Nothing is claimed about disks, backups or file system copies.
 - Forgetting one entry does not find the same content in other messages, in our own sent text, or in what a colleague said. Forgetting the team covers all of those.
 
@@ -88,7 +89,7 @@ Every context starts with the agent's role, the full text of its rules, and its 
 
 **Untrusted text.** Whatever may repeat a prospect's words stands inside a `<<DATA …>>` block, and markers inside the text are defused. Rules, prices and product facts are read from the registry and stand outside. Text in memory can therefore not change them, or pass for them. Suspicious wording adds a warning for the owner. A model may still be influenced by what it reads, so the policy gate (Step 11) has to check every action.
 
-**What comes back** is the text with its hash, size, registry versions, and for each section the sources included, shortened and left out, plus warnings. Step 10 stores this in the trace.
+**What comes back** is the text with its hash, size, registry versions, and for each section the sources included, shortened and left out, plus warnings. The trace stores this without the text.
 
 ## 5. Budgets
 
@@ -130,7 +131,7 @@ The opt-out was kept in every case. Source: [compaction.json](evals/unit/pre-ste
 | JSON and Markdown files | Markdown only | One format that people can read. The data is in SQLite. |
 | Files carry a sequence number and a hash | Compared with the database directly | Detects every difference with less to maintain |
 | Older turns are summarised by a model | Shortened by fixed rules | Repeatable, free, and it cannot invent or lose a promise |
-| Entries carry a simulated day | They carry the time of the runtime's clock, which can be simulated | One clock. Moving it by days while a job runs would end the job's lease: see [the roadmap notes](planning/MASTER_ROADMAP.md#what-later-steps-must-take-over). |
+| Entries carry a simulated day | They carry the time of the runtime's clock, which can be simulated | Leases and quotas use real time instead, so moving it is safe |
 | Prices were no separate source | `product_prices` is one, and `outreach` does not have it | The recipe decides who sees prices |
 
 ## 7. Configurable, Versioned Discovery & Questioning Strategy
@@ -168,4 +169,4 @@ Token and turn limits below are **approved initial engineering targets** (`2026-
 | **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |
 
-When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. The daily caps, the cycle cap and the output limit are enforced by [the gateway](src/model/README.md) before each request. The turn limit waits for Step 10. When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).
+When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. The daily caps, the cycle cap and the output limit are enforced by [the gateway](src/model/README.md) before each request. The turn limit is enforced by [the executor](src/executor/README.md). When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).

@@ -25,10 +25,10 @@ These follow the Week 2 design but are rewritten, because Week 2 keys everything
 | --- | --- | --- | --- |
 | `src/store/db.ts` | [src/store/db.ts](../src/store/db.ts) | Everything | Several processes can open a new file together. Before, some failed with "database is locked". |
 | `src/store/migrations.ts` | [src/store/migrations.ts](../src/store/migrations.ts) | Append-only list | One transaction for all; changed or unknown migrations are refused. The tables are new. |
-| `src/store/jobs.ts` | [src/store/queue.ts](../src/store/queue.ts), [checkpoints.ts](../src/store/checkpoints.ts) | Leases, a token per claim, refunded attempts, skipping finished stages | Keyed by run. Run and job change together. Jobs that keep stopping workers end. A damaged checkpoint is repeated. |
+| `src/store/jobs.ts` | [src/store/queue.ts](../src/store/queue.ts) | Leases, a token per claim, refunded attempts | Keyed by run. Run and job change together. Jobs that keep stopping workers end. A run can wait until a known time. Its stage checkpoints were used until Step 10 and then replaced by LangGraph. |
 | `src/store/messages.ts` | [src/store/queue.ts](../src/store/queue.ts) | One row per ID, repeat count | The same ID with other content is refused. An event creates its run in the same transaction. Payloads are not encrypted. |
 | `src/store/actions.ts` | [src/store/actions.ts](../src/store/actions.ts), [runner.ts](../src/actions/runner.ts) | Stable keys, request fingerprint, stored result | Week 2 repeated interrupted and failed actions. Here an unknown result is reconciled first, or waits for the owner (`DEC-06`). |
-| `src/jobs/worker.ts` | [src/jobs/worker.ts](../src/jobs/worker.ts) | Lease renewal, fenced writes, backoff | No orders, pipelines or kill switch. A run can wait. No polling loop yet. |
+| `src/jobs/worker.ts` | [src/jobs/worker.ts](../src/jobs/worker.ts) | Lease renewal, fenced writes, backoff | No orders, pipelines or kill switch. A run can wait. No polling loop yet. The loop over stages was removed in Step 10. |
 
 `src/jobs/transient.ts` was not needed: adapters say whether a request was applied, so nothing is guessed from error messages.
 
@@ -52,6 +52,10 @@ Week 2 has no scoped memory, so the rest of Step 8 is new.
 | `test/fake-gateway.ts` | [mock-provider.ts](../test/support/mock-provider.ts) | A scripted local server | Tool calls |
 
 **Left out:** the Codex, Claude Code and Antigravity clients, the metering proxy, the Anthropic format, and everything for the coding-agent sandbox. If Daniel approves a subscription instead of the free tier, only a `Transport` for it has to be added.
+
+## Step 10
+
+No code was copied. The executor is new and uses LangChain and LangGraph. The Week 2 repository was not changed.
 
 ## Deferred
 

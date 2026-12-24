@@ -5,7 +5,7 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 ## Scope
 
 - Do only the step Daniel approved, then stop and report. Do not build ahead for later steps.
-- The architecture is decided (`ADR-13`): LangChain `createAgent` on LangGraph as the shared executor from Step 10, inside our own queue, policy, ledger, memory and context code. Do not reopen it without a concrete blocker, and do not install the framework earlier.
+- The architecture is decided (`ADR-13`): LangChain `createAgent` on LangGraph as the shared executor, inside our own queue, policy, ledger, memory and context code. Do not reopen it without a concrete blocker.
 - Prefer an existing file, a Node built-in or a Week 2 component to new code. Add a dependency only when the current step uses it, with an exact version.
 - Leave unrelated changes alone. Preserve planning documents, `simhours/` and recorded evidence.
 
@@ -25,8 +25,8 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 ## Durable state
 
 - Follow [src/store/README.md](src/store/README.md). Every outside effect goes through `ActionRunner`; never call a service directly.
-- Migrations are append-only. Decide what to send in one stage and send it in the next.
-- Graph checkpoints hold where a run has got to, never business facts. Only one system records a run's progress: keep [checkpoints.ts](src/store/checkpoints.ts) until its replacement passes the crash tests, then remove it.
+- Migrations are append-only.
+- Graph checkpoints hold where a run has got to, never business facts. LangGraph is the only system that records a run's progress. Do not add a second one.
 - An adapter states only the idempotency and lookup that its service really guarantees. If you are not sure, leave it out.
 
 ## Memory and context
@@ -36,11 +36,19 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - Do not copy a registry fact or a sent message into memory. Do not store an assembled context or a summary for later use.
 - Anything that may repeat a prospect's words is `untrusted` in the catalog. Never cut a mandatory item to make a context fit.
 
+## Executor
+
+- Follow [src/executor/README.md](src/executor/README.md). LangChain and LangGraph are imported only in `graph.ts` and `saver.ts`. No file there names an agent.
+- A tool is a `read`, a `record` or an `act`. An `act` only describes what to send. Its key names the business act, never a tool call's ID.
+- Every tool call goes through `AgentRun.useTool` and the gate. Never give LangChain a tool function that does something.
+- Do not set LangGraph's `maxConcurrency`: it loses tool calls. Do not switch LangSmith tracing on.
+
 ## Models
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
 - The only approved model is `gemini-3.5-flash-lite` on the free tier, for all five agents (`DEC-09`). Do not add a fallback, another provider or a subscription.
-- Do not run `npm run model:check`, or send any other real request, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
+- Do not run `npm run model:check` or `npm run demo:agents:live`, or send any other real request, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
+- Nothing sent to a provider may name Daniel or another real person.
 - Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
 
 ## Safety

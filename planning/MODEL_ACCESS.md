@@ -1,6 +1,6 @@
 # Model access
 
-**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered five small requests, and nothing was spent. Week 2 keeps its own models and is not affected.
+**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 23 of 25 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
 
 ## What was verified
 
@@ -20,10 +20,23 @@
 - A LangChain `createAgent` run on the gateway proposed two tool calls in one turn and returned a valid structured result.
 - The ledger holds exactly the usage that Google reported. One answer used 153 thinking tokens, which Google shows only in the total. The ledger counts them.
 
+**Measured in Step 10** ([report and traces](../evals/unit/step-10/evidence/live/)): the five agents once on invented data, with mock tools. All 20 approved requests were used, 62,056 tokens in all.
+
+| Agent | Result |
+| --- | --- |
+| `lead`, `research`, `conversation` | Finished in 5, 3 and 5 turns with correct tool use |
+| `outreach` | **Failed.** Two answers in a row were cut off at its 800 output tokens, about 770 of them hidden thinking |
+| `pilot` | Stopped by the request limit of the trial in its third turn. It had noticed the missing signature in the specification and told the customer, instead of ordering |
+
+- Two of 20 requests got HTTP 503. The gateway repeated them and both runs went on.
+- Our limit of 12 requests a minute held one request back for about 20 seconds, as intended.
+- One finding was our own mistake: the lead listed a read under its acts and lost a turn to the correction. Reads are now left out. Neither this nor the clearer message after a cut-off has been tried with the real model.
+- A pause for the owner was not reached with the real model. It is tested with a scripted one.
+
 **Still uncertain**
 
-- Five requests say nothing about reliability or quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
-- **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. Measure this from Step 13 on.
+- 25 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
+- **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. The trial needed 3 to 5 requests a task, so about 100 tasks a day. Measure this from Step 13 on.
 - Nothing warns us if billing is added to the project later. The gateway would still call the model free. Do not add billing to it.
 - Free limits can change. The gateway then obeys the provider's HTTP 429.
 

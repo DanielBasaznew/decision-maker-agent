@@ -103,7 +103,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Adapt the Week 2 model gateway, structured output, rate limits and cost ledger.
     - Verify real-model compatibility with the proposed LangChain integration through authorized controlled tests.
     - Record measured model reliability, limitations and readiness before proceeding.
-- [ ]  **Step 10 — Shared LangChain and LangGraph agent executor**
+- [x]  **Step 10 — Shared LangChain and LangGraph agent executor**
     - Build one reusable LangChain `createAgent` executor for registry-defined agents.
     - Integrate LangGraph checkpoints with the existing SQLite worker and lease protections.
     - Replace redundant custom stage orchestration only after migration and recovery tests pass.
@@ -260,25 +260,19 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 9 | Read the operator contract and its service schemas (`BLK-01`). Decide the model provider and a spending limit. Verify how many graded attempts there are. |
 | 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
 | 9, closed | The model is chosen and was tried with five requests: [MODEL_ACCESS.md](MODEL_ACCESS.md). **Obtaining the exact operator schemas was not possible and moved to Step 12**, by Daniel's decision of 2026-12-24. It does not block Step 10: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). The number of graded attempts was not looked into, as Daniel asked. |
-| 10 | Keep field names of Sim Hours and session tokens out of the executor. Ask Daniel how many real model requests Step 10 may use. Tests stay on the scripted provider. |
-| 10 | Let a job wait until the model's quota opens again (`ModelRateLimitError.until`), without using up its attempts. Today the worker would fail the run long before. This matters more now that there is no fallback model. |
-| 10 | Read "What Step 10 needs to know" in [src/model/README.md](../src/model/README.md): keep the provider's data, refuse rejected proposals in the tool middleware, turn off LangChain's own retries, enforce turns. |
-| 10 | Store graph checkpoints in our own SQLite file, in tables of our own, and write them only under the job's lease. The table name of LangGraph's SQLite saver, `checkpoints`, is already ours. |
-| 10 | Keep only the run's position, messages of the run and references in graph state. Never the assembled context, a price, an approval or an opt-out: read those again after every resume. |
-| 10 | Delete a run's graph state when the run ends and when something it used is forgotten. |
-| 10 | Give agent tools a way to write memory under the job's lease (`queue.fenced`). `StageContext` does not offer it yet. |
-| 10 | Build ledger keys from the business act, not from the ID of a model's tool call, which changes when a turn is repeated. |
-| 10 | Treat a reached turn or spending limit as final. In the experiment the queue tried such a run five times. |
-| 10 | Hand a `ContextBudgetError` to the owner. A very long reply (about 3,800 words) causes one. |
-| 10 | Keep type casts for LangChain in one module, because its types do not satisfy `exactOptionalPropertyTypes`. |
-| 10 | Retire [checkpoints.ts](../src/store/checkpoints.ts) and the stage loop of [worker.ts](../src/jobs/worker.ts), only after the crash tests pass on LangGraph. The queue, leases, ledger, memory and context assembler stay. |
+| 10, closed | The requirements for the executor are met: [src/executor/README.md](../src/executor/README.md). One part is open: a run that fails, for example because its context does not fit, is kept with its reason, but nobody tells the owner yet (Step 12). |
+| 11 | Implement `ToolGate.decide` and `ActionRunner`'s `authorize` ([gate.ts](../src/executor/gate.ts)). Until then `closedGate` refuses every outside act. Tie an approval to the exact input of the call, and connect the kill switch to the job's signal. |
 | 11 | Enforce the 13 rules. Today they are only validated. |
 | 11 | Check that `resolve()` and `liftOptOut()` are called by the owner. |
 | 11 | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
 | 11 | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
 | 12 | Extend the ledger's kinds (now message, approval request, pilot order) for calendar, pipeline and other market calls, with a new migration. |
-| 12 | Add a delayed start for jobs and at most one active run per prospect. |
-| 12, 17 | One clock serves both business time and leases. Jumping days ahead while a job runs ends its lease. Move time only while no job is running, or separate the clocks. |
+| 12 | Add a delayed start for a new job, and at most one active run per prospect. Waiting until a known time exists. |
+| 12 | Tell the owner about failed runs. |
+| 12 | Replace the mock tools of [demo/agents/](../demo/agents/). `book_call` has no mock, because the ledger has no kind for it. A tool must not return approval notes: they name the owner. Build an act's key from the business act, for example the message it answers. The mocks let the model choose a name for it. |
+| 12 | Give the waiting times of the action ledger real time (`ActionRunner`). Jobs, leases and model quotas have it since Step 10, so business time may jump. |
+| 13 | **Decide about the output limits.** Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |
+| 13 | A live reply quoted an internal evidence ID to the prospect, and stretched a claim. Check wording against the evidence. |
 | 16 | Poll the queue. Nothing does yet. |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

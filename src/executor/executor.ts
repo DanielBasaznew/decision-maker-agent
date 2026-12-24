@@ -59,13 +59,14 @@ export class AgentExecutor {
         versions, tools: available, tools_not_built: agent.tools.map((entry) => entry.tool).filter((tool) => !available.includes(tool)),
       });
       if (!agentRuns.isIntact(runId)) {
-        // The run starts again. The ledger and the memory make it safe to repeat.
         agentRuns.discardGraph(runId);
         run.trace("state_discarded", { reason: "the saved state was damaged" });
         log.error("damaged graph state discarded", { run_id: runId });
       }
       return agentRuns.get(runId)!.generation;
     });
+    const acts = agentRuns.actsWithoutState(runId);
+    if (acts > 0) throw new PermanentError(`the saved state of ${runId} is gone, but ${acts} of its acts may have reached the outside; starting again could repeat them, so somebody has to look`);
     const saver = new LeasedSaver(store.db, runId, (write) => queue.fenced(lease, () => {
       agentRuns.check(runId, generation);
       write();

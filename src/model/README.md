@@ -1,6 +1,6 @@
 # Model gateway
 
-The only way to call a model. It proposes and never acts. The failure and safety tests use a scripted provider. **Gemini 3.5 Flash-Lite has answered five small requests through it**, two of them from a LangChain agent: see [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
+The only way to call a model. It proposes and never acts. The failure and safety tests use a scripted provider. **Gemini 3.5 Flash-Lite has answered 23 of 25 requests through it**, most of them from our agents: see [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
 
 ```ts
 const gateway = new ModelGateway({ registry, store, transport: new OpenAiTransport(registry.models.provider.base_url, key), log });
@@ -36,24 +36,13 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 | Provider unavailable, answer in the wrong form, cancelled | `ModelRetryableError`: the worker's normal retry applies |
 | Answer in the wrong form | One correction, which counts as a normal call. None if the answer was cut off. |
 
-## What Step 10 needs to know
+## How the executor uses it
 
-[A trial outside this repository](../../evals/unit/step-09/langchain-trial.txt) ran LangChain `createAgent` on this gateway with a scripted provider, in both tool modes, and [later with the real model](../../evals/unit/step-09/real-model-check.txt). Three findings shape the adapter:
-
-- **Keep `answer.message`** in the message that LangChain stores (`additional_kwargs`), and send it back unchanged. It holds the model's name and the thought signatures.
-- **Pass rejected proposals on as tool calls**, and refuse them in the tool middleware with their reason. If they are left out, LangChain ends the loop and the model never learns what was wrong. They must never reach a tool.
-- **Turn off LangChain's own retries** (`maxRetries: 0`). Errors arrive unchanged, but a cancelled run gives LangChain's `AbortError`. The ledger records the call as cancelled.
-
-Step 10 also has to:
-
-- enforce `turns_per_task`. The gateway limits tokens, money and requests, not turns.
-- offer only the tools in the agent's record. The gateway checks against what it is offered.
-- supply the simulated day, and pass the job's signal so that a lost lease stops the request.
-- give every run the registry it has loaded. A gateway keeps no state of its own.
+[graph.ts](../executor/graph.ts) gives LangChain a chat model that only forwards to this gateway. It keeps `answer.message` unchanged for the next turn, passes rejected proposals on so that the tool step can refuse them with their reason, and turns LangChain's own retries off. The turn limit is the executor's. A run whose quota is used up waits until `ModelRateLimitError.until`.
 
 ## Limits of this version
 
-- `max_output_tokens` was not tried near its limit. Gemini may count thinking against it, which could cut an answer off.
+- **Gemini counts its hidden thinking against `max_output_tokens`.** With 800, two answers of the outreach agent were cut off before any content. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
 - Whether the provider's project is free is configured, not detected.
 - Not streamed, text only, one provider at a time.
 - Input is estimated at one token for three bytes until the provider reports the real count.

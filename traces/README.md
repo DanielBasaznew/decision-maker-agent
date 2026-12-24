@@ -1,6 +1,6 @@
 # Traces
 
-**Status: convention only. No trace has been recorded yet.** Trace writing starts in Step 10; the submitted sales week is Step 18.
+**Status: the executor writes traces since Step 10, into the table `trace_steps`.** [trace.ts](../src/executor/trace.ts) exports them in the form below. Examples are in [evals/unit/step-10/evidence/](../evals/unit/step-10/evidence/). This folder is for market runs; the submitted sales week is Step 18.
 
 - **Path:** `traces/<run-id>/steps.jsonl`, one JSON object per step, append-only.
 - **Run ID:** `<UTC start as YYYYMMDDTHHMMSSZ>-<short commit SHA>-<purpose>`, for example `20261224T081500Z-abc1234-slice`.

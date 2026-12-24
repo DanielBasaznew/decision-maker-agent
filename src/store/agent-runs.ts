@@ -60,6 +60,15 @@ export class AgentRuns {
   }
 
   /**
+   * Acts that this run has sent, or may have sent, although its graph state is gone. Starting again could repeat them under
+   * another name, which the ledger cannot recognise.
+   */
+  actsWithoutState(runId: string): number {
+    if (this.#db.get("SELECT 1 FROM graph_checkpoints WHERE run_id = ?", runId)) return 0;
+    return this.#db.get<{ n: number }>("SELECT COUNT(*) AS n FROM action_ledger WHERE run_id = ? AND state NOT IN ('pending', 'failed')", runId)!.n;
+  }
+
+  /**
    * Discards what runs about this prospect have read and concluded. Runs without a prospect are included, because the lead
    * sees work about all of them. A trace names entries only, so it stays.
    */

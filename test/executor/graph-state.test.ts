@@ -324,19 +324,33 @@ describe("what the graph state holds", () => {
     assert.equal(await bench.worker().runNext(), "succeeded");
   });
 
-  it("damaged state is discarded, and the run starts again without repeating what was sent", async () => {
+  it("damaged state is discarded, and a run that has sent something stops: the model could name the same act differently", async () => {
     for (const damage of ["UPDATE graph_checkpoints SET checkpoint = x'7b7d'", "UPDATE graph_writes SET value = x'6e756c6c'", "UPDATE graph_checkpoints SET sha256 = ''"]) {
       const purpose = `m${damage.length}`;
       script(say(hello(purpose)), { status: 400 });
       const runId = bench.assign("outreach");
       assert.equal(await bench.worker().runNext(), "failed");
       assert.ok(bench.store.db.run(damage).changes > 0);
-      script(say(hello(purpose)), say(finish(["send_message"])));
+      script(say(hello(`${purpose}-again`)), say(finish(["send_message"])));
       const { effects } = bench.service;
-      bench.store.queue.redrive(runId);
-      assert.equal(await bench.worker().runNext(), "succeeded");
+      for (let i = 0; i < 2; i++) {
+        bench.store.queue.redrive(runId);
+        assert.equal(await bench.worker().runNext(), "failed");
+        assert.match(bench.run(runId).last_error!, /1 of its acts may have reached the outside/);
+      }
       assert.deepEqual([bench.steps(runId, "state_discarded").length, bench.record(runId).generation, bench.service.effects], [1, 1, effects]);
     }
+  });
+
+  it("damaged state of a run that has sent nothing: it starts again", async () => {
+    script(say(call("read_prospect")), { status: 400 });
+    const runId = bench.assign("outreach");
+    assert.equal(await bench.worker().runNext(), "failed");
+    bench.store.db.run("UPDATE graph_checkpoints SET sha256 = ''");
+    script(say(hello()), say(finish(["send_message"])));
+    bench.store.queue.redrive(runId);
+    assert.equal(await bench.worker().runNext(), "succeeded");
+    assert.deepEqual([bench.steps(runId, "state_discarded").length, bench.service.effects, bench.result(runId).turns], [1, 1, 2]);
   });
 
   it("the trace names what was used and repeats none of it", async () => {

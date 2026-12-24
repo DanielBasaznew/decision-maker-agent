@@ -105,8 +105,29 @@ No real model was used. Quality, cost and speed with a real model are unknown un
 | Whether an outside effect happened | Action ledger | Decided by a graph checkpoint |
 | Memory, opt-outs, forgetting | Memory tables | Kept as LangGraph long-term memory |
 | Whether an action is allowed | Deterministic policy gate | Decided by a prompt or by framework middleware |
-| Where a run has got to, its turns and interruptions | LangGraph checkpoint, from Step 10 | Kept in our `checkpoints` table as well |
+| Where a run has got to, its turns and interruptions | LangGraph checkpoint, from Step 10 | Kept in a table of our own as well |
 
 **Alternatives.** The custom executor: fewer dependencies, but more code to write and prove in the time left. LangGraph without `createAgent`: more control, more code, no benefit found so far. LangChain's ready-made approval middleware: not used, because the experiment showed that a rejected tool can run if the rule changes before resumption.
 
 **Cost.** 27 packages (about 106 MB installed) instead of one, types that need casts in one module, and a second kind of state that must be deleted when a run ends or something is forgotten. If the crash tests do not pass in Step 10, the existing stage loop stays.
+
+### Outcome of Step 10 (2026-12-24)
+
+Built as decided and documented in [src/executor/README.md](../src/executor/README.md). The crash tests passed for the old stage loop and for LangGraph on the same commit ([record](../evals/recovery/step-10-side-by-side-9e7e0fe.txt)). Then the stage loop was removed. Its table is kept as `retired_stage_checkpoints`.
+
+| Component | Decision | Reason |
+| --- | --- | --- |
+| Stage loop and `checkpoints.ts` | Replaced by LangGraph | Two systems for progress would contradict each other |
+| Queue, leases, worker | Kept, smaller | LangGraph has no queue, and accepts writes from a worker that was overtaken |
+| Action ledger, registries, memory, context, gateway | Kept unchanged in purpose | Nothing in the framework gives these guarantees |
+| Loop of model and tools, structured result, pause and continue | LangChain and LangGraph | Not written by us |
+
+**Departures from the decision above**
+
+| Departure | Why |
+| --- | --- |
+| A small LangGraph graph (`agent`, `review`) stands around `createAgent`, instead of `createAgent` alone | An agent can claim an act that never happened. A fixed check has to compare and send it back once. In LangGraph that check is saved and bounded like every other step. |
+| LangGraph's SQLite checkpointer is not used; ours has about 100 lines | It needs a native module and a second connection, and would accept a write from a worker without a lease |
+| Tools run in our middleware, never in LangChain's tool function | LangChain turns an error in a tool into text for the model. "Wait for the owner" would be lost. |
+| Tool calls run one after another | Order matters: an opt-out before a message. LangGraph's own limit for this loses calls (1.8.2). |
+| The owner's name was removed from the lead's context | A provider does not need it |
