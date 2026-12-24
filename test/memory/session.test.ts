@@ -69,7 +69,7 @@ describe("one prospect never sees another", () => {
     assert.throws(() => lead.read("prospect"), AccessError);
     s.nextDay(3);
     assert.deepEqual(lead.pipelineSummary(), {
-      prospects: 2, opted_out: 0, open_commitments: 2, overdue_commitments: 1, messages_sent: 1, actions_waiting_for_owner: 0, pilot_orders: { succeeded: 1 }, runs: { waiting: 0, failed: 0 },
+      prospects: 2, stages: { new: 0, qualified: 0, insufficient: 0, rejected: 0, possible_duplicate: 0, closed: 0 }, opted_out: 0, open_commitments: 2, overdue_commitments: 1, messages_sent: 1, actions_waiting_for_owner: 0, pilot_orders: { succeeded: 1 }, runs: { waiting: 0, failed: 0 },
     });
     assert.doesNotMatch(assembleContext(lead, { instruction: "Plan." }).text, /halibut|brine|larch|flaky/i);
     assert.throws(() => s.session("research").pipelineSummary(), /not in the context recipe/);

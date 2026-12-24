@@ -51,7 +51,7 @@ describe("the identity of an act comes from the runtime", () => {
     await work();
     assert.ok(lastResults(bench.provider.requests[1]!.body).every((text) => text.startsWith("Refused")));
     for (const tool of mockTools(bench.service)) {
-      if (tool.does === "act") assert.ok(Object.keys(tool.input.shape).every((field) => ["person", "text", "question", "summary", "product"].includes(field)), tool.id);
+      if (tool.does === "act") assert.ok(Object.keys(tool.input.shape).every((field) => ["person", "text", "questions", "summary", "product"].includes(field)), tool.id);
     }
   });
 

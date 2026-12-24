@@ -7,6 +7,7 @@ import { Approvals } from "./approvals.ts";
 import { Db } from "./db.ts";
 import { migrate } from "./migrations.ts";
 import { Offers } from "./offers.ts";
+import { Pipeline } from "./pipeline.ts";
 import { RunQueue } from "./queue.ts";
 import { Inbox } from "./inbox.ts";
 import { marketTime, Sessions } from "./sessions.ts";
@@ -24,6 +25,7 @@ export class Store {
   readonly modelCalls: ModelCalls;
   readonly approvals: Approvals;
   readonly offers: Offers;
+  readonly pipeline: Pipeline;
   readonly killSwitch: KillSwitch;
   readonly sessions: Sessions;
   readonly inbox: Inbox;
@@ -43,6 +45,7 @@ export class Store {
     this.actions = new ActionLedger(this.db, clock, wall, this.killSwitch);
     this.approvals = new Approvals(this.db, clock);
     this.offers = new Offers(this.db, clock);
+    this.pipeline = new Pipeline(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
     this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
     this.sessions = new Sessions(this.db, wall);

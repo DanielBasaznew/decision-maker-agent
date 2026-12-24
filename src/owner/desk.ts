@@ -1,6 +1,9 @@
 import type { ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";
+import { Discovery, type Candidate, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
+import { OWNER_ANSWER_WORKFLOW } from "../discovery/intake.ts";
 import { Memory } from "../memory/memory.ts";
+import type { Entry } from "../memory/schema.ts";
 import type { Finding } from "../policy/decision.ts";
 import { capacityKey, type PolicyGate } from "../policy/gate.ts";
 import type { Registry } from "../registry/load.ts";
@@ -87,7 +90,16 @@ export class OwnerDesk {
     } else if (name === "stop") killSwitch.stop(proof.owner, OwnerProof.read(proof, name).reason, proof.commandId);
     else if (name === "resume") killSwitch.resume(proof);
     else if (name === "settle") this.#actions.resolve(proof);
-    else if (name === "lift_opt_out") new Memory(this.#store, this.#registry()).liftOptOut(proof);
+    else if (name === "lift_opt_out") {
+      const memory = new Memory(this.#store, this.#registry());
+      memory.liftOptOut(proof);
+      new Discovery(memory).sync(OwnerProof.read(proof, name).prospect);
+    } else if (name === "answer") this.#answer(proof);
+    else if (name === "duplicate") {
+      const { prospect, same } = OwnerProof.read(proof, name);
+      if (!this.#store.pipeline.decide(prospect, same)) throw new Error(`${prospect} is not a possible duplicate that waits for your answer`);
+      new Discovery(new Memory(this.#store, this.#registry())).sync(prospect);
+    }
     else {
       const { action, reason } = OwnerProof.read(proof, name);
       const order = actions.get(action);
@@ -96,6 +108,18 @@ export class OwnerDesk {
       if (changes === 0) throw new Error("this pilot is already closed");
       queue.resume(capacityKey((JSON.parse(order.payload_json) as { product: string }).product));
     }
+  }
+
+  #answer(proof: OwnerProof): void {
+    const { question: id, answer } = OwnerProof.read(proof, "answer");
+    const registry = this.#registry();
+    const question = registry.discovery.owner_questions.find((entry) => entry.id === id)?.question;
+    if (!question) throw new Error(`there is no question ${id}`);
+    const event = { source: "owner", eventId: proof.commandId };
+    this.#store.queue.accept({ ...event, kind: "owner_answer", payload: { question: id, answer } }, { workflow: OWNER_ANSWER_WORKFLOW, maxAttempts: 3 });
+    const memory = new Memory(this.#store, registry);
+    const old = (memory.entries({ kinds: ["owner_answer"] }) as Entry<"owner_answer">[]).find(({ key }) => key === id);
+    memory.write({ kind: "owner_answer", key: id, value: { question, answer }, source: { event }, confidence: "confirmed", ...(old ? { replaces: old.id } : {}) }, { by: proof.owner, prospect: null });
   }
 
   #log(command: OwnerCommand | undefined, hash: string, answer: Answer): Answer {
@@ -118,6 +142,12 @@ export class OwnerDesk {
   notices(): { run: string; at: string; detail: Record<string, unknown> }[] {
     return this.#store.db.all<{ run_id: string; business_at: string; detail_json: string }>("SELECT run_id, business_at, detail_json FROM trace_steps WHERE detail_json ->> '$.notify' = 1 ORDER BY id")
       .map(({ run_id, business_at, detail_json }) => ({ run: run_id, at: business_at, detail: JSON.parse(detail_json) as Record<string, unknown> }));
+  }
+
+  /** What was found and what it means: the plan, the teams that may be written to, and the questions for the owner. */
+  pipeline(): { plan: Plan; ready_for_outreach: Candidate[]; questions: OwnerQuestion[] } {
+    const discovery = new Discovery(new Memory(this.#store, this.#registry()));
+    return { plan: discovery.plan(), ready_for_outreach: discovery.readyForOutreach(), questions: discovery.ownerQuestions() };
   }
 
   status(): Status {

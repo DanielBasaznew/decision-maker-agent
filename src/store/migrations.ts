@@ -460,6 +460,44 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE model_calls ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    version: 10,
+    name: "pipeline",
+    sql: `
+      -- Teams we have found. A name and a domain are kept only as hashes, to recognise a second record of the same team.
+      CREATE TABLE pipeline (
+        prospect_id    TEXT PRIMARY KEY,
+        name_key       TEXT NOT NULL,
+        domain_key     TEXT,
+        same_as        TEXT,
+        confirmed_same INTEGER NOT NULL DEFAULT 0 CHECK (confirmed_same IN (0, 1)),
+        found_at       TEXT NOT NULL,
+        CHECK (confirmed_same = 0 OR same_as IS NOT NULL)
+      ) STRICT;
+
+      -- Which record of which directory belongs to which team.
+      CREATE TABLE sightings (
+        directory     TEXT NOT NULL,
+        record        TEXT NOT NULL,
+        prospect_id   TEXT NOT NULL REFERENCES pipeline(prospect_id),
+        first_seen_at TEXT NOT NULL,
+        PRIMARY KEY (directory, record)
+      ) STRICT;
+
+      -- Every change of a team's stage, with the products, facts and entries it rests on. Never what somebody wrote. detail_json is
+      -- null after a request to forget. Decisions are made from the current entries again, not from here.
+      CREATE TABLE pipeline_history (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        prospect_id TEXT NOT NULL REFERENCES pipeline(prospect_id),
+        stage       TEXT NOT NULL CHECK (stage IN ('new','qualified','insufficient','rejected','possible_duplicate','closed')),
+        product     TEXT,
+        detail_json TEXT,
+        run_id      TEXT,
+        at          TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX history_by_team ON pipeline_history(prospect_id, id);
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

@@ -66,7 +66,7 @@ describe("approved configuration", () => {
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
     assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...coreTools({ approvals: {} as ExternalService }).map((tool) => tool.id), ...model_profiles.map((profile) => profile.id)].sort());
-    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 12));
+    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 13));
   });
 
   it("cannot be changed by a consumer, and refuses unknown names", () => {

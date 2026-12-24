@@ -1,3 +1,4 @@
+import { LISTING_WORKFLOW, listingWorkflow, OWNER_ANSWER_WORKFLOW, ownerAnswerWorkflow } from "./discovery/intake.ts";
 import { ActionRunner } from "./actions/runner.ts";
 import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
 import { Toolbox, type AgentTool } from "./executor/tools.ts";
@@ -51,6 +52,7 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
   });
   const worker = new Worker({ store, log, workflows: {
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
+    [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry),
   }, ...options });
   return {
     runNext(shutdown) {

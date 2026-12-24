@@ -218,7 +218,7 @@ describe("proposals that must not run", () => {
   it("the closed gate lets an agent read and note, and nothing else", async () => {
     bench.gate = closedGate;
     const proposals: Record<string, ReturnType<typeof call>[]> = {
-      lead: [call("read_pipeline"), call("ask_owner", { question: "May we?" }), call("delegate_task", { key: "k", agent: "research", task: "t" })],
+      lead: [call("read_pipeline"), call("ask_owner", { questions: ["excluded-teams"] })],
       research: [call("read_prospect"), call("save_memory", { key: "size", text: "Twelve", important: false }), call("ask_discovery_question", { purpose: "q", person: null, text: "Who decides?" })],
       outreach: [call("draft_message", { text: "t" }), hello()],
       conversation: [call("read_thread"), call("set_opt_out", { person: "bo" }), call("send_reply", { purpose: "r", person: null, text: "t" })],

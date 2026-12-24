@@ -16,6 +16,9 @@ const HELP = `npm run owner -- <command>
   status                               what is going on: session, stop, runs, acts, failed and unclear work
   requests                             what waits for your decision
   notices                              what was done without asking you, and has to be reported
+  pipeline                             teams found, the plan, who may be written to, and questions for you
+  answer <question> <answer>           answers one of those questions
+  duplicate <prospect> same|different [reason]   says whether it is the team we know already
   approve <approval> [reason]          carry out exactly the proposal shown under "requests"
   reject <approval> [reason]
   stop [reason]                        nothing is worked on or sent any more
@@ -50,7 +53,14 @@ async function run([command, ...rest]: string[]): Promise<void> {
     if (command === "status") show(desk.status());
     else if (command === "requests") show(desk.requests());
     else if (command === "notices") show(desk.notices());
-    else if (command === "approve" || command === "reject") decide(command);
+    else if (command === "pipeline") show(desk.pipeline());
+    else if (command === "answer") {
+      if (others.length === 0) throw new Error("say the question and your answer");
+      send("answer", { question: first, answer: others.join(" ") });
+    } else if (command === "duplicate") {
+      if (others[0] !== "same" && others[0] !== "different") throw new Error("say same or different");
+      send("duplicate", { prospect: first, same: others[0] === "same", reason: words(others.slice(1)) });
+    } else if (command === "approve" || command === "reject") decide(command);
     else if (command === "stop") send("stop", { reason: words(rest) });
     else if (command === "resume") {
       const stop = store.killSwitch.ownerStop();

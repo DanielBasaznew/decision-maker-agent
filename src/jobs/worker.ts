@@ -22,6 +22,8 @@ export interface RunContext {
  * Works on one run and keeps its own progress. It may be started again for the same run at any time. What it returns is
  * committed together with the end of the run, or not at all.
  */
+/** The workflow in which an agent works on one task (src/executor/). */
+export const AGENT_WORKFLOW = "agent";
 export type Workflow = (context: RunContext) => Promise<(() => void) | void>;
 
 export interface WorkerOptions {

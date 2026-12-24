@@ -4,7 +4,7 @@ import type { ActionRow } from "../store/actions.ts";
 import { approvalKey } from "../store/approvals.ts";
 import type { Store } from "../store/store.ts";
 import { canonicalJson, errorMessage, fingerprint } from "../util.ts";
-import { KINDS, OutgoingPayload, ProspectId, ReplyPayload, WriteSchema, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
+import { KINDS, ListingPayload, OutgoingPayload, ProspectId, ReplyPayload, WriteSchema, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
 
 export class MemoryError extends Error {}
 /** The fact has another value now. The caller must replace that entry by name, or keep both. */
@@ -81,7 +81,7 @@ export class Memory {
   write(input: MemoryWrite, author: { by: string; prospect: string | null }): Entry {
     const parsed = WriteSchema.safeParse(input);
     if (!parsed.success) throw new MemoryError(`memory entry refused: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "entry"}: ${issue.message}`).join("; ")}`);
-    if (parsed.data.kind === "message") throw new MemoryError("a message is recorded from its event, not written by an author");
+    if (isOriginal(parsed.data.kind)) throw new MemoryError(`a ${parsed.data.kind} is recorded from its event, not written by an author`);
     return this.#insert(parsed.data, author);
   }
 
@@ -91,6 +91,14 @@ export class Memory {
     if (!reply.success) throw new MemoryError(`event ${source}/${eventId} is not a message from a prospect`);
     const { prospect, person, text } = reply.data;
     return this.#insert({ kind: "message", key: messageKey(source, eventId), ...(person ? { person } : {}), value: { text }, source: { event: { source, eventId } }, confidence: "confirmed" }, { by: "runtime", prospect });
+  }
+
+  /** Keeps a directory's text about a team word for word, as recordReply does with a message. */
+  recordListing(source: string, eventId: string): Entry {
+    const listing = ListingPayload.safeParse(this.#event(source, eventId).payload);
+    if (!listing.success) throw new MemoryError(`event ${source}/${eventId} is not a listing`);
+    const { prospect, directory, company, domain, listing: text } = listing.data;
+    return this.#insert({ kind: "listing", key: messageKey(source, eventId), value: { company, domain, directory, text }, source: { event: { source, eventId } }, confidence: "inferred" }, { by: "runtime", prospect });
   }
 
   #insert(input: MemoryWrite, { by, prospect }: { by: string; prospect: string | null }): Entry {
@@ -168,7 +176,7 @@ export class Memory {
   /** Everybody we know of, including those we only wrote to or were asked to forget. */
   prospects(): string[] {
     return this.store.db.all<{ id: string }>(
-      `SELECT prospect_id AS id FROM memory_entries WHERE prospect_id IS NOT NULL UNION SELECT prospect_id FROM prospect_controls UNION SELECT prospect_id FROM memory_tombstones
+      `SELECT prospect_id AS id FROM memory_entries WHERE prospect_id IS NOT NULL UNION SELECT prospect_id FROM prospect_controls UNION SELECT prospect_id FROM memory_tombstones UNION SELECT prospect_id FROM pipeline
        UNION SELECT scope FROM action_ledger WHERE kind IN ('message', 'pilot_order') ORDER BY id`).map((row) => row.id).filter((id) => ProspectId.safeParse(id).success);
   }
 
@@ -234,24 +242,25 @@ export class Memory {
       const heard = entries || person === undefined ? [] : this.store.db.all<{ ref: string }>(
         `SELECT source || '/' || event_id AS ref FROM inbound_events
          WHERE CASE WHEN json_valid(payload_json) THEN payload_json ->> '$.prospect' = ? AND payload_json ->> '$.person' = ? END`, prospect, person).map((row) => row.ref);
-      // Downwards: what was learned from a forgotten message or entry, with every version of it, repeats that content.
+      // Downwards: what was learned from a forgotten message, listing or entry, with every version of it, repeats that content.
       for (let size = -1; size !== chosen.size;) {
         size = chosen.size;
-        const messages = new Set([...heard, ...all.filter((row) => row.kind === "message" && chosen.has(row.entry_id)).map((row) => row.source_ref)]);
+        const messages = new Set([...heard, ...all.filter((row) => isOriginal(row.kind) && chosen.has(row.entry_id)).map((row) => row.source_ref)]);
         for (const row of all) {
           if (!(row.source_type === "entry" ? chosen.has(row.source_ref) : row.source_type === "event" && messages.has(row.source_ref))) continue;
           for (const version of all) if (version.fact_id === row.fact_id) chosen.add(version.entry_id);
         }
       }
-      // Upwards: the message that a forgotten fact came from states it word for word. Other facts from that message stay.
+      // Upwards: the message or listing that a forgotten fact came from states it word for word. Other facts from that message stay.
       const origins = new Set(all.filter((row) => row.source_type === "event" && chosen.has(row.entry_id)).map((row) => row.source_ref));
-      for (const row of all) if (row.kind === "message" && origins.has(row.source_ref)) chosen.add(row.entry_id);
+      for (const row of all) if (isOriginal(row.kind) && origins.has(row.source_ref)) chosen.add(row.entry_id);
       const now = this.#now();
       const mark = (entryId: string | null, factId: string | null, personId: string | null) => this.store.db.run(
         "INSERT INTO memory_tombstones (entry_id, fact_id, prospect_id, person_id, forgotten_at, requested_by, request_ref) VALUES (?, ?, ?, ?, ?, ?, ?)", entryId, factId, prospect, personId, now, by, requestRef);
       if (!entries) mark(null, null, person ?? null);
       // What a run has read or concluded about this prospect may repeat the content too.
       this.store.agentRuns.forget(prospect);
+      this.store.pipeline.forget(prospect);
       for (const { approval_id } of this.store.approvals.forget(prospect)) this.store.queue.resume(approvalKey(approval_id));
       let openCommitments = 0;
       for (const row of all) {
@@ -305,7 +314,8 @@ export class Memory {
       if (prospect !== null && typeof about === "string" && about !== prospect) throw new MemoryError("the source is an event about another prospect");
       if ((input.kind === "owner_answer" || input.kind === "style_note") && source.event.source !== "owner") throw new MemoryError(`${input.kind} must come from the owner`);
       return { type: "event", ref: `${source.event.source}/${source.event.eventId}`, at: receivedAt, person: reply.data?.person ?? null,
-        message: reply.success ? [factIdOf("prospect", reply.data.prospect, reply.data.person, "message", messageKey(source.event.source, source.event.eventId))] : [] };
+        message: reply.success ? [factIdOf("prospect", reply.data.prospect, reply.data.person, "message", messageKey(source.event.source, source.event.eventId))]
+          : ListingPayload.safeParse(payload).success ? [factIdOf("prospect", prospect, null, "listing", messageKey(source.event.source, source.event.eventId))] : [] };
     }
     if (input.kind === "owner_answer" || input.kind === "style_note") throw new MemoryError(`${input.kind} must come from the owner`);
     if (input.confidence !== "inferred" && !("action" in source)) throw new MemoryError("only an event or an action can confirm something; mark this as inferred");
@@ -361,6 +371,9 @@ export class Memory {
     return this.store.clock().toISOString();
   }
 }
+
+/** Kept word for word from its event. Everything else about a prospect is learned from one of these. */
+const isOriginal = (kind: Kind) => kind === "message" || kind === "listing";
 
 function messageKey(source: string, eventId: string): string {
   return `m-${fingerprint([source, eventId]).slice(0, 16)}`;

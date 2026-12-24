@@ -15,6 +15,10 @@ const productRef = z.strictObject({ id: slug, version: z.string().regex(/^\d+\.\
 export const KINDS = {
   /** What a prospect said, word for word. Written only from the stored event. */
   message: { scope: "prospect", value: z.strictObject({ text: z.string().min(1).max(20_000) }) },
+  /** A directory's text about a team, word for word. Written only from the stored event. */
+  listing: { scope: "prospect", value: z.strictObject({ company: z.string().min(1).max(200), domain: z.string().nullable(), directory: slug, text: z.string().min(1).max(8_000) }) },
+  /** The answer to one fact of the discovery strategy, with the words that show it. Its source is the message or listing they stand in. */
+  finding: { scope: "prospect", value: z.strictObject({ answer: z.string().min(1).max(20), quote: z.string().min(1).max(400) }) },
   /** important: must reach every agent that reads the profile. */
   fact: { scope: "prospect", value: z.strictObject({ text, important: z.boolean() }) },
   preference: { scope: "prospect", value: z.strictObject({ text }) },
@@ -68,6 +72,8 @@ export const ProspectId = slug;
 
 /** Payload of the event that carries a prospect's message. */
 export const ReplyPayload = z.object({ prospect: slug, person: slug.nullable(), text: z.string().min(1) });
+/** Payload of the event that carries a listing. The prospect was set when it arrived (src/discovery/intake.ts). It has no field "text", so it is never taken for a message. */
+export const ListingPayload = z.strictObject({ prospect: slug, directory: slug, record: z.string().min(1).max(200), company: z.string().trim().min(1).max(200), domain: z.string().max(253).nullable(), listing: z.string().trim().min(1).max(8_000) });
 /** Payload of a message in the action ledger. */
 export const OutgoingPayload = z.object({ person: slug.nullable(), text: z.string().min(1) });
 

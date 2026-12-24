@@ -52,15 +52,17 @@ export function severalMessages(service: ExternalService, db: Db): AgentTool[] {
 
 /** The five agents on invented data, with a scripted model, mock tools and a mock service with its own database. */
 export class AgentBench {
-  readonly scenario = new Scenario().seed();
+  readonly scenario: Scenario;
   readonly provider = new MockProvider();
   readonly service: MockService;
   gate: ToolGate = allowAll;
   authorize: () => void = () => {};
   #count = 0;
 
-  constructor(options: MockOptions = { settleMs: 0, idempotencyWindowMs: null }) {
-    this.scenario.agree();
+  /** scenario: another beginning than the usual two prospects. */
+  constructor(options: MockOptions = { settleMs: 0, idempotencyWindowMs: null }, scenario?: Scenario) {
+    this.scenario = scenario ?? new Scenario().seed();
+    if (!scenario) this.scenario.agree();
     this.service = new MockService(join(this.scenario.dir, "service.db"), options);
   }
 

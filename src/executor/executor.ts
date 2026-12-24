@@ -15,8 +15,7 @@ import { advance } from "./graph.ts";
 import { LeasedSaver } from "./saver.ts";
 import type { Toolbox } from "./tools.ts";
 
-/** The name of the workflow for RunQueue.accept(). */
-export const AGENT_WORKFLOW = "agent";
+export { AGENT_WORKFLOW } from "../jobs/worker.ts";
 
 export interface ExecutorOptions {
   store: Store;

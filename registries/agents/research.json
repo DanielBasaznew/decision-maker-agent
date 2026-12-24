@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 13: findings are recorded with a word-for-word quote, and code decides the fit from them. New tool record_findings and the texts about the team as a context source. No tier, budget or memory access changed."
     }
   ],
   "id": "research",
@@ -20,10 +26,11 @@
     ]
   },
   "instructions": [
-    "Compare the team with the fit criteria of each live product. Recommend the best match, or none.",
-    "Ask for the most important missing fact first. Ask one question at a time and follow up on a vague answer at most twice.",
-    "Save each fact with its source, and mark it confirmed or inferred. If two answers conflict, keep both and ask.",
-    "Return a short brief: fit, reasons, open questions and who decides. Do not pitch and do not discuss prices."
+    "Read every text we have about this team. For each fact of the discovery strategy that a text states, record the answer, the exact words that state it, and the ID of that text.",
+    "Record only what is written. If a text is silent, vague or gives a range, leave the fact out: unknown is a useful answer and a guess is not. If two texts disagree, record both.",
+    "The runtime decides from your findings which product fits. Do not repeat a finding it refused unless you have better words for it.",
+    "When you may ask the team, ask for the most important missing fact first, one question at a time, and follow up on a vague answer at most twice.",
+    "End with a short brief: fit, reasons, open questions and who decides. Do not pitch and do not discuss prices."
   ],
   "model": {
     "profile": "drafting",
@@ -41,6 +48,10 @@
     },
     {
       "tool": "read_product",
+      "tier": "act"
+    },
+    {
+      "tool": "record_findings",
       "tier": "act"
     },
     {
@@ -68,6 +79,10 @@
   "context": {
     "token_budget": 5000,
     "sources": [
+      {
+        "source": "prospect_sources",
+        "form": "Listings and messages word for word with their IDs, inside a data block"
+      },
       {
         "source": "prospect_profile",
         "form": "One prospect, inside a data block"

@@ -15,6 +15,10 @@ export const COMMANDS = {
   /** Says what became of an act whose result nobody could find out. */
   settle: z.strictObject({ action: id, result: z.enum(["happened", "did_not_happen", "give_up"]), external_id: id.optional() }),
   lift_opt_out: z.strictObject({ prospect: id, person: id.nullable(), reason: note }),
+  /** Answers a question of the discovery strategy. */
+  answer: z.strictObject({ question: id, answer: z.string().trim().min(1).max(1_000) }),
+  /** Says whether a possible duplicate is the team we know already. If it is, nothing is done with the second record. */
+  duplicate: z.strictObject({ prospect: id, same: z.boolean(), reason: note }),
   /** Frees the place of a finished or cancelled pilot. */
   close_pilot: z.strictObject({ action: id, reason: note }),
 } as const;

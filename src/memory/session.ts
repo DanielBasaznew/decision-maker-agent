@@ -1,4 +1,6 @@
+import { Discovery, type Claimed, type OwnerQuestion, type Plan, type TeamView } from "../discovery/discovery.ts";
 import { PermanentError } from "../errors.ts";
+import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
 import { agreedTerms, heldPassages, type Terms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
@@ -20,6 +22,8 @@ export interface AgentTask {
 
 export interface PipelineSummary {
   prospects: number;
+  /** Teams we found, by what we know of them. */
+  stages: Record<Stage, number>;
   opted_out: number;
   open_commitments: number;
   overdue_commitments: number;
@@ -94,13 +98,16 @@ export class AgentSession {
       const others = request.entries ? request.entries.some((id) => { const about = this.#memory.entry(id)?.person ?? null; return about !== null && about !== person; }) : person === null || request.person !== person;
       if (others) throw new AccessError("only the owner can have a colleague or the whole team forgotten; ask the owner");
     }
-    return this.#memory.forget({ ...request, prospect }, this.#agent.id, ref);
+    const result = this.#memory.forget({ ...request, prospect }, this.#agent.id, ref);
+    this.#discovery.sync(prospect);
+    return result;
   }
 
   /** Any person of a team can opt out a colleague or the whole team. A wrong opt-out costs us a contact, and a missed one costs them. */
   optOut(person: string | null, source: Source): void {
-    if (!this.#agent.tools.some((entry) => entry.tool === "set_opt_out")) throw new AccessError(`${this.#agent.id} does not have the tool set_opt_out`);
+    this.#needTool("set_opt_out");
     this.#memory.optOut(this.#needProspect(), person, this.#requested(source).ref, this.#agent.id);
+    this.#discovery.sync(this.#needProspect());
   }
 
   /** Everybody may know whom not to contact, but only for the prospect at hand. */
@@ -139,6 +146,48 @@ export class AgentSession {
     return this.#prospect === null ? [] : heldPassages(this.#memory.store, this.registry, this.#prospect);
   }
 
+  // ---- Discovery (src/discovery/) ----------------------------------------------------------------
+
+  /** Which teams to look at first, and why. It names teams by their ID, and repeats nothing that one said. */
+  discoveryPlan(): Plan {
+    this.#needWhole("read_pipeline");
+    return this.#discovery.plan();
+  }
+
+  /** Gives one team of the shortlist to the agent that researches. */
+  delegateResearch(prospect: string): string {
+    this.#needWhole("delegate_task");
+    return this.#discovery.delegate(prospect);
+  }
+
+  /** What the owner was asked, answered or still has to be asked. */
+  ownerQuestions(exceptRun?: string): OwnerQuestion[] {
+    this.#allowSource("discovery_strategy");
+    return this.#discovery.ownerQuestions(exceptRun);
+  }
+
+  /** What has to be found out about the team of this task. */
+  factsToFind(productId?: string): ReturnType<Discovery["facts"]> {
+    this.#allowSource("discovery_strategy");
+    this.#allow("read", "prospect");
+    return this.#discovery.facts(this.#needProspect(), productId);
+  }
+
+  /** The listings and messages of the team of this task, word for word. */
+  originals(): (Entry<"listing"> | Entry<"message">)[] {
+    this.#allowSource("prospect_sources");
+    this.#allow("read", "prospect");
+    return this.#discovery.originals(this.#needProspect());
+  }
+
+  /** Stores answers that stand in those texts, and returns what follows from them for the fit. */
+  recordFindings(claimed: readonly Claimed[], runId: string): ReturnType<Discovery["recordFindings"]> & { view: TeamView } {
+    this.#needTool("record_findings");
+    this.#allow("write", "prospect");
+    const prospect = this.#needProspect();
+    return { ...this.#discovery.recordFindings(prospect, this.#agent.id, claimed, runId), view: this.#discovery.view(prospect) };
+  }
+
   /** Counts only. Nothing in it names a prospect or repeats what one said. */
   pipelineSummary(): PipelineSummary {
     this.#allowSource("pipeline_summary");
@@ -150,6 +199,7 @@ export class AgentSession {
     const { queue } = memory.store;
     return {
       prospects: prospects.length,
+      stages: this.#discovery.stages(),
       opted_out: prospects.filter((id) => memory.optOuts(id).length > 0).length,
       open_commitments: open.length,
       overdue_commitments: open.filter((entry) => entry.value.due !== null && entry.value.due < this.today).length,
@@ -158,6 +208,18 @@ export class AgentSession {
       pilot_orders: count(memory.actions("pilot_order").map((action) => action.state)),
       runs: { waiting: queue.runsIn("waiting").length, failed: queue.runsIn("failed").length },
     };
+  }
+
+  get #discovery(): Discovery { return new Discovery(this.#memory); }
+
+  #needTool(tool: string): void {
+    if (!this.#agent.tools.some((entry) => entry.tool === tool)) throw new AccessError(`${this.#agent.id} does not have the tool ${tool}`);
+  }
+
+  /** For work on all teams: only the lead, and only in a task that is about none of them. */
+  #needWhole(tool: string): void {
+    this.#needTool(tool);
+    if (this.#prospect !== null || this.#agent.kind !== "lead") throw new AccessError("only the lead sees all teams, in a task about the business as a whole");
   }
 
   #allow(what: "read" | "write", scope: MemoryScope): void {

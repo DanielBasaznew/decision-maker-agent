@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -55,6 +55,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The tools of Step 12 exist: what an agent reads, save_memory and request_approval. No name or tier changed."
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The discovery strategy and the tools of Step 13 exist, with record_findings and the texts about a prospect as new names. ask_discovery_question moves to Step 14, because it writes to a prospect."
     }
   ],
   "repositories": [
@@ -81,7 +87,7 @@
       "id": "delegate_task",
       "kind": "internal",
       "minimum_tier": "act_and_notify",
-      "status": "planned",
+      "status": "implemented",
       "step": 13
     },
     {
@@ -95,7 +101,7 @@
       "id": "ask_owner",
       "kind": "owner_contact",
       "minimum_tier": "act_and_notify",
-      "status": "planned",
+      "status": "implemented",
       "step": 13
     },
     {
@@ -120,12 +126,19 @@
       "step": 12
     },
     {
+      "id": "record_findings",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "implemented",
+      "step": 13
+    },
+    {
       "id": "ask_discovery_question",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "replies": true,
       "status": "planned",
-      "step": 13
+      "step": 14
     },
     {
       "id": "read_offer",
@@ -365,10 +378,10 @@
     },
     {
       "id": "discovery_strategy",
-      "source_of_truth": "registries/discovery_strategy.json (created in Step 13)",
+      "source_of_truth": "registries/discovery_strategy.json. What of it is known comes from SQLite memory_entries.",
       "memory_scope": null,
       "untrusted": false,
-      "status": "planned",
+      "status": "implemented",
       "step": 13
     },
     {
@@ -381,7 +394,7 @@
     },
     {
       "id": "pipeline_summary",
-      "source_of_truth": "Counts from the SQLite memory, ledger and run tables. Pipeline stages join in Step 12.",
+      "source_of_truth": "Counts from the SQLite pipeline, memory, ledger and run tables.",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
@@ -458,6 +471,14 @@
       "untrusted": true,
       "status": "implemented",
       "step": 8
+    },
+    {
+      "id": "prospect_sources",
+      "source_of_truth": "SQLite memory_entries (listings and received messages)",
+      "memory_scope": "prospect",
+      "untrusted": true,
+      "status": "implemented",
+      "step": 13
     },
     {
       "id": "open_questions",

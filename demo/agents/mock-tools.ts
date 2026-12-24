@@ -1,4 +1,4 @@
-// The real tools of Step 12 together with stand-ins for those of Steps 13 to 15, for the tests and the demonstration. They work on invented data only. What they
+// The real tools of Steps 12 and 13 together with stand-ins for those of Steps 14 to 16, for the tests and the demonstration. They work on invented data only. What they
 // send goes to a mock service on this machine.
 import * as z from "zod";
 import type { ExternalService } from "../../src/actions/service.ts";
@@ -42,10 +42,6 @@ export function mockTools(service: ExternalService): AgentTool[] {
     defineTool({ id: "poll_order_status", description: "Returns the state of the pilot orders of this prospect.", does: "read", input: nothing, read: (_, { session }) => session.actions("pilot_order") }),
     // Our own records
     defineTool({
-      id: "delegate_task", description: "Notes a task for a specialist.", does: "record", input: z.strictObject({ key: slug, agent: slug, task: text }),
-      record: ({ key, agent, task }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `task-${key}`, value: { text: `Task for ${agent}: ${task}`, status: "open" }, ...learned(scope) }).id}.`,
-    }),
-    defineTool({
       id: "record_forecast", description: "Notes a forecast for the owner's report.", does: "record", input: z.strictObject({ key: slug, text }),
       record: ({ key, text }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `forecast-${key}`, value: { text, status: "open" }, ...learned(scope) }).id}.`,
     }),
@@ -58,10 +54,6 @@ export function mockTools(service: ExternalService): AgentTool[] {
     message("send_message", "Sends a first message or a follow-up to the prospect."),
     message("send_reply", "Sends a reply to the prospect."),
     message("send_status_update", "Tells the prospect the state of their order."),
-    defineTool({
-      id: "ask_owner", description: "Asks the owner a question. One question for each task.", does: "act", kind: "approval_request", input: z.strictObject({ question: text }),
-      plan: ({ question }) => ({ service, payload: { question } }),
-    }),
     defineTool({
       id: "submit_pilot_order", description: "Orders the agreed pilot of one product from the delivery channel.", does: "act", kind: "pilot_order", input: z.strictObject({ product: slug }),
       occasion: ({ product }, scope) => ({ ...agreed(scope, product).event, product }),

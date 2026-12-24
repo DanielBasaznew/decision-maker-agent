@@ -90,12 +90,30 @@ export const READERS: Readonly<Record<string, Reader>> = {
   },
 
   prospect_profile: (session) => ({
-    items: withConflicts(read(session, "prospect", "fact", "preference", "objection"), (entry, note, conflict) => {
+    items: withConflicts(read(session, "prospect", "fact", "finding", "preference", "objection"), (entry, note, conflict) => {
       const important = conflict || (entry.kind === "fact" && (entry as Entry<"fact">).value.important);
       const open = entry.kind === "objection" && (entry as Entry<"objection">).value.status === "open";
       return line(entry, important, open ? 2 : entry.kind === "preference" ? 3 : 4, note);
     }),
   }),
+  /** Each text with the ID that a finding has to name. The newest one is what the task is about. */
+  prospect_sources: (session) => {
+    const originals = session.originals();
+    return { items: originals.map((entry, i): Item => ({
+      ref: entry.id, at: entry.sourceAt, mandatory: i === originals.length - 1, priority: 1,
+      text: `[${entry.id}] ${entry.kind}${entry.person ? ` from ${entry.person}` : ""}, ${entry.sourceAt.slice(0, 10)}:\n${neutralise(describe(entry))}`,
+    })) };
+  },
+  /** For the work as a whole: what only the owner knows. For one team: what has to be found out about it. */
+  discovery_strategy: (session, { productId }) => {
+    if (session.agent.kind === "lead") return { items: session.ownerQuestions().map(({ id, question, needed_before, state }) => must(id, `- ${id}, needed before ${needed_before === "offer" ? "an offer" : "the first message to anybody"}, ${state === "asked" ? "asked and not answered yet" : state}: ${question}`)) };
+    const facts = session.factsToFind(productId);
+    const known = facts.filter(({ state }) => state === "known").map(({ id }) => id);
+    return { items: [
+      ...facts.filter(({ state }) => state !== "known").map(({ id, type, question, neededFor, state }) => must(id, `- ${id} (${type === "number" ? "a whole number" : "yes or no"}${state === "conflict" ? ", TWO DIFFERENT ANSWERS on record" : ""}): ${question} For ${neededFor.join(", ")}.`)),
+      ...(known.length > 0 ? [must("known", `Known already: ${known.join(", ")}.`)] : []),
+    ] };
+  },
   open_questions: (session) => ({
     items: read(session, "prospect", "question").filter(({ value }) => value.status === "open").map((entry) => line(entry, entry.value.priority === "required", 3)),
   }),

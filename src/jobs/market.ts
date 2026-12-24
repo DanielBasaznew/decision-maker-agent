@@ -1,12 +1,12 @@
 import type * as z from "zod";
+import { Discovery } from "../discovery/discovery.ts";
 import { PermanentError, WaitError } from "../errors.ts";
-import { AGENT_WORKFLOW } from "../executor/executor.ts";
 import type { TaskPayload } from "../executor/agent-run.ts";
 import { Memory } from "../memory/memory.ts";
 import { ReplyPayload } from "../memory/schema.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
-import type { Workflow } from "./worker.ts";
+import { AGENT_WORKFLOW, type Workflow } from "./worker.ts";
 
 /** For events of the simulation, exactly as they were delivered. */
 export const MARKET_WORKFLOW = "market";
@@ -37,14 +37,16 @@ export function marketWorkflow(store: Store, readers: Readonly<Record<string, Ev
 
 /** Records the message word for word and gives the agent that answers prospects one task. */
 export function messageWorkflow(store: Store, registry: () => Registry): Workflow {
-  return async ({ event: { source, eventId, payload } }) => {
+  return async ({ event: { source, eventId, payload }, runId }) => {
     const current = registry();
     const agent = current.agents.find(({ triggers }) => triggers.includes(REPLY));
     if (!agent) throw new PermanentError(`no agent is started by ${REPLY}`);
     const { prospect } = ReplyPayload.parse(payload);
     const task: TaskPayload = { agent: agent.id, trigger: REPLY, prospect, instruction: "Answer the latest message of this prospect, and save what it tells us.", about: { source, eventId } };
     return () => {
-      new Memory(store, current).recordReply(source, eventId);
+      const memory = new Memory(store, current);
+      memory.recordReply(source, eventId);
+      new Discovery(memory).sync(prospect, runId);
       store.queue.accept({ source: "runtime", eventId: `${REPLY}:${source}/${eventId}`, kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
     };
   };

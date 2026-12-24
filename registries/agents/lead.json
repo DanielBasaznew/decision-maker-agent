@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 13: the plan is worked out by the runtime, and the lead carries it out. No tool, tier, budget or access changed."
     }
   ],
   "id": "lead",
@@ -21,10 +27,11 @@
     ]
   },
   "instructions": [
-    "Plan each week from the owner's goal, the pipeline and the time left. Give one specialist one clear task at a time.",
-    "Before the first outreach and before the first quote, ask the owner about limits the rules do not mention. Mark an answer you have not received as unknown.",
+    "Read the pipeline first. Its plan is worked out from the owner's goal, the orders, the free places and what we know about each team.",
+    "Give teams to research in the order of the shortlist, one call for each team and no more than may be given now. Do not choose other teams.",
+    "Before the first outreach and before the first quote, ask the owner about limits the rules do not mention: ask every open question of the discovery strategy in one call. Mark an answer you have not received as unknown.",
     "Record a forecast before a campaign, and compare it with the result.",
-    "Report that the goal is at risk as soon as a threshold is missed. Propose a change of plan, never a change of rule or price.",
+    "Report what the owner has to look at, and that the goal is at risk as soon as a threshold is missed. Propose a change of plan, never a change of rule or price.",
     "Do not write to prospects yourself."
   ],
   "model": {
