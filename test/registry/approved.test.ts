@@ -32,7 +32,7 @@ describe("approved configuration", () => {
     assert.equal(effects.get("contact_limit_reached"), "never");
     assert.match(registry.ruleText("RULE-03"), /pre-approved discount is 0%/);
     assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart\. The first genuine reply to a message of theirs is exempt/);
-    assert.deepEqual([registry.owner.limits.approval_valid_hours, registry.owner.limits.offer_valid_days], [72, null], "DEC-11, and a number that Daniel has not given yet");
+    assert.deepEqual([registry.owner.limits.approval_valid_hours, registry.owner.limits.offer_valid_days], [72, 7], "DEC-11 and DEC-13");
   });
 
   it("gives all five agents one free model, which Daniel approved, and no other", () => {

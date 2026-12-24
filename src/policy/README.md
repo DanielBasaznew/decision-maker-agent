@@ -97,7 +97,7 @@ The strictest finding decides, and all findings are kept. A decision names each 
 | Another version than their last offer states | The price of the version they named, and the owner is asked to review it |
 | Terms that no message on record has offered | Nothing. The order is refused |
 
-Every order still needs the owner's approval (RULE-05). An agent can repeat an offer that is still held as `{{OFFER-…}}`; `{{PRICE-…}}` is always the current price. `offer_valid_days` is `null` until the owner decides on it.
+Every order still needs the owner's approval (RULE-05). An agent can repeat an offer that is still held as `{{OFFER-…}}`; `{{PRICE-…}}` is always the current price. An offer is valid for `offer_valid_days` from the authorized send, in business time (`DEC-13`). A later change of that number does not touch offers already made.
 
 ## The kill switch
 

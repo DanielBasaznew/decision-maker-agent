@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { Memory } from "../../src/memory/memory.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
 import type { Operator } from "../../src/operator.ts";
 import type { RegistryData } from "../../src/registry/schema.ts";
 import { call, finish, lastResults, say, turnOf } from "../support/agent-bench.ts";
@@ -81,7 +82,7 @@ describe("an offer that a customer has received", () => {
     assert.match(review, /accepted after the offer had expired/);
   });
 
-  it("goes to the owner when no validity is set, as today, or when a later offer had other terms", async () => {
+  it("goes to the owner when no validity is set, or when a later offer had other terms", async () => {
     days = null;
     apply();
     await tell();
@@ -95,6 +96,28 @@ describe("an offer that a customer has received", () => {
     bench.scenario.now += 4 * DAY;
     await tell();
     assert.match((await order("1.0.0")).review, /agreed to version 1\.0\.0, but the last offer they had received states version 1\.1\.0/);
+  });
+
+  it("is valid for the owner's seven days from the authorized send, to the moment, whatever the number is later", async () => {
+    days = loadRegistry("registries").owner.limits.offer_valid_days;
+    assert.equal(days, 7);
+    apply();
+    await tell();
+    const [offer] = bench.store.offers.communicated(TEAM);
+    assert.equal(offer!.made_at, bench.store.actions.get(offer!.action)!.last_dispatched_at);
+    assert.equal(Date.parse(offer!.valid_until!) - Date.parse(offer!.made_at), 7 * DAY);
+    // A shorter validity counts for new offers only.
+    days = 1;
+    newPrice("1.1.0", 1_800);
+    assert.deepEqual(bench.store.offers.communicated(TEAM), [offer]);
+    const { heldOffers, agreedTerms } = await import("../../src/policy/offers.ts");
+    const event = bench.scenario.agree();
+    const { id, value } = bench.scenario.memory.agreement(TEAM, HARNESS)!.specification;
+    bench.scenario.session("pilot").write({ kind: "pilot_specification", key: "pilot", value: { ...value, product: { id: HARNESS, version: "1.0.0" } }, source: { event }, confidence: "confirmed", replaces: id });
+    const agreement = bench.scenario.memory.agreement(TEAM, HARNESS)!;
+    const at = (ms: number) => { bench.scenario.now = Date.parse(offer!.valid_until!) + ms; return [heldOffers(bench.store, bench.scenario.registry, TEAM).length, agreedTerms(bench.store, bench.scenario.registry, TEAM, agreement, new Date(bench.scenario.now).toISOString())!.review === null]; };
+    assert.deepEqual([at(0), at(1)], [[1, true], [0, false]]);
+    assert.equal(bench.scenario.registry.owner.limits.approval_valid_hours, 72, "how long an approval holds is another matter");
   });
 
   it("the current version is no way around an earlier offer: the owner sees the difference", async () => {

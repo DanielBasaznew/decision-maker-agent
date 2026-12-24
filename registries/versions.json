@@ -158,5 +158,10 @@
     "record": "catalog",
     "version": "1.7.0",
     "sha256": "8dd182b1a8b6b7433696959a4bdeade8b6134389066c4c24b5d81015cd6cc064"
+  },
+  {
+    "record": "owner",
+    "version": "1.3.0",
+    "sha256": "c53ba1777c3cad19fae9cebe7f1efa799e2c0e9ad4bb8a124aeb989d8a85766c"
   }
 ]

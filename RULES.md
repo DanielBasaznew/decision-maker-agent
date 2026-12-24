@@ -2,7 +2,7 @@
 
 <!-- Generated from registries/ by npm run registry:update. Do not edit. -->
 
-14 rules, rule set version 1.2.0. The numbers come from the limits in [registries/owner.json](registries/owner.json), version 1.2.0.
+14 rules, rule set version 1.2.0. The numbers come from the limits in [registries/owner.json](registries/owner.json), version 1.3.0.
 
 Every rule is enforced by the policy gate.
 

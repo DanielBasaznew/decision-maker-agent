@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,6 +19,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner confirms that an approval is valid for 72 hours (DEC-11). The new offer_valid_days is not decided yet, so the owner reviews each order on older terms (DEC-13)."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner decides that an offer is valid for seven simulated calendar days from the authorized send (DEC-13). Offers already made keep the terms and the validity recorded with them. An approval stays valid for 72 hours."
     }
   ],
   "id": "daniel-basaznew",
@@ -74,7 +80,7 @@
   "limits": {
     "pre_approved_discount_percent": 0,
     "approval_valid_hours": 72,
-    "offer_valid_days": null,
+    "offer_valid_days": 7,
     "contact": {
       "first_messages": 1,
       "follow_ups": 2,
