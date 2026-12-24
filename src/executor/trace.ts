@@ -1,4 +1,5 @@
 import type { ModelCallRow } from "../model/ledger.ts";
+import { WEEK_MS } from "../schedule/progress.ts";
 import type { Store } from "../store/store.ts";
 
 /** One line of traces/<run>/steps.jsonl (planning/ACCEPTANCE_CRITERIA.md §3). Fields that do not apply to a step are left out. */
@@ -7,6 +8,8 @@ export interface TraceLine {
   run_id: string;
   step: string;
   sim_day: string;
+  /** The week of the owner's cycle, counted from 1. null: no cycle has started. */
+  sim_week: number | null;
   timestamp: string;
   git_sha: string;
   [field: string]: unknown;
@@ -18,6 +21,8 @@ export interface TraceLine {
  */
 export function exportTrace(store: Store, runId: string, gitSha: string): TraceLine[] {
   let about: Record<string, unknown> = {};
+  const start = store.schedule.seen("cycle_start");
+  const week = (at: string) => (start === undefined ? null : Math.floor((Date.parse(at) - Date.parse(start)) / WEEK_MS) + 1);
   return store.agentRuns.steps(runId).map(({ kind, detail, business_at, at }, index) => {
     if (kind === "started" || kind === "resumed") {
       const versions = detail["versions"] as Record<string, string>;
@@ -26,7 +31,7 @@ export function exportTrace(store: Store, runId: string, gitSha: string): TraceL
         product_versions: Object.fromEntries(Object.entries(versions).filter(([name]) => name.startsWith("product:"))),
       };
     }
-    const line: TraceLine = { trace_id: `${runId}/${index + 1}`, run_id: runId, step: kind, sim_day: business_at.slice(0, 10), timestamp: at, git_sha: gitSha, ...about };
+    const line: TraceLine = { trace_id: `${runId}/${index + 1}`, run_id: runId, step: kind, sim_day: business_at.slice(0, 10), sim_week: week(business_at), timestamp: at, git_sha: gitSha, ...about };
     if (kind === "context") return { ...line, context_summary: detail };
     if (kind === "model") {
       const calls = store.db.all<ModelCallRow>("SELECT * FROM model_calls WHERE request_id = ? ORDER BY attempt", String(detail["request"]));

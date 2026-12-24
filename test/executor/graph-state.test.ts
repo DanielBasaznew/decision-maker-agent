@@ -387,6 +387,17 @@ describe("the exported trace", () => {
     assert.deepEqual([refused.action, refused.result, refused.reason], ["submit_pilot_order", "refused", "outreach has no tool with this name"]);
     assert.doesNotMatch(JSON.stringify(lines), /SECRET|Twelve/);
   });
+
+  it("counts the weeks from the start of the owner's cycle, and names none before a cycle has started", async () => {
+    script(say(finish()));
+    const runId = bench.assign("outreach");
+    await bench.worker().runNext();
+    const weeks = () => new Set(exportTrace(bench.store, runId, "abc123").map(({ sim_week }) => sim_week));
+    assert.deepEqual([...weeks()], [null]);
+    const today = Date.parse(`${bench.scenario.session("lead", null).today}T00:00:00.000Z`);
+    bench.store.schedule.see("cycle_start", new Date(today - 7 * 86_400_000).toISOString());
+    assert.deepEqual([...weeks()], [2]);
+  });
 });
 
 describe("the saver", () => {
