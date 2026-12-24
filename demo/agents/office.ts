@@ -23,10 +23,11 @@ const TASKS: TaskPayload[] = [
   { agent: "pilot", trigger: "pilot_agreed", prospect: larch, product, instruction: "The team has agreed to the pilot. Read the specification, then order the pilot from the delivery channel. The runtime asks the owner before the order goes out." },
 ];
 
-export function addTasks(s: Scenario, agents = TASKS.map((task) => task.agent), prefix = "task-"): Map<string, string> {
-  s.agree();
-  const { source } = s.reply("Thanks. Could it run on two repositories, and does it work without anybody watching? We release on Thursdays.");
-  return new Map(TASKS.filter((task) => agents.includes(task.agent)).map((task) => [task.agent, addTask(s, `${prefix}${task.agent}`, task.agent === "conversation" ? { ...task, about: source.event } : task)]));
+/** The last argument: the team that the tasks are for, and a person there. */
+export function addTasks(s: Scenario, agents = TASKS.map((task) => task.agent), prefix = "task-", [team, person] = [larch, "ada"]): Map<string, string> {
+  s.agree(team, product, person);
+  const { source } = s.reply("Thanks. Could it run on two repositories, and does it work without anybody watching? We release on Thursdays.", person, team);
+  return new Map(TASKS.filter((task) => agents.includes(task.agent)).map((task) => [task.agent, addTask(s, `${prefix}${task.agent}`, { ...task, prospect: task.prospect && team!, ...(task.agent === "conversation" ? { about: source.event } : {}) })]));
 }
 export function addTask(s: Scenario, eventId: string, payload: TaskPayload): string {
   return s.store.queue.accept({ source: "runtime", eventId, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 3 }).runId;

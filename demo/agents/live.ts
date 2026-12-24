@@ -44,7 +44,8 @@ const first = !existsSync(join(dir, "agent.db"));
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 const s = new Scenario(registry, dir);
 if (first) s.seed();
-const runs = addTasks(s, agents, `live-${REQUESTS}-`);
+// This team has no earlier order, unlike the other one, where an agent rightly finds nothing left to do.
+const runs = addTasks(s, agents, `live-${REQUESTS}-`, ["brine-works", "bo"]);
 dropHistory(s);
 const service = openService(s);
 const owner = new MockOwner(registry.owner.id);
@@ -57,9 +58,9 @@ try {
   await work();
   // The database is opened again and the stand-in for the owner says yes to everything, so waiting runs continue from their saved state.
   s.reopen();
-  const { desk } = operator();
-  for (const request of desk.requests()) answers.push({ request, answer: owner.approve(desk, request) });
-  await work();
+  for (const { desk } = operator(); desk.requests().length > 0; await work()) {
+    for (const request of desk.requests()) answers.push({ request, answer: owner.approve(desk, request) });
+  }
   const rows = s.store.db.all<{ run_id: string; agent_id: string; result_json: string | null; state: string; last_error: string | null }>(
     "SELECT a.run_id, a.agent_id, a.result_json, r.state, r.last_error FROM agent_runs a JOIN runs r USING (run_id) ORDER BY a.rowid").filter((run) => [...runs.values()].includes(run.run_id));
   const report = {
