@@ -7,7 +7,7 @@ How it works and its limits: [src/discovery/README.md](../../../src/discovery/RE
 | [offline-demo/](offline-demo/) | `npm run demo:discovery`: the stages of all teams after each round, the plan, refused findings, a restart, a replay, the score, the variant with one agent, and the traces. The model is scripted. |
 | [live/result.json](live/result.json) | Three teams read by the real model, with every finding, run and request |
 | [contexts/](contexts/) | The contexts of the five agents with their sizes, and the compaction sizes (`npm run demo:memory`) |
-| `verification-<commit>.txt` | The full check in a fresh clone |
+| [verification-6963661.txt](verification-6963661.txt) | The full check in a fresh clone: 632 tests |
 
 ## Offline: what it proves
 

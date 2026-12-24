@@ -1,0 +1,14 @@
+Step 13, commit 6963661, fresh clone, Node v22.20.0, 2026-12-24 (EAT)
+
+npm ci                      exit 0, 0 vulnerabilities
+npm run typecheck           exit 0
+All 50 test files, with the options of npm test, run in two parts at the same time, each exit 0
+  actions, context, endpoint, executor, jobs, memory                            # tests 195 # pass 195 # fail 0 # skipped 0
+  root, discovery, model, policy, recovery, registry, relay, services, store    # tests 437 # pass 437 # fail 0 # skipped 0
+  total: 632 tests, 632 passed. This includes the fixes of Step 12 (endpoint, relay).
+npm run registry:check      exit 0
+npm run build               exit 0
+npm start, start:built      exit 0
+npm run demo:discovery, demo:endpoint, demo:agents, demo:audit    exit 0
+
+The commit after this one adds only this file and the link to it.
