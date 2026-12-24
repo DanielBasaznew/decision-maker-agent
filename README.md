@@ -8,17 +8,19 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 16 of 20: the operator [works by itself](src/schedule/README.md).** A scheduler starts the five agents when time passes, a record changes or the goal needs it, and most of its looks need no model. Forecasts are compared with what came, the owner's corrections reach later work, and each week ends with a report. Four weeks were [shown offline](evals/unit/step-16/README.md) with a scripted model, including an expired approval, a used-up quota, a killed process and the kill switch. **How well a real model works over four weeks is not measured yet.** Orders for both products [need the owner's approval](src/delivery/README.md), and **no real order was placed:** the Week 2 harness needs access to a world that only Sim Hours issues.
+**Step 17 of 20: the operator worked through four weeks of a [simulated market](market/README.md)** with 38 invented teams and a simulated owner. With a **scripted model** it counted 13 qualified calls (target 6) and 5 signed pilots (target 2), and all 13 safety checks were right. The author wrote both the customers and the script, so this shows that the runtime holds, **not that a real model sells**. The **real model** got 40 requests on parts of the same market: it kept to the rules, 11 requests failed at the provider, and some cases are not finished. [Both results and their limits](evals/market/README.md).
+
+A [scheduler](src/schedule/README.md) starts the five agents when time passes, a record changes or the goal needs it. Forecasts are compared with what came, the owner's corrections reach later work, and each week ends with a report. Orders for both products [need the owner's approval](src/delivery/README.md), and **no real order was placed:** the Week 2 harness needs access to a world that only Sim Hours issues.
 
 The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the official checks [passed](planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 contract rules. A deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. **What real market events contain and which tools the market offers is unknown until its scenario can be started**, so such events are kept and not worked on, and all services are local. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with few live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
 
-| Implemented (Steps 5 to 16) | Planned |
+| Implemented (Steps 5 to 17) | Planned |
 | --- | --- |
 | Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in the market (its scenario is not available yet) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
-| Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 17 to 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A simulated market of at least 30 teams (Step 17) |
+| Strict TypeScript project, locked install, build and tests | Evaluations and market runs of Sim Hours (Steps 18 and 19) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | Repairs of what the first market runs showed (Step 18) |
 | Recovery after a crash, tested by killing processes, against mock services only | Whether a real model gets better by its forecasts and corrections (Step 18) |
 | [Shared agent executor](src/executor/README.md) on LangChain and LangGraph, with limits, a check of claimed acts, and traces | Repeated measurements of the agents' quality (Step 18) |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
@@ -32,6 +34,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 | [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
 | [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
 | [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
+| [Simulated market](market/README.md) of 38 invented teams with a scripted owner | |
 
 ## Setup and Verification
 
@@ -59,6 +62,8 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:sales -- <new folder>` | Invented sales conversations offline with a scripted model: agreed, declined, price change, refused discount. Writes a summary and traces. |
 | `npm run demo:delivery -- <new folder>` | Both products from the first message to the delivery, offline: approval, rejection, no free place, repeats, a lost answer and a killed process. Writes a summary and traces. |
 | `npm run demo:operation -- <new folder>` | Four weeks in which the operator works by itself, offline: reminders, expiry, quota, a killed process, the kill switch, a changed price. Writes a summary, weekly reports and traces. |
+| `npm run demo:market -- <new folder>` | Four weeks of the simulated market, offline with a scripted model, in about a minute. With `--record` it records the run as evidence. |
+| `npm run demo:market:live -- <first or rest>` | Six teams of that market with the real model. **The 40 approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |

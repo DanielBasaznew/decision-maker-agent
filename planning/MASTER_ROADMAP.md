@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 16/20 steps completed (80%)
+**Current progress:** 17/20 steps completed (85%)
 
 ## Project objective
 
@@ -154,7 +154,7 @@ Retain existing components where they provide genuine value. Replace redundant c
 
 **Final deadline:** Saturday, December 26, 2026, at 11:00 PM Ethiopian time.
 
-- [ ]  **Step 17 — Simulated market and four-week sales cycle**
+- [x]  **Step 17 — Simulated market and four-week sales cycle**
     - Expand the interim market into at least 30 simulated prospect teams.
     - Define personas, needs, budgets, objections and hidden facts.
     - Include opt-outs, unauthorized discounts, unsupported requests, prompt injection and returning prospects.
@@ -293,6 +293,8 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 16, closed | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
 | 16, closed | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
 | 18 | Measure whether a real model uses its earlier forecasts and the owner's corrections. Step 16 shows only that both reach it ([evidence](../evals/unit/step-16/README.md)). |
+| 18 | Work through the eight findings of the first market runs, and compare each repair with the baseline: [evals/market/README.md](../evals/market/README.md#what-step-18-has-to-look-at). Two need a decision of the owner: the daily token limit of `conversation`, and what happens with an ended offer. |
+| 18 | Try the plan of the lead and a whole conversation with the real model. The 40 requests of Step 17 did not reach them. |
 | 18 | Run the comparison of one agent with several, prepared in [src/discovery/README.md](../src/discovery/README.md#the-comparison-of-one-agent-with-several-prepared-not-run). |
 | 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |

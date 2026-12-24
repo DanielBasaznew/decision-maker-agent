@@ -1,6 +1,6 @@
 # Evaluations and test evidence
 
-**Status: `unit/` and `recovery/` hold results.** The other folders are created by the step that fills them.
+**Status: `unit/`, `recovery/`, `contracts/` and `market/` hold results.** The other folders are created by the step that fills them.
 
 | Path | Content | Step |
 | --- | --- | --- |

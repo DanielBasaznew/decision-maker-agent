@@ -1,5 +1,5 @@
 {
-  "note": "A script plays the owner of the simulated market. None of these decisions was made or approved by the real owner of this project, whose decisions are in planning/DECISIONS.md.",
+  "note": "A script plays the owner of the simulated market. None of these decisions was made or approved by the real owner of this project, whose decisions are in planning/ACCEPTANCE_CRITERIA.md.",
   "id": "simulated-owner",
   "name": "Simulated Owner",
   "looks_at_hours": [10, 16],
