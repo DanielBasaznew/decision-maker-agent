@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { MESSAGE_WORKFLOW } from "../../src/jobs/market.ts";
+import { renderMessage } from "../../src/messages/wording.ts";
 import { call, offered as toolsOf } from "../support/agent-bench.ts";
 import { HARNESS } from "../support/discovery-bench.ts";
 import { first, reply, SalesBench } from "../support/sales-bench.ts";
@@ -118,18 +119,27 @@ describe("what a real model did in Step 17", () => {
 });
 
 describe("what a real model did in Step 18", () => {
-  it("a price inside a sentence of its own is refused with the way to write it, and a full stop too many is left out", async () => {
+  it("what stands around a reference in the same sentence is left out, unless it could change the meaning", async () => {
     const team = await bench.fitting("Alder Works");
-    for (const text of [`{{SAY-thanks}} The pilot price is {{PRICE-${HARNESS}-pilot}}.`, `{{SAY-thanks}} Regarding supervision, {{LIMIT-${HARNESS}-1}}`, `{{LIMIT-${HARNESS}-1}} and that is all.`]) {
+    const limit = `{{LIMIT-${HARNESS}-1}}`;
+    for (const text of [`We never said that ${limit}`, `${limit} but not for you.`, `If you pay 900, ${limit}`]) {
       bench.will("conversation", [reply(text)]);
       await bench.writes(team, "Would somebody have to watch it?");
       assert.match(bench.answers.at(-1)!, /is a whole sentence already/, text);
       bench.scenario.now += 3_600_000;
     }
     assert.equal(answersSent(team).length, 0);
-    bench.will("conversation", [reply(`{{SAY-thanks}} {{LIMIT-${HARNESS}-1}}. {{ASK-written-spec}}`)]);
+    bench.will("conversation", [reply(`{{SAY-thanks}} Regarding supervision, ${limit}. As I said, ${limit} {{ASK-written-spec}}`)]);
     await bench.writes(team, "Would somebody have to watch it?");
     assert.equal(answersSent(team).length, 1, bench.answers.at(-1));
-    assert.doesNotMatch(answersSent(team)[0]!.text, /\.\./);
+    assert.match(answersSent(team)[0]!.text, /^Thank you for your message\. Verified Delivery Harness: [^.:]*\. Is the work [^.]*\?$/);
+  });
+  it("keeps paragraphs, and a price wrapped in words becomes the registered one alone", () => {
+    const { registry } = bench.scenario.memory;
+    const price = `{{PRICE-${HARNESS}-pilot}}`;
+    const plain = renderMessage(price, registry).text;
+    for (const text of [`The pilot price is ${price}.`, `For a trial of the ${price}, the price is ${price}.`, `The price: USD ${price}, as agreed.`]) assert.equal(renderMessage(text, registry).text, plain, text);
+    assert.equal(renderMessage(`Hello Ada.\n\n${price}\n\nWrite to me.`, registry).text, `Hello Ada.\n\n${plain}\n\nWrite to me.`);
+    assert.equal(renderMessage(`Here is it: ${price}`, registry).text, `Here is it: ${plain}`);
   });
 });
