@@ -34,6 +34,7 @@ Recorded from commit `0b5b41e` with today's records, and compared with the basel
 
 - **The goal is reached, and the operator does not sell more than before.** The repairs show in the outage, the traces, the count and the renewal of offers. Answers are still slow, because `conversation` had 90 % or more of its daily tokens used on 23 of 28 days.
 - The fifth order waits for documents of the customer at the end, so it is signed and not delivered.
+- A repeat gives the same messages, teams, decisions and refusals. The number of requests can differ by one or so, because the planned restart of the program meets its work at another moment.
 - One market run is one trial. The [repeated runs](../runs/README.md) show the spread, a second market and the attacks.
 
 ## The baseline, with a scripted model

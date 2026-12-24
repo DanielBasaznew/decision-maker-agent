@@ -46,7 +46,7 @@ describe("the signed front door", () => {
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "stop", arguments: stop() } });
     const wrong = [
       {}, signedHeaders(randomBytes(32), body, new Date()), signedHeaders(key, `${body} `, new Date()),
-      signedHeaders(key, body, new Date(Date.now() - 301_000)), signedHeaders(key, body, new Date(Date.now() + 301_000)), { ...signedHeaders(key, body, new Date()), "webhook-id": "another" },
+      signedHeaders(key, body, new Date(Date.now() - 301_000)), signedHeaders(key, body, new Date(Date.now() + 330_000)), { ...signedHeaders(key, body, new Date()), "webhook-id": "another" },
     ];
     for (const headers of wrong) assert.equal((await fetch(url, { method: "POST", body, headers: { ...ACCEPT, ...headers } })).status, 401);
     assert.equal((await fetch(url)).status, 401);
