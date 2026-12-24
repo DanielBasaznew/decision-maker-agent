@@ -27,9 +27,13 @@ export class ScriptedMarketModel implements Transport {
     const text = [request.system, ...request.messages.map((message) => ("content" in message ? message.content : ""))].join("\n");
     const has = (tool: string) => request.tools.some(({ name }) => name === tool);
     const calls = text.includes("Plan prospect research") ? this.plan(turn, text) : has("set_opt_out") ? this.listen(turn) : has("record_findings") ? this.read(turn, text) : [finish("Nothing to do.")];
+    return this.wire(request, turn, calls);
+  }
+
+  protected wire(request: WireRequest, turn: number, calls: Call[]): WireAnswer {
     return {
       text: "", stopReason: "tool_calls", reportedModel: `scripted/${request.model.id}`, usage: { inputTokens: 1000, cachedInputTokens: null, outputTokens: 50, totalTokens: 1050 },
-      toolCalls: calls.map(([name, input], i) => ({ id: `call-${i}`, name, argumentsText: JSON.stringify(input) })),
+      toolCalls: calls.map(([name, input], i) => ({ id: `call-${turn}-${i}`, name, argumentsText: JSON.stringify(input) })),
     };
   }
 

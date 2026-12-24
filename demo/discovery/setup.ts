@@ -30,11 +30,11 @@ export class House {
 
   get discovery(): Discovery { return new Discovery(this.s.memory); }
 
-  /** The operator as the program builds it, on one local mock service. */
-  operator(): Operator {
+  /** The operator as the program builds it, on one local mock service. more: what a demonstration adds or replaces. */
+  operator(more: Partial<OperatorParts> = {}): Operator {
     const { s, service, owner } = this;
     const services = { approvals: service, mail: service, calendar: service };
-    return assembleOperator({ store: s.store, registry: () => s.registry, tools: [...coreTools(services), ...salesTools(services)], sandbox: [service.name], ownerKey: owner.key, ...this.#parts });
+    return assembleOperator({ store: s.store, registry: () => s.registry, tools: [...coreTools(services), ...salesTools(services)], sandbox: [service.name], ownerKey: owner.key, ...this.#parts, ...more });
   }
 
   /** The wish not to be written to comes before the listings, as if we knew the team already. */

@@ -114,6 +114,30 @@ describe("no order is placed twice", () => {
     assert.equal(bench.harness.submissions, 1);
   });
 
+  for (const trouble of ["hang", "error"] as const) it(`when the harness ${trouble === "hang" ? "has the order and never answers" : "answers with an error"}`, async () => {
+    await placed();
+    bench.harness.troubles = [trouble];
+    await bench.work();
+    await bench.wait(1);
+    if (trouble === "error") await bench.wait(7);
+    once();
+    assert.equal(bench.harness.submissions, 1);
+  });
+
+  it("when the owner has looked at the harness and says how it is", async () => {
+    await placed();
+    bench.harness.troubles = ["after"];
+    bench.harness.onOrder = () => { void bench.harness.stop(); };
+    await bench.work();
+    const order = bench.orders()[0]!.action_id;
+    assert.equal(bench.owner.send(desk(), "settle", { action: order, result: "happened", external_id: order }).result, "done");
+    bench.harness.onOrder = () => {};
+    await bench.harness.start();
+    await bench.wait(5);
+    once();
+    assert.deepEqual([bench.harness.submissions, bench.state(order)], [1, "accepted"]);
+  });
+
   it("when the request was lost: it is sent again only after no copy of it can arrive any more", async () => {
     await placed();
     bench.harness.troubles = ["before"];
@@ -236,6 +260,28 @@ describe("an order that the owner completes", () => {
     const row = bench.store.reviews.get(order)!;
     assert.deepEqual([row.order_json, row.documents_json, row.report], [null, null, null]);
     assert.match(send("add_document", { order, name: "b", document: DOCUMENT }).note, /asked us to forget/);
+  });
+});
+
+describe("following an order", () => {
+  it("goes on after questions without an answer, and stops while the kill switch is on", async () => {
+    bench.accepts(TEAM);
+    await bench.work();
+    await bench.approve();
+    const order = bench.orders()[0]!.action_id;
+    await bench.harness.stop();
+    await bench.later(7);
+    assert.match(bench.store.deliveries.get(order)!.problem!, /cannot be reached/);
+    assert.equal(bench.state(order), "accepted");
+    await bench.harness.start();
+    bench.harness.move(order, "building");
+    bench.owner.send(desk(), "stop", { reason: "test" });
+    const asked = bench.harness.statusCalls;
+    await bench.later(24);
+    assert.equal(bench.harness.statusCalls, asked);
+    bench.owner.send(desk(), "resume", { stop: bench.store.killSwitch.ownerStop()!.id, reason: "test" });
+    await bench.work();
+    assert.deepEqual([bench.state(order), bench.store.deliveries.get(order)!.problem], ["in_progress", null]);
   });
 });
 

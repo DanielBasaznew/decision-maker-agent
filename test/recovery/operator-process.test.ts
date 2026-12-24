@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -122,5 +122,21 @@ describe("the owner's command line", () => {
     assert.deepEqual([answer.session, answer.stop.reason, answer.stop.set_by], [null, "lunch", JSON.parse(readFileSync("registries/owner.json", "utf8")).id]);
     assert.equal(owner("resume").answer.result, "done");
     assert.equal(owner("status").answer.stop, null);
+  });
+
+  it("completes an order of the review queue: the document, the report, the release", () => {
+    const store = new Store(join(dir, "operator.db"));
+    store.db.tx(() => store.reviews.add("act_1", "invented-team", { customer: "invented-team", product: "spec-readiness-audit", version: "1.0.0", price: { currency: "USD", amount: 1 }, work: "the invented API", agreed_on: "2027-01-04", requirements: [] }));
+    store.close();
+    const file = join(dir, "api.json");
+    writeFileSync(file, readFileSync("demo/openapi-audit/sample-openapi.json"));
+    assert.equal(owner("deliveries").answer.reviews[0].state, "needs_documents");
+    assert.match(owner("release", "act_1").error, /there is no report/);
+    assert.match(owner("document", "act_1").error, /name the file/);
+    assert.equal(owner("document", "act_1", file).answer.result, "done");
+    assert.match(owner("report", "act_1").answer, /^# OpenAPI specification readiness audit for invented-team/);
+    assert.equal(owner("release", "act_1", "read").answer.result, "done");
+    assert.equal(owner("deliveries").answer.reviews[0].state, "delivered");
+    assert.deepEqual([owner("decline", "act_1").answer.result, owner("continue", "nothing").answer.result], ["refused", "refused"]);
   });
 });

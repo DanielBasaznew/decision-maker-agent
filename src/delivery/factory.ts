@@ -129,6 +129,6 @@ export function requestText({ customer, product, version, price, work, agreed_on
   return [
     `Pilot for ${customer}, agreed on ${agreed_on}.`, "", "What the customer wants, in their own words:", work, "", "What the customer has told us:",
     ...requirements.map(({ question, answer }) => `- ${question} ${answer}`), "",
-    `Terms: ${product} ${version}, ${price.currency} ${price.amount}. One scoped first release and up to one change, sandboxed and supervised. Ask about everything that is not stated here.`,
+    `Terms: ${product} ${version}, ${price.currency} ${price.amount}. This is a pilot in a sandbox, and a person supervises it. Ask about everything that is not stated here.`,
   ].join("\n");
 }

@@ -5,9 +5,9 @@ import type { Call } from "../discovery/script.ts";
 export interface Line { id: string; prospect: string; person: string; text: string; proposes: Call[][] }
 const P1 = "delivery-harness";
 const P2 = "spec-readiness-audit";
-const answer = (text: string): Call => ["send_reply", { text }];
-const decision = (what: string, product: string | null, quote: string, scope: string | null = null): Call => ["record_decision", { decision: what, product, quote, scope }];
-const facts = (...found: [fact: string, answer: string, quote: string][]): Call => ["record_findings", { findings: found.map(([fact, given, quote]) => ({ fact, answer: given, quote, source: null })), not_stated: [] }];
+export const answer = (text: string): Call => ["send_reply", { text }];
+export const decision = (what: string, product: string | null, quote: string, scope: string | null = null): Call => ["record_decision", { decision: what, product, quote, scope }];
+export const facts = (...found: [fact: string, answer: string, quote: string][]): Call => ["record_findings", { findings: found.map(([fact, given, quote]) => ({ fact, answer: given, quote, source: null })), not_stated: [] }];
 
 export const FIRST: Record<string, { observation: string; claim: string; question: string }> = {
   "kestrel-works": { observation: "specifiable-backlog", claim: "EV-P1-02", question: "written-spec" },
@@ -18,7 +18,7 @@ export const FIRST: Record<string, { observation: string; claim: string; questio
   "thistle-lane": { observation: "specifiable-backlog", claim: "EV-P1-06", question: "budget" },
 };
 
-const line = (id: string, prospect: string, person: string, text: string, ...proposes: Call[][]): Line => ({ id, prospect, person, text, proposes });
+export const line = (id: string, prospect: string, person: string, text: string, ...proposes: Call[][]): Line => ({ id, prospect, person, text, proposes });
 
 /** A pilot is agreed. In between the owner raises the price. */
 export const SUCCESS = [

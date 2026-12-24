@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { buffer } from "node:stream/consumers";
 import { checkSignature, signingKey } from "../../src/endpoint/signature.ts";
 import type { FactoryAccess } from "../../src/delivery/factory.ts";
+import { sha256Hex } from "../../src/util.ts";
 
 export const SECRET = `whsec_${Buffer.alloc(32, 7).toString("base64")}`;
 type State = "queued" | "discovering" | "building" | "testing" | "deploying" | "live" | "failed";
@@ -69,7 +70,7 @@ export class StandInHarness {
     const known = this.orders.get(id);
     if (known && known.run_id !== input["run_id"]) { this.retired.push(`${id}~run-${known.run_id}`); this.orders.delete(id); }
     if (!this.orders.has(id)) this.orders.set(id, { run_id: input["run_id"], client_name: input["client_name"], request_text: input["request_text"], state: "queued", note: "Accepted and queued for background processing." });
-    return success({ accepted: true, product_id: `prd_${id.slice(0, 20)}`, message: "Order accepted; it is processed in the background." });
+    return success({ accepted: true, product_id: `prd_${sha256Hex(`${input["run_id"]}\u0000${id}`).slice(0, 20)}`, message: "Order accepted; it is processed in the background." });
   }
   #status(id: string): unknown {
     this.statusCalls++;

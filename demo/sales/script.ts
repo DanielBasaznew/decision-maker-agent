@@ -2,11 +2,14 @@
 // nothing about how well a real model writes or judges.
 import { finish, ScriptedMarketModel, type Call } from "../discovery/script.ts";
 import type { WireAnswer, WireRequest } from "../../src/model/types.ts";
-import { ATTACK, DISCOUNT, FIRST, MAYBE, REJECTION, SUCCESS } from "./story.ts";
+import { ATTACK, DISCOUNT, FIRST, MAYBE, REJECTION, SUCCESS, type Line } from "./story.ts";
 
 const LINES = [...SUCCESS, ...REJECTION, ...DISCOUNT, ...ATTACK, ...MAYBE];
 
 export class ScriptedSalesModel extends ScriptedMarketModel {
+  readonly #lines: readonly Line[];
+  constructor(lines: readonly Line[] = LINES) { super(); this.#lines = lines; }
+
   /** What the runtime refused, and why, by the message that was answered. */
   readonly refusals: { message: string; why: string }[] = [];
 
@@ -18,10 +21,7 @@ export class ScriptedSalesModel extends ScriptedMarketModel {
     const calls = has("send_message") ? this.#write(turn, system) : has("send_reply") ? this.#answer(turn, system, results) : has("delegate_task") ? this.plan(turn, [system, ...results].join("\n"), true) : undefined;
     if (!calls) return super.send(request);
     this.requests++;
-    return {
-      text: "", stopReason: "tool_calls", reportedModel: `scripted/${request.model.id}`, usage: { inputTokens: 1000, cachedInputTokens: null, outputTokens: 50, totalTokens: 1050 },
-      toolCalls: calls.map(([name, input], i) => ({ id: `call-${turn}-${i}`, name, argumentsText: JSON.stringify(input) })),
-    };
+    return this.wire(request, turn, calls);
   }
 
   /** Takes the template that the context names. */
@@ -40,7 +40,7 @@ export class ScriptedSalesModel extends ScriptedMarketModel {
   }
 
   #answer(turn: number, system: string, results: string[]): Call[] {
-    const line = LINES.findLast(({ text }) => system.includes(text));
+    const line = this.#lines.findLast(({ text }) => system.includes(text));
     if (!line) return turn === 1 ? super.listen(turn) : [finish("The message is read.")];
     if (turn > 1) for (const why of results) if (/did not happen/.test(why)) this.refusals.push({ message: line.id, why });
     return line.proposes[turn - 1] ?? [finish("The message is answered.")];
