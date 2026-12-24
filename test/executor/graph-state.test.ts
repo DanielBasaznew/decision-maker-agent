@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { emptyCheckpoint } from "@langchain/langgraph-checkpoint";
+import { PermanentError } from "../../src/errors.ts";
 import { keepTracesHere } from "../../src/executor/graph.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { LeasedSaver } from "../../src/executor/saver.ts";
@@ -165,16 +166,16 @@ describe("quota and time limits", () => {
   });
 
   it("a provider that stays away ends as a failed run that can be continued", async () => {
-    script(say(hello()), { status: 503 });
+    script(say(call("read_prospect")), { status: 503 });
     const runId = bench.assign("outreach", {}, 2);
     assert.equal(await bench.worker().runNext(), "queued");
     await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(await bench.worker().runNext(), "failed");
     assert.equal(bench.provider.requests.length, 5);
-    script(say(hello()), say(finish(["send_message"])));
+    script(say(call("read_prospect")), say(finish()));
     bench.store.queue.redrive(runId);
     assert.equal(await bench.worker().runNext(), "succeeded");
-    assert.equal(bench.service.effects, 1);
+    assert.equal(bench.provider.requests.length, 6, "the first turn was not asked again");
   });
 });
 
@@ -327,9 +328,13 @@ describe("what the graph state holds", () => {
   it("damaged state is discarded, and a run that has sent something stops: the model could name the same act differently", async () => {
     for (const damage of ["UPDATE graph_checkpoints SET checkpoint = x'7b7d'", "UPDATE graph_writes SET value = x'6e756c6c'", "UPDATE graph_checkpoints SET sha256 = ''"]) {
       const purpose = `m${damage.length}`;
-      script(say(hello(purpose)), { status: 400 });
+      // The act is done, and another one breaks, so the run is not finished by our records.
+      let down = true;
+      bench.gate = { decide: ({ input }) => { if (down && input["purpose"] === "breaks") throw new PermanentError("down"); return { verdict: "allow" }; } };
+      script(say(hello(purpose), hello("breaks")));
       const runId = bench.assign("outreach");
       assert.equal(await bench.worker().runNext(), "failed");
+      down = false;
       assert.ok(bench.store.db.run(damage).changes > 0);
       script(say(hello(`${purpose}-again`)), say(finish(["send_message"])));
       const { effects } = bench.service;

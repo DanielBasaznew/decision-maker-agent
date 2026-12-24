@@ -107,6 +107,11 @@ export class ActionLedger {
     return this.#db.all<ActionRow>("SELECT * FROM action_ledger WHERE state IN (SELECT value FROM json_each(?)) ORDER BY created_at, action_id", JSON.stringify(states));
   }
 
+  /** What a run recorded, and the acts of these IDs that it found already done. */
+  ofRun(runId: string, ids: readonly string[] = []): ActionRow[] {
+    return this.#db.all<ActionRow>("SELECT * FROM action_ledger WHERE run_id = ? OR action_id IN (SELECT value FROM json_each(?)) ORDER BY rowid", runId, JSON.stringify(ids));
+  }
+
   history(id: string): HistoryRow[] {
     return this.#db.all<HistoryRow>("SELECT attempt, state, note, external_id, at FROM action_history WHERE action_id = ? ORDER BY id", id);
   }

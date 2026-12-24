@@ -41,8 +41,11 @@ export const Outcome = z.strictObject({
   acts: z.array(z.string()).max(20),
 });
 export type Outcome = z.infer<typeof Outcome>;
-/** unconfirmed: acts that the agent still claims after being told that they did not happen. */
-export type RunResult = Outcome & { unconfirmed: string[]; turns: number };
+/**
+ * unconfirmed: acts that the agent still claims after being told that they did not happen.
+ * report: who says so. "runtime": the acts are done, but the agent did not manage to report, so our records speak for it.
+ */
+export type RunResult = Outcome & { unconfirmed: string[]; turns: number; report: "agent" | "runtime" };
 export const FINISH = "finish";
 
 /** The agent used all turns its record allows. Trying again would only use as many again. */
@@ -186,7 +189,28 @@ export class AgentRun {
     const names = unconfirmed.map((act) => act.slice(0, 64));
     this.trace("review", { result: parsed.data.status, unconfirmed: names, correct: names.length > 0 && mayCorrect });
     if (names.length > 0 && mayCorrect) return { correct: `You listed ${names.join(", ")} under acts, but our records show that it did not happen in this run. Do what is still possible, or call ${FINISH} again and say truthfully what is open.` };
-    return { result: { ...parsed.data, acts, unconfirmed: names, turns } };
+    return { result: { ...parsed.data, acts, unconfirmed: names, turns, report: "agent" } };
+  }
+
+  /**
+   * For a run that would end as failed only because the agent's closing report is missing. The acts it carried out are done
+   * whatever the agent says, so they are read from the ledger and no model is asked. undefined when there are none, or when
+   * one is still open: then the run has not done its work, and somebody has to look.
+   */
+  resultFromRecords(why: Error): RunResult | undefined {
+    const { store } = this.#deps;
+    const steps = store.agentRuns.steps(this.#context.runId);
+    const tools = steps.filter(({ kind }) => kind === "tool").map(({ detail }) => detail);
+    const acts = store.actions.ofRun(this.#context.runId, tools.flatMap(({ action }) => (typeof action === "string" ? [action] : [])));
+    const done = acts.filter(({ state }) => state === "succeeded");
+    if (done.length === 0 || acts.some(({ state }) => state !== "succeeded" && state !== "failed")) return undefined;
+    const names = [...new Set(done.map(({ kind, basis_json }) => (JSON.parse(basis_json ?? "null") as ActBasis | null)?.tool ?? kind))];
+    const refused = [...new Set(tools.filter(({ status }) => status !== "done").map(({ tool }) => String(tool)))].filter((tool) => !names.includes(tool));
+    return {
+      status: "done", acts: names, unconfirmed: [], turns: steps.filter(({ kind }) => kind === "model").length, report: "runtime",
+      summary: `Our records confirm ${done.length} act(s): ${names.join(", ")}. The agent gave no closing report.`,
+      open_points: [`No closing report: ${errorMessage(why).slice(0, 200)}`, ...refused.slice(0, 5).map((tool) => `${tool.slice(0, 64)} was tried and did not happen.`)],
+    };
   }
 
   trace(kind: TraceKind, detail: Record<string, unknown>): void {

@@ -70,7 +70,7 @@ describe("the loop of model and tools", () => {
     script(say(call("read_prospect"), call("read_offer", { product: "delivery-harness" })), say(hello()), say(finish(["send_message"], "Ada has the first message.")));
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "succeeded");
-    assert.deepEqual(bench.result(runId), { status: "done", summary: "Ada has the first message.", open_points: [], acts: ["send_message"], unconfirmed: [], turns: 3 });
+    assert.deepEqual(bench.result(runId), { status: "done", summary: "Ada has the first message.", open_points: [], acts: ["send_message"], unconfirmed: [], turns: 3, report: "agent" });
     assert.equal(bench.service.effects, 1);
     const [prospect, offer] = lastResults(body(1));
     assert.match(prospect!, /^<<DATA read_prospect>>[^]*Twelve people/);
@@ -134,14 +134,14 @@ describe("the loop of model and tools", () => {
   });
 
   it("the last turn offers only finish; an agent that still does not finish fails after one job attempt", async () => {
-    bench.provider.script = (body) => say(hello(`turn-${turnOf(body)}`));
+    bench.provider.script = (body) => say(turnOf(body) === limit ? hello("late") : call("read_prospect"));
+    const limit = loadRegistry("registries").agent("outreach").budget.turns_per_task;
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "failed");
-    const limit = loadRegistry("registries").agent("outreach").budget.turns_per_task;
     assert.equal(bench.provider.requests.length, limit);
     assert.deepEqual(offered(body(limit - 1)), ["finish"]);
     assert.match(systemOf(body(limit - 1)), /This is your last turn/);
-    assert.equal(bench.service.calls, limit - 1, "a tool that was not offered in the last turn did not run");
+    assert.equal(bench.service.calls, 0, "a tool that was not offered in the last turn did not run");
     assert.match(bench.run(runId).last_error!, /outreach/);
     assert.equal(bench.store.queue.jobs(runId)[0]!.attempts, 1);
   });

@@ -83,6 +83,7 @@ Green is LangChain, blue is LangGraph, yellow is ours.
 | Provider quota or our own rate limit | `waiting` until a known moment of **real** time, stored with the job. Simulated time does not end it. No attempt is used and nobody asks meanwhile. After 30 such waits the run fails |
 | Result of an act unknown and nothing to look up | `waiting` for the owner |
 | Turn, token or context limit reached | `failed` at once, with the reason. Not tried again by itself |
+| The same, or the model stays away, **after** the acts of the run are done | `succeeded`. Only the agent's closing report is missing, so the result is made from the action ledger, without another model call, and marked `report: "runtime"`. The owner is told. An act that is still open, or a call without an answer, keeps the run `failed` |
 | Provider down, or another passing error | Tried again with growing pauses, from the saved position. Then `failed` |
 | The kill switch is on | The run is given back unfinished, without using an attempt. It continues after the owner resumes |
 | Lease lost | The worker stops and writes nothing |

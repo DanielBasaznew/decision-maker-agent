@@ -23,6 +23,8 @@ export interface Status {
   waiting_for: Record<string, number>;
   acts: Partial<Record<ActionState, number>>;
   approvals: Partial<Record<ApprovalState, number>>;
+  /** Runs that ended without a result, with the acts they had carried out. redrive() continues one after the cause is repaired. */
+  failed: { run: string; agent: string | null; prospect: string | null; why: string | null; done: number }[];
   /** Acts whose result is unknown. They are looked up or settled, and never sent again blindly. */
   unclear: { action: string; kind: string; scope: string; state: ActionState; why: string | null }[];
 }
@@ -125,6 +127,10 @@ export class OwnerDesk {
       waiting_for: count("SELECT waiting_for AS name, COUNT(*) AS n FROM runs WHERE state = 'waiting' GROUP BY waiting_for"),
       acts: count<ActionState>("SELECT state AS name, COUNT(*) AS n FROM action_ledger GROUP BY state"),
       approvals: count<ApprovalState>("SELECT state AS name, COUNT(*) AS n FROM approvals GROUP BY state"),
+      failed: db.all(
+        `SELECT r.run_id AS run, a.agent_id AS agent, a.prospect_id AS prospect, r.last_error AS why,
+           (SELECT COUNT(*) FROM action_ledger l WHERE l.run_id = r.run_id AND l.state = 'succeeded') AS done
+         FROM runs r LEFT JOIN agent_runs a USING (run_id) WHERE r.state = 'failed' ORDER BY r.updated_at, r.run_id`),
       unclear: actions.inState("in_progress", "uncertain", "needs_owner").map(({ action_id, kind, scope, state, last_error }) => ({ action: action_id, kind, scope, state, why: last_error })),
     };
   }

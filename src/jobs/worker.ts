@@ -14,6 +14,8 @@ export interface RunContext {
   lease: Lease;
   /** Aborted when the claim is lost, the kill switch is set or the worker shuts down. */
   signal: AbortSignal;
+  /** An error that is not a pause ends the run now: its attempts are used up. */
+  lastAttempt: boolean;
 }
 
 /**
@@ -98,10 +100,10 @@ export class Worker {
     return queue.run(run.run_id)!.state;
   }
 
-  async #work({ lease, run, event }: Claim, signal: AbortSignal): Promise<void> {
+  async #work({ lease, run, job, event }: Claim, signal: AbortSignal): Promise<void> {
     const { queue } = this.#store;
     if (!Object.hasOwn(this.#workflows, run.workflow)) throw new PermanentError(`no workflow is called ${run.workflow}`);
-    const commit = await this.#workflows[run.workflow]!({ runId: run.run_id, event, lease, signal });
+    const commit = await this.#workflows[run.workflow]!({ runId: run.run_id, event, lease, signal, lastAttempt: job.attempts >= job.max_attempts });
     queue.fenced(lease, () => { commit?.(); queue.succeed(lease); });
   }
 

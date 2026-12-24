@@ -1,13 +1,15 @@
 import type { ActionRunner } from "../actions/runner.ts";
+import { ContextBudgetError } from "../context/assemble.ts";
 import { PermanentError, WaitError } from "../errors.ts";
 import type { RunContext, Workflow } from "../jobs/worker.ts";
 import type { Logger } from "../log.ts";
 import { Memory } from "../memory/memory.ts";
 import { AgentSession } from "../memory/session.ts";
+import { ModelFinalError, ModelRetryableError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
-import { AgentRun, TaskPayload } from "./agent-run.ts";
+import { AgentRun, TaskPayload, TurnLimitError } from "./agent-run.ts";
 import type { ToolGate } from "./gate.ts";
 import { advance } from "./graph.ts";
 import { LeasedSaver } from "./saver.ts";
@@ -72,7 +74,12 @@ export class AgentExecutor {
       write();
     }));
 
-    const end = await advance(run, runId, gateway, saver, signal);
+    const end = await advance(run, runId, gateway, saver, signal).catch((error: unknown) => {
+      const result = onlyReportMissing(error, context) ? run.resultFromRecords(error) : undefined;
+      if (!result) throw error;
+      log.warn("the closing report is missing; the result was made from the ledger", { run_id: runId, acts: result.acts, error });
+      return { result };
+    });
     if ("waiting" in end) {
       const { waitFor, reason } = end.waiting;
       throw new WaitError(waitFor, reason, run.waits.get(waitFor)!);
@@ -80,8 +87,8 @@ export class AgentExecutor {
     return () => {
       agentRuns.check(runId, generation);
       agentRuns.finish(runId, end.result);
-      const { status, unconfirmed, turns } = end.result;
-      run.trace("finished", { status, unconfirmed, turns });
+      const { status, acts, unconfirmed, turns, report } = end.result;
+      run.trace("finished", { status, unconfirmed, turns, report, ...(report === "runtime" ? { acts, notify: true } : {}) });
     };
   };
 
@@ -96,4 +103,14 @@ export class AgentExecutor {
     if (!session.agent.triggers.includes(task.trigger)) throw new PermanentError(`${task.agent} is not started by ${task.trigger}`);
     return { task, session, gateway: this.#options.gateway(registry) };
   }
+}
+
+/**
+ * Only the report is missing: the error came up while the agent was asked for its next turn, so every call it had made was
+ * answered, and the worker would now record the run as failed. An error inside a tool call may leave other calls undone.
+ */
+function onlyReportMissing(error: unknown, { signal, lastAttempt }: RunContext): error is Error {
+  if (signal.aborted) return false;
+  if ([TurnLimitError, ContextBudgetError, ModelFinalError].some((type) => error instanceof type)) return true;
+  return lastAttempt && error instanceof ModelRetryableError;
 }
