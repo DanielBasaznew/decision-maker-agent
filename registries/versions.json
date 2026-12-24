@@ -183,5 +183,10 @@
     "record": "agent:research",
     "version": "1.1.0",
     "sha256": "ce89bf53e919be2537d69fbfeb8b98e28412007049cd61031d79c5dfbafa6ebd"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.2.0",
+    "sha256": "9763d51d19e072155643f6d5367a198abe7a92a4ca6092ed1b8c3464e8b873f0"
   }
 ]

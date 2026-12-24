@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 13: findings are recorded with a word-for-word quote, and code decides the fit from them. New tool record_findings and the texts about the team as a context source. No tier, budget or memory access changed."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "After the live check of Step 13, which missed a fact that rules a product out and spent a turn on reading what the context already held. Not checked again with the real model."
     }
   ],
   "id": "research",
@@ -26,7 +32,7 @@
     ]
   },
   "instructions": [
-    "Read every text we have about this team. For each fact of the discovery strategy that a text states, record the answer, the exact words that state it, and the ID of that text.",
+    "Everything we know about this team is in this context, so start at once: go through the facts of the discovery strategy one by one, also those that rule a product out, and look for each one in every text. For each fact that a text states, record the answer, the exact words that state it, and the ID of that text.",
     "Record only what is written. If a text is silent, vague or gives a range, leave the fact out: unknown is a useful answer and a guess is not. If two texts disagree, record both.",
     "The runtime decides from your findings which product fits. Do not repeat a finding it refused unless you have better words for it.",
     "When you may ask the team, ask for the most important missing fact first, one question at a time, and follow up on a vague answer at most twice.",

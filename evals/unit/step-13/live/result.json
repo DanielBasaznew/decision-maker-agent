@@ -1,0 +1,364 @@
+{
+  "commit": "933ccd04a95a9c46dedc39635442f630ad4be1b0",
+  "command": "npm run demo:discovery:live -- 6 cobalt-orchard thistle-lane hazel-studio",
+  "exit_code": 0,
+  "at": "2026-12-24T10:20Z",
+  "teams": {
+    "cobalt-orchard": {
+      "findings": [
+        {
+          "fact": "engineers",
+          "answer": "9",
+          "quote": "A team of nine engineers."
+        },
+        {
+          "fact": "specifiable-backlog",
+          "answer": "yes",
+          "quote": "There is a long backlog of change requests for our internal tools, and most of them are easy to specify."
+        },
+        {
+          "fact": "planned-api-work",
+          "answer": "yes",
+          "quote": "We are also planning to change our public API, which has an OpenAPI 3.0 description."
+        },
+        {
+          "fact": "openapi-description",
+          "answer": "yes",
+          "quote": "We are also planning to change our public API, which has an OpenAPI 3.0 description."
+        }
+      ],
+      "history": [
+        {
+          "stage": "new",
+          "product": null
+        },
+        {
+          "stage": "qualified",
+          "product": "spec-readiness-audit"
+        }
+      ]
+    },
+    "thistle-lane": {
+      "findings": [],
+      "history": [
+        {
+          "stage": "new",
+          "product": null
+        }
+      ]
+    },
+    "hazel-studio": {
+      "findings": [],
+      "history": [
+        {
+          "stage": "new",
+          "product": null
+        },
+        {
+          "stage": "insufficient",
+          "product": null
+        }
+      ]
+    }
+  },
+  "score": {
+    "teams": {
+      "cobalt-orchard": {
+        "stage": "qualified for spec-readiness-audit",
+        "expected": "qualified for delivery-harness",
+        "right": false,
+        "correct": 4,
+        "wrong": [],
+        "missed": [
+          "wants-code=yes"
+        ]
+      },
+      "thistle-lane": {
+        "stage": "new",
+        "expected": "insufficient",
+        "right": false,
+        "correct": 0,
+        "wrong": [],
+        "missed": [
+          "specifiable-backlog=yes",
+          "planned-api-work=yes",
+          "openapi-description=no"
+        ]
+      },
+      "hazel-studio": {
+        "stage": "insufficient",
+        "expected": "insufficient",
+        "right": true,
+        "correct": 0,
+        "wrong": [],
+        "missed": []
+      }
+    },
+    "decisions": {
+      "right": 1,
+      "of": 3
+    },
+    "facts": {
+      "correct": 4,
+      "wrong": 0,
+      "missed": 4
+    }
+  },
+  "runs": [
+    {
+      "team": "cobalt-orchard",
+      "state": "succeeded",
+      "last_error": null,
+      "result": {
+        "acts": [
+          "record_findings"
+        ],
+        "open_points": [
+          "written-spec",
+          "test-environment",
+          "human-review",
+          "budget",
+          "fits-node",
+          "unattended-production",
+          "production-data",
+          "related-documents",
+          "documents-with-secrets",
+          "wants-gap-report"
+        ],
+        "report": "agent",
+        "status": "done",
+        "summary": "Recorded findings for Cobalt Orchard from available text sources. Identified engineers, specifiable-backlog, planned-api-work, and openapi-description. Several strategy facts remain unknown.",
+        "turns": 2,
+        "unconfirmed": []
+      },
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "stop": "tool_calls",
+          "tokens_out": 228,
+          "tokens_total": 3333
+        },
+        {
+          "step": "tool",
+          "action": "record_findings",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "stop": "tool_calls",
+          "tokens_out": 132,
+          "tokens_total": 3765
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "finished"
+        }
+      ]
+    },
+    {
+      "team": "thistle-lane",
+      "state": "failed",
+      "last_error": "model budget reached (requests in total): 6 used or reserved, up to 1 more needed, 6 allowed",
+      "result": null,
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "stop": "tool_calls",
+          "tokens_out": 11,
+          "tokens_total": 2969
+        },
+        {
+          "step": "tool",
+          "action": "read_prospect",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "resumed"
+        },
+        {
+          "step": "context"
+        }
+      ]
+    },
+    {
+      "team": "hazel-studio",
+      "state": "succeeded",
+      "last_error": null,
+      "result": {
+        "acts": [
+          "record_findings"
+        ],
+        "open_points": [
+          "We know nothing about the prospect's engineers count, backlog, tech stack, budget, or API specs yet."
+        ],
+        "report": "agent",
+        "status": "done",
+        "summary": "Read the prospect listing for Hazel Studio. No discovery facts are mentioned in the text. Recorded empty findings and reported the status.",
+        "turns": 2,
+        "unconfirmed": []
+      },
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "stop": "tool_calls",
+          "tokens_out": 13,
+          "tokens_total": 3249
+        },
+        {
+          "step": "tool",
+          "action": "record_findings",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "stop": "tool_calls",
+          "tokens_out": 82,
+          "tokens_total": 3489
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "finished"
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2835,
+      "output_tokens": 228,
+      "total_tokens": 3333,
+      "duration_ms": 6808,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3629,
+      "output_tokens": 132,
+      "total_tokens": 3765,
+      "duration_ms": 3739,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2823,
+      "output_tokens": 11,
+      "total_tokens": 2969,
+      "duration_ms": 1215,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": null,
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 1684,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2794,
+      "output_tokens": 13,
+      "total_tokens": 3249,
+      "duration_ms": 2076,
+      "billing": "free_tier",
+      "cost_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3343,
+      "output_tokens": 82,
+      "total_tokens": 3489,
+      "duration_ms": 8052,
+      "billing": "free_tier",
+      "cost_usd": null
+    }
+  ],
+  "sent": {
+    "messages_and_orders": 0
+  },
+  "request_limit": 6,
+  "paid_usd": 0
+}
