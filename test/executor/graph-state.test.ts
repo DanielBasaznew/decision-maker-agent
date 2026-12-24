@@ -265,9 +265,10 @@ describe("a worker that lost its run", () => {
 
   it("two workers at the same time never work on the same run", async () => {
     script(say(hello()), say(finish(["send_message"])));
+    // Real time stands still, also for the jobs: one that is planned after it would never start.
+    bench.scenario.wall = Date.parse("2026-12-24T09:00:00Z");
     const runs = Array.from({ length: 6 }, (_, i) => bench.assign("outreach", { prospect: `team-${i}` }));
     const drain = async () => { const worker = bench.worker(); const states = []; for (let state; (state = await worker.runNext());) states.push(state); return states; };
-    bench.scenario.wall = Date.parse("2026-12-24T09:00:00Z");
     const states = (await Promise.all([drain(), drain(), drain()])).flat();
     assert.deepEqual([states, bench.service.effects, bench.service.calls], [Array(6).fill("succeeded"), 6, 6]);
     for (const runId of runs) assert.equal(bench.steps(runId, "started").length, 1);
