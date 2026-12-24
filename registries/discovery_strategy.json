@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "First entry (Step 13). The criteria are those of the product records. Which fact shows each one, what is needed before the first message, the signals and the limits are a proposal that the owner has not confirmed yet."
+    }
+  ],
+  "approved": null,
+  "limits": {
+    "open_research_tasks": 5,
+    "shortlist": 8
+  },
+  "facts": [
+    {
+      "id": "engineers",
+      "type": "number",
+      "question": "How many software engineers does the team have?"
+    },
+    {
+      "id": "specifiable-backlog",
+      "type": "yes_no",
+      "question": "Is there a backlog of internal tools or change requests that can be specified clearly?"
+    },
+    {
+      "id": "written-spec",
+      "type": "yes_no",
+      "question": "Is the work written down as a specification, and are the shapes of its APIs known?"
+    },
+    {
+      "id": "test-environment",
+      "type": "yes_no",
+      "question": "Can the team provide a sandbox or test environment without real customer data or money?"
+    },
+    {
+      "id": "human-review",
+      "type": "yes_no",
+      "question": "Does the team accept that a person reviews releases and decisions?"
+    },
+    {
+      "id": "budget",
+      "type": "number",
+      "question": "How many US dollars can the team spend on a pilot?"
+    },
+    {
+      "id": "fits-node",
+      "type": "yes_no",
+      "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?"
+    },
+    {
+      "id": "unattended-production",
+      "type": "yes_no",
+      "question": "Does the team need it to run in production without anybody supervising it?"
+    },
+    {
+      "id": "production-data",
+      "type": "yes_no",
+      "question": "Would a pilot need production secrets or real personal data?"
+    },
+    {
+      "id": "planned-api-work",
+      "type": "yes_no",
+      "question": "Is the team planning an integration, an API change or a delivery pilot?"
+    },
+    {
+      "id": "openapi-description",
+      "type": "yes_no",
+      "question": "Does the team have an OpenAPI 3.x description of the API?"
+    },
+    {
+      "id": "related-documents",
+      "type": "number",
+      "question": "How many related specification documents come with the API description?"
+    },
+    {
+      "id": "documents-with-secrets",
+      "type": "yes_no",
+      "question": "Do those documents contain production secrets or personal data?"
+    },
+    {
+      "id": "wants-gap-report",
+      "type": "yes_no",
+      "question": "Does the team want a report on the gaps before it commits to building?"
+    },
+    {
+      "id": "accepts-advisory",
+      "type": "yes_no",
+      "question": "Does the team accept an advisory report that a person has reviewed?"
+    },
+    {
+      "id": "wants-code",
+      "type": "yes_no",
+      "question": "Does the team want us to write or deploy code?"
+    }
+  ],
+  "products": [
+    {
+      "product": "delivery-harness",
+      "signals": [
+        "backlog",
+        "change request",
+        "internal tool",
+        "manual",
+        "release",
+        "small tool"
+      ],
+      "criteria": [
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "engineers",
+          "fits": {
+            "min": 3,
+            "max": 25
+          },
+          "needed_before": "first_message"
+        },
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "specifiable-backlog",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "first_message"
+        },
+        {
+          "criterion": "The work has a written specification and known API shapes",
+          "fact": "written-spec",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team can provide a sandbox or test environment without real customer data or money",
+          "fact": "test-environment",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team accepts human review of releases and decisions",
+          "fact": "human-review",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The budget covers the pilot price",
+          "fact": "budget",
+          "fits": {
+            "at_least": "pilot_price"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The work fits Node.js 22.18 or later on Linux or WSL2",
+          "fact": "fits-node",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team needs unattended production use",
+          "fact": "unattended-production",
+          "fits": {
+            "is": "no"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The pilot would need production secrets or real personal data",
+          "fact": "production-data",
+          "fits": {
+            "is": "no"
+          },
+          "needed_before": "offer"
+        }
+      ]
+    },
+    {
+      "product": "spec-readiness-audit",
+      "signals": [
+        "api",
+        "integration",
+        "openapi",
+        "specification",
+        "swagger"
+      ],
+      "criteria": [
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "engineers",
+          "fits": {
+            "min": 2,
+            "max": 40
+          },
+          "needed_before": "first_message"
+        },
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "planned-api-work",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "first_message"
+        },
+        {
+          "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+          "fact": "openapi-description",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "first_message"
+        },
+        {
+          "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+          "fact": "related-documents",
+          "fits": {
+            "max": 3
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The documents contain no production secrets or personal data",
+          "fact": "documents-with-secrets",
+          "fits": {
+            "is": "no"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team wants a gap report before it commits to building",
+          "fact": "wants-gap-report",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team accepts an advisory report reviewed by a person",
+          "fact": "accepts-advisory",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team wants code written or deployed",
+          "fact": "wants-code",
+          "fits": {
+            "is": "no"
+          },
+          "needed_before": "offer"
+        },
+        {
+          "criterion": "The team has no API description yet",
+          "fact": "openapi-description",
+          "fits": {
+            "is": "yes"
+          },
+          "needed_before": "first_message"
+        }
+      ]
+    }
+  ],
+  "owner_questions": [
+    {
+      "id": "excluded-teams",
+      "question": "Are there kinds of teams, industries or countries that we must not write to, even when they fit?",
+      "needed_before": "first_message"
+    },
+    {
+      "id": "first-choice",
+      "question": "When a team fits several products equally well, which one should we name first?",
+      "needed_before": "first_message"
+    },
+    {
+      "id": "unwritten-limits",
+      "question": "Is there any limit on scope, timing or terms that the written rules do not mention?",
+      "needed_before": "offer"
+    }
+  ]
+}

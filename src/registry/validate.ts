@@ -47,7 +47,7 @@ export function ruleText(rule: Rule, owner: Owner): string {
 
 /** Checks what a single-record schema cannot: references between records, and mandatory policy. */
 export function crossCheck(data: RegistryData): string[] {
-  const { owner, rules, catalog, models, products, agents } = data;
+  const { owner, rules, catalog, models, discovery, products, agents } = data;
   const problems: string[] = [];
   const need = (ok: boolean, message: string) => { if (!ok) problems.push(message); };
   const ids = (list: { id: string }[]) => new Set(list.map((entry) => entry.id));
@@ -55,7 +55,7 @@ export function crossCheck(data: RegistryData): string[] {
   for (const [name, list] of [
     ["rule", rules.rules], ["product", products], ["agent", agents], ["owner measure", owner.goal.measures], ["claim", products.flatMap((p) => p.capabilities)],
     ["repository", catalog.repositories], ["tool", catalog.tools], ["condition", catalog.conditions], ["context source", catalog.context_sources],
-    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations], ["model", models.models],
+    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations], ["model", models.models], ["discovery fact", discovery.facts], ["owner question", discovery.owner_questions],
   ] as [string, { id: string }[]][]) {
     for (const id of repeated(list.map((entry) => entry.id))) problems.push(`${name} ${id} is defined more than once`);
   }
@@ -66,7 +66,7 @@ export function crossCheck(data: RegistryData): string[] {
   const pilotTarget = owner.goal.measures.find((measure) => measure.id === "signed_pilots")?.target ?? 0;
   need(pilotMinimum <= pilotTarget, `owner target mix needs ${pilotMinimum} pilots but the signed_pilots target is ${pilotTarget}`);
 
-  problems.push(...checkRules(data), ...checkModels(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
+  problems.push(...checkRules(data), ...checkModels(data), ...checkDiscovery(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
 
   need(agents.filter((agent) => agent.kind === "lead").length === 1, "there must be exactly one lead agent");
   need(agents.filter((agent) => agent.kind === "specialist").length >= MINIMUM_SPECIALISTS, `there must be at least ${MINIMUM_SPECIALISTS} specialist agents`);
@@ -126,6 +126,37 @@ function checkModels({ owner, catalog, models }: RegistryData): string[] {
     new Intl.DateTimeFormat("en", { timeZone: models.limits.time_zone });
   } catch {
     problems.push(`models: unknown time zone ${models.limits.time_zone}`);
+  }
+  return problems;
+}
+
+function checkDiscovery({ owner, discovery, products }: RegistryData): string[] {
+  const problems: string[] = [];
+  if (discovery.approved && discovery.approved.by !== owner.id) problems.push(`the discovery strategy is approved by ${discovery.approved.by}, who is not the owner`);
+  for (const id of repeated(discovery.products.map((entry) => entry.product))) problems.push(`discovery strategy: ${id} is listed more than once`);
+  const used = new Set(discovery.products.flatMap(({ criteria }) => criteria.map(({ fact }) => fact)));
+  for (const { id } of discovery.facts) if (!used.has(id)) problems.push(`discovery strategy: no criterion needs the fact ${id}`);
+  for (const product of products) {
+    if (product.status === "live" && !discovery.products.some((entry) => entry.product === product.id)) problems.push(`discovery strategy: live product ${product.id} is missing, so no team could be qualified for it`);
+  }
+  for (const { product: id, criteria } of discovery.products) {
+    const at = `discovery strategy for ${id}`;
+    const product = products.find((entry) => entry.id === id);
+    if (!product) { problems.push(`${at}: unknown product`); continue; }
+    const { who, qualifies_when, not_a_fit_when } = product.customer_fit;
+    const texts = [who, ...qualifies_when, ...not_a_fit_when];
+    for (const text of texts) if (!criteria.some((entry) => entry.criterion === text)) problems.push(`${at}: nothing shows whether "${text}" is met`);
+    if (!criteria.some((entry) => entry.needed_before === "first_message")) problems.push(`${at}: nothing has to be known before the first message`);
+    for (const { criterion, fact, fits } of criteria) {
+      if (!texts.includes(criterion)) problems.push(`${at}: "${criterion}" is not a criterion of the product`);
+      const type = discovery.facts.find((entry) => entry.id === fact)?.type;
+      if (!type) problems.push(`${at}: unknown fact ${fact}`);
+      else if (("is" in fits) !== (type === "yes_no")) problems.push(`${at}: ${fact} is ${type}, which does not match its test`);
+      // The criterion is what the owner approved, so a limit has to be one it states.
+      for (const limit of "is" in fits || "at_least" in fits ? [] : [fits.min, fits.max]) {
+        if (limit !== undefined && !new RegExp(`(^|\\D)${limit}(\\D|$)`).test(criterion)) problems.push(`${at}: the limit ${limit} for ${fact} is not in "${criterion}"`);
+      }
+    }
   }
   return problems;
 }

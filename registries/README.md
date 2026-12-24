@@ -10,6 +10,7 @@ These JSON files are the source of truth for the owner, the products and the age
 | `agents/<id>.json` | Role, instructions, tools, budgets, context recipe and memory access |
 | `catalog.json` | The names other records may use: tools, conditions, context sources, triggers, channels, evaluations. `planned` means nothing runs yet, and `step` says when it is built. |
 | `models.json` | The model provider, our request limits, each model with its price and fallbacks, and the owner's approval of this access. Never a key. |
+| `discovery_strategy.json` | How to find out whether a team fits: the facts to ask for, and which fact shows each criterion of a product. A criterion is quoted word for word, so changing one in a product record needs a change here too. |
 | `versions.json` | The SHA-256 of every released version. Written by `npm run registry:update`, never by hand. |
 
 ## Make a change

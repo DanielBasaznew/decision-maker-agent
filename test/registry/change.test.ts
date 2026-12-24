@@ -25,8 +25,10 @@ describe("changes made only in configuration", () => {
       ...rest, version: "1.0.0", lineage: [rest.lineage[0]], id: "test-plan-review", name: "Test Plan Review", capabilities: [{ ...capabilities[0], id: "EV-P3-01" }],
       pricing: { ...rest.pricing, pilot: { amount: 199.5, unit: "fixed", includes: "One test plan" } },
     });
+    assert.match(problemsOf(load), /discovery strategy: live product test-plan-review is missing/);
+    fixture.discover("test-plan-review", "spec-readiness-audit");
     assert.match(problemsOf(load), /product:test-plan-review 1\.0\.0 is not in versions\.json/);
-    assert.match(run("update"), /new versions: product:test-plan-review 1\.0\.0\./);
+    assert.match(run("update"), /new versions: discovery_strategy 1\.1\.0, product:test-plan-review 1\.0\.0\./);
 
     const registry = load();
     assert.equal(registry.product("test-plan-review").pricing.pilot.amount, 199.5);
@@ -42,6 +44,7 @@ describe("changes made only in configuration", () => {
       ...rest, version: "1.0.0", lineage: [rest.lineage[0]], id: "test-plan-review", name: "Test Plan Review", capabilities: [{ ...capabilities[0], id: "EV-P3-01" }],
       capacity: { concurrent_pilots: 3, turnaround: "One day" },
     });
+    fixture.discover("test-plan-review", "spec-readiness-audit");
     run("update");
     const registry = load();
     const covering = registry.rules.filter((rule) => rule.effects.some((effect) => effect.when === "capacity_reached"));

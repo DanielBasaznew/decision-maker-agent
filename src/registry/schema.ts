@@ -132,6 +132,38 @@ export const ProductSchema = z.strictObject({
   delivery_channel: slug,
 });
 
+// ---- Discovery -------------------------------------------------------------------------------
+const needed = z.enum(["first_message", "offer"]);
+
+/**
+ * How we find out whether a team fits. The criteria themselves stay in the product records: each one is quoted here word for
+ * word with the fact that shows it, so code can decide and a changed criterion is noticed.
+ */
+export const DiscoverySchema = z.strictObject({
+  ...versioned,
+  /** null: proposed, and not confirmed by the owner yet. */
+  approved: approval.nullable(),
+  limits: z.strictObject({ open_research_tasks: count, shortlist: count }),
+  facts: z.array(z.strictObject({ id: slug, type: z.enum(["yes_no", "number"]), question: text })).min(1),
+  products: z.array(z.strictObject({
+    product: slug,
+    /** Words in a listing that make a look at this product worthwhile. They set the order of research and decide nothing. */
+    signals: texts,
+    criteria: z.array(z.strictObject({
+      criterion: text,
+      fact: slug,
+      fits: z.union([
+        z.strictObject({ is: z.enum(["yes", "no"]) }),
+        z.strictObject({ min: z.int().nonnegative().optional(), max: z.int().nonnegative().optional() }).refine(({ min, max }) => min !== undefined || max !== undefined, "needs min or max"),
+        z.strictObject({ at_least: z.literal("pilot_price") }),
+      ]),
+      /** What has to be known by then. A fact that is known and does not fit rejects the product at any time. */
+      needed_before: needed,
+    })).min(1),
+  })),
+  owner_questions: z.array(z.strictObject({ id: slug, question: text, needed_before: needed })),
+});
+
 // ---- Agents ----------------------------------------------------------------------------------
 export const AgentSchema = z.strictObject({
   ...versioned,
@@ -234,6 +266,8 @@ export type Claim = Product["capabilities"][number];
 export type Agent = z.infer<typeof AgentSchema>;
 export type Catalog = z.infer<typeof CatalogSchema>;
 export type Models = z.infer<typeof ModelsSchema>;
+export type DiscoveryStrategy = z.infer<typeof DiscoverySchema>;
+export type Criterion = DiscoveryStrategy["products"][number]["criteria"][number];
 export type ModelRecord = Models["models"][number];
 
 export interface RegistryData {
@@ -241,6 +275,7 @@ export interface RegistryData {
   rules: Rules;
   catalog: Catalog;
   models: Models;
+  discovery: DiscoveryStrategy;
   products: Product[];
   agents: Agent[];
 }

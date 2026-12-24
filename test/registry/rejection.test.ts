@@ -164,3 +164,20 @@ describe("model access", () => {
   rejects("an unknown time zone", M, (r) => { r.limits.time_zone = "Mars/Base"; }, /unknown time zone/);
   rejects("a key in the file", M, (r) => { r.provider.api_key = "x"; }, /models\.json: provider: Unrecognized key/);
 });
+
+describe("discovery strategy", () => {
+  const D = "discovery_strategy.json";
+  const NAMES = ["delivery-harness", "spec-readiness-audit"];
+  const of = (r: Loose, index = 0): Loose => r.products.find((entry: Loose) => entry.product === NAMES[index]);
+  rejects("a criterion that nothing shows", D, (r) => { of(r).criteria.pop(); }, /delivery-harness: nothing shows whether "The pilot would need production secrets/);
+  rejects("a criterion in other words than the owner's", D, (r) => { of(r).criteria[2].criterion = "It is written down"; }, /"It is written down" is not a criterion of the product/);
+  rejects("a criterion the owner has changed since", "products/delivery-harness.json", (r) => { r.customer_fit.who = "Software teams of 5 to 25 engineers."; }, /nothing shows whether "Software teams of 5 to 25 engineers\."/);
+  rejects("a limit that the criterion does not state", D, (r) => { of(r).criteria[0].fits.max = 2; }, /the limit 2 for engineers is not in/);
+  rejects("an unknown fact", D, (r) => { of(r).criteria[0].fact = "headcount"; }, /unknown fact headcount/);
+  rejects("a test that does not match the fact", D, (r) => { of(r).criteria[0].fits = { is: "yes" }; }, /engineers is number, which does not match its test/);
+  rejects("a fact nobody needs", D, (r) => { r.facts.push({ id: "mood", type: "yes_no", question: "Happy?" }); }, /no criterion needs the fact mood/);
+  rejects("a live product without a strategy", D, (r) => { r.products.pop(); }, /live product spec-readiness-audit is missing/);
+  rejects("a product that does not exist", D, (r) => { r.products[0].product = "other"; }, /discovery strategy for other: unknown product/);
+  rejects("a product that would be offered to anybody", D, (r) => { for (const entry of of(r, 1).criteria) entry.needed_before = "offer"; }, /nothing has to be known before the first message/);
+  rejects("an approval by somebody else", D, (r) => { r.approved = { by: "someone", reference: "x", on: "2026-12-24" }; }, /approved by someone, who is not the owner/);
+});
