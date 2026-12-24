@@ -22,6 +22,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 ## Verification
 
 - While building: run the tests of the part you change (`node --import ./test/setup/offline.ts --test test/<part>/*.test.ts`) and `npm run typecheck`. Each commit passes both.
+- A new owner rule, or a failure worth remembering, gets a case in [evals/cases/](evals/README.md). Do not change a case or the stand-in to make a version pass, and leave recorded runs as they are.
 - At the end of a step: run `npm run check` once in full, in a fresh clone when files or dependencies were added.
 - New behaviour gets a test, including the failure case.
 - Reuse earlier evidence that is still valid instead of producing it again.
@@ -100,7 +101,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
 - The only approved model is `gemini-3.5-flash-lite` on the free tier, for all five agents (`DEC-09`). Do not add a fallback, another provider or a subscription.
-- `npm run model:check` and every `demo:*:live` command send real requests: only with approval. Record usage and cost only as the provider reports them.
+- `npm run model:check`, `npm run evals:live` and every `demo:*:live` command send real requests: only with approval. Record usage and cost only as the provider reports them.
 - Nothing sent to a provider may name Daniel or another real person.
 - Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
 

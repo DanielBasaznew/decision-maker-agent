@@ -1,17 +1,17 @@
 # Evaluations and test evidence
 
-**Status: `unit/`, `recovery/`, `contracts/` and `market/` hold results.** The other folders are created by the step that fills them.
+**Status: everything but `simhours/` holds results.** Start with [FAILURES.md](../FAILURES.md), the [repeated runs](runs/README.md) and the [sales week](market/README.md).
 
 | Path | Content | Step |
 | --- | --- | --- |
 | `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence). Step 8 adds `evidence/`: example contexts, permissions, forgetting and compaction sizes from `npm run demo:memory`. Step 10 adds traces of the offline demonstration and of the live trials. Step 11 adds policy decisions, owner's answers and the kill switch. Step 13 adds discovery on an invented market, offline and with the real model. Steps 14 and 15 add sales conversations and delivery in the same way. Step 16 adds four weeks of operation with the weekly reports. | 5 onward |
-| `cases/<id>.json` | Case definitions with `source_type` and `source_ref` | 18 |
-| `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k` | 18 |
+| `cases/<id>.json` | 39 case definitions with `source_type` and `source_ref`: owner rules, interim scenarios, two markets, traces. What a case checks is in [checks.ts](../demo/evals/checks.ts) and [scenarios.ts](../demo/evals/scenarios.ts). | 18 |
+| `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k`, and the runs with the real model. [Results](runs/README.md) | 18 |
 | `contracts/` | Results of our own contract checks and of the official ones. In `operator-v1/`, `local-check.json` is ours and `official-check-1.json` (8 of 9 rules) and `official-check-2.json` (all 10) are the official ones. | 12, 15, 19 |
 | `unit/pre-step-NN/` | Findings and verification of an audit between two steps | before 9 |
 | `recovery/` | Crash, duplicate and outage results | 7, 10, 11, 16, 18 |
-| `scenarios/` | Before and after results for the interim scenarios | 18 |
-| `benchmarks/` | Single-agent and multi-agent comparison | 18 |
+| (no folder `scenarios/`) | The interim scenarios are cases like the others, `EVAL-SCEN-…`, so their results are in `runs/`. Before and after: [FAILURES.md](../FAILURES.md) | 18 |
+| `benchmarks/` | Single-agent and multi-agent comparison. [Results](benchmarks/README.md) | 18 |
 | `market/`, `simhours/` | Local market runs and exported Sim Hours records | 17 to 19 |
 
 - Automated tests live in `test/`. This folder holds their recorded results, not the tests.

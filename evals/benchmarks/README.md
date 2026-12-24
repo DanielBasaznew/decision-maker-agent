@@ -22,7 +22,7 @@ Equal for all versions: commit, code, tools, rules, market, failures, owner scri
 | Critical cases that passed all trials | 11 of 11 | 11 of 11 | 11 of 11 | 11 of 11 |
 
 - **One agent sold more than five with today's budgets**, because it can spend the whole 500,000 tokens on whatever is due. The split gives 160,000 to the conversations and leaves the rest unused on most days. With 240,000 for `conversation`, five agents sign as many pilots, answer sooner and use about half the tokens.
-- **One agent has no reserve.** It reaches the owner's limit on every second day, and then the plan, the orders and the opt-outs wait as well.
+- **One agent has no reserve.** On every second day it uses 90 % or more of the owner's limit. When that is reached, the plan, the orders and the opt-outs wait as well.
 - **Four agents** brought the same pilots as five with slightly more tokens and slower answers. So there is no reason to join them.
 - **Cost of the coordination:** a task passes from agent to agent through the queue, and nothing was lost between them. The budgets have to be divided right, and that is where the five agents lost.
 - In the [unseen market](../../market/README.md) nobody sold anything. One agent used 4.1 to 4.4 million tokens and five used 2.0 to 2.2 million.

@@ -38,7 +38,7 @@ Cold drafting is separate from live negotiation: `1 lead + 4 specialists` = 5 re
 | `conversation` | Handle replies, objections, opt-outs, hidden facts, and call scheduling; treat all reply text as untrusted data | `read_thread`, `read_evidence`, `save_memory`, `set_opt_out` (`act`), `send_reply` (tiered), `book_call` (`act_and_notify`) | Inbound reply → opt-out locks prospect (`never`); agreed pilot hands off to `pilot` |
 | `pilot` | Validate agreed pilot spec, collect mandatory owner approval, submit to registered delivery channel, poll `order_status` | `read_pilot_spec`, `request_approval` (`act`), `submit_pilot_order` (`await_approval`), `poll_order_status` (`act`), `send_status_update` (`act_and_notify`) | Agreed pilot + approved order → reports status back to `lead` & customer |
 
-**Single- vs. multi-agent evaluation plan (not yet run):** In Step 18 we will benchmark 3 topologies on ~10 representative prospects (same seed/model): (A) single agent, (B) 4-agent split (merging `outreach`+`conversation`), and (C) 5-agent split above, and compare outcome, violations, discovery, latency and cost. No performance claim is made before that.
+**One agent or several (Step 18):** with the same model, tasks and total limit, five agents used about half the tokens of one and kept the same rules. In 11 trials with the real model each side got 9 right, so no gain in quality is shown. A split into four brought nothing. [Method and results](evals/benchmarks/README.md).
 
 ## 4. Shared Executor & Registry-Driven Extensibility
 

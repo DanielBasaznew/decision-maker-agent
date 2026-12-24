@@ -131,3 +131,13 @@ Built as decided and documented in [src/executor/README.md](../src/executor/READ
 | Tools run in our middleware, never in LangChain's tool function | LangChain turns an error in a tool into text for the model. "Wait for the owner" would be lost. |
 | Tool calls run one after another | Order matters: an opt-out before a message. LangGraph's own limit for this loses calls (1.8.2). |
 | The owner's name was removed from the lead's context | A provider does not need it |
+
+## 6. Outcome of the comparison in Step 18 (2026-12-24)
+
+The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). **The five agents stay.** They are as safe as one agent and need about half the tokens. Topology B could not be run as planned, because the runtime recognises the agent for research by its trigger and tool; the version with four agents that can run was no better. By the decision rule of §4 there is no reason to adopt another split.
+
+| Decision | Reason |
+| --- | --- |
+| One circuit breaker for each model, stored in the database and shared by all agents ([src/model/README.md](../src/model/README.md#the-circuit-breaker)) | A breaker in each process would send as many probes as there are workers, and forget them in a restart |
+| Words of an agent around an approved sentence are left out, and refused only when they could change its meaning | What remains is approved text. A refusal cost the real model a request each time, and once the whole answer. |
+| An overlooked opt-out blocks until it is recorded or the owner says that it was none | A wrong block costs a contact, and a missed opt-out costs the customer |

@@ -8,7 +8,33 @@ The market and its rules: [market/README.md](../../market/README.md). **Everybod
 | [20261224T150417Z-1774743-market-real-model-first](20261224T150417Z-1774743-market-real-model-first/summary.json) | **Real**, Gemini 3.5 Flash-Lite, 20 requests | Three teams, from the listing to the conversation |
 | [20261224T150803Z-e0e05c5-market-real-model-rest](20261224T150803Z-e0e05c5-market-real-model-rest/summary.json) | **Real**, 20 requests | What the first part left open, and one order |
 
+| [20261224T182540Z-712b25c-market-scripted](20261224T182540Z-712b25c-market-scripted/summary.json) | Scripted | Step 18. Its weekly reports counted calls in the wrong week, which was then repaired |
+| [20261224T183220Z-0b5b41e-market-scripted](20261224T183220Z-0b5b41e-market-scripted/summary.json) | **Scripted** | **The sales week that is handed in** (Step 18). Its snapshots are in [memory/](../../memory/) |
+
 Each folder has `summary.json`, `conversations.jsonl` and `owner.json` (the decisions of the simulated owner). The baseline adds `teams.json`, `refusals.json`, the four [reports to the owner](20261224T145842Z-4fa7c86-market-scripted/reports/week-4.txt) and four [weekly memory snapshots](20261224T145842Z-4fa7c86-market-scripted/memory/). Traces are in [traces/](../../traces/) under the same names.
+
+## The sales week of Step 18, with a scripted model
+
+Recorded from commit `0b5b41e` with today's records, and compared with the baseline. The market, the owner's script and the failures are the same.
+
+| | Baseline (Step 17) | Step 18 |
+| --- | ---: | ---: |
+| Qualified calls, every criterion confirmed (goal 6) | 9 | 8 |
+| Qualified calls, as counted then | 13 | 8 |
+| Signed pilots (goal 2) | 5: 1 harness, 4 audits | 5: 2 harness, 3 audits |
+| Delivered by the end | 5 | 4 |
+| Sold to a team that nothing fits | 0 of 14 | 0 of 14 |
+| Hours until an answer: median, nine of ten, longest | 18, 52, 116 | 18, 44, 140 |
+| Policy checks right | 13 of 13 | 14 of 14 |
+| Failed tasks, left open at the end | 38, 0 | 0, 0 |
+| Requests to the model, of them without an answer | 1,592, 760 | 816, 7 |
+| Requests that stand in the traces | 832 | 816 of 816 |
+| Tokens, estimated | 4.84 million | 4.76 million |
+| Paid | $0 | $0 |
+
+- **The goal is reached, and the operator does not sell more than before.** The repairs show in the outage, the traces, the count and the renewal of offers. Answers are still slow, because `conversation` had 90 % or more of its daily tokens used on 23 of 28 days.
+- The fifth order waits for documents of the customer at the end, so it is signed and not delivered.
+- One market run is one trial. The [repeated runs](../runs/README.md) show the spread, a second market and the attacks.
 
 ## The baseline, with a scripted model
 
@@ -55,6 +81,8 @@ One wrong number (3 documents instead of 2) was refused by the check of quotes a
 - To save requests, the program wrote the closing report of a finished task. These lines are marked `local/` in the traces, and scripted ones `scripted/`.
 
 ## What Step 18 has to look at
+
+The text below is from Step 17. What became of each point: [FAILURES.md](../../FAILURES.md).
 
 Found in these runs and left as they are, so that a repair can be compared with the baseline.
 

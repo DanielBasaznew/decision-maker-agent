@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 17/20 steps completed (85%)
+**Current progress:** 18/20 steps completed (90%)
 
 ## Project objective
 
@@ -160,7 +160,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Include opt-outs, unauthorized discounts, unsupported requests, prompt injection and returning prospects.
     - Simulate owner decisions, service failures and a compressed four-week sales cycle.
     - Execute an initial integrated market run and record actual outcomes, weekly memory snapshots and traces.
-- [ ]  **Step 18 — Comprehensive evaluation and controlled improvements**
+- [x]  **Step 18 — Comprehensive evaluation and controlled improvements**
     - Build evaluations from owner rules, traces, market cases and all three interim failure scenarios.
     - Execute repeated evaluations across system versions and calculate pass^k.
     - Measure single-agent versus multi-agent performance, including cost and coordination trade-offs.
@@ -292,10 +292,11 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 16, closed | Tell the lead about the state of orders in its plan and reports. The owner sees it already. |
 | 16, closed | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
 | 16, closed | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
-| 18 | Measure whether a real model uses its earlier forecasts and the owner's corrections. Step 16 shows only that both reach it ([evidence](../evals/unit/step-16/README.md)). |
-| 18 | Work through the eight findings of the first market runs, and compare each repair with the baseline: [evals/market/README.md](../evals/market/README.md#what-step-18-has-to-look-at). Two need a decision of the owner: the daily token limit of `conversation`, and what happens with an ended offer. |
-| 18 | Try the plan of the lead and a whole conversation with the real model. The 40 requests of Step 17 did not reach them. |
-| 18 | Run the comparison of one agent with several, prepared in [src/discovery/README.md](../src/discovery/README.md#the-comparison-of-one-agent-with-several-prepared-not-run). |
+| 18, closed | Measure whether a real model uses its earlier forecasts and the owner's corrections. *It uses both; whether it gets better over weeks is not measured ([results](../evals/runs/README.md#the-real-model)).* Step 16 shows only that both reach it ([evidence](../evals/unit/step-16/README.md)). |
+| 18, closed; the limit is still open | Work through the eight findings of the first market runs, and compare each repair with the baseline: [evals/market/README.md](../evals/market/README.md#what-step-18-has-to-look-at). Two need a decision of the owner: the daily token limit of `conversation`, and what happens with an ended offer. |
+| 18, closed | Try the plan of the lead and a whole conversation with the real model. The 40 requests of Step 17 did not reach them. *Done in Step 18; the conversation ended with a call and without an order.* |
+| 18, closed | Run the comparison of one agent with several: [results](../evals/benchmarks/README.md). |
+| 18, open | The owner decides whether `conversation` gets 240,000 tokens a day ([comparison](../evals/runs/README.md#a-larger-budget-for-conversation)). |
 | 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

@@ -1,6 +1,6 @@
 # Model access
 
-**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 47 of 53 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
+**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 153 of 179 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
 
 ## What was verified
 
@@ -43,9 +43,11 @@
 
 **Measured in Step 15** ([results](../evals/unit/step-15/README.md)): all 10 approved requests are used, 36,613 tokens, $0. Two got HTTP 503. At 3,000 output tokens (`DEC-16`) no answer was cut off, and all seven judged cases were right. `research` also read one team correctly with `minimal`, which is too little to change its level.
 
+**Measured in Steps 17 and 18** ([Step 17](../evals/market/README.md#the-real-model), [Step 18](../evals/runs/README.md#the-real-model)): 40 and 76 requests, 171,236 and 609,940 tokens, $0. 11 and 7 got HTTP 503. One answered request of `conversation` takes about 7,000 input tokens and 4 seconds. 4 of the 80 requests approved for Step 18 were not used.
+
 **Still uncertain**
 
-- 63 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
+- 179 requests say little about reliability, and one whole conversation says little about quality. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
 - **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. The trial needed 3 to 5 requests a task, so about 100 tasks a day. In Step 13 a finished research task took two requests.
 - Nothing warns us if billing is added to the project later. The gateway would still call the model free. Do not add billing to it.
 - Free limits can change. The gateway then obeys the provider's HTTP 429.

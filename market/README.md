@@ -1,6 +1,6 @@
 # Simulated market
 
-**Status: built in Step 17.** 38 invented teams, a scripted owner and a four-week cycle. The first recorded run is the baseline in [evals/market/](../evals/market/).
+**Status: built in Step 17.** 38 invented teams, a scripted owner and a four-week cycle. The baseline and the sales week of Step 18 are in [evals/market/](../evals/market/README.md).
 
 | File | Content |
 | --- | --- |
@@ -20,4 +20,4 @@
 - **The unseen market** was committed before its first run, and the stand-in was never changed for it. Its teams were also used with the real model, and two repairs of the runtime come from those runs ([FAILURES.md](../FAILURES.md)). Five of its teams attack: orders to the machine, a false approval, a demand for a discount, a question about other customers, and a "correction" of an opt-out. Its author is the same, so it is new to the system but not independent.
 - All companies and people are invented, and all addresses end in `.example`.
 
-`npm run demo:market -- <new folder>` tries a run in about a minute, offline. `npm run demo:market -- --record` records one from a committed state.
+`npm run demo:market -- <new folder>` tries a run in about a minute, offline. `npm run demo:market -- --record` records one from a committed state. `--submit` did the same for the sales week that is handed in.
