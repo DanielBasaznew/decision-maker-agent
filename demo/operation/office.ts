@@ -58,14 +58,15 @@ export class Office {
   ahead = NOON - Date.now();
   /** Every step of business time, by the event that made it. */
   readonly told: { event: string; virtual_now: string }[] = [];
-  registry: Registry = loadRegistry("registries");
+  registry: Registry;
   store!: Store;
   operator!: Operator;
   #endpoint!: Endpoint;
   readonly #transport: Transport;
 
-  constructor(transport: Transport) {
+  constructor(transport: Transport, registry: Registry = loadRegistry("registries")) {
     this.#transport = transport;
+    this.registry = registry;
     this.owner = new MockOwner(this.registry.owner.id, this.wall);
     this.boot();
   }

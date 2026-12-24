@@ -28,6 +28,7 @@
     "demo:delivery": "node --disable-warning=ExperimentalWarning demo/delivery/run.ts",
     "demo:operation": "node --disable-warning=ExperimentalWarning demo/operation/run.ts",
     "demo:memory": "node --disable-warning=ExperimentalWarning demo/memory/run.ts",
+    "demo:market": "node --disable-warning=ExperimentalWarning demo/market/run.ts",
     "model:check": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/model/cli.ts",
     "registry:check": "node src/registry/cli.ts check",
     "registry:update": "node src/registry/cli.ts update",
