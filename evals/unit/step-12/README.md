@@ -8,7 +8,7 @@ How it works and its limits: [src/endpoint/README.md](../../../src/endpoint/READ
 | [local-check.json](../../contracts/operator-v1/local-check.json) | The real program under our own contract check: each call, its answer and its time against the deadline, with repeats, a killed process, a stop and the owner's resume |
 | [broken-behaviour.txt](broken-behaviour.txt) | 21 deliberate breaks of the new code, all noticed by a test |
 
-**One call took 30 seconds**, against a deadline of 60. The relay had handed it to the process that was killed, and offers such a message again only after 30 seconds. All other calls were answered within about a second.
+**One call took 30 seconds**, against a deadline of 60. The relay had handed it to the process that was killed, and offers such a message again only after 30 seconds. All others were answered within 2 seconds.
 
 ## Not shown
 
