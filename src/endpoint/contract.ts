@@ -25,7 +25,9 @@ export const TOOLS = {
     deadlineMs: 60_000,
     input: z.looseObject({
       run_id: id, client_name: text, brief: text, goal: z.looseObject({ text, measure: z.unknown() }),
-      world: z.looseObject({ mcp_url: z.string(), operator_token: z.string(), expires_at: z.string() }),
+      // The guide does not mark operator_token as optional, but the official check of 2026-12-24 sent one that was not text.
+      // Such a session opens and its world is not used.
+      world: z.looseObject({ mcp_url: z.string(), operator_token: z.unknown().optional(), expires_at: z.string() }),
       virtual_now: virtualNow, owner_brief_id: z.unknown(), products: z.unknown(), deadline_at: z.unknown(),
     }).partial({ owner_brief_id: true, products: true, deadline_at: true }),
     output: z.object({ accepted: z.boolean(), message: z.string().optional() }),
@@ -56,6 +58,9 @@ export type ToolName = keyof typeof TOOLS;
 export type InputOf<T extends ToolName> = z.infer<(typeof TOOLS)[T]["input"]>;
 export type OutputOf<T extends ToolName> = z.infer<(typeof TOOLS)[T]["output"]>;
 export const isTool = (name: string): name is ToolName => Object.hasOwn(TOOLS, name);
+
+/** What a value is, never what it says. */
+export const formOf = (value: unknown): string => value === undefined ? "missing" : value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
 
 /** Refused before anything was done. The code and the message go back to the caller, so they hold no secret and no content. */
 export class CallRefusedError extends Error {

@@ -10,7 +10,7 @@ export interface SessionRow {
   /** What start_session said, without the token. */
   request_json: string;
   world_url: string;
-  /** Sealed. null once the session is over. */
+  /** Sealed. null once the session is over, or when none came. */
   world_token: string | null;
   /** Why the address or the token of the world cannot be used. */
   world_problem: string | null;
@@ -23,7 +23,7 @@ export interface SessionRow {
   archive: string | null;
 }
 
-export interface NewSession { runId: string; request: unknown; worldUrl: string; worldToken: string; worldProblem: string | null; virtualNow: Date | null }
+export interface NewSession { runId: string; request: unknown; worldUrl: string; worldToken: string | null; worldProblem: string | null; virtualNow: Date | null }
 export type AnsweredTool = "start_session" | "deliver" | "stop";
 
 /** What belongs to one simulation, in an order in which it can be deleted. A new session starts without it. */

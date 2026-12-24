@@ -6,7 +6,7 @@ import type { SecretBox } from "../secrets.ts";
 import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
 import type { Store } from "../store/store.ts";
 import { worldProblem } from "../world/destination.ts";
-import { CallRefusedError, isTool, TOOLS, type InputOf, type OutputOf, type ToolName } from "./contract.ts";
+import { CallRefusedError, formOf, isTool, TOOLS, type InputOf, type OutputOf, type ToolName } from "./contract.ts";
 
 export interface EndpointOptions {
   store: Store;
@@ -40,7 +40,8 @@ export class Endpoint {
     if (!isTool(tool)) throw new CallRefusedError("unknown_tool", `this operator has no tool ${tool.slice(0, 60)}`);
     const input = TOOLS[tool].input.safeParse(args);
     if (!input.success) {
-      const issues = input.error.issues.map((issue) => `${issue.path.join(".") || "arguments"}: ${issue.code}`);
+      const at = (path: readonly PropertyKey[]) => path.reduce<unknown>((value, key) => (value as Record<PropertyKey, unknown> | null | undefined)?.[key], args);
+      const issues = input.error.issues.map(({ path, code }) => `${path.join(".") || "arguments"}: ${code} (${formOf(at(path))})`);
       throw new CallRefusedError("invalid_arguments", `${tool}: ${issues.join("; ")}`.slice(0, 500));
     }
     return TOOLS[tool].output.parse(await this.#answer(tool, input.data, info));
@@ -83,16 +84,18 @@ export class Endpoint {
     // The simulation has given this start up. Opening it now would end the session that may have replaced it.
     if (info.deadline !== undefined && store.wall().getTime() >= info.deadline) throw new CallRefusedError("deadline_exceeded", "start_session arrived after its deadline; nothing was started");
 
-    log.registerSecret(world.operator_token);
-    const problem = worldProblem(world.mcp_url, world.expires_at, store.wall());
+    const token = typeof world.operator_token === "string" && world.operator_token.trim() !== "" ? world.operator_token : null;
+    if (token) log.registerSecret(token);
+    const noToken = typeof world.operator_token === "string" ? "the token is empty" : `the token is no text (${formOf(world.operator_token)})`;
+    const problem = token ? worldProblem(world.mcp_url, world.expires_at, store.wall()) : noToken;
     const virtualNow = this.#time(input.virtual_now, "start_session");
     const stop = killSwitch.ownerStop();
     const answer = { accepted: true, ...(stop ? { message: "Accepted. The operator is stopped, so events are kept but not worked on until the owner resumes it." } : {}) };
     await loop.hold(HOLD_MS, () => {
-      sessions.open({ runId, request, worldUrl: world.mcp_url, worldToken: box.seal(world.operator_token), worldProblem: problem, virtualNow },
+      sessions.open({ runId, request, worldUrl: world.mcp_url, worldToken: token && box.seal(token), worldProblem: problem, virtualNow },
         () => sessions.remember(runId, "start_session", runId, request, answer));
     });
-    log.info("session opened", { session: runId, virtual_now: virtualNow?.toISOString() ?? null, world: problem ?? "usable" });
+    log[problem ? "warn" : "info"]("session opened", { session: runId, virtual_now: virtualNow?.toISOString() ?? null, world: problem ?? "usable" });
     if (stop) log.warn("the session is open, but the kill switch is on; the owner has to resume", { stop: stop.id });
     return answer;
   }

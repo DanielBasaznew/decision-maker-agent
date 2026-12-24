@@ -51,6 +51,31 @@ describe("the relay connector", () => {
     assert.ok(!log.includes(relay.key) && !log.includes(TOKEN), "a secret was logged");
   });
 
+  // The official check of 2026-12-24: every call was answered except start_session, whose token was not text. Which form it had
+  // was not kept, so each one is tried. The order of the calls is that of the check.
+  for (const [form, token] of [["missing", {}], ["null", { operator_token: null }], ["object", { operator_token: { value: TOKEN } }]] as const) {
+    it(`passes the calls of the official check when the world's token is ${form}`, async () => {
+      connect();
+      const begin = start("check-run_id", { world: { mcp_url: "check-mcp_url", expires_at: "check-expires_at", ...token } });
+      const deliver = event("check-event_id", { kind: "check-kind", virtual_now: "check-virtual_now", payload: {} });
+      const end = stop("check-stop_id", { reason: "check-reason", virtual_now: "check-virtual_now" });
+      const replies = [];
+      for (const [tool, args] of [["describe", {}], ["start_session", begin], ["describe", {}], ["deliver", deliver], ["status", {}], ["stop", end], ["deliver", deliver], ["stop", end], ["start_session", begin]] as const) {
+        const item = relayItem("call", tool, args);
+        relay.enqueue(item);
+        const reply = await answered(item);
+        assert.ok(reply.output && reply.status === "accepted", `${tool}: ${JSON.stringify(reply.error)}`);
+        replies.push(reply.output);
+      }
+      assert.deepEqual(replies[1], { accepted: true });
+      assert.deepEqual([replies[6], replies[7], replies[8]], [replies[3], replies[5], replies[1]], "a repeat gets the first answer");
+      // Accepted, but with nothing that could be sent to a world.
+      const session = bench.store.sessions.current()!;
+      assert.deepEqual([bench.count("sessions"), session.world_token, session.world_problem], [1, null, `the token is no text (${form})`]);
+      assert.ok(!session.request_json.includes("operator_token") && !lines.join("\n").includes(TOKEN));
+    });
+  }
+
   it("answers a wrong or unknown call with an error that says why", async () => {
     connect();
     const wrong = [relayItem("call", "deliver", { event_id: "x" }), relayItem("call", "other"), relayItem("webhook", "describe"), relayItem("call", "start_session", start(), { deadlineMs: Date.now() - 1 })];

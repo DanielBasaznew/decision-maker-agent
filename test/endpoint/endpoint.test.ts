@@ -26,7 +26,7 @@ describe("the five tools", () => {
   it("has the five tools and their deadlines, and refuses others and wrong arguments without repeating their content", async () => {
     assert.deepEqual(Object.entries(TOOLS).map(([name, tool]) => [name, tool.deadlineMs]), [["describe", 5_000], ["start_session", 60_000], ["deliver", 60_000], ["status", 5_000], ["stop", 15_000]]);
     await assert.rejects(call("toString"), refused("unknown_tool"));
-    await assert.rejects(call("start_session", { ...start(), world: { mcp_url: "x", operator_token: TOKEN } }), (error: Error) => refused("invalid_arguments")(error) && /world\.expires_at/.test(error.message) && !error.message.includes(TOKEN));
+    await assert.rejects(call("start_session", { ...start(), world: { mcp_url: "x", operator_token: TOKEN } }), (error: Error) => refused("invalid_arguments")(error) && /world\.expires_at: invalid_type \(missing\)/.test(error.message) && !error.message.includes(TOKEN));
     for (const [tool, args] of [["deliver", { ...event(), payload: "text" }], ["deliver", { ...event(), event_id: "" }], ["stop", {}], ["start_session", []]] as const) await assert.rejects(call(tool, args), refused("invalid_arguments"));
     assert.equal(bench.store.sessions.current(), undefined);
   });
@@ -241,6 +241,7 @@ describe("sessions", () => {
       [{ mcp_url: "check-mcp_url" }, /not a URL/], [{ mcp_url: "http://simhours.10academy.org/api/x" }, /not https/], [{ mcp_url: "https://simhours.10academy.org.evil.example/api/x" }, /not on the Sim Hours host/],
       [{ mcp_url: "https://127.0.0.1/api/x" }, /IP address/], [{ mcp_url: "https://a:b@simhours.10academy.org/api/x" }, /credentials/], [{ mcp_url: "https://simhours.10academy.org:8443/api/x" }, /port/],
       [{ mcp_url: "https://simhours.10academy.org/other" }, /under \/api/], [{ expires_at: "2020-01-01T00:00:00Z" }, /expired/], [{ expires_at: "check-expires_at" }, /cannot be read/],
+      [{ operator_token: "" }, /token is empty/],
     ];
     for (const [i, [change, problem]] of problems.entries()) {
       assert.deepEqual(await call("start_session", start(`p-${i}`, { world: { ...start().world, ...change } })), { accepted: true });
