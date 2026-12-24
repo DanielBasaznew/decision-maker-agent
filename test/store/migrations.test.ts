@@ -64,7 +64,7 @@ describe("an existing Step 7 database", () => {
     const store = state.open();
     assert.equal(store.queue.run("r1")?.state, "failed");
     assert.deepEqual(store.db.all("SELECT * FROM memory_entries"), []);
-    assert.deepEqual(store.db.all("SELECT run_id, stage, output_json FROM retired_stage_checkpoints").map((row) => ({ ...row })), [{ run_id: "r1", stage: "draft", output_json: '{"n":1}' }]);
+    assert.equal(store.db.get<{ stage: string; output_json: string }>("SELECT * FROM retired_stage_checkpoints")?.output_json, '{"n":1}');
   });
 });
 

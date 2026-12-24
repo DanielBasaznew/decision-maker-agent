@@ -237,7 +237,7 @@ describe("a worker that lost its run", () => {
     bench.provider.script = () => { setTimeout(() => shutdown.abort(), 10); return { fault: "never" }; };
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(shutdown.signal), "queued");
-    assert.equal(bench.store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM model_calls WHERE state = 'started'")!.n, 0);
+    assert.equal(bench.store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM model_calls WHERE state = 'open'")!.n, 0);
     script(say(finish()));
     assert.equal(await bench.worker().runNext(), "succeeded");
     assert.equal(bench.store.queue.jobs(runId)[0]!.attempts, 1);
