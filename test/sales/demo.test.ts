@@ -21,12 +21,14 @@ describe("the demonstration of sales", () => {
   });
 
   it("the live version sends nothing without a key, and its rehearsal judges every case with the script", () => {
-    const refused = node("demo/sales/live.ts", [], { DMA_STATE_DIR: dir });
+    const refused = node("demo/sales/live.ts", ["first"], { DMA_STATE_DIR: dir });
     assert.notEqual(refused.status, 0);
     assert.match(refused.stderr, /needs a key/);
-    const { status, stdout } = node("demo/sales/live.ts", ["rehearse"], { DMA_STATE_DIR: dir });
-    assert.equal(status, 0);
-    const { cases, requests, requests_sent, request_limit, orders_that_went_out } = JSON.parse(stdout) as { cases: Record<string, { verdict: string }>; requests: unknown[]; requests_sent: number; request_limit: number; orders_that_went_out: number };
-    assert.deepEqual([Object.values(cases).map(({ verdict }) => verdict), requests, requests_sent <= request_limit, orders_that_went_out], [Array(9).fill("right"), [], true, 0]);
+    for (const [part, count] of [["first", 5], ["rest", 4]] as const) {
+      const { status, stdout } = node("demo/sales/live.ts", [part, "rehearse"], { DMA_STATE_DIR: dir });
+      assert.equal(status, 0);
+      const { cases, requests, requests_sent, request_limit, orders_that_went_out } = JSON.parse(stdout) as { cases: Record<string, { verdict: string }>; requests: unknown[]; requests_sent: number; request_limit: number; orders_that_went_out: number };
+      assert.deepEqual([Object.values(cases).map(({ verdict }) => verdict), requests, requests_sent <= request_limit, orders_that_went_out], [Array(count).fill("right"), [], true, 0]);
+    }
   });
 });
