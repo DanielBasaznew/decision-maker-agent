@@ -1,0 +1,27 @@
+Full check of Step 18 in a fresh clone
+commit: 6bf778ef84e2f04b4a1438bfa34856e89d50a4ec
+date: 2026-12-24T18:47:24Z   node: v22.20.0
+npm ci: exit 0
+tests, all 65 files in five parallel parts:
+# tests 90 # pass 90 # fail 0 
+# tests 320 # pass 320 # fail 0 
+# tests 115 # pass 115 # fail 0 
+# tests 249 # pass 249 # fail 0 
+# tests 16 # pass 16 # fail 0 
+build-start: exit 0
+demo:agents: exit 0
+demo:audit: exit 0
+demo:delivery: exit 0
+demo:discovery: exit 0
+demo:endpoint: exit 0
+demo:market: exit 0
+demo:memory: exit 0
+demo:operation: exit 0
+demo:sales: exit 0
+evals:live-rehearsal: exit 0
+registry:check: exit 0
+typecheck: exit 0
+total: 790 tests, 790 passed
+demo:market again: conversations.jsonl teams.json owner.json refusals.json identical to the submitted sales week
+The first full check, at 1f3407e, had one failure of 790: test/endpoint/front-door.test.ts signed a message 301 s ahead with a limit of 300 s, and the loaded computer needed more than 1 s. The margin is 330 s now, and everything was run again.
+real model requests in this check: 0
