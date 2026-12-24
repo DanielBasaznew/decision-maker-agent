@@ -9,6 +9,7 @@ How it works and its limits: [src/delivery/README.md](../../../src/delivery/READ
 | [live-1.json](live-1.json), [live-2.json](live-2.json) | `npm run demo:sales:live`: the 10 approved requests, with every proposal and answer |
 | [acceptance.txt](acceptance.txt) | 3 sets of invented sentences and the verdict on each |
 | [contexts/](contexts/) | Contexts of the five agents with their sizes, and compaction, at the approved limits (`npm run demo:memory`) |
+| [verification-93bfd6e.txt](verification-93bfd6e.txt) | The full check in a fresh clone: 689 tests |
 
 ## Offline: what it proves
 
