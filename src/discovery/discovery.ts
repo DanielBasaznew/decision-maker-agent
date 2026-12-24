@@ -4,6 +4,7 @@ import { AGENT_WORKFLOW, replyTask } from "../jobs/worker.ts";
 import { MemoryError, type Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import { openPilots } from "../policy/conditions.ts";
+import { agreedTerms, hasEnded, lastOffers } from "../policy/offers.ts";
 import type { Agent, DiscoveryStrategy } from "../registry/schema.ts";
 import type { RunState } from "../store/queue.ts";
 import { stands } from "../sales/acceptance.ts";
@@ -90,8 +91,8 @@ export class Discovery {
 
   // ---- One team --------------------------------------------------------------------------------
 
-  /** read: its texts have been read now, although the run that did it has not ended. agreed: a price they accepted, against which their budget counts. */
-  view(prospect: string, order: readonly string[] = this.#order(), read = false, agreed: AgreedPrices = {}): TeamView {
+  /** read: its texts have been read now, although the run that did it has not ended. agreed: the price against which their budget counts, when it is not today's. */
+  view(prospect: string, order: readonly string[] = this.#order(), read = false, agreed: AgreedPrices = this.#promised(prospect)): TeamView {
     const team = this.#store.pipeline.get(prospect);
     const originals = this.originals(prospect);
     const findings = this.#findings(prospect);
@@ -111,6 +112,16 @@ export class Discovery {
       research: now === undefined ? "none" : now === "succeeded" ? "done" : now === "failed" ? "failed" : "open",
       suspicious: originals.filter(isSuspicious).map(({ id }) => id),
     };
+  }
+
+  /** What this team was promised: the price it accepted, or that of an offer it still holds. A later change of the price does not make it unsuitable. */
+  #promised(prospect: string): AgreedPrices {
+    const now = this.#store.clock().toISOString();
+    return Object.fromEntries(lastOffers(this.#store, prospect).flatMap((offer) => {
+      const agreement = this.#memory.agreement(prospect, offer.product);
+      const terms = agreement && agreedTerms(this.#store, this.#registry, prospect, agreement, agreement.acceptedAt);
+      return terms ? [[offer.product, terms.price.amount]] : hasEnded(offer, now) ? [] : [[offer.product, offer.pricing.pilot.amount]];
+    }));
   }
 
   /** The texts about a team, oldest first. */

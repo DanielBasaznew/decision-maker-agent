@@ -337,6 +337,12 @@ describe("the kill switch", () => {
 });
 
 describe("the end of a week", () => {
+  it("asks for no forecast before a single team is known, and for one as soon as there is something to count", async () => {
+    assert.equal(bench.lead().plan().forecast!.needed, false);
+    await bench.fitting("Alder Works");
+    assert.equal(bench.lead().plan().forecast!.needed, true);
+  });
+
   it("compares the forecast with what came, reports, notes a goal at risk and asks the lead for the next forecast", async () => {
     const team = await bench.fitting("Alder Works");
     assert.throws(() => bench.lead().delegate(team), /record the forecast for this week first/);

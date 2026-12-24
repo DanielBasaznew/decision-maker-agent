@@ -210,6 +210,8 @@ export class RuleReader extends ScriptedMarketModel {
     // The offer is over. The same answer again, now with the price of today, which the owner approves.
     const ended = /state the price in the same message, such as \{\{PRICE-([a-z-]+)-pilot\}\}/.exec(results)?.[1];
     if (ended && turn < 5) return [["send_reply", { text: `{{SAY-thanks}} {{PRICE-${ended}-pilot}} {{SAY-how-to-accept}}` }]];
+    // The customer still waits, and the owner sees it. Filler words would hide that.
+    if (/the owner has not answered in time/.test(results)) return [["finish", { status: "blocked", summary: "The owner has not answered in time, so the customer has no answer yet.", open_points: ["The customer waits for an answer."], acts: [] }]];
     if (/the owner has rejected/.test(results) && turn < 5) return this.#answer(thread, system, last, results);
     // The plain wording says nothing that needs a record.
     return turn < 5 ? [["send_reply", { text: "{{SAY-thanks}} {{SAY-unknown}}" }]] : [finish("No answer is possible.")];

@@ -368,5 +368,10 @@
     "record": "agent:lead",
     "version": "1.7.0",
     "sha256": "2f343d15164f4986120f9619f4c4cc0525a94dd552d588b8632ef085b5578a87"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.11.0",
+    "sha256": "1298e23b7a8a936df07b8edfcfda99e65665de6937ba273b4c42a1cb61be31d7"
   }
 ]

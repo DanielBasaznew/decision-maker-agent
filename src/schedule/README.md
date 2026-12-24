@@ -26,6 +26,7 @@ flowchart LR
 | Changed record | At the next look | The gate applies it to pending and later acts. The owner is told, and the lead plans again if the plan rests on that record. |
 | Task without its result | It ended, and the customer waits or got no first message | A notice. `npm run owner -- again <prospect>` starts it again. |
 | Failed run | Its attempts were used up by an outage | It goes on after 1 hour and again after 6 hours of business time (`DEC-19`). Then, or when trying cannot help, or when the result of one of its acts is unclear, it is for the owner. |
+| Model paused after failures in a row | A probe answers ([breaker](../model/README.md)) | All agents wait, and the owner gets one notice for the outage and one for its end |
 | Model quota used up | Until the provider's reset | The run waits in **real** time, and nothing new is planned |
 | Our own daily token limit reached | Until the next **simulated** day | The run waits |
 

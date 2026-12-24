@@ -48,7 +48,7 @@ What only the owner knows is asked with `ask_owner`, in the words of the strateg
 
 ## The comparison of one agent with several (prepared, not run)
 
-For Step 18. Both sides use the invented market, its [score](../../demo/discovery/market.ts), the same model, tools, limits and code. Only registry records differ: [`singleAgentRegistry()`](../../demo/discovery/setup.ts) gives the lead everything the research agent has, with the same daily tokens (one less) and the sum of both context budgets.
+Done in Step 18: [results](../../evals/benchmarks/README.md). Both sides use the invented market, its [score](../../demo/discovery/market.ts), the same model, tools, limits and code. Only registry records differ: [`singleAgentRegistry()`](../../demo/discovery/setup.ts) gives the lead everything the research agent has, with the same daily tokens (one less) and the sum of both context budgets.
 
 1. Fix the commit, the model and the number of requests before the first run. Run each side three times, in turns.
 2. Compare right decisions, correct, wrong and missed facts, requests, tokens and time. Report every run, also failed ones.

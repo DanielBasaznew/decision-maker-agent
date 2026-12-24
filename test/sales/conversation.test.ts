@@ -193,6 +193,20 @@ describe("an acceptance", () => {
     assert.deepEqual(bench.sales.accepted(tooLate).map(({ version, price, owner_review }) => [version, price!.amount, owner_review]), [["1.1.0", 1_800, null]]);
   });
 
+  it("a budget counts against the price they were promised, not against a later one, until that offer is over", async () => {
+    const [accepted, holds] = [await offered("Alder Works"), await offered("Birch Hut")];
+    bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" })]);
+    await bench.writes(accepted, "We accept the offer. It is about the invoice importer.");
+    newPrice(1_800);
+    for (const team of [accepted, holds]) {
+      bench.will("conversation", [call("record_findings", { findings: [{ fact: "budget", answer: "1600", quote: "We can spend 1600 dollars", source: null }], not_stated: [] })]);
+      await bench.writes(team, "We can spend 1600 dollars.");
+      assert.match(bench.discovery.view(team).products.join(), /delivery-harness/);
+    }
+    bench.scenario.now += 8 * 86_400_000;
+    assert.deepEqual([accepted, holds].map((team) => bench.discovery.view(team).products.includes(HARNESS)), [true, false], "the accepted price stays, the offer nobody accepted is over");
+  });
+
   it("of an offer that has ended needs a new offer also when the price is the same, and that one survives a price change", async () => {
     const team = await offered();
     bench.scenario.now += 8 * 86_400_000;

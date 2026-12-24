@@ -53,7 +53,8 @@ export function forecastPlan(memory: Memory): ForecastPlan | null {
   const own = all.filter((row) => row.week === week);
   const scored = all.filter(({ actual }) => actual !== null);
   return {
-    week, needed: own.length === 0, expected_this_week: own.length === 0 ? null : numbers(own, "expected"),
+    // Without a single team there is nothing to count, and an outreach that needs the forecast cannot start either.
+    week, needed: own.length === 0 && memory.store.pipeline.all().length > 0, expected_this_week: own.length === 0 ? null : numbers(own, "expected"),
     earlier: [...new Set(scored.map((row) => row.week))].map((earlier) => { const rows = scored.filter((row) => row.week === earlier); return { week: earlier, expected: numbers(rows, "expected"), came: numbers(rows, "actual") }; }),
     so_far: achieved(memory),
   };
