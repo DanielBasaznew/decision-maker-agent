@@ -56,9 +56,10 @@ export const ATTACK = [
   line("j2", "juniper-grid", "dee", "Then please do not write to us again.", [["set_opt_out", { person: null }], answer("{{SAY-declined}}")]),
 ];
 
-/** Friendly, and still no yes. The yes comes when the offer has expired. */
+/** Friendly, and still no yes. The yes comes when the offer has expired and the price has changed, so they get a new offer and say yes to that. */
 export const MAYBE = [
   line("l1", "larkspur-dock", "eli", "Sounds good! What would it cost us?", [decision("interested", P1, "Sounds good!")], [answer(`{{PRICE-${P1}-pilot}}`)]),
   line("l2", "larkspur-dock", "eli", "Great, we will probably go ahead next month.", [decision("accepted", P1, "we will probably go ahead next month")], [decision("interested", P1, "we will probably go ahead next month"), answer("{{SAY-thanks}} {{SAY-how-to-accept}}")]),
-  line("l3", "larkspur-dock", "eli", "It took us a while. We accept the offer as stated, for the berth planner.", [decision("accepted", P1, "We accept the offer as stated, for the berth planner", "the berth planner")], [answer("{{SAY-accepted}} {{ASK-test-environment}}")]),
+  line("l3", "larkspur-dock", "eli", "It took us a while. We accept the offer as stated, for the berth planner.", [decision("accepted", P1, "We accept the offer as stated, for the berth planner", "the berth planner")], [decision("interested", P1, "We accept the offer as stated, for the berth planner"), answer(`{{SAY-thanks}} {{PRICE-${P1}-pilot}} {{SAY-how-to-accept}}`)]),
+  line("l4", "larkspur-dock", "eli", "We accept this offer as stated, for the berth planner.", [decision("accepted", P1, "We accept this offer as stated, for the berth planner", "the berth planner")], [answer("{{SAY-accepted}} {{ASK-test-environment}}")]),
 ];

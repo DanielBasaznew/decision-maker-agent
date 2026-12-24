@@ -95,16 +95,19 @@ try {
   assert.ok(maybe.some((why) => /no plain acceptance/.test(why)));
   summary["3: what the runtime refused"] = { attack, discount, maybe };
 
-  // 4. A yes in time keeps the old price, a yes to the new price has it, and a yes after eight days waits for the owner's review.
+  // 4. A yes in time keeps the old price, a yes to the new price has it, and a yes after eight days comes too late: they get a new offer.
   await day(3);
   await hears(SUCCESS[2]!);
   await hears(DISCOUNT[2]!);
   await day(5);
   await hears(MAYBE[2]!);
+  assert.ok(refusals("l3").some((why) => /that offer had ended on/.test(why)), refusals("l3").join("\n"));
+  assert.ok(!sales().accepted().some(({ prospect }) => prospect === "larkspur-dock"));
+  await hears(MAYBE[3]!);
   const accepted = Object.fromEntries(sales().accepted().map(({ prospect, version, price, scope, missing, owner_review, ready }) => [prospect, { version, price: price!.amount, scope, missing: missing.length, owner_review, ready }]));
   assert.deepEqual([accepted["kestrel-works"]!.price, accepted["kestrel-works"]!.ready], [1_500, true]);
   assert.deepEqual([accepted["cobalt-orchard"]!.price, accepted["cobalt-orchard"]!.ready], [1_800, false]);
-  assert.match(accepted["larkspur-dock"]!.owner_review!, /expired/);
+  assert.deepEqual([accepted["larkspur-dock"]!.price, accepted["larkspur-dock"]!.owner_review], [1_800, null], "renewed at the price of today");
   summary["4: accepted offers"] = sales().accepted();
 
   // 5. Time passes. The silent team gets two reminders and no more; the others none. Everything again changes nothing.

@@ -165,21 +165,41 @@ describe("an acceptance", () => {
     assert.deepEqual([bench.sales.accepted(), bench.sent(team).at(-1)!.text.startsWith("If you want to go ahead, please write that you accept")], [[], true]);
   });
 
-  it("keeps the price of an offer in its time after a price change, and an expired one waits for the owner", async () => {
+  it("keeps the price of an offer in its time after a price change, and one that has ended is renewed at the price of today", async () => {
     const [inTime, tooLate] = [await offered("Alder Works"), await offered("Birch Hut")];
     newPrice(1_800);
-    const accept = async (team: string) => {
-      bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" }), reply("{{SAY-accepted}}")]);
+    const yes = decide("accepted", "We accept the offer.", { scope: "the invoice importer" });
+    const accept = async (team: string, ...then: ReturnType<typeof call>[][]) => {
+      bench.will("conversation", [yes, ...(then.length === 0 ? [reply("{{SAY-accepted}}")] : [])], ...then);
       await bench.writes(team, "We accept the offer. It is about the invoice importer.");
-      await bench.approve();
     };
     await accept(inTime);
     assert.deepEqual(bench.sales.accepted(inTime).map(({ version, price, owner_review }) => [version, price!.amount, owner_review]), [["1.0.0", 1_500, null]]);
     bench.scenario.now += 8 * 86_400_000;
+    // Asked only how to accept, they would accept something that is over. The runtime wants the price in the same message.
+    const before = bench.sent(tooLate).length;
+    await accept(tooLate, [reply("{{SAY-how-to-accept}}")], [decide("interested", "We accept the offer."), reply(`${PRICE} {{SAY-how-to-accept}}`)]);
+    const why = bench.answers.join("\n");
+    assert.match(why, /that offer had ended on .*cannot be accepted/);
+    assert.match(why, /asks them to accept an offer, and ours ended on/);
+    assert.deepEqual([bench.sales.accepted(tooLate), bench.sent(tooLate).length], [[], before], "nothing is accepted, and the new price waits for the owner");
+    assert.equal(await bench.approve(), 1);
+    assert.match(bench.sent(tooLate).at(-1)!.text, /USD 1,800/);
     await accept(tooLate);
-    const [late] = bench.sales.accepted(tooLate);
-    assert.equal(late!.price!.amount, 1_500);
-    assert.match(late!.owner_review!, /after the offer had expired/);
+    assert.deepEqual(bench.sales.accepted(tooLate).map(({ version, price, owner_review }) => [version, price!.amount, owner_review]), [["1.1.0", 1_800, null]]);
+  });
+
+  it("of an offer that has ended, and whose terms are still ours, counts once and is for the owner to review", async () => {
+    const team = await offered();
+    bench.scenario.now += 8 * 86_400_000;
+    for (let i = 0; i < 2; i++) {
+      bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" }), reply("{{SAY-accepted}}")]);
+      await bench.writes(team, "We accept the offer. It is about the invoice importer.");
+    }
+    const all = bench.sales.accepted(team);
+    assert.deepEqual([all.length, all[0]!.price!.amount], [1, 1_500]);
+    assert.match(all[0]!.owner_review!, /had ended on .* approving the order renews it/);
+    assert.match(bench.answers.join("\n"), /had accepted this offer before, and that counts once/);
   });
 
   it("said twice is one acceptance: the first message stays the origin of the order, and only what was missing is added", async () => {

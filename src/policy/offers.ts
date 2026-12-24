@@ -25,19 +25,26 @@ export function agreedTerms(store: Store, registry: Registry, prospect: string, 
   const [last] = offers;
   const unclear = last && last.version !== agreed ? `the customer agreed to version ${agreed}, but the last offer they had received states version ${last.version}` : null;
   const terms = (version: string, { currency, pilot }: Offer["pricing"], review: string | null, offer: string | null): Terms => ({ version, price: { currency, amount: pilot.amount }, review, offer });
-  if (agreed === current.version) return terms(agreed, current.pricing, unclear, null);
+  if (agreed === current.version) return terms(agreed, current.pricing, unclear ?? (last && hasEnded(last, acceptedAt) ? `the offer had ended on ${last.valid_until} before they accepted, and its terms are still the registered ones; approving the order renews it` : null), null);
   const offer = offers.find(({ version }) => version === agreed);
   if (!offer) return undefined;
   const { valid_until: until } = offer;
-  const review = unclear ?? (until === null ? "the offer states older terms, and no validity was set for it" : acceptedAt > until ? `the customer accepted after the offer had expired on ${until}` : null);
+  const review = unclear ?? (until === null ? "the offer states older terms, and no validity was set for it" : hasEnded(offer, acceptedAt) ? `the customer accepted after the offer had expired on ${until}` : null);
   return terms(agreed, offer.pricing, review, offer.action);
+}
+
+/** An offer can be accepted until the moment it ends. Without a validity nobody can say, so the owner looks at it. */
+export const hasEnded = ({ valid_until }: Pick<Offer, "valid_until">, at: string): boolean => valid_until !== null && at > valid_until;
+
+/** The newest offer of each product that this prospect has received, also when it has ended. */
+export function lastOffers(store: Store, prospect: string): Offer[] {
+  return [...new Map(store.offers.communicated(prospect).reverse().map((offer) => [offer.product, offer])).values()];
 }
 
 /** Offers with other terms than today's that this prospect still holds. The newest one for each product counts. */
 export function heldOffers(store: Store, registry: Registry, prospect: string): Offer[] {
   const now = store.clock().toISOString();
-  const newest = new Map(store.offers.communicated(prospect).reverse().map((offer) => [offer.product, offer]));
-  return [...newest.values()].filter(({ product, version, valid_until }) => valid_until !== null && valid_until >= now && registry.products.some(({ id, status, ...record }) => id === product && status === "live" && record.version !== version));
+  return lastOffers(store, prospect).filter((offer) => offer.valid_until !== null && !hasEnded(offer, now)).filter(({ product, version }) => registry.products.some(({ id, status, ...record }) => id === product && status === "live" && record.version !== version));
 }
 
 /** What may still be said about those offers, as passages with references of their own. */

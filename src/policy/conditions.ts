@@ -8,7 +8,7 @@ import type { Agent, Owner } from "../registry/schema.ts";
 import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
 import { canonicalJson } from "../util.ts";
-import { agreedTerms, heldOffers, heldPassages, type Terms } from "./offers.ts";
+import { agreedTerms, hasEnded, heldOffers, heldPassages, lastOffers, type Terms } from "./offers.ts";
 import { orderFor } from "./order.ts";
 import { failureNotice, orderNews, statusUpdate } from "../delivery/status.ts";
 import { standingOf } from "../sales/acceptance.ts";
@@ -310,8 +310,17 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
   } },
 };
 
+const HOW_TO_ACCEPT = "how-to-accept";
+
 /** Phrases that state something about our records, while the records do not show it. */
-export function untruePhrases({ store, registry, memory, act, message }: Facts): string | undefined {
+export function untruePhrases({ store, registry, memory, act, message, reading, now }: Facts): string | undefined {
+  // It asks them to accept "the offer as stated", so there has to be one that they can still accept.
+  const howTo = registry.messages.phrases.find(({ id }) => id === HOW_TO_ACCEPT);
+  if (howTo && message.text.includes(howTo.text) && !reading.prices.some((ref) => /^(?:PRICE|OFFER)-.*-pilot$/.test(ref))) {
+    const at = new Date(now).toISOString();
+    const offers = lastOffers(store, act.scope!);
+    if (offers.every((offer) => hasEnded(offer, at))) return `SAY-${HOW_TO_ACCEPT} asks them to accept an offer, and ${offers[0] ? `ours ended on ${offers[0].valid_until!.slice(0, 10)}` : "they have none"}; state the price in the same message, such as {{PRICE-${offers[0]?.product ?? "…"}-pilot}}`;
+  }
   for (const { id, text, only_after } of registry.messages.phrases) {
     if (only_after === undefined || !message.text.includes(text)) continue;
     if (only_after === "acceptance" && !hasAccepted(memory, act.scope!)) return `SAY-${id} confirms an acceptance, and no plain one is on record; ask them with {{SAY-how-to-accept}}`;

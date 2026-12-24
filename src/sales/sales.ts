@@ -9,7 +9,7 @@ import { claimsOf, composeMessage, type Choices, type MessageOptions } from "../
 import { saidPassages, TIME_SLOT } from "../messages/wording.ts";
 import { OwnerProof } from "../owner/boundary.ts";
 import { openPilots } from "../policy/conditions.ts";
-import { agreedTerms } from "../policy/offers.ts";
+import { agreedTerms, hasEnded } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActBasis, ActionRow } from "../store/actions.ts";
@@ -216,8 +216,11 @@ export class Sales {
     if (against.length > 0) throw new SalesError(`the product does not fit this team: ${against.join("; ")}. Tell them, and refer it to the owner`);
     const why = whyNotAccepted(text, quote, offer.pricing.pilot.amount);
     if (why.length > 0) throw new SalesError(`this is no plain acceptance: ${why.join("; ")}. Record it as interest, and ask them with {{SAY-how-to-accept}}`);
+    // Its price may be another one today. The owner allows a new offer at the registered price, and a new yes to that (DEC-20).
+    const ended = hasEnded(offer, at);
+    if (ended && offer.version !== this.#registry.product(product).version) throw new SalesError(`that offer had ended on ${offer.valid_until!.slice(0, 10)}, and its terms are not ours any more, so it cannot be accepted. Record it as interest, and answer with a new offer: {{PRICE-${product}-pilot}} and {{SAY-how-to-accept}}. The owner approves the price before it is sent`);
     // Saying yes twice is one yes. The first message stays the origin of the order, so there cannot be a second one.
-    const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && entry.owner_review === null);
+    const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && (entry.owner_review === null || ended));
     if (before && !this.#closed(before)) decide({ id: product, version: offer.version });
     if (before && !this.#closed(before)) return `They had accepted this offer before, and that counts once. ${scope === null || this.#ordered(prospect, product) ? this.#report(prospect, product) : this.addScope(prospect, by, scope)}`;
     const words = scope === null ? NO_SCOPE : this.#theirWords(prospect, scope);

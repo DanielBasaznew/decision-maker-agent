@@ -97,11 +97,13 @@ The strictest finding decides, and all findings are kept. A decision names each 
 | --- | --- |
 | The current version, and the last offer they had received states the same | The current price |
 | An older version that was offered, accepted while the offer was valid | **The price of that offer** |
-| An older offer, accepted too late, or without a validity on record | The price of that offer, and the owner is asked to review it |
+| An older offer, accepted too late | Nothing yet. The yes is refused as an acceptance, and the agent answers with a new offer at the price of today, which the owner approves (`DEC-20`). The customer accepts that one. |
+| An offer accepted too late, whose terms are still the registered ones | The price of today, and the owner is asked to review it: approving the order renews the offer |
+| An older offer without a validity on record | The price of that offer, and the owner is asked to review it |
 | Another version than their last offer states | The price of the version they named, and the owner is asked to review it |
 | Terms that no message on record has offered | Nothing. The order is refused |
 
-Every order still needs the owner's approval (RULE-05), for exactly that content: the gate [makes the order again](order.ts) from the records and compares, also right before the send. An agent can repeat an offer that is still held as `{{OFFER-…}}`; `{{PRICE-…}}` is always the current price. An offer is valid for `offer_valid_days` from the authorized send, in business time (`DEC-13`). A later change of that number does not touch offers already made.
+Every order still needs the owner's approval (RULE-05), for exactly that content: the gate [makes the order again](order.ts) from the records and compares, also right before the send. An answer may ask a customer to accept "the offer as stated" only while they hold one, or when the same message states the price. An agent can repeat an offer that is still held as `{{OFFER-…}}`; `{{PRICE-…}}` is always the current price. An offer is valid for `offer_valid_days` from the authorized send, in business time (`DEC-13`). A later change of that number does not touch offers already made.
 
 ## The kill switch
 

@@ -78,9 +78,11 @@ export const READERS: Readonly<Record<string, Reader>> = {
   })),
   product_prices: productFacts(({ id, pricing: { currency, pilot, after_pilot }, approved_discounts }, session) => {
     const held = session.heldPrices().filter(({ product }) => product === id);
+    const last = session.offers().find(({ product }) => product === id);
     return {
       currency, [`PRICE-${id}-pilot`]: pilot, [`PRICE-${id}-after`]: after_pilot, approved_discounts,
       ...(held.length > 0 ? { earlier_offer_that_still_holds_for_this_customer: Object.fromEntries(held.map(({ ref, text }) => [ref, text])) } : {}),
+      ...(last ? { our_last_offer_to_them: last.ended ? `ended on ${last.until}. It cannot be accepted any more. If they still want it, state the price again with {{PRICE-${id}-pilot}} and {{SAY-how-to-accept}}` : `made on ${last.made}${last.until ? `, open until ${last.until}` : ""}` } : {}),
     };
   }),
   delivery_channel: productFacts(({ delivery_channel, capacity }) => ({ delivery_channel, capacity })),

@@ -3,7 +3,7 @@ import { Discovery, type Claimed, type OwnerQuestion } from "../discovery/discov
 import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
-import { heldPassages } from "../policy/offers.ts";
+import { hasEnded, heldPassages, lastOffers } from "../policy/offers.ts";
 import { orderFor } from "../policy/order.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
@@ -172,6 +172,12 @@ export class AgentSession {
   /** Prices of an earlier offer that the prospect of this task still holds, for an agent that may see prices. */
   heldPrices(): Passage[] {
     return this.#prospect === null ? [] : heldPassages(this.#memory.store, this.registry, this.#prospect);
+  }
+
+  /** The newest offer of each product to the prospect of this task, and whether it can still be accepted. */
+  offers(): { product: string; made: string; until: string | null; ended: boolean }[] {
+    const { store } = this.#memory;
+    return this.#prospect === null ? [] : lastOffers(store, this.#prospect).map((offer) => ({ product: offer.product, made: offer.made_at.slice(0, 10), until: offer.valid_until?.slice(0, 10) ?? null, ended: hasEnded(offer, store.clock().toISOString()) }));
   }
 
   // ---- Discovery (src/discovery/) ----------------------------------------------------------------
