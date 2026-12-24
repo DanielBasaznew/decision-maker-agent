@@ -18,6 +18,8 @@ export interface Answer { result: "done" | "repeated" | "refused"; note: string 
 export interface OpenRequest { approval: string; proposal_sha256: string; proposal: Proposal; reasons: Finding[]; requested_at: string; expires_at: string }
 
 export interface Status {
+  /** The current simulation, if one has opened a session. world: why its address or token cannot be used, or null. */
+  session: { run: string; state: string; virtual_now: string | null; world: string | null } | null;
   stop: SwitchRow | null;
   runs: Partial<Record<RunState, number>>;
   waiting_for: Record<string, number>;
@@ -119,9 +121,11 @@ export class OwnerDesk {
   }
 
   status(): Status {
-    const { db, killSwitch, actions } = this.#store;
+    const { db, killSwitch, actions, sessions } = this.#store;
+    const session = sessions.current();
     const count = <K extends string>(sql: string) => Object.fromEntries(db.all<{ name: K; n: number }>(sql).map(({ name, n }) => [name, n])) as Record<K, number>;
     return {
+      session: session ? { run: session.run_id, state: session.state, virtual_now: session.virtual_now, world: session.world_problem } : null,
       stop: killSwitch.current() ?? null,
       runs: count<RunState>("SELECT state AS name, COUNT(*) AS n FROM runs GROUP BY state"),
       waiting_for: count("SELECT waiting_for AS name, COUNT(*) AS n FROM runs WHERE state = 'waiting' GROUP BY waiting_for"),

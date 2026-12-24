@@ -1,0 +1,82 @@
+import { randomUUID } from "node:crypto";
+import { loadConfig } from "../config.ts";
+import { Logger } from "../log.ts";
+import { openOperator } from "../program.ts";
+import { installOfflineGuard } from "../safety/offline-guard.ts";
+import { localKey } from "../secrets.ts";
+import { errorMessage } from "../util.ts";
+import { sign, type CommandName, type CommandOf } from "./boundary.ts";
+
+/**
+ * The owner's channel: npm run owner -- <command>. Whoever can read the owner's key file on this machine is the owner; the file is
+ * made on first use for this user only. It works while the operator runs, and while it is stopped.
+ */
+const HELP = `npm run owner -- <command>
+
+  status                               what is going on: session, stop, runs, acts, failed and unclear work
+  requests                             what waits for your decision
+  notices                              what was done without asking you, and has to be reported
+  approve <approval> [reason]          carry out exactly the proposal shown under "requests"
+  reject <approval> [reason]
+  stop [reason]                        nothing is worked on or sent any more
+  resume [reason]                      ends the stop now in force
+  look-up <action>                     asks the service what became of an unclear act; sends nothing
+  settle <action> happened|did_not_happen|give_up [external id]
+  close-pilot <action> [reason]        gives back the place of a finished pilot
+  lift-opt-out <prospect> <person|all> [reason]`;
+
+const show = (value: unknown) => console.log(JSON.stringify(value, null, 2));
+
+async function run([command, ...rest]: string[]): Promise<void> {
+  if (!command || command === "help") return console.log(HELP);
+  const config = loadConfig(process.env);
+  const opened = openOperator(config, new Logger());
+  const { store, registry, services, operator: { desk } } = opened;
+  const [first = "", ...others] = rest;
+  const words = (parts: string[]) => parts.join(" ") || "no reason given";
+  const send = <N extends CommandName>(name: N, args: CommandOf<N>) => {
+    const signed = { id: randomUUID(), by: registry().owner.id, issued_at: store.wall().toISOString(), name, arguments: args };
+    const answer = desk.receive({ command: signed, signature: sign(signed, localKey(config.stateDir, "owner")) });
+    show(answer);
+    if (answer.result === "refused") process.exitCode = 1;
+  };
+  /** The decision names the proposal that is on record under this approval, so it covers nothing else. */
+  const decide = (name: "approve" | "reject") => {
+    const request = desk.requests().find(({ approval }) => approval === first);
+    if (!request) throw new Error(`no request ${first} waits for a decision; see "requests"`);
+    send(name, { approval: request.approval, proposal: request.proposal_sha256, reason: words(others) });
+  };
+  try {
+    if (command === "status") show(desk.status());
+    else if (command === "requests") show(desk.requests());
+    else if (command === "notices") show(desk.notices());
+    else if (command === "approve" || command === "reject") decide(command);
+    else if (command === "stop") send("stop", { reason: words(rest) });
+    else if (command === "resume") {
+      const stop = store.killSwitch.ownerStop();
+      if (!stop) throw new Error("no stop is in force that you could end");
+      send("resume", { stop: stop.id, reason: words(rest) });
+    } else if (command === "look-up") {
+      const service = Object.values(services).find(({ name }) => name === store.actions.get(first)?.service);
+      if (!service) throw new Error(`no service here knows act ${first}`);
+      const { state, external_id } = await desk.lookUp(first, service);
+      show({ action: first, state, external_id });
+    } else if (command === "settle") send("settle", { action: first, result: others[0] as CommandOf<"settle">["result"], ...(others[1] ? { external_id: others[1] } : {}) });
+    else if (command === "close-pilot") send("close_pilot", { action: first, reason: words(others) });
+    else if (command === "lift-opt-out") {
+      // Said in full, because it lets somebody be written to again.
+      if (!others[0]) throw new Error("name the person, or all for the whole team");
+      send("lift_opt_out", { prospect: first, person: others[0] === "all" ? null : others[0], reason: words(others.slice(1)) });
+    } else throw new Error(`unknown command ${command}\n\n${HELP}`);
+  } finally {
+    opened.close();
+  }
+}
+
+installOfflineGuard();
+try {
+  await run(process.argv.slice(2));
+} catch (error) {
+  console.error(errorMessage(error));
+  process.exitCode = 1;
+}

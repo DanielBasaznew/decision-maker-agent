@@ -48,6 +48,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Course material that we may not publish. Its checksum and source are in planning/OPERATOR_CONTRACT.md.
+simhours/contracts/*.pdf
+
 # Source and test files are never ignored, whatever their name (for example src/secrets.ts)
 !src/**/*.ts
 !test/**/*.ts

@@ -64,7 +64,8 @@ export class OwnerProof {
 
 /**
  * The only place where somebody is recognised as the owner: by a signature with a key that agents, tools, prompts and
- * messages never see. What a text says about who wrote it plays no part. The adapter that signs is a stand-in until Step 12.
+ * messages never see. What a text says about who wrote it plays no part. The adapter that signs is the owner's
+ * command line (cli.ts).
  */
 export class OwnerBoundary {
   readonly #key: string;
