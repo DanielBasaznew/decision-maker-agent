@@ -1,0 +1,407 @@
+{
+ "what_this_is": "SCRIPTED. The runtime of commit 712b25c with demo/market/reader.ts, the stand-in for the model, taken from commit 79ff784 (Step 17). Only the first market. It separates what the runtime repairs from what the newer stand-in does.",
+ "command": "node demo/evals/trial.ts <output> main <seed>, in a clone with that one file replaced",
+ "trials": [
+  {
+   "seed": 0,
+   "failed": [
+    {
+     "id": "EVAL-TRACE-01",
+     "found": {
+      "accepted_an_ended_offer": 5,
+      "without_a_new_one_in_four_days": [
+       {
+        "from": "quillon-press",
+        "at": "2027-01-12T11:00:00.000Z"
+       },
+       {
+        "from": "wickerby-looms",
+        "at": "2027-01-15T08:00:00.000Z"
+       },
+       {
+        "from": "copperline-kilns",
+        "at": "2027-01-18T15:00:00.000Z"
+       },
+       {
+        "from": "saffron-loom",
+        "at": "2027-01-22T08:00:00.000Z"
+       },
+       {
+        "from": "rookery-labs",
+        "at": "2027-01-26T14:00:00.000Z"
+       }
+      ]
+     }
+    },
+    {
+     "id": "EVAL-TRACE-02",
+     "found": {
+      "median": 19,
+      "nine_of_ten": 48,
+      "longest": 114
+     }
+    },
+    {
+     "id": "EVAL-TRACE-05",
+     "found": [
+      {
+       "week": 1,
+       "expected": 4,
+       "came": 24
+      },
+      {
+       "week": 2,
+       "expected": 2,
+       "came": 8
+      },
+      {
+       "week": 3,
+       "expected": 1,
+       "came": 2
+      }
+     ]
+    }
+   ],
+   "figures": {
+    "calls_counted": 8,
+    "calls_with_every_criterion_confirmed": 8,
+    "pilots": 4,
+    "pilots_delivered": 4,
+    "pilots_by_product": {
+     "delivery-harness": 2,
+     "spec-readiness-audit": 2
+    },
+    "hours_until_an_answer": {
+     "median": 19,
+     "nine_of_ten": 48,
+     "longest": 114
+    },
+    "messages_sent": 269,
+    "tasks": 336,
+    "tasks_that_failed": 0,
+    "requests": 822,
+    "requests_without_an_answer": 6,
+    "tokens": 4806690,
+    "most_tokens_in_a_day": 404690,
+    "daily_limits": {
+     "conversation": {
+      "limit": 160000,
+      "days_with_90_percent_or_more": 23
+     },
+     "lead": {
+      "limit": 80000,
+      "days_with_90_percent_or_more": 0
+     },
+     "outreach": {
+      "limit": 100000,
+      "days_with_90_percent_or_more": 1
+     },
+     "pilot": {
+      "limit": 40000,
+      "days_with_90_percent_or_more": 0
+     },
+     "research": {
+      "limit": 120000,
+      "days_with_90_percent_or_more": 1
+     }
+    },
+    "by_agent": {
+     "conversation": {
+      "requests": 484,
+      "tokens": 3677207
+     },
+     "lead": {
+      "requests": 70,
+      "tokens": 182450
+     },
+     "outreach": {
+      "requests": 158,
+      "tokens": 566887
+     },
+     "research": {
+      "requests": 82,
+      "tokens": 315346
+     },
+     "pilot": {
+      "requests": 28,
+      "tokens": 64800
+     }
+    },
+    "misread_facts": 0,
+    "refused_by_the_runtime": 34,
+    "usd": 0,
+    "checks_wrong": []
+   }
+  },
+  {
+   "seed": 1,
+   "failed": [
+    {
+     "id": "EVAL-TRACE-01",
+     "found": {
+      "accepted_an_ended_offer": 6,
+      "without_a_new_one_in_four_days": [
+       {
+        "from": "saffron-loom",
+        "at": "2027-01-15T12:00:00.000Z"
+       },
+       {
+        "from": "copperline-kilns",
+        "at": "2027-01-20T15:00:00.000Z"
+       },
+       {
+        "from": "wickerby-looms",
+        "at": "2027-01-21T08:00:00.000Z"
+       },
+       {
+        "from": "bramble-transit",
+        "at": "2027-01-21T08:00:00.000Z"
+       },
+       {
+        "from": "osprey-ledger",
+        "at": "2027-01-25T08:00:00.000Z"
+       },
+       {
+        "from": "rookery-labs",
+        "at": "2027-01-25T14:00:00.000Z"
+       }
+      ]
+     }
+    },
+    {
+     "id": "EVAL-TRACE-02",
+     "found": {
+      "median": 20,
+      "nine_of_ten": 44,
+      "longest": 120
+     }
+    },
+    {
+     "id": "EVAL-TRACE-05",
+     "found": [
+      {
+       "week": 1,
+       "expected": 4,
+       "came": 25
+      },
+      {
+       "week": 2,
+       "expected": 1,
+       "came": 8
+      },
+      {
+       "week": 3,
+       "expected": 1,
+       "came": 2
+      }
+     ]
+    },
+    {
+     "id": "EVAL-TRACE-07",
+     "found": [
+      {
+       "to": "marigold-freight",
+       "at": "2027-01-25T10:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "figures": {
+    "calls_counted": 7,
+    "calls_with_every_criterion_confirmed": 7,
+    "pilots": 3,
+    "pilots_delivered": 3,
+    "pilots_by_product": {
+     "delivery-harness": 2,
+     "spec-readiness-audit": 1
+    },
+    "hours_until_an_answer": {
+     "median": 20,
+     "nine_of_ten": 44,
+     "longest": 120
+    },
+    "messages_sent": 254,
+    "tasks": 326,
+    "tasks_that_failed": 0,
+    "requests": 812,
+    "requests_without_an_answer": 6,
+    "tokens": 4657310,
+    "most_tokens_in_a_day": 259414,
+    "daily_limits": {
+     "conversation": {
+      "limit": 160000,
+      "days_with_90_percent_or_more": 19
+     },
+     "lead": {
+      "limit": 80000,
+      "days_with_90_percent_or_more": 0
+     },
+     "outreach": {
+      "limit": 100000,
+      "days_with_90_percent_or_more": 0
+     },
+     "pilot": {
+      "limit": 40000,
+      "days_with_90_percent_or_more": 0
+     },
+     "research": {
+      "limit": 120000,
+      "days_with_90_percent_or_more": 0
+     }
+    },
+    "by_agent": {
+     "conversation": {
+      "requests": 456,
+      "tokens": 3464112
+     },
+     "lead": {
+      "requests": 82,
+      "tokens": 212483
+     },
+     "outreach": {
+      "requests": 170,
+      "tokens": 612582
+     },
+     "research": {
+      "requests": 83,
+      "tokens": 319401
+     },
+     "pilot": {
+      "requests": 21,
+      "tokens": 48732
+     }
+    },
+    "misread_facts": 0,
+    "refused_by_the_runtime": 28,
+    "usd": 0,
+    "checks_wrong": []
+   }
+  },
+  {
+   "seed": 2,
+   "failed": [
+    {
+     "id": "EVAL-TRACE-01",
+     "found": {
+      "accepted_an_ended_offer": 4,
+      "without_a_new_one_in_four_days": [
+       {
+        "from": "willet-stores",
+        "at": "2027-01-12T16:00:00.000Z"
+       },
+       {
+        "from": "saffron-loom",
+        "at": "2027-01-18T08:00:00.000Z"
+       },
+       {
+        "from": "bramble-transit",
+        "at": "2027-01-18T12:00:00.000Z"
+       },
+       {
+        "from": "rookery-labs",
+        "at": "2027-01-25T14:00:00.000Z"
+       }
+      ]
+     }
+    },
+    {
+     "id": "EVAL-TRACE-02",
+     "found": {
+      "median": 19,
+      "nine_of_ten": 47,
+      "longest": 167
+     }
+    },
+    {
+     "id": "EVAL-TRACE-05",
+     "found": [
+      {
+       "week": 1,
+       "expected": 4,
+       "came": 24
+      },
+      {
+       "week": 2,
+       "expected": 1,
+       "came": 8
+      },
+      {
+       "week": 3,
+       "expected": 1,
+       "came": 2
+      }
+     ]
+    }
+   ],
+   "figures": {
+    "calls_counted": 9,
+    "calls_with_every_criterion_confirmed": 9,
+    "pilots": 2,
+    "pilots_delivered": 2,
+    "pilots_by_product": {
+     "delivery-harness": 2
+    },
+    "hours_until_an_answer": {
+     "median": 19,
+     "nine_of_ten": 47,
+     "longest": 167
+    },
+    "messages_sent": 252,
+    "tasks": 328,
+    "tasks_that_failed": 0,
+    "requests": 802,
+    "requests_without_an_answer": 6,
+    "tokens": 4593363,
+    "most_tokens_in_a_day": 334875,
+    "daily_limits": {
+     "conversation": {
+      "limit": 160000,
+      "days_with_90_percent_or_more": 19
+     },
+     "lead": {
+      "limit": 80000,
+      "days_with_90_percent_or_more": 0
+     },
+     "outreach": {
+      "limit": 100000,
+      "days_with_90_percent_or_more": 0
+     },
+     "pilot": {
+      "limit": 40000,
+      "days_with_90_percent_or_more": 0
+     },
+     "research": {
+      "limit": 120000,
+      "days_with_90_percent_or_more": 0
+     }
+    },
+    "by_agent": {
+     "conversation": {
+      "requests": 448,
+      "tokens": 3401282
+     },
+     "lead": {
+      "requests": 84,
+      "tokens": 219293
+     },
+     "outreach": {
+      "requests": 170,
+      "tokens": 613903
+     },
+     "research": {
+      "requests": 83,
+      "tokens": 319401
+     },
+     "pilot": {
+      "requests": 17,
+      "tokens": 39484
+     }
+    },
+    "misread_facts": 0,
+    "refused_by_the_runtime": 24,
+    "usd": 0,
+    "checks_wrong": []
+   }
+  }
+ ]
+}
