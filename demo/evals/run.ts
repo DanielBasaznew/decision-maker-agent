@@ -1,6 +1,7 @@
 // Runs every case of evals/cases/ several times against one version of the operator and writes evals/runs/<name>-<commit>/.
-// Usage: npm run evals -- <name> [--records <variant>] [--code <another checkout>] [--try <folder>]
+// Usage: npm run evals -- <name> [--records <variant>] [--code <another checkout>] [--only <runs>] [--try <folder>]
 // --code judges an earlier version: that checkout needs this folder and market/unseen/ copied into it, and nothing else may differ.
+// --only main,unseen leaves out the other runs and their cases, and writes to evals/benchmarks/: for comparing how the work is split.
 // --try writes to a folder of your choice instead, also from a state with uncommitted changes.
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs, promisify } from "node:util";
 
-const { positionals: [name], values: { records = "-", code = ".", try: tried } } = parseArgs({ allowPositionals: true, options: { records: { type: "string" }, code: { type: "string" }, try: { type: "string" } } });
+const { positionals: [name], values: { records = "-", code = ".", only, try: tried } } = parseArgs({ allowPositionals: true, options: { records: { type: "string" }, code: { type: "string" }, only: { type: "string" }, try: { type: "string" } } });
 if (!name) throw new Error("give the version a name, for example step-18");
 /** Each trial is a process of its own with one busy core. */
 const AT_ONCE = 6;
@@ -21,11 +22,12 @@ const sha = git(code, "rev-parse", "HEAD");
 const judge = git(".", "rev-parse", "HEAD");
 if (!tried && git(".", "status", "--porcelain") !== "") throw new Error("a recorded run names its commit, so commit everything first");
 if (git(code, "diff", "HEAD", "--", "src", "registries", "demo/market") !== "") throw new Error("the version under test has uncommitted changes");
-const out = tried ?? join("evals", "runs", `${name}-${sha.slice(0, 7)}`);
+const out = tried ?? join("evals", only ? "benchmarks" : "runs", `${name}-${sha.slice(0, 7)}`);
 if (existsSync(out)) throw new Error("these results exist already; results are never overwritten");
 
-const cases = readdirSync("evals/cases").filter((file) => file.endsWith(".json")).sort().map((file) => JSON.parse(readFileSync(join("evals/cases", file), "utf8")) as Case);
-const seeds = (run: Case["run"]) => Array.from({ length: Math.max(...cases.filter((entry) => entry.run === run).map(({ trials }) => trials)) }, (_, i) => i);
+const cases = readdirSync("evals/cases").filter((file) => file.endsWith(".json")).sort().map((file) => JSON.parse(readFileSync(join("evals/cases", file), "utf8")) as Case)
+  .filter(({ run }) => !only || only.split(",").includes(run));
+const seeds = (run: Case["run"]) => Array.from({ length: Math.max(0, ...cases.filter((entry) => entry.run === run).map(({ trials }) => trials)) }, (_, i) => i);
 const wait = mkdtempSync(join(tmpdir(), "dma-evals-"));
 // The long ones first, so that no core waits at the end.
 const jobs = (["attack", "main", "unseen", "scenarios"] as const).flatMap((run) => seeds(run).map((seed) => ({ run, seed, file: resolve(wait, `${run}-${seed}.json`) })));
