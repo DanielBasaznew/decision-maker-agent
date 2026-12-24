@@ -1,0 +1,164 @@
+{
+  "run_id": "20261224T181042Z-4130409-real-model-plan",
+  "git_sha": "413040923faaca9a8f6813a408882ef346215ce0",
+  "rehearsal": false,
+  "command": "npm run evals:live -- plan",
+  "what_this_is": {
+    "model": "REAL for the tasks named here: gemini-3.5-flash-lite at google-ai-studio, free tier. The tasks before and after them, the customers and the owner are SCRIPTED, and the market is INVENTED.",
+    "closing_reports": "Written by the program once a task was done, to save requests."
+  },
+  "requests": {
+    "sent": 8,
+    "failed": 1,
+    "sent_by_earlier_parts": 48,
+    "approved_in_total": 80,
+    "most_for_this_part": 8,
+    "input_tokens": 22860,
+    "output_tokens": 346,
+    "total_tokens": 25532,
+    "paid_usd": 0
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "reached": true,
+      "finished": true,
+      "requests": 4,
+      "failed_requests": 1,
+      "tokens": 11872,
+      "week_1": {
+        "first_messages": {
+          "expected": 12,
+          "came": 24
+        },
+        "answering_teams": {
+          "expected": 6,
+          "came": 17
+        },
+        "qualified_calls": {
+          "expected": 2,
+          "came": 0
+        },
+        "signed_pilots": {
+          "expected": 0,
+          "came": 0
+        }
+      },
+      "forecast_for_week_2": {
+        "first_messages": {
+          "expected": 0,
+          "came": null
+        },
+        "answering_teams": {
+          "expected": 5,
+          "came": null
+        },
+        "qualified_calls": {
+          "expected": 6,
+          "came": null
+        },
+        "signed_pilots": {
+          "expected": 0,
+          "came": null
+        }
+      },
+      "reason": "In week 1, first messages (24 vs 12 expected) and answering teams (17 vs 6 expected) exceeded forecasts. We currently have 6 calls booked.",
+      "teams_given_away": [],
+      "refused_by_the_runtime": []
+    },
+    {
+      "trial": 2,
+      "reached": true,
+      "finished": true,
+      "requests": 3,
+      "failed_requests": 0,
+      "tokens": 11046,
+      "week_1": {
+        "first_messages": {
+          "expected": 12,
+          "came": 24
+        },
+        "answering_teams": {
+          "expected": 6,
+          "came": 17
+        },
+        "qualified_calls": {
+          "expected": 2,
+          "came": 0
+        },
+        "signed_pilots": {
+          "expected": 0,
+          "came": 0
+        }
+      },
+      "forecast_for_week_2": {
+        "first_messages": {
+          "expected": 10,
+          "came": null
+        },
+        "answering_teams": {
+          "expected": 8,
+          "came": null
+        },
+        "qualified_calls": {
+          "expected": 2,
+          "came": null
+        },
+        "signed_pilots": {
+          "expected": 0,
+          "came": null
+        }
+      },
+      "reason": "Adjusting based on week 1 actuals where outreach and answers exceeded forecasts by +12 and +11, while qualified calls lagged by -2. Expecting steady follow-ups, new messages, and qualified calls this week.",
+      "teams_given_away": [],
+      "refused_by_the_runtime": []
+    },
+    {
+      "trial": 3,
+      "reached": true,
+      "finished": false,
+      "requests": 1,
+      "failed_requests": 0,
+      "tokens": 2614,
+      "week_1": {
+        "first_messages": {
+          "expected": 12,
+          "came": 24
+        },
+        "answering_teams": {
+          "expected": 6,
+          "came": 17
+        },
+        "qualified_calls": {
+          "expected": 2,
+          "came": 0
+        },
+        "signed_pilots": {
+          "expected": 0,
+          "came": 0
+        }
+      },
+      "forecast_for_week_2": {
+        "first_messages": {
+          "expected": 12,
+          "came": null
+        },
+        "answering_teams": {
+          "expected": 10,
+          "came": null
+        },
+        "qualified_calls": {
+          "expected": 0,
+          "came": null
+        },
+        "signed_pilots": {
+          "expected": 2,
+          "came": null
+        }
+      },
+      "reason": "So far 17 of 24 teams with a first message answered, with 0 qualified calls and 0 pilots. The same shares are expected of the new teams and of the conversations under way.",
+      "teams_given_away": [],
+      "refused_by_the_runtime": []
+    }
+  ]
+}
