@@ -128,5 +128,10 @@
     "record": "catalog",
     "version": "1.5.0",
     "sha256": "40bfba78b9a57742dfb2a9aa9014e5617c290eecdaf3a0eb9779e9c06cde0d94"
+  },
+  {
+    "record": "catalog",
+    "version": "1.5.1",
+    "sha256": "7babb7b5eb74780c1ed180f367db1a0724b6a8c203f3cc8dfea9e68938dc8b52"
   }
 ]

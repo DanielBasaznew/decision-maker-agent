@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "lineage": [
     {
       "version": "1.0.0",
@@ -37,6 +37,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 11 enforces every condition and builds set_opt_out. request_approval moves to Step 12: the policy gate files approvals by itself, and telling the owner needs the operator contract."
+    },
+    {
+      "version": "1.5.1",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Says where the owner's decisions are kept. No name, tier or status changed."
     }
   ],
   "repositories": [
@@ -361,7 +367,7 @@
     },
     {
       "id": "approval_status",
-      "source_of_truth": "SQLite action_ledger (requests). The owner's decisions join in Step 11.",
+      "source_of_truth": "SQLite approvals (requests to the owner and their decisions) and action_ledger (notes to the owner).",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
