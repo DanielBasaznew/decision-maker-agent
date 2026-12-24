@@ -285,7 +285,7 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 14, closed | Record booked calls, so that the plan can count them toward the goal. |
 | 14, closed | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. *Measured: [evidence](../evals/unit/step-14/README.md#how-often-a-harmless-message-waits).* |
 | 14, closed | The owner decided about the message templates (`DEC-15`) and `DEC-16`. |
-| 16, open | The owner decides about the wording of `order-confirmed` in [messages.json](../registries/messages.json). Until then its first use waits for them. |
+| 16, closed | The owner decided about the wording of `order-confirmed`, the planning ceiling and later tries (`DEC-19`). |
 | 14, closed | Tell the agent why the owner said no. The reason is stored and not passed on. |
 | 15, closed | Start from `accepted()` in [sales.ts](../src/sales/sales.ts): only an offer that is `ready`, with its recorded version, price and scope. One with `owner_review`, for example accepted too late, needs that review first. |
 | 15, open | Order from the real harness. It needs access to a world that only Sim Hours issues with a Factory run ([limits](../src/delivery/README.md#limits)). Then connect it in [program.ts](../src/program.ts), as a step of its own. |

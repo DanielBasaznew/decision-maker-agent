@@ -219,15 +219,37 @@ describe("failures", () => {
     await settle();
     const failures = () => bench.store.queue.jobs(run).filter(({ state }) => state === "failed").length;
     assert.deepEqual([failures(), bench.store.queue.run(run)!.state], [1, "failed"]);
-    await bench.wait(60);
+    await bench.wait(48 * 60);
+    assert.equal(failures(), 1, "real time alone does not start it again");
+    await bench.later(1);
     await settle();
     assert.equal(failures(), 2);
     assert.equal(bench.told("run_failed").length, 0);
-    await bench.wait(6 * 60);
+    await bench.later(5);
     await settle();
-    await bench.wait(24 * 60);
+    assert.equal(failures(), 2);
+    await bench.later(1);
+    await settle();
+    await bench.later(24);
     assert.equal(failures(), 3);
     assert.match(bench.told("run_failed").join(), new RegExp(`Run ${run} failed 3 times`));
+  });
+
+  it("with an act whose result is unclear are not tried again by themselves", async () => {
+    const team = await bench.fitting("Alder Works");
+    plan(team);
+    bench.will("outreach", [first()]);
+    bench.service.faults = ["lose_answer"];
+    // It repeats an effect for a repeated key, and cannot be asked for now.
+    Object.assign(bench.service, { idempotency: undefined, lookupDown: true });
+    await bench.later(24);
+    for (let i = 0; i < 12; i++) await bench.wait(5);
+    const [run] = bench.store.queue.runsIn("failed");
+    assert.equal(bench.store.actions.inState("uncertain").length + bench.store.actions.inState("needs_owner").length, 1);
+    bench.service.lookupDown = false;
+    await bench.later(24);
+    assert.deepEqual([bench.store.queue.jobs(run!.run_id).length, bench.service.effects], [1, 1]);
+    assert.match(bench.told("run_failed").join(), /the result of one of its acts is unclear, and does not go on by itself/);
   });
 
   it("that cannot get better by themselves go to the owner at once", async () => {

@@ -265,7 +265,7 @@ export class RunQueue {
   #reclaimExpired(): void {
     for (const job of this.#db.all<JobRow>("SELECT * FROM jobs WHERE state = 'running' AND lease_expires_at <= ?", this.#now())) {
       const interruptions = job.interruptions + 1;
-      if (interruptions > MAX_INTERRUPTIONS) this.#end(job.id, job.run_id, "failed", "failed", { error: `its worker stopped ${interruptions} times`, exhausted: true });
+      if (interruptions > MAX_INTERRUPTIONS) this.#end(job.id, job.run_id, "failed", "failed", { error: `its worker stopped ${interruptions} times` });
       else this.#requeue(job, { error: "the worker stopped before finishing", attempts: job.attempts - 1, interruptions, runAfter: this.#now() });
     }
   }

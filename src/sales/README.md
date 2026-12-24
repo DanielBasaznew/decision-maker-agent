@@ -43,7 +43,7 @@ flowchart TB
 ## Limits
 
 - The acceptance check uses English patterns and can be wrong in both directions ([measured](../../evals/unit/step-16/README.md#telling-a-yes-from-anything-else)). It now rather asks once too often. The owner sees the whole message, and what they wrote since, with every order.
-- One phrase, `order-confirmed`, is newer than the owner's approval of `messages.json`, so its first use waits for them. Own sentences of an agent wait every time.
+- Own sentences of an agent wait for the owner every time.
 - "Write to me next month" is recorded, but the reminder still follows the normal pause.
 - A time in another zone than UTC is asked again.
 - When they name a colleague, no conversation with that person is started.

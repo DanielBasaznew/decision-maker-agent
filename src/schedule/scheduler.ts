@@ -12,11 +12,11 @@ import { achieved, endOfWeek, type Numbers } from "./progress.ts";
 import { aboutOf, atRisk, buildReport, expiredOffers } from "./report.ts";
 
 export const WEEK_WORKFLOW = "week_over";
-/** A lead that is woken and changes nothing costs money, so there is a limit for each simulated day. */
+/** The most planning runs in one simulated day (DEC-19). It is a ceiling, not a target. */
 const HEARTBEATS_A_DAY = 12;
 /** How long before a request expires the owner is reminded, in business time. */
 const REMIND_HOURS = 24;
-/** The pauses, in real time, after which a run goes on whose attempts were used up. After the last one it is for the owner. */
+/** The pauses, in business time, after which a run goes on whose attempts were used up (DEC-19). After the last one it is for the owner. */
 const REDRIVE_AFTER_MS = [3_600_000, 6 * 3_600_000];
 /** A model limit that opens again sooner is not worth a word. */
 const LONG_WAIT_MS = 600_000;
@@ -141,16 +141,20 @@ export class Scheduler {
 
   // ---- Failures and limits -----------------------------------------------------------------------
 
-  /** A run whose attempts were used up by an outage goes on later, a few times. Every act in it is judged and looked up again. Whatever cannot get better by itself is for the owner. */
+  /**
+   * A run whose attempts were used up by an outage goes on later, a few times. Every act in it is judged again. It is safe only while no
+   * act of it has an unclear result; otherwise, and when trying cannot help, it is for the owner.
+   */
   #failedRuns(): void {
-    const { db, queue, notices, wall } = this.#store;
-    const failed = db.all<{ run: string; prospect: string | null; failures: number; exhausted: number; at: string }>(
-      `SELECT r.run_id AS run, r.prospect_id AS prospect, COUNT(*) AS failures, MAX(j.updated_at) AS at, (SELECT exhausted FROM jobs WHERE run_id = r.run_id ORDER BY id DESC LIMIT 1) AS exhausted
+    const { db, queue, notices, clock } = this.#store;
+    const failed = db.all<{ run: string; prospect: string | null; failures: number; exhausted: number; unclear: number; at: string }>(
+      `SELECT r.run_id AS run, r.prospect_id AS prospect, COUNT(*) AS failures, r.updated_at AS at, (SELECT exhausted FROM jobs WHERE run_id = r.run_id ORDER BY id DESC LIMIT 1) AS exhausted,
+         EXISTS (SELECT 1 FROM action_ledger a WHERE a.run_id = r.run_id AND a.state IN ('in_progress', 'uncertain', 'needs_owner')) AS unclear
        FROM runs r JOIN jobs j ON j.run_id = r.run_id AND j.state = 'failed' WHERE r.state = 'failed' GROUP BY r.run_id ORDER BY r.rowid`);
-    for (const { run, prospect, failures, exhausted, at } of failed) {
-      const pause = exhausted === 1 ? REDRIVE_AFTER_MS[failures - 1] : undefined;
-      if (pause === undefined) notices.tell(`failed:${run}:${failures}`, "run_failed", `Run ${run} failed${exhausted === 1 ? ` ${failures} times` : ""} and does not go on by itself. "status" says why; "continue" lets it go on once the cause is repaired.`, prospect);
-      else if (Date.parse(at) + pause <= wall().getTime()) queue.redrive(run);
+    for (const { run, prospect, failures, exhausted, unclear, at } of failed) {
+      const pause = exhausted === 1 && unclear === 0 ? REDRIVE_AFTER_MS[failures - 1] : undefined;
+      if (pause === undefined) notices.tell(`failed:${run}:${failures}`, "run_failed", `Run ${run} failed${exhausted === 1 ? ` ${failures} times` : ""}${unclear === 1 ? ", the result of one of its acts is unclear," : ""} and does not go on by itself. "status" says why; "continue" lets it go on once the cause is repaired.`, prospect);
+      else if (Date.parse(at) + pause <= clock().getTime()) queue.redrive(run);
     }
   }
 

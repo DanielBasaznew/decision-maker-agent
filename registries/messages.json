@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,6 +19,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner approves the templates and phrases with changes (DEC-15): the introduction says plainly that no person writes, the last reminder names the opt-out, an acceptance is confirmed only when one is on record, and a problem is called reported only when the owner has the report. The confirmation of an order is new, so its first use still waits for the owner."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner approves the confirmation of an order in their own words (DEC-19)."
     }
   ],
   "approved": {
@@ -66,7 +72,7 @@
     { "id": "accepted", "when": "The runtime has confirmed their acceptance.", "text": "Thank you, I have noted that you accept. Nothing is ordered yet, because the owner has to approve each order.", "only_after": "acceptance" },
     { "id": "declined", "when": "They say no.", "text": "Thank you for telling us. We will not write about this again unless you ask." },
     { "id": "call-booked", "when": "Only for book_call, which fills in the time.", "text": "Your call of 30 minutes with us is booked for {time}. If that does not suit you any more, just write." },
-    { "id": "order-confirmed", "when": "Only for send_status_update: the order is placed.", "text": "Your pilot is ordered. We will write to you when it is delivered, or if there is a problem.", "tool": "send_status_update", "proposed": true },
+    { "id": "order-confirmed", "when": "Only for send_status_update: the order is placed.", "text": "Your pilot order has been confirmed. We will notify you when delivery is complete or if there is a problem.", "tool": "send_status_update" },
     { "id": "order-documents", "when": "Only for send_status_update: an audit is ordered and waits for the documents.", "text": "Your audit is ordered. Please send us the OpenAPI description in JSON: up to 3 documents, without secrets or personal data.", "tool": "send_status_update" },
     { "id": "order-delivered", "when": "Only for send_status_update: the order is delivered.", "text": "Your order is delivered. Please tell us whether it is what you expected.", "tool": "send_status_update" },
     { "id": "order-problem", "when": "Only for send_status_update: the delivery failed.", "text": "There is a problem with your order, and I have reported it to the owner. If you have questions, just write to us.", "tool": "send_status_update", "only_after": "owner_notice" }

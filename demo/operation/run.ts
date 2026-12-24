@@ -116,7 +116,6 @@ try {
   await mail(KESTREL[2]!, 6);
   assert.deepEqual([asked("kestrel-works").proposal.kind, harness.submissions], ["pilot_order", 0]);
   await approve("kestrel-works");
-  await approve("kestrel-works");
   assert.equal(harness.submissions, 1);
 
   // 6. The week ends. The owner starts the forgotten answer again, and more teams are found. One first message is refused, and that is told.

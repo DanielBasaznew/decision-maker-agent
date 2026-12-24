@@ -353,5 +353,10 @@
     "record": "agent:research",
     "version": "1.8.0",
     "sha256": "c6d532cfb07d28c9bb29390eaa84861fdf80d3975d54b60c0be501e5b057bab3"
+  },
+  {
+    "record": "messages",
+    "version": "1.3.0",
+    "sha256": "ae8d9dad635a6ae217604475bb701398b561009469aad6d2f6e957e995f83c19"
   }
 ]

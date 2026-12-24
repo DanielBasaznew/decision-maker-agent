@@ -17,7 +17,7 @@ flowchart LR
 
 | What | When | What happens |
 | --- | --- | --- |
-| Heartbeat | Nothing is due or running | Code reads the plan. The lead is woken only for teams to give away or questions to ask. The same plan wakes it once a day, and a day has 12 planning runs at most. |
+| Heartbeat | Nothing is due or running | Code reads the plan. The lead is woken only for teams to give away or questions to ask. The same plan wakes it once a day, and a day has 12 planning runs at most (`DEC-19`). |
 | Reminder to a customer | The pause of the owner's limits is over | [follow-up.ts](../sales/follow-up.ts) checks without a model whether it still makes sense |
 | Request to the owner | 24 hours before it expires, and when it has | A notice. Nothing is sent. |
 | Offer | Its last day is over without an acceptance | A notice, once |
@@ -25,13 +25,13 @@ flowchart LR
 | Week | Its last day is over | Forecasts are scored, the report is written, a goal at risk is noted, the lead plans the next week |
 | Changed record | At the next look | The gate applies it to pending and later acts. The owner is told, and the lead plans again if the plan rests on that record. |
 | Task without its result | It ended, and the customer waits or got no first message | A notice. `npm run owner -- again <prospect>` starts it again. |
-| Failed run | Its attempts were used up by an outage | It goes on after 1 hour and again after 6 hours, in real time. Then, or when trying cannot help, it is for the owner. |
+| Failed run | Its attempts were used up by an outage | It goes on after 1 hour and again after 6 hours of business time (`DEC-19`). Then, or when trying cannot help, or when the result of one of its acts is unclear, it is for the owner. |
 | Model quota used up | Until the provider's reset | The run waits in **real** time, and nothing new is planned |
 | Our own daily token limit reached | Until the next **simulated** day | The run waits |
 
 ## Rules
 
-- **Business time is only read.** It comes from `virtual_now` of the simulation. Before the simulation has said it, it stands still, nothing that depends on it starts, and the owner is told. Real time drives leases, retries, quotas and nothing else.
+- **Business time is only read.** It comes from `virtual_now` of the simulation. Before the simulation has said it, it stands still, nothing that depends on it starts, and the owner is told. Real time drives leases, the short pauses between attempts, quotas and nothing else.
 - **Named after its cause.** The end of week 2 is `week_over:2` and a reminder is `follow_up:<message>`, so any number of looks, processes or restarts start it once.
 - **No order by time.** Business time stands still between two events, so what came first is decided by counts and by the order of the records.
 - **One planning run at a time**, and occasions that arrive before it has begun share it. Each team has one run at a time.
@@ -55,7 +55,8 @@ The owner reads all of it with `weekly`, `schedule`, `notices` and `corrections`
 
 - The simulation decides how often time is told. What falls due between two events starts with the next one.
 - The form of real market events is unknown, so today only ticks and our own invented messages were seen ([endpoint](../endpoint/README.md)).
-- The 12 planning runs, the 24 hours, the 3 days and the pauses after a failure are chosen by the implementation.
+- An outage lasts in real time, and the later tries follow business time. When the simulation jumps ahead, both can be over before the outage is. Then the owner is told, and `continue` starts the run again.
+- The 24 hours and the 3 days are chosen by the implementation.
 - Whether a real model makes better forecasts or follows a correction has not been measured.
 - The report shows teams, offers and orders as they are when it is written. After a stop that is later than the end of its week, and it says so.
 - Notices are kept for the owner to read. Nothing calls them.

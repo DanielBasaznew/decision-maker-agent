@@ -37,10 +37,10 @@ describe("an accepted offer for the first product", () => {
     await bench.later(24 * 4);
     await bench.approve();
     assert.deepEqual(bench.store.deliveries.history(row!.action_id).map(({ state, stage }) => [state, stage]), [["accepted", null], ["accepted", "queued"], ["in_progress", "building"], ["delivered", "live"]]);
-    assert.deepEqual(bench.sent(TEAM).map(({ text }) => text), ["Your order is delivered. Please tell us whether it is what you expected."]);
+    assert.deepEqual(bench.sent(TEAM).map(({ text }) => text), ["Your pilot order has been confirmed. We will notify you when delivery is complete or if there is a problem.", "Your order is delivered. Please tell us whether it is what you expected."]);
     const asked = bench.harness.statusCalls;
     await bench.later(24 * 30);
-    assert.deepEqual([bench.harness.statusCalls, bench.harness.submissions, bench.sent(TEAM).length], [asked, 1, 1], "what is over is left alone");
+    assert.deepEqual([bench.harness.statusCalls, bench.harness.submissions, bench.sent(TEAM).length], [asked, 1, 2], "what is over is left alone");
   });
 
   it("that the owner rejects is not placed, and is not proposed again", async () => {
@@ -323,7 +323,7 @@ describe("what a customer hears about their order", () => {
 
   it("is its confirmation and its delivery, each once and at once, although we have just written to them", async () => {
     const order = await ordered();
-    assert.deepEqual(news(), ["Your pilot is ordered. We will write to you when it is delivered, or if there is a problem."]);
+    assert.deepEqual(news(), ["Your pilot order has been confirmed. We will notify you when delivery is complete or if there is a problem."]);
     bench.scenario.send("Thank you, noted.", "ada", TEAM);
     for (const state of ["building", "testing", "live"] as const) { bench.harness.move(order, state); await bench.later(7); }
     await bench.later(24);
