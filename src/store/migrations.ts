@@ -296,6 +296,15 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX trace_by_run ON trace_steps(run_id, id);
     `,
   },
+  {
+    version: 6,
+    name: "retire stage checkpoints",
+    sql: `
+      -- LangGraph keeps the progress of a run since Step 10 (graph_checkpoints). Nothing reads or writes this table any more. It is
+      -- kept, because migrations never delete what an older version recorded.
+      ALTER TABLE checkpoints RENAME TO retired_stage_checkpoints;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

@@ -27,7 +27,7 @@ describe("entries", () => {
     assert.deepEqual([message.writtenBy, message.sourceAt, message.key.startsWith("m-")], ["runtime", "2027-01-04T08:01:00.000Z", true]);
   });
 
-  it("are written once when a stage is repeated", () => {
+  it("are written once when the work is repeated", () => {
     const { source } = s.reply("We are twelve.");
     const first = s.session("research").write(fact("team-size", "Twelve", source));
     assert.deepEqual(s.session("research").write(fact("team-size", "Twelve", source)), first);
@@ -178,11 +178,11 @@ describe("forgetting", () => {
     assert.deepEqual(texts(), ["Linux"]);
   });
 
-  it("works inside a larger transaction, as a stage's local change does", () => {
+  it("works inside a larger transaction, as a tool's note does", () => {
     const { source } = s.reply("Our budget is small.");
     s.session("research").write(fact("budget", "A small budget", source));
     const request = s.reply("Please forget me.").source;
-    assert.throws(() => s.store.db.tx(() => { s.session("conversation").forget({ person: "ada" }, request); throw new Error("the stage failed"); }), /the stage failed/);
+    assert.throws(() => s.store.db.tx(() => { s.session("conversation").forget({ person: "ada" }, request); throw new Error("the work failed"); }), /the work failed/);
     assert.deepEqual(texts(), ["A small budget"]);
     const result = s.store.db.tx(() => s.session("conversation").forget({ person: "ada" }, request));
     assert.deepEqual([texts(), result.fileCleaned], [[], false]);

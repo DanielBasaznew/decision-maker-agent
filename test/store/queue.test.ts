@@ -50,7 +50,7 @@ describe("claims and leases", () => {
     state.now += 1000;
     for (const write of [
       () => store.queue.succeed(stale.lease), () => store.queue.fail(stale.lease, "x"), () => store.queue.retry(stale.lease, "x", 0), () => store.queue.renew(stale.lease, 1000),
-      () => store.queue.release(stale.lease), () => store.queue.wait(stale.lease, "x", "x"), () => store.queue.fenced(stale.lease, () => store.checkpoints.save(stale.run.run_id, "s", 1)),
+      () => store.queue.release(stale.lease), () => store.queue.wait(stale.lease, "x", "x"), () => store.queue.fenced(stale.lease, () => store.agentRuns.start(stale.run.run_id, "a", null)),
     ]) assert.throws(write, LeaseLostError);
 
     const current = other.queue.claim("w2", 1000)!;

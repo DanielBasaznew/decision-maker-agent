@@ -17,7 +17,7 @@ import type { AgentTask } from "./agent-process.ts";
 export interface Child { process: ChildProcess; lines: string[]; exited: Promise<{ signal: string | null; code: number | null; errors: string }> }
 
 /** Starts one of the process files of this folder with its settings. */
-export function start(file: "process" | "agent-process", settings: object): Child {
+export function start(file: "queue-process" | "agent-process", settings: object): Child {
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", `test/recovery/${file}.ts`, JSON.stringify(settings)], { stdio: ["ignore", "pipe", "pipe"] });
   const lines: string[] = [];
   let [output, errors] = ["", ""];

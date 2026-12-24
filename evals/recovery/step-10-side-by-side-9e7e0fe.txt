@@ -1,0 +1,66 @@
+Step 10 crash and recovery results: the old stage loop and the LangGraph executor, side by side
+commit: 9e7e0fe6680f0f4184aa4e693f472c549bee0b30
+date:   2026-12-24T06:05:34Z
+node:   v22.20.0, 1.8.2 @langchain/langgraph, 1.6.14 langchain
+Separate processes, ended with SIGKILL. The mock service and the scripted model keep running in the test's process. No real service or model was used.
+This is the last commit that contains both mechanisms. Lines without "model requests" come from the old stage loop.
+
+service offers | killed | after the kill | after the restart
+idempotency keys only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 2
+idempotency keys only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 2, model requests 2
+idempotency keys only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+idempotency keys only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+idempotency keys only | at_the_end | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+idempotency keys only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+idempotency keys only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+idempotency keys only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+idempotency keys only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+idempotency keys only | during_model_call | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 3
+idempotency keys only | in_review | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+idempotency keys only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+idempotency keys only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup and idempotency keys | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup and idempotency keys | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | at_the_end | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup and idempotency keys | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup and idempotency keys | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | during_model_call | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 3
+lookup and idempotency keys | in_review | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup and idempotency keys | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup and idempotency keys | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup only | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup only | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | at_the_end | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup only | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup only | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | during_model_call | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 3
+lookup only | in_review | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+lookup only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+lookup only | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action needs_owner, run waiting, effects 1, calls 1
+neither | after_acceptance | after the kill: action in_progress, run running, effects 1 | after the restart: action needs_owner, run waiting, effects 1, calls 1, model requests 1
+neither | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+neither | after_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | at_the_end | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+neither | before_checkpoint | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1
+neither | before_dispatch | after the kill: action pending, run running, effects 0 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | during_model_call | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 3
+neither | in_review | after the kill: action succeeded, run running, effects 1 | after the restart: action succeeded, run succeeded, effects 1, calls 1, model requests 2
+neither | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action needs_owner, run waiting, effects 0, calls 0
+neither | marked_but_not_sent | after the kill: action in_progress, run running, effects 0 | after the restart: action needs_owner, run waiting, effects 0, calls 0, model requests 1
+
+killed before each of 24 writes; write:model requests 1:2 2:2 3:2 4:2 5:2 6:2 7:2 8:2 9:3 10:3 11:3 12:2 13:2 14:2 15:2 16:2 17:2 18:3 19:2 20:2 21:2 22:2 23:2 24:2
+
+# tests 398
+# pass 398
+# fail 0

@@ -58,7 +58,7 @@ export class AgentBench {
       gateway: (registry) => new ModelGateway({ registry, store, transport: new OpenAiTransport(this.provider.url, KEY), log: silent }, { sleep: (ms) => this.#pause(ms), timeoutMs, maxAttempts, maxWaitMs }),
       actions: new ActionRunner(store, { authorize: () => this.authorize(), sendTimeoutMs: 500 }), ...rest,
     });
-    return new Worker({ store, log: silent, workflows: { [AGENT_WORKFLOW]: executor.workflow }, leaseMs, retryBaseMs: 1 } as never);
+    return new Worker({ store, log: silent, workflows: { [AGENT_WORKFLOW]: executor.workflow }, leaseMs, retryBaseMs: 1 });
   }
 
   /** Gives one agent a task. Its trigger defaults to the first one in its record. */

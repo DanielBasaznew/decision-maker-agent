@@ -77,7 +77,7 @@ const executor = new AgentExecutor({
   gate: { decide: ({ tool }) => (tool.id === "submit_pilot_order" && task.owner === "asked" ? { verdict: "wait", waitFor: "owner:order", reason: "the owner decides", stillWaiting: () => true } : { verdict: "allow" }) },
   actions: new ActionRunner(store, { authorize: () => { if (crash === "before_dispatch") die(); }, sendTimeoutMs: 5000 }),
 });
-const worker = new Worker({ store, workflows: { [AGENT_WORKFLOW]: executor.workflow }, log: silent, leaseMs: LEASE_MS, retryBaseMs: 50 } as never);
+const worker = new Worker({ store, workflows: { [AGENT_WORKFLOW]: executor.workflow }, log: silent, leaseMs: LEASE_MS, retryBaseMs: 50 });
 for (const deadline = Date.now() + 15_000; Date.now() < deadline;) {
   const ended = await worker.runNext();
   if (ended) print({ ended });

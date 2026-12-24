@@ -13,15 +13,15 @@ describe("database migrations", () => {
   it("create the tables once and keep the data after reopening", () => {
     const first = state.open();
     const { lease, run } = claimOne(first);
-    first.queue.fenced(lease, () => { first.checkpoints.save(run.run_id, "read", { n: 1 }); first.actions.record(run.run_id, order()); });
+    first.queue.fenced(lease, () => { first.agentRuns.start(run.run_id, "pilot", null); first.actions.record(run.run_id, order()); });
     first.close();
 
     const again = state.open();
     assert.deepEqual(migrate(again.db, state.clock), []);
     assert.deepEqual(again.db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name),
-      ["action_history", "action_ledger", "agent_runs", "checkpoints", "graph_checkpoints", "graph_writes", "inbound_events", "jobs", "memory_entries", "memory_tombstones", "model_blocks", "model_calls", "prospect_controls", "runs", "schema_migrations", "trace_steps"]);
+      ["action_history", "action_ledger", "agent_runs", "graph_checkpoints", "graph_writes", "inbound_events", "jobs", "memory_entries", "memory_tombstones", "model_blocks", "model_calls", "prospect_controls", "retired_stage_checkpoints", "runs", "schema_migrations", "trace_steps"]);
     assert.equal(again.queue.run(run.run_id)?.state, "running");
-    assert.deepEqual(again.checkpoints.completed(run.run_id, ["read"]).map((c) => c.output), [{ n: 1 }]);
+    assert.equal(again.agentRuns.get(run.run_id)?.agent_id, "pilot");
     assert.equal(again.actions.inState("pending").length, 1);
     assert.equal(again.queue.accept(event("e1"), { workflow: "test", maxAttempts: 3 }).duplicate, true);
   });
@@ -49,20 +49,22 @@ describe("database migrations", () => {
     assert.throws(() => db.run("UPDATE runs SET state = 'lost'"), /CHECK/);
     assert.throws(() => db.run("UPDATE runs SET state = 'waiting'"), /CHECK/);
     assert.throws(() => db.run("INSERT INTO jobs (run_id, state, max_attempts, run_after, created_at, updated_at) VALUES (?, 'pending', 1, '', '', '')", runId), /UNIQUE/);
-    assert.throws(() => db.run("INSERT INTO checkpoints VALUES ('nobody', 1, 's', 'null', '', '')"), /FOREIGN KEY/);
+    assert.throws(() => db.run("INSERT INTO agent_runs (run_id, agent_id, started_at) VALUES ('nobody', 'a', '')"), /FOREIGN KEY/);
   });
 });
 
 describe("an existing Step 7 database", () => {
-  it("gets the memory tables and keeps its runs", () => {
+  it("gets the new tables and keeps its runs and its old checkpoints", () => {
     const db = new Db(state.path);
     assert.deepEqual(migrate(db, state.clock, MIGRATIONS.slice(0, 1)), [1]);
     db.run("INSERT INTO inbound_events (source, event_id, kind, payload_json, payload_sha256, received_at) VALUES ('mail', 'e1', 'reply', '{}', 'x', '')");
     db.run("INSERT INTO runs (run_id, event, workflow, state, created_at, updated_at) VALUES ('r1', 1, 'w', 'failed', '', '')");
+    db.run("INSERT INTO checkpoints VALUES ('r1', 1, 'draft', '{\"n\":1}', 'hash', '')");
     db.close();
     const store = state.open();
     assert.equal(store.queue.run("r1")?.state, "failed");
     assert.deepEqual(store.db.all("SELECT * FROM memory_entries"), []);
+    assert.deepEqual(store.db.all("SELECT run_id, stage, output_json FROM retired_stage_checkpoints").map((row) => ({ ...row })), [{ run_id: "r1", stage: "draft", output_json: '{"n":1}' }]);
   });
 });
 

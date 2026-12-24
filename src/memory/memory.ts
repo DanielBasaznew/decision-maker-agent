@@ -64,7 +64,7 @@ export class Memory {
   }
 
   /**
-   * Stores an entry. The same write again returns the first result, so a repeated stage is harmless. A different value for a
+   * Stores an entry. The same write again returns the first result, so repeated work is harmless. A different value for a
    * known fact needs `replaces` or `keepBoth`, so nothing is overwritten by accident.
    */
   write(input: MemoryWrite, author: { by: string; prospect: string | null }): Entry {

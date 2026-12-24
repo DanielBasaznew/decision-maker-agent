@@ -149,7 +149,7 @@ export class RunQueue {
     this.#finish(lease, "done", "succeeded");
   }
 
-  /** Ends the run as failed. Its event, checkpoints and actions stay, and redrive() can continue it. */
+  /** Ends the run as failed. Its event, graph state and actions stay, and redrive() can continue it. */
   fail(lease: Lease, error: string): void {
     this.#finish(lease, "failed", "failed", { error });
   }
@@ -218,7 +218,7 @@ export class RunQueue {
     });
   }
 
-  /** Gives a failed run a new set of attempts, once the cause is repaired. It continues after its last checkpoint. */
+  /** Gives a failed run a new set of attempts, once the cause is repaired. It continues from its saved state. */
   redrive(runId: string): void {
     this.#db.tx(() => {
       const run = this.run(runId);

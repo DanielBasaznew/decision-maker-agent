@@ -34,7 +34,7 @@ describe("memory files", () => {
     keepMemoryFiles(s.memory, dir);
     const { source } = s.reply("We use Linux.");
     const write = () => s.session("research").write({ kind: "fact", key: "system", value: { text: "Runs on Linux", important: false }, source, confidence: "confirmed" });
-    assert.throws(() => s.store.db.tx(() => { write(); throw new Error("the stage failed"); }), /the stage failed/);
+    assert.throws(() => s.store.db.tx(() => { write(); throw new Error("the work failed"); }), /the work failed/);
     assert.doesNotMatch(read("prospect/larch-labs.md"), /Runs on Linux/);
     s.store.db.tx(write);
     assert.match(read("prospect/larch-labs.md"), /Runs on Linux/);
