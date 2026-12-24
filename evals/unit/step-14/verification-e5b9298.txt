@@ -1,0 +1,16 @@
+Full check of Step 14 in a fresh clone
+commit: e5b92983bab1a28eeb53f8f2d7dd9b5bb63667c8
+date: 2026-12-24T11:39:31Z   node: v22.20.0
+npm ci: exit 0
+tests, all files in three parallel parts (typecheck included): exit 0
+# tests 120 # pass 120 # fail 0 # duration_ms 25000.683735 
+# tests 312 # pass 312 # fail 0 # duration_ms 29628.523377 
+# tests 231 # pass 231 # fail 0 # duration_ms 86374.67849 
+registry:check: exit 0
+typecheck: exit 0
+build-start: exit 0
+demo:sales: exit 0
+demo:discovery: exit 0
+demo:agents: exit 0
+total: 663 tests, 663 passed
+real model requests in this check: 0

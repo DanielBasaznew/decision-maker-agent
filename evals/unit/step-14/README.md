@@ -8,6 +8,7 @@ How it works and its limits: [src/sales/README.md](../../../src/sales/README.md)
 | [live-research.json](live-research.json), [live-sales.json](live-sales.json) | `npm run demo:sales:live`: the 10 approved requests, with every proposal and answer |
 | [contexts/](contexts/) | Contexts of the five agents with their sizes, and compaction (`npm run demo:memory`) |
 | [wording.txt](wording.txt) | The 40 harmless sentences and the verdict on each |
+| [verification-e5b9298.txt](verification-e5b9298.txt) | The full check in a fresh clone: 663 tests |
 
 ## Offline: what it proves
 
