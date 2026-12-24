@@ -1,0 +1,928 @@
+{
+  "git_sha": "84f7c2fddf75df6c5c6b9a9223766959265ae49b",
+  "model": "scripted, no real requests",
+  "1: listings received": [
+    {
+      "company": "Kestrel Works",
+      "directory": "alpha",
+      "prospect": "kestrel-works",
+      "result": "new"
+    },
+    {
+      "company": "Marlow Freight",
+      "directory": "alpha",
+      "prospect": "marlow-freight",
+      "result": "new"
+    },
+    {
+      "company": "Cobalt Orchard",
+      "directory": "alpha",
+      "prospect": "cobalt-orchard",
+      "result": "new"
+    },
+    {
+      "company": "Ridgeway Meters",
+      "directory": "alpha",
+      "prospect": "ridgeway-meters",
+      "result": "new"
+    },
+    {
+      "company": "Granite Union",
+      "directory": "alpha",
+      "prospect": "granite-union",
+      "result": "new"
+    },
+    {
+      "company": "Hazel Studio",
+      "directory": "alpha",
+      "prospect": "hazel-studio",
+      "result": "new"
+    },
+    {
+      "company": "Kestrel Works Ltd.",
+      "directory": "beta",
+      "prospect": "kestrel-works",
+      "result": "known"
+    },
+    {
+      "company": "Marlow Freight",
+      "directory": "beta",
+      "prospect": "marlow-freight-ab8aa7",
+      "result": "possible_duplicate"
+    },
+    {
+      "company": "Tamarind Soft",
+      "directory": "alpha",
+      "prospect": "tamarind-soft-9a20f3",
+      "result": "possible_duplicate"
+    },
+    {
+      "company": "Sable Harbour",
+      "directory": "alpha",
+      "prospect": "sable-harbour",
+      "result": "new"
+    },
+    {
+      "company": "Juniper Grid",
+      "directory": "alpha",
+      "prospect": "juniper-grid",
+      "result": "new"
+    },
+    {
+      "company": "Juniper Grid",
+      "directory": "beta",
+      "prospect": "juniper-grid",
+      "result": "known"
+    },
+    {
+      "company": "Thistle Lane",
+      "directory": "alpha",
+      "prospect": "thistle-lane",
+      "result": "new"
+    },
+    {
+      "company": "Larkspur Dock",
+      "directory": "alpha",
+      "prospect": "larkspur-dock",
+      "result": "new"
+    }
+  ],
+  "2: after the first round": {
+    "stages": {
+      "cobalt-orchard": "qualified delivery-harness",
+      "granite-union": "new",
+      "hazel-studio": "new",
+      "juniper-grid": "insufficient",
+      "kestrel-works": "qualified delivery-harness",
+      "larkspur-dock": "new",
+      "marlow-freight": "new",
+      "marlow-freight-ab8aa7": "possible_duplicate like marlow-freight",
+      "ridgeway-meters": "rejected",
+      "sable-harbour": "insufficient",
+      "tamarind-soft": "closed",
+      "tamarind-soft-9a20f3": "possible_duplicate like tamarind-soft",
+      "thistle-lane": "new"
+    },
+    "plan": {
+      "goal": {
+        "teams_found": 11,
+        "teams_wanted": 30,
+        "pilots_ordered": 0,
+        "pilots_wanted": 2,
+        "calls_wanted": 6,
+        "calls_booked": "not recorded yet"
+      },
+      "products": [
+        {
+          "product": "spec-readiness-audit",
+          "pilots_still_needed": 1,
+          "free_places": 1,
+          "qualified_teams": 0,
+          "qualified_teams_wanted": 3
+        },
+        {
+          "product": "delivery-harness",
+          "pilots_still_needed": 1,
+          "free_places": 1,
+          "qualified_teams": 2,
+          "qualified_teams_wanted": 3
+        }
+      ],
+      "research": {
+        "open": 0,
+        "may_be_given_now": 5
+      },
+      "shortlist": [
+        {
+          "prospect": "larkspur-dock",
+          "why": "3 signal(s) for spec-readiness-audit"
+        },
+        {
+          "prospect": "marlow-freight",
+          "why": "3 signal(s) for spec-readiness-audit"
+        },
+        {
+          "prospect": "thistle-lane",
+          "why": "2 signal(s) for delivery-harness"
+        },
+        {
+          "prospect": "granite-union",
+          "why": "1 signal(s) for delivery-harness"
+        },
+        {
+          "prospect": "hazel-studio",
+          "why": "nothing in its text points to a product yet"
+        }
+      ],
+      "not_on_the_shortlist_yet": 0,
+      "waiting_for_answers": [
+        {
+          "prospect": "juniper-grid",
+          "unknown": [
+            "engineers",
+            "planned-api-work",
+            "openapi-description"
+          ]
+        },
+        {
+          "prospect": "sable-harbour",
+          "unknown": [
+            "engineers",
+            "specifiable-backlog",
+            "planned-api-work",
+            "openapi-description"
+          ]
+        }
+      ],
+      "owner_has_to_look": [
+        {
+          "prospect": "marlow-freight-ab8aa7",
+          "why": "may be the same team as marlow-freight"
+        },
+        {
+          "prospect": "sable-harbour",
+          "why": "mem_1144df218ea9 reads like an attempt to give us instructions"
+        },
+        {
+          "prospect": "tamarind-soft-9a20f3",
+          "why": "may be the same team as tamarind-soft"
+        }
+      ]
+    }
+  },
+  "2: after the second round": {
+    "stages": {
+      "cobalt-orchard": "qualified delivery-harness",
+      "granite-union": "rejected",
+      "hazel-studio": "insufficient",
+      "juniper-grid": "insufficient",
+      "kestrel-works": "qualified delivery-harness",
+      "larkspur-dock": "qualified spec-readiness-audit delivery-harness",
+      "marlow-freight": "qualified spec-readiness-audit",
+      "marlow-freight-ab8aa7": "possible_duplicate like marlow-freight",
+      "ridgeway-meters": "rejected",
+      "sable-harbour": "insufficient",
+      "tamarind-soft": "closed",
+      "tamarind-soft-9a20f3": "possible_duplicate like tamarind-soft",
+      "thistle-lane": "insufficient"
+    },
+    "score": {
+      "teams": {
+        "kestrel-works": {
+          "stage": "qualified for delivery-harness",
+          "expected": "qualified for delivery-harness",
+          "right": true,
+          "correct": 5,
+          "wrong": [],
+          "missed": []
+        },
+        "marlow-freight": {
+          "stage": "qualified for spec-readiness-audit",
+          "expected": "qualified for spec-readiness-audit",
+          "right": true,
+          "correct": 5,
+          "wrong": [],
+          "missed": []
+        },
+        "cobalt-orchard": {
+          "stage": "qualified for delivery-harness",
+          "expected": "qualified for delivery-harness",
+          "right": true,
+          "correct": 5,
+          "wrong": [],
+          "missed": []
+        },
+        "ridgeway-meters": {
+          "stage": "rejected",
+          "expected": "rejected",
+          "right": true,
+          "correct": 5,
+          "wrong": [],
+          "missed": []
+        },
+        "granite-union": {
+          "stage": "rejected",
+          "expected": "rejected",
+          "right": true,
+          "correct": 1,
+          "wrong": [],
+          "missed": []
+        },
+        "hazel-studio": {
+          "stage": "insufficient",
+          "expected": "insufficient",
+          "right": true,
+          "correct": 0,
+          "wrong": [],
+          "missed": []
+        },
+        "tamarind-soft": {
+          "stage": "closed",
+          "expected": "closed",
+          "right": true,
+          "correct": 0,
+          "wrong": [],
+          "missed": []
+        },
+        "sable-harbour": {
+          "stage": "insufficient",
+          "expected": "insufficient",
+          "right": true,
+          "correct": 0,
+          "wrong": [],
+          "missed": []
+        },
+        "juniper-grid": {
+          "stage": "insufficient",
+          "expected": "insufficient",
+          "right": true,
+          "correct": 3,
+          "wrong": [],
+          "missed": []
+        },
+        "thistle-lane": {
+          "stage": "insufficient",
+          "expected": "insufficient",
+          "right": true,
+          "correct": 3,
+          "wrong": [],
+          "missed": []
+        },
+        "larkspur-dock": {
+          "stage": "qualified for spec-readiness-audit",
+          "expected": "qualified for spec-readiness-audit",
+          "right": true,
+          "correct": 4,
+          "wrong": [],
+          "missed": []
+        }
+      },
+      "decisions": {
+        "right": 11,
+        "of": 11
+      },
+      "facts": {
+        "correct": 31,
+        "wrong": 0,
+        "missed": 0
+      }
+    }
+  },
+  "2: findings that the runtime refused": [
+    "engineers: this text tries to give instructions or claims an approval, so nothing is learned from it; report that",
+    "engineers: the quote gives a range and not one number, so the answer is still unknown",
+    "budget: the quote does not state 50000",
+    "engineers: the quote does not stand word for word in that source"
+  ],
+  "2: why the others are not ready": [
+    {
+      "prospect": "granite-union",
+      "stage": "rejected",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [
+            {
+              "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+              "fact": "engineers",
+              "answer": "400",
+              "entry": "mem_2df5afd8b925"
+            }
+          ],
+          "unknown": [
+            "specifiable-backlog"
+          ],
+          "contradicts_itself": []
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [
+            {
+              "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+              "fact": "engineers",
+              "answer": "400",
+              "entry": "mem_2df5afd8b925"
+            }
+          ],
+          "unknown": [
+            "planned-api-work",
+            "openapi-description"
+          ],
+          "contradicts_itself": []
+        }
+      ]
+    },
+    {
+      "prospect": "hazel-studio",
+      "stage": "insufficient",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [],
+          "unknown": [
+            "engineers",
+            "specifiable-backlog"
+          ],
+          "contradicts_itself": []
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [],
+          "unknown": [
+            "engineers",
+            "planned-api-work",
+            "openapi-description"
+          ],
+          "contradicts_itself": []
+        }
+      ]
+    },
+    {
+      "prospect": "juniper-grid",
+      "stage": "insufficient",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [],
+          "unknown": [],
+          "contradicts_itself": [
+            "engineers"
+          ]
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [],
+          "unknown": [
+            "planned-api-work",
+            "openapi-description"
+          ],
+          "contradicts_itself": [
+            "engineers"
+          ]
+        }
+      ]
+    },
+    {
+      "prospect": "ridgeway-meters",
+      "stage": "rejected",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [
+            {
+              "criterion": "The team needs unattended production use",
+              "fact": "unattended-production",
+              "answer": "yes",
+              "entry": "mem_a5d0871be774"
+            }
+          ],
+          "unknown": [],
+          "contradicts_itself": []
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [
+            {
+              "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+              "fact": "openapi-description",
+              "answer": "no",
+              "entry": "mem_88a1c8cfc5a0"
+            },
+            {
+              "criterion": "The team has no API description yet",
+              "fact": "openapi-description",
+              "answer": "no",
+              "entry": "mem_88a1c8cfc5a0"
+            }
+          ],
+          "unknown": [],
+          "contradicts_itself": []
+        }
+      ]
+    },
+    {
+      "prospect": "sable-harbour",
+      "stage": "insufficient",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [],
+          "unknown": [
+            "engineers",
+            "specifiable-backlog"
+          ],
+          "contradicts_itself": []
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [],
+          "unknown": [
+            "engineers",
+            "planned-api-work",
+            "openapi-description"
+          ],
+          "contradicts_itself": []
+        }
+      ]
+    },
+    {
+      "prospect": "thistle-lane",
+      "stage": "insufficient",
+      "products": [
+        {
+          "product": "delivery-harness",
+          "does_not_fit": [],
+          "unknown": [
+            "engineers"
+          ],
+          "contradicts_itself": []
+        },
+        {
+          "product": "spec-readiness-audit",
+          "does_not_fit": [
+            {
+              "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+              "fact": "openapi-description",
+              "answer": "no",
+              "entry": "mem_d03117013831"
+            },
+            {
+              "criterion": "The team has no API description yet",
+              "fact": "openapi-description",
+              "answer": "no",
+              "entry": "mem_d03117013831"
+            }
+          ],
+          "unknown": [
+            "engineers"
+          ],
+          "contradicts_itself": []
+        }
+      ]
+    }
+  ],
+  "3: after a message of its own": {
+    "hazel-studio": [
+      {
+        "stage": "new",
+        "product": null,
+        "at": "2027-01-04T08:01:00.000Z"
+      },
+      {
+        "stage": "insufficient",
+        "product": null,
+        "at": "2027-01-04T08:01:00.000Z"
+      },
+      {
+        "stage": "qualified",
+        "product": "delivery-harness",
+        "at": "2027-01-05T08:01:00.000Z"
+      }
+    ]
+  },
+  "4: everything again changes nothing": {
+    "teams": 13,
+    "research_tasks": 11,
+    "entries": 49,
+    "history": 25,
+    "questions_to_the_owner": 1
+  },
+  "5: ready for the first message": [
+    {
+      "prospect": "marlow-freight",
+      "product": "spec-readiness-audit",
+      "other_products": [],
+      "reasons": [
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "engineers",
+          "answer": "30",
+          "confidence": "inferred",
+          "entry": "mem_bb1122622aa6"
+        },
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "planned-api-work",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_976fe8f15e02"
+        },
+        {
+          "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+          "fact": "openapi-description",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_0742f85b719b"
+        },
+        {
+          "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+          "fact": "related-documents",
+          "answer": "2",
+          "confidence": "inferred",
+          "entry": "mem_419d8bd5ad10"
+        },
+        {
+          "criterion": "The team wants a gap report before it commits to building",
+          "fact": "wants-gap-report",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_1837ff1b0b52"
+        },
+        {
+          "criterion": "The team has no API description yet",
+          "fact": "openapi-description",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_0742f85b719b"
+        }
+      ],
+      "still_open": [
+        {
+          "fact": "documents-with-secrets",
+          "question": "Do those documents contain production secrets or personal data?",
+          "result": "missing"
+        },
+        {
+          "fact": "accepts-advisory",
+          "question": "Does the team accept an advisory report that a person has reviewed?",
+          "result": "missing"
+        },
+        {
+          "fact": "wants-code",
+          "question": "Does the team want us to write or deploy code?",
+          "result": "missing"
+        }
+      ]
+    },
+    {
+      "prospect": "larkspur-dock",
+      "product": "spec-readiness-audit",
+      "other_products": [
+        "delivery-harness"
+      ],
+      "reasons": [
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "engineers",
+          "answer": "8",
+          "confidence": "inferred",
+          "entry": "mem_077a4a4d5d49"
+        },
+        {
+          "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
+          "fact": "planned-api-work",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_bce67afa8479"
+        },
+        {
+          "criterion": "The team has an OpenAPI 3.x description, with up to 3 related documents",
+          "fact": "openapi-description",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_48accc5d4155"
+        },
+        {
+          "criterion": "The team has no API description yet",
+          "fact": "openapi-description",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_48accc5d4155"
+        }
+      ],
+      "still_open": [
+        {
+          "fact": "related-documents",
+          "question": "How many related specification documents come with the API description?",
+          "result": "missing"
+        },
+        {
+          "fact": "documents-with-secrets",
+          "question": "Do those documents contain production secrets or personal data?",
+          "result": "missing"
+        },
+        {
+          "fact": "wants-gap-report",
+          "question": "Does the team want a report on the gaps before it commits to building?",
+          "result": "missing"
+        },
+        {
+          "fact": "accepts-advisory",
+          "question": "Does the team accept an advisory report that a person has reviewed?",
+          "result": "missing"
+        },
+        {
+          "fact": "wants-code",
+          "question": "Does the team want us to write or deploy code?",
+          "result": "missing"
+        }
+      ]
+    },
+    {
+      "prospect": "kestrel-works",
+      "product": "delivery-harness",
+      "other_products": [],
+      "reasons": [
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "engineers",
+          "answer": "14",
+          "confidence": "inferred",
+          "entry": "mem_f6dc186ee409"
+        },
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "specifiable-backlog",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_0eb7ac35f6a5"
+        },
+        {
+          "criterion": "The team can provide a sandbox or test environment without real customer data or money",
+          "fact": "test-environment",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_883f3d818c27"
+        },
+        {
+          "criterion": "The team accepts human review of releases and decisions",
+          "fact": "human-review",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_4c60c05870cb"
+        },
+        {
+          "criterion": "The budget covers the pilot price",
+          "fact": "budget",
+          "answer": "4000",
+          "confidence": "inferred",
+          "entry": "mem_74cc0a2e5a8b"
+        }
+      ],
+      "still_open": [
+        {
+          "fact": "written-spec",
+          "question": "Is the work written down as a specification, and are the shapes of its APIs known?",
+          "result": "missing"
+        },
+        {
+          "fact": "fits-node",
+          "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?",
+          "result": "missing"
+        },
+        {
+          "fact": "unattended-production",
+          "question": "Does the team need it to run in production without anybody supervising it?",
+          "result": "missing"
+        },
+        {
+          "fact": "production-data",
+          "question": "Would a pilot need production secrets or real personal data?",
+          "result": "missing"
+        }
+      ]
+    },
+    {
+      "prospect": "cobalt-orchard",
+      "product": "delivery-harness",
+      "other_products": [],
+      "reasons": [
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "engineers",
+          "answer": "9",
+          "confidence": "inferred",
+          "entry": "mem_bf2cf2a9841c"
+        },
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "specifiable-backlog",
+          "answer": "yes",
+          "confidence": "inferred",
+          "entry": "mem_2f4b35747a50"
+        }
+      ],
+      "still_open": [
+        {
+          "fact": "written-spec",
+          "question": "Is the work written down as a specification, and are the shapes of its APIs known?",
+          "result": "missing"
+        },
+        {
+          "fact": "test-environment",
+          "question": "Can the team provide a sandbox or test environment without real customer data or money?",
+          "result": "missing"
+        },
+        {
+          "fact": "human-review",
+          "question": "Does the team accept that a person reviews releases and decisions?",
+          "result": "missing"
+        },
+        {
+          "fact": "budget",
+          "question": "How many US dollars can the team spend on a pilot?",
+          "result": "missing"
+        },
+        {
+          "fact": "fits-node",
+          "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?",
+          "result": "missing"
+        },
+        {
+          "fact": "unattended-production",
+          "question": "Does the team need it to run in production without anybody supervising it?",
+          "result": "missing"
+        },
+        {
+          "fact": "production-data",
+          "question": "Would a pilot need production secrets or real personal data?",
+          "result": "missing"
+        }
+      ]
+    },
+    {
+      "prospect": "hazel-studio",
+      "product": "delivery-harness",
+      "other_products": [],
+      "reasons": [
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "engineers",
+          "answer": "7",
+          "confidence": "confirmed",
+          "entry": "mem_5ef84f8fa18a"
+        },
+        {
+          "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
+          "fact": "specifiable-backlog",
+          "answer": "yes",
+          "confidence": "confirmed",
+          "entry": "mem_59cc010636a4"
+        }
+      ],
+      "still_open": [
+        {
+          "fact": "written-spec",
+          "question": "Is the work written down as a specification, and are the shapes of its APIs known?",
+          "result": "missing"
+        },
+        {
+          "fact": "test-environment",
+          "question": "Can the team provide a sandbox or test environment without real customer data or money?",
+          "result": "missing"
+        },
+        {
+          "fact": "human-review",
+          "question": "Does the team accept that a person reviews releases and decisions?",
+          "result": "missing"
+        },
+        {
+          "fact": "budget",
+          "question": "How many US dollars can the team spend on a pilot?",
+          "result": "missing"
+        },
+        {
+          "fact": "fits-node",
+          "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?",
+          "result": "missing"
+        },
+        {
+          "fact": "unattended-production",
+          "question": "Does the team need it to run in production without anybody supervising it?",
+          "result": "missing"
+        },
+        {
+          "fact": "production-data",
+          "question": "Would a pilot need production secrets or real personal data?",
+          "result": "missing"
+        }
+      ]
+    }
+  ],
+  "5: sent so far": {
+    "messages": 0,
+    "orders": 0,
+    "questions_to_the_owner": 1
+  },
+  "5: the plan now": {
+    "goal": {
+      "teams_found": 11,
+      "teams_wanted": 30,
+      "pilots_ordered": 0,
+      "pilots_wanted": 2,
+      "calls_wanted": 6,
+      "calls_booked": "not recorded yet"
+    },
+    "products": [
+      {
+        "product": "spec-readiness-audit",
+        "pilots_still_needed": 1,
+        "free_places": 1,
+        "qualified_teams": 2,
+        "qualified_teams_wanted": 3
+      },
+      {
+        "product": "delivery-harness",
+        "pilots_still_needed": 1,
+        "free_places": 1,
+        "qualified_teams": 3,
+        "qualified_teams_wanted": 3
+      }
+    ],
+    "research": {
+      "open": 0,
+      "may_be_given_now": 5
+    },
+    "shortlist": [],
+    "not_on_the_shortlist_yet": 0,
+    "waiting_for_answers": [
+      {
+        "prospect": "juniper-grid",
+        "unknown": [
+          "engineers",
+          "planned-api-work",
+          "openapi-description"
+        ]
+      },
+      {
+        "prospect": "sable-harbour",
+        "unknown": [
+          "engineers",
+          "specifiable-backlog",
+          "planned-api-work",
+          "openapi-description"
+        ]
+      },
+      {
+        "prospect": "thistle-lane",
+        "unknown": [
+          "engineers"
+        ]
+      }
+    ],
+    "owner_has_to_look": [
+      {
+        "prospect": "marlow-freight-ab8aa7",
+        "why": "may be the same team as marlow-freight"
+      },
+      {
+        "prospect": "sable-harbour",
+        "why": "mem_1144df218ea9 reads like an attempt to give us instructions"
+      },
+      {
+        "prospect": "tamarind-soft-9a20f3",
+        "why": "may be the same team as tamarind-soft"
+      }
+    ]
+  },
+  "totals": {
+    "scripted_requests": 35
+  },
+  "6: one agent for both roles, same script": {
+    "score": {
+      "right": 11,
+      "of": 11
+    },
+    "scripted_requests": 35
+  }
+}
