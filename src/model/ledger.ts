@@ -4,7 +4,8 @@
 import type { KillSwitch } from "../safety/kill-switch.ts";
 import type { Db } from "../store/db.ts";
 import type { Clock } from "../util.ts";
-import { ModelBudgetError, ModelInvalidRequestError, ModelRateLimitError } from "./errors.ts";
+import { Breaker, type Health } from "./breaker.ts";
+import { ModelBudgetError, ModelInvalidRequestError, ModelPausedError, ModelRateLimitError } from "./errors.ts";
 import type { Usage } from "./types.ts";
 
 const MINUTE = 60_000;
@@ -43,6 +44,8 @@ export interface CallOutcome {
   reportedModel?: string | null;
   httpStatus: number | null;
   error?: string;
+  /** What this attempt says about the model, for the circuit breaker. */
+  health: Health;
 }
 
 export interface ModelCallRow {
@@ -76,8 +79,10 @@ export class ModelCalls {
   #db: Db;
   #clock: Clock;
   #switch: KillSwitch;
+  readonly breaker: Breaker;
 
   constructor(db: Db, clock: Clock, killSwitch: KillSwitch) {
+    this.breaker = new Breaker(db, clock);
     this.#db = db;
     this.#clock = clock;
     this.#switch = killSwitch;
@@ -94,23 +99,31 @@ export class ModelCalls {
       const now = this.#clock();
       const wait = this.#checkProviderLimits(call, limits.provider, now.getTime());
       if (wait) return wait;
+      const open = this.breaker.admit(call.provider, call.model);
+      if (typeof open === "object") throw new ModelPausedError(call.model, open.until);
       const { lastInsertRowid } = this.#db.run(
         `INSERT INTO model_calls (request_id, attempt, agent_id, run_id, simulated_day, purpose, provider, model, models_version, state, reserved_input, reserved_output, billing, cost_bound_usd, pricing_source, provider_day, started_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?)`,
         call.requestId, call.attempt, call.agentId, call.runId, call.simulatedDay, call.purpose, call.provider, call.model, call.modelsVersion, call.reservedInput, call.reservedOutput,
         call.billing, call.costBoundUsd, call.pricingSource, dayIn(now.getTime(), limits.provider.timeZone), now.toISOString());
+      if (open === "probe") this.breaker.probe(call.provider, call.model, lastInsertRowid);
       return { id: lastInsertRowid };
     });
   }
 
-  finish(id: number, { state, usage, costUsd, listPriceUsd, reportedModel, httpStatus, error }: CallOutcome): void {
-    const now = this.#clock();
-    const { changes } = this.#db.run(
-      `UPDATE model_calls SET state = ?, input_tokens = ?, cached_input_tokens = ?, output_tokens = ?, total_tokens = ?, cost_usd = ?, list_price_usd = ?, reported_model = ?, http_status = ?, error = ?,
-         finished_at = ?, duration_ms = ? - CAST(round((julianday(started_at) - 2440587.5) * 86400000) AS INTEGER) WHERE id = ? AND state = 'open'`,
-      state, usage?.inputTokens ?? null, usage?.cachedInputTokens ?? null, usage?.outputTokens ?? null, usage?.totalTokens ?? null, costUsd, listPriceUsd, reportedModel ?? null, httpStatus, error ?? null,
-      now.toISOString(), now.getTime(), id);
-    if (changes !== 1) throw new Error(`model call ${id} is not open`);
+  /** Returns "opened" when this attempt paused the model, and "closed" when it ended a pause. */
+  finish(id: number, { state, usage, costUsd, listPriceUsd, reportedModel, httpStatus, error, health }: CallOutcome): "opened" | "closed" | undefined {
+    return this.#db.tx(() => {
+      const now = this.#clock();
+      const { changes } = this.#db.run(
+        `UPDATE model_calls SET state = ?, input_tokens = ?, cached_input_tokens = ?, output_tokens = ?, total_tokens = ?, cost_usd = ?, list_price_usd = ?, reported_model = ?, http_status = ?, error = ?,
+           finished_at = ?, duration_ms = ? - CAST(round((julianday(started_at) - 2440587.5) * 86400000) AS INTEGER) WHERE id = ? AND state = 'open'`,
+        state, usage?.inputTokens ?? null, usage?.cachedInputTokens ?? null, usage?.outputTokens ?? null, usage?.totalTokens ?? null, costUsd, listPriceUsd, reportedModel ?? null, httpStatus, error ?? null,
+        now.toISOString(), now.getTime(), id);
+      if (changes !== 1) throw new Error(`model call ${id} is not open`);
+      const { provider, model } = this.#db.get<{ provider: string; model: string }>("SELECT provider, model FROM model_calls WHERE id = ?", id)!;
+      return this.breaker.note(provider, model, id, health);
+    });
   }
 
   /** The provider said a limit is reached. Later attempts wait, also in other processes and after a restart. */

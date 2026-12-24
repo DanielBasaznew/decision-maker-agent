@@ -32,6 +32,17 @@ export class ModelRateLimitError extends TimedWaitError {
   }
 }
 
+/** The model has failed several times in a row for all agents, so nothing is sent to it until then (breaker.ts). The run waits. */
+export class ModelPausedError extends TimedWaitError {
+  readonly model: string;
+  constructor(model: string, until: Date) {
+    super(pausedModel(model), `${model} did not answer several times in a row; the next try is at ${until.toISOString()}`, until);
+    this.model = model;
+  }
+}
+/** What a run waits for while a model is paused. The first answer of the model releases it. */
+export const pausedModel = (model: string): string => `model:${model}:paused`;
+
 /** The caller stopped the call. A request already sent may have used tokens; it is recorded with unknown usage. */
 export class ModelCancelledError extends ModelRetryableError {}
 

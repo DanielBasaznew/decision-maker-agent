@@ -210,7 +210,8 @@ describe("a task that ended without its message", () => {
 
 describe("failures", () => {
   it("of the outside are tried again later by themselves, at most twice, and then left to the owner", async () => {
-    bench.provider.script = () => ({ status: 500, body: "{}" });
+    // Forgetting the breaker each time stands for failures that never come five in a row. A real outage pauses the model instead; see below.
+    bench.provider.script = () => { bench.store.db.exec("DELETE FROM model_breakers"); return { status: 500, body: "{}" }; };
     // Requests without an answer count against the token limit in full, and that would park the run first.
     bench.change((data) => { data.agents.find(({ id }) => id === "lead")!.budget.tokens_per_day = 1_000_000; data.owner.limits.model.tokens_per_day = 1_000_000; });
     const run = wakeLead(bench.store, bench.scenario.registry, "owner_decision", "x")!;
@@ -233,6 +234,21 @@ describe("failures", () => {
     await bench.later(24);
     assert.equal(failures(), 3);
     assert.match(bench.told("run_failed").join(), new RegExp(`Run ${run} failed 3 times`));
+  });
+
+  it("of the model cost a few requests and no attempt: one pause for all, one notice, and the work goes on by itself", async () => {
+    bench.change((data) => { data.agents.find(({ id }) => id === "lead")!.budget.tokens_per_day = 1_000_000; data.owner.limits.model.tokens_per_day = 1_000_000; });
+    const [requests, script] = [bench.provider.requests.length, bench.provider.script];
+    bench.provider.script = () => ({ status: 503, body: "{}" });
+    const run = wakeLead(bench.store, bench.scenario.registry, "owner_decision", "x")!;
+    // Five hours of real time, looked at every five minutes.
+    for (let i = 0; i < 60; i++) await bench.wait(5);
+    const used = bench.provider.requests.length - requests;
+    assert.ok(used >= 10 && used <= 20, `${used} requests`);
+    assert.deepEqual([bench.store.queue.run(run)!.state, bench.told("model_paused").length, bench.told("run_failed").length], ["waiting", 1, 0]);
+    bench.provider.script = script;
+    await bench.wait(31);
+    assert.deepEqual([bench.store.queue.run(run)!.state, bench.told("model_back").length], ["succeeded", 1]);
   });
 
   it("with an act whose result is unclear are not tried again by themselves", async () => {

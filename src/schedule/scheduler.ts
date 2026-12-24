@@ -160,9 +160,13 @@ export class Scheduler {
 
   /** The work goes on by itself, but the owner should know why nothing happens. */
   #longWaits(): void {
-    const { db, notices, wall } = this.#store;
+    const { db, notices, wall, modelCalls } = this.#store;
+    for (const { model, opened_at, closed_at } of modelCalls.breaker.all()) {
+      if (closed_at !== null) notices.tell(`back:${model}:${closed_at}`, "model_back", `The model ${model} answers again since ${closed_at}, in real time. The work goes on.`);
+      if (opened_at !== null) notices.tell(`paused:${model}:${opened_at}`, "model_paused", `The model ${model} does not answer. All agents have paused their requests to it since ${opened_at}, in real time. One request at a time tries whether it works again, and then the work goes on by itself.`);
+    }
     for (const { waiting_for: what, run_after } of db.all<{ waiting_for: string; run_after: string | null }>(
-      "SELECT waiting_for, MIN(j.run_after) AS run_after FROM runs r LEFT JOIN jobs j ON j.run_id = r.run_id AND j.state = 'pending' WHERE r.state = 'waiting' AND (waiting_for GLOB 'model:*' OR waiting_for GLOB 'budget:*') GROUP BY waiting_for")) {
+      "SELECT waiting_for, MIN(j.run_after) AS run_after FROM runs r LEFT JOIN jobs j ON j.run_id = r.run_id AND j.state = 'pending' WHERE r.state = 'waiting' AND ((waiting_for GLOB 'model:*' AND waiting_for NOT GLOB 'model:*:paused') OR waiting_for GLOB 'budget:*') GROUP BY waiting_for")) {
       if (what.startsWith("budget:")) notices.tell(what, "budget_used", `Your limit of model tokens for ${what.slice(7)} is reached. The work goes on with the next simulated day.`);
       else if (run_after !== null && Date.parse(run_after) > wall().getTime() + LONG_WAIT_MS) notices.tell(`${what}:${run_after}`, "quota_used", `The limit of the model provider is reached. The work goes on by itself at ${run_after}, in real time.`);
     }

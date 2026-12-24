@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { Logger } from "../../src/log.ts";
+import { PAUSE_AFTER } from "../../src/model/breaker.ts";
 import { CHECK_REQUESTS, checkModelAccess } from "../../src/model/check.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import { runRegistryCommand } from "../../src/registry/commands.ts";
@@ -33,6 +34,9 @@ describe("the connection check, against a scripted provider", () => {
     bench.provider.script = () => ({ status: 503 });
     for (let i = 0; i < 4; i++) assert.ok((await run()).checks.every((c) => !c.passed));
     assert.equal(CHECK_REQUESTS, 6);
+    assert.equal(bench.provider.requests.length, PAUSE_AFTER, "five failures in a row pause the model before the limit is reached");
+    // Without the pause, the limit of the check is what stops it.
+    for (let i = 0; i < 4; i++) { bench.store.db.exec("DELETE FROM model_breakers"); await run(); }
     assert.equal(bench.provider.requests.length, 6);
   });
 });

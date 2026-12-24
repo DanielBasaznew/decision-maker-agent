@@ -603,6 +603,27 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE jobs ADD COLUMN exhausted INTEGER NOT NULL DEFAULT 0 CHECK (exhausted IN (0, 1));
     `,
   },
+  {
+    version: 14,
+    name: "the circuit breaker of the model gateway",
+    sql: `
+      -- One row for each model that has failed, shared by all agents and processes. opened_at null: in use. Moments are real time.
+      CREATE TABLE model_breakers (
+        provider    TEXT NOT NULL,
+        model       TEXT NOT NULL,
+        failures    INTEGER NOT NULL,
+        pauses      INTEGER NOT NULL DEFAULT 0,
+        opened_at   TEXT,
+        retry_at    TEXT,
+        probe_call  INTEGER,
+        probe_until TEXT,
+        closed_at   TEXT,
+        PRIMARY KEY (provider, model),
+        CHECK ((opened_at IS NULL) = (retry_at IS NULL)),
+        CHECK ((probe_call IS NULL) = (probe_until IS NULL))
+      ) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

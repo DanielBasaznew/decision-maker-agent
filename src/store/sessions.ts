@@ -33,7 +33,7 @@ export const SESSION_TABLES = [
   "memory_tombstones", "memory_entries", "prospect_controls", "owner_notices", "schedule_state", "heartbeats", "forecasts", "owner_reports", "jobs", "runs", "inbound_events",
 ] as const;
 /** What outlives a simulation. */
-export const KEPT_TABLES = ["schema_migrations", "sessions", "contract_answers", "endpoint_messages", "kill_switch", "owner_commands", "model_calls", "model_blocks"] as const;
+export const KEPT_TABLES = ["schema_migrations", "sessions", "contract_answers", "endpoint_messages", "kill_switch", "owner_commands", "model_calls", "model_blocks", "model_breakers"] as const;
 
 /** The simulations this operator has worked for, and the first answer to every call that must not act twice. */
 export class Sessions {

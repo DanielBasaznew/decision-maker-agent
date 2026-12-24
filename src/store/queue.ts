@@ -190,7 +190,7 @@ export class RunQueue {
     return this.fenced(lease, () => {
       const job = this.#db.get<JobRow>("SELECT * FROM jobs WHERE id = ?", lease.jobId)!;
       if (job.waits >= MAX_WAITS) {
-        this.fail(lease, `stopped after waiting ${job.waits} times: ${reason}`);
+        this.fail(lease, `stopped after waiting ${job.waits} times: ${reason}`, true);
         return "failed";
       }
       this.#requeue(job, { error: reason, attempts: job.attempts - 1, interruptions: job.interruptions, runAfter: until.toISOString() });

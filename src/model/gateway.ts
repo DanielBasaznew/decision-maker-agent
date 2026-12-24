@@ -9,8 +9,9 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent, ModelRecord } from "../registry/schema.ts";
 import type { Store } from "../store/store.ts";
 import { delay } from "../util.ts";
-import { AttemptFailure, ModelCancelledError, ModelInvalidRequestError, ModelNotConfiguredError, ModelOutputError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError } from "./errors.ts";
-import { nextDay, type CallLimits, type CallSpec } from "./ledger.ts";
+import { AttemptFailure, ModelCancelledError, ModelInvalidRequestError, ModelNotConfiguredError, ModelOutputError, ModelPausedError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError, pausedModel } from "./errors.ts";
+import type { Health } from "./breaker.ts";
+import { nextDay, type CallLimits, type CallOutcome, type CallSpec } from "./ledger.ts";
 import { checkProposals, describeTools, flatten, newCallId, readJsonAnswer, validatorsFor, type Validators } from "./proposals.ts";
 import type { ModelAnswer, ModelMessage, ModelRequest, Transport, Usage, WireAnswer, WireRequest } from "./types.ts";
 
@@ -88,7 +89,7 @@ export class ModelGateway {
     return model;
   }
 
-  /** A fallback is used only when a model is unusable for now, never for a request that was refused or over a limit. */
+  /** A fallback is used only when a model is unusable for now or paused, never for a request that was refused or over a limit. */
   async #onFirstAvailable(agent: Agent, request: ModelRequest, validators: Validators, requestId: string, attempts: { count: number }): Promise<Outcome> {
     // Provider data such as thought signatures means nothing to another model, so started tool calls stay where they are.
     const started = request.messages.findLast((message) => message.role === "assistant" && message.toolCalls?.length && message.model);
@@ -124,15 +125,17 @@ export class ModelGateway {
       const fields = { request: requestId, attempt: attempts.count, agent: agent.id, run: request.runId, purpose: request.purpose, model: model.id };
       try {
         const answer = await this.#send(wire, request);
-        this.#store.modelCalls.finish(id, { state: "ok", ...costs(model, answer.usage), reportedModel: answer.reportedModel, httpStatus: 200 });
+        const empty = !answer.text.trim() && answer.toolCalls.length === 0 && (answer.stopReason === null || answer.stopReason === "stop");
+        const pause = this.#finish(id, model, { state: "ok", ...costs(model, answer.usage), reportedModel: answer.reportedModel, httpStatus: 200, health: empty ? "down" : "up" }, fields);
         this.#log.info("model call", { ...fields, outcome: "ok", stop: answer.stopReason, input_tokens: answer.usage?.inputTokens ?? null, total_tokens: answer.usage?.totalTokens ?? null });
         // Nothing to work with and no reason given: worth another attempt, unlike an answer that was cut off or withheld.
-        if (answer.text.trim() || answer.toolCalls.length > 0 || (answer.stopReason !== null && answer.stopReason !== "stop")) return this.#read(answer, model, validators, requestId, attempts.count);
+        if (!empty) return this.#read(answer, model, validators, requestId, attempts.count);
+        if (pause) throw pause;
         if (attempt >= this.#options.maxAttempts) throw new ModelUnavailableError(model.id, attempt, "the answers were empty", 200);
         await this.#pause(attempt, undefined, request.signal);
       } catch (error) {
         if (!(error instanceof AttemptFailure)) throw error;
-        this.#store.modelCalls.finish(id, { state: error.processed === "no" ? "failed" : "unknown", usage: null, costUsd: null, listPriceUsd: null, httpStatus: error.status, error: this.#log.scrub(error.message) });
+        const pause = this.#finish(id, model, { state: error.processed === "no" ? "failed" : "unknown", usage: null, costUsd: null, listPriceUsd: null, httpStatus: error.status, error: this.#log.scrub(error.message), health: healthOf(error) }, fields);
         this.#log.warn("model call", { ...fields, outcome: error.processed === "no" ? "failed" : "usage unknown", http_status: error.status, error: error.message });
         if (request.signal?.aborted) throw cancelled(request);
         if (error.status === 429) {
@@ -142,11 +145,26 @@ export class ModelGateway {
           if (error.dailyQuota) throw new ModelRateLimitError(model.id, "day", "the provider's daily quota is used up", until);
         }
         if (!error.retryable) throw new ModelRefusedError(model.id, error.status ?? 0, error.message, this.#log.scrub(error.detail));
+        if (pause) throw pause;
         if (attempt >= this.#options.maxAttempts) throw new ModelUnavailableError(model.id, attempt, error.message, error.status);
         // After a 429 the reservation waits for the block to end.
         if (error.status !== 429) await this.#pause(attempt, error.retryAfterMs, request.signal, () => new ModelUnavailableError(model.id, attempt, error.message, error.status));
       }
     }
+  }
+
+  /** Records the end of an attempt. When it pauses the model, the run parks at once. When it ends a pause, everybody who waits goes on. */
+  #finish(id: number, model: ModelRecord, outcome: CallOutcome, fields: Record<string, unknown>): ModelPausedError | undefined {
+    const { db, modelCalls, queue } = this.#store;
+    return db.tx(() => {
+      const change = modelCalls.finish(id, outcome);
+      if (change === undefined) return undefined;
+      const { retry_at, pauses } = modelCalls.breaker.of(this.#registry.models.provider.id, model.id)!;
+      this.#log.warn("model circuit breaker", { ...fields, change, pauses, retry_at });
+      if (change === "opened") return new ModelPausedError(model.id, new Date(retry_at!));
+      queue.resume(pausedModel(model.id));
+      return undefined;
+    });
   }
 
   #wire(agent: Agent, model: ModelRecord, request: ModelRequest): WireRequest {
@@ -227,7 +245,13 @@ export class ModelGateway {
 type Outcome = { answer: ModelAnswer } | { issues: string[]; text: string; cutOff: boolean };
 
 function canFallBack(error: unknown): boolean {
-  return (error instanceof ModelUnavailableError && error.status === 503) || (error instanceof ModelRateLimitError && error.scope === "day") || (error instanceof ModelRefusedError && error.status === 404);
+  return (error instanceof ModelUnavailableError && error.status === 503) || error instanceof ModelPausedError || (error instanceof ModelRateLimitError && error.scope === "day") || (error instanceof ModelRefusedError && error.status === 404);
+}
+
+/** A refusal is an answer: the model works. Our own stop and a rate limit say nothing about it. */
+function healthOf({ status, retryable }: AttemptFailure): Health {
+  if (status === 429) return "unclear";
+  return retryable ? "down" : status === null ? "unclear" : "up";
 }
 
 function cancelled({ purpose }: { purpose: string }): ModelCancelledError {

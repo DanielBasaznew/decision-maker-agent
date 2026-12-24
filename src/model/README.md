@@ -12,6 +12,7 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 | [gateway.ts](gateway.ts) | Chooses the model, checks limits, retries, falls back, returns the answer |
 | [http.ts](http.ts) | One request in the OpenAI-compatible format. Another kind of access needs another `Transport`. |
 | [ledger.ts](ledger.ts) | `model_calls`: reserves tokens and money before a request and records what the provider reported |
+| [breaker.ts](breaker.ts) | The circuit breaker: pauses a model that does not answer, for all agents at once |
 | [proposals.ts](proposals.ts) | Checks proposed tool calls, and writes them as JSON for models without native tools |
 | [structured.ts](structured.ts) | `completeJson`: one JSON object that matches a Zod schema |
 | [errors.ts](errors.ts) | Errors, split by whether trying later can help |
@@ -30,11 +31,24 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 | Situation | What happens |
 | --- | --- |
 | HTTP 503, other 5xx, timeout, lost connection, unreadable or empty answer | Up to 4 attempts for a model, with growing pauses |
+| Five such failures in a row, counted over all agents | The model is paused for everybody: see below |
 | HTTP 429 | Waits as long as the provider asks, up to 90 seconds. A used-up daily quota closes the model until the provider's next day, also after a restart. |
-| Model still busy (503), gone (404) or out of quota | The next model in `fallbacks`, except in a conversation that already has tool calls |
+| Model still busy (503), paused, gone (404) or out of quota | The next model in `fallbacks`, except in a conversation that already has tool calls |
 | Other HTTP 4xx, an owner limit, a request that is too large | `ModelFinalError`, which is a `PermanentError`: the worker fails the run at once |
 | Provider unavailable, answer in the wrong form, cancelled | `ModelRetryableError`: the worker's normal retry applies |
 | Answer in the wrong form | One correction, which counts as a normal call. None if the answer was cut off. |
+
+### The circuit breaker
+
+An outage used to cost up to four requests for every task that met it. In the recorded market run of Step 17, five hours without the provider cost 760 requests, which is almost two days of the free quota. Now the state of each model is one row in the database (`model_breakers`), so all agents, processes and restarts share it.
+
+| State | What happens |
+| --- | --- |
+| In use | Requests go out. Any answer, also a refusal, sets the count of failures to 0. A 429 is not counted, because it has its own wait. |
+| Paused | After 5 failures in a row nothing is sent for 1 minute. Runs that need the model wait without using up an attempt. The owner gets one notice for each outage (`model_paused`). |
+| Probing | After the pause exactly one request goes out. If it fails, the next pause is twice as long, up to 30 minutes. If it is answered, all waiting runs go on at once (`model_back`). A probe whose process died blocks the next one for 2 minutes. |
+
+A run that has waited 30 times fails and is redriven by the scheduler like any other failure of the outside. The times are real time, never simulated time. The numbers are ours, chosen for the free quota of 450 requests a day, and are constants in [breaker.ts](breaker.ts).
 
 ## How the executor uses it
 
