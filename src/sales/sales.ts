@@ -5,9 +5,11 @@ import { MemoryError, type Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import { claimsOf, composeMessage, type Choices, type MessageOptions } from "../messages/templates.ts";
 import { saidPassages, TIME_SLOT } from "../messages/wording.ts";
+import { openPilots } from "../policy/conditions.ts";
 import { agreedTerms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
+import type { ActBasis, ActionRow } from "../store/actions.ts";
 import { stands, whyNotAccepted } from "./acceptance.ts";
 import { calls, contactWith, type Contact, type ContactState } from "./contact.ts";
 import { callText, whyNotThatTime } from "./calls.ts";
@@ -175,6 +177,9 @@ export class Sales {
     const fit = this.#discovery.view(prospect).fits.find((entry) => entry.product === product);
     const against = fit?.checks.filter(({ result, preferred }) => result === "failed" && !preferred).map(({ criterion }) => criterion) ?? [];
     if (against.length > 0) throw new SalesError(`the product does not fit this team: ${against.join("; ")}. Tell them, and refer it to the owner`);
+    // Saying yes twice is one yes. The first message stays the origin of the order, so there cannot be a second one.
+    const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && entry.owner_review === null);
+    if (before && !this.#closed(before)) return `They had accepted this offer before, and that counts once. ${scope === null || this.#ordered(prospect, product) ? this.#report(prospect, product) : this.addScope(prospect, by, scope)}`;
     const words = scope === null ? NO_SCOPE : this.#theirWords(prospect, scope);
     const version = { id: product, version: offer.version };
     decide(version);
@@ -186,6 +191,7 @@ export class Sales {
   addScope(prospect: string, by: string, scope: string): string {
     const spec = this.#specifications(prospect).find((entry) => !withdrawn(entry));
     if (!spec) throw new SalesError("they have not accepted an offer yet");
+    if (this.#ordered(prospect, spec.value.product.id)) throw new SalesError("their pilot is ordered already, so a change of its content is for the owner; refer it to them");
     this.#rewrite(spec, { ...spec.value, scope: this.#theirWords(prospect, scope) }, by);
     return this.#report(prospect, spec.value.product.id);
   }
@@ -203,7 +209,7 @@ export class Sales {
       if (!agreement) return [];
       const terms = agreedTerms(this.#store, this.#registry, team!, agreement, agreement.acceptedAt);
       const { source, eventId } = agreement.event;
-      const ordered = this.#memory.actions("pilot_order", team!).some(({ payload_json, state }) => state !== "failed" && (JSON.parse(payload_json) as { product?: string }).product === value.product.id);
+      const ordered = this.#orderOf(team!, value.product.id, agreement.event) !== undefined;
       return [{
         prospect: team!, product: value.product.id, version: value.product.version, price: terms?.price ?? null, scope: value.scope, agreed_on: value.agreed_on, message: `${source}/${eventId}`,
         missing: value.missing, owner_review: terms ? terms.review : "the terms they accepted are not on record", ready: value.missing.length === 0 && terms !== undefined && !ordered && this.#discovery.view(team!).stage !== "closed",
@@ -240,6 +246,22 @@ export class Sales {
   }
 
   // ---- Inside ------------------------------------------------------------------------------------
+
+  /** The order that follows from this message with the agreement, unless the service refused it. */
+  #orderOf(prospect: string, product: string, { source, eventId }: EventRef): ActionRow | undefined {
+    return this.#memory.actions("pilot_order", prospect).find(({ basis_json, state }) => {
+      const occasion = (JSON.parse(basis_json ?? "null") as ActBasis | null)?.occasion;
+      return state !== "failed" && occasion?.source === source && occasion.eventId === eventId && occasion.product === product;
+    });
+  }
+  /** A pilot of this product is on its way to them, or may be. */
+  #ordered(prospect: string, product: string): boolean { return openPilots(this.#store, product, null, prospect).length > 0; }
+  /** The pilot they accepted then is finished, so a new yes is about a new one. */
+  #closed({ prospect, product, message }: AcceptedOffer): boolean {
+    const [source, ...rest] = message.split("/");
+    const order = this.#orderOf(prospect, product, { source: source!, eventId: rest.join("/") });
+    return order !== undefined && order.state === "succeeded" && !openPilots(this.#store, product, null, prospect).includes(order.action_id);
+  }
 
   /** One finding for each fact. Where two answers stand side by side, neither is good enough to tell them. */
   #sure(prospect: string): Entry<"finding">[] {

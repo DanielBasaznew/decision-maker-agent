@@ -174,6 +174,24 @@ describe("an acceptance", () => {
     assert.match(late!.owner_review!, /after the offer had expired/);
   });
 
+  it("said twice is one acceptance: the first message stays the origin of the order, and only what was missing is added", async () => {
+    const team = await offered();
+    bench.will("conversation", [decide("accepted", "We accept the offer.")]);
+    await bench.writes(team, "We accept the offer.");
+    const [first] = bench.sales.accepted();
+    bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" })]);
+    await bench.writes(team, "We accept the offer. It is about the invoice importer.");
+    const [second, ...others] = bench.sales.accepted();
+    assert.deepEqual([second!.message, second!.scope, others], [first!.message, "the invoice importer", []]);
+    assert.match(last(), /accepted this offer before, and that counts once/);
+    // After a no, a new yes is a new acceptance.
+    bench.will("conversation", [decide("declined", "we do not want it")]);
+    await bench.writes(team, "Sorry, we do not want it.");
+    bench.will("conversation", [decide("accepted", "We accept the offer.")]);
+    await bench.writes(team, "We accept the offer.");
+    assert.notEqual(bench.sales.accepted()[0]!.message, first!.message);
+  });
+
   it("is refused for a product that is known not to fit", async () => {
     const team = await offered();
     bench.will("conversation", [call("record_findings", { findings: [{ fact: "unattended-production", answer: "yes", quote: "It must run alone at night", source: null }], not_stated: [] }), decide("accepted", "We accept the offer.")]);

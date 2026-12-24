@@ -160,11 +160,11 @@ const MESSAGE: Act["kind"][] = ["message"];
 const ORDER: Act["kind"][] = ["pilot_order"];
 const ANY: Act["kind"][] = ["internal", "message", "approval_request", "pilot_order"];
 
-/** Orders that take a place of the product: placed, or perhaps placed, and not closed by the owner. */
-export function openPilots(store: Store, product: string, except: string | null): string[] {
+/** Orders that take a place of the product: placed, or perhaps placed, and not closed by the owner. customer: only theirs. */
+export function openPilots(store: Store, product: string, except: string | null, customer: string | null = null): string[] {
   return store.db.all<{ action_id: string }>(
-    `SELECT action_id FROM action_ledger WHERE kind = 'pilot_order' AND state IN ${PLACED} AND payload_json ->> '$.product' = ? AND action_id IS NOT ? AND action_id NOT IN (SELECT action_id FROM closed_pilots) ORDER BY created_at`,
-    product, except).map((row) => row.action_id);
+    `SELECT action_id FROM action_ledger WHERE kind = 'pilot_order' AND state IN ${PLACED} AND payload_json ->> '$.product' = ? AND action_id IS NOT ? AND scope = COALESCE(?, scope) AND action_id NOT IN (SELECT action_id FROM closed_pilots) ORDER BY created_at`,
+    product, except, customer).map((row) => row.action_id);
 }
 
 /**
