@@ -32,6 +32,10 @@ export class Scenario {
     this.registry = registry;
     this.store = this.connect();
     this.memory = new Memory(this.store, registry);
+    // A kept folder goes on where it stopped.
+    const last = this.store.db.get<{ n: number; at: string | null }>("SELECT COUNT(*) AS n, MAX(received_at) AS at FROM inbound_events")!;
+    this.#sequence = last.n;
+    if (last.at) this.now = Date.parse(last.at) + 3_600_000;
   }
 
   /** One more connection to the same database, as another process has. The caller closes it. */
@@ -82,7 +86,7 @@ export class Scenario {
     this.now += 60_000;
     this.store.db.tx(() => {
       const { action_id: id } = actions.record(runId, { kind, scope: prospect, key, service, payload, registryVersions: { owner: "1.0.0" } });
-      actions.begin(id, "pending", `lease-${key}`);
+      actions.begin(id, "pending", `lease-${key}`, actions.get(id)!.request_sha256);
       actions.succeeded(id, 1, { externalId: `ext-${key}` }, "confirmed");
     });
     return { action: actionId(kind, prospect, key) };
@@ -126,6 +130,16 @@ export class Scenario {
     this.act("approval_request", { subject: "pilot" }, "larch-labs", "approvals");
     this.act("pilot_order", { product: "delivery-harness" }, "larch-labs", "delivery");
     return this;
+  }
+
+  /** The customer agrees to the pilot in a message of their own, and the specification has nothing missing any more. */
+  agree(prospect = "larch-labs", product = "delivery-harness", person = "ada") {
+    const { source } = this.reply("We agree to the pilot as you described it. Please go ahead.", person, prospect);
+    const pilot = this.session("pilot", prospect);
+    const old = pilot.read("operational", ["pilot_specification"])[0];
+    const value = { product: { id: product, version: this.registry.product(product).version }, scope: "Release checks for one repository", agreed_on: new Date(this.now).toISOString().slice(0, 10), missing: [] };
+    pilot.write({ kind: "pilot_specification", key: "pilot", value, source, confidence: "confirmed", ...(old ? { replaces: old.id } : {}) });
+    return source.event;
   }
 
   /** Adds turns about nothing in particular, two a day. */

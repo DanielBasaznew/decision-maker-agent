@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { businessKey } from "../actions/identity.ts";
 import { ActionFailedError, type ActionRunner } from "../actions/runner.ts";
 import { assembleContext } from "../context/assemble.ts";
 import { fence, neutralise } from "../context/untrusted.ts";
@@ -7,6 +8,7 @@ import type { RunContext } from "../jobs/worker.ts";
 import { MemoryError } from "../memory/memory.ts";
 import { ProspectId } from "../memory/schema.ts";
 import { AccessError, type AgentSession } from "../memory/session.ts";
+import { WordingError } from "../messages/wording.ts";
 import type { ModelAnswer } from "../model/types.ts";
 import { ActionConflictError } from "../store/actions.ts";
 import { LeaseLostError } from "../store/queue.ts";
@@ -14,7 +16,7 @@ import type { TraceKind } from "../store/agent-runs.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
 import type { ToolGate } from "./gate.ts";
-import type { AgentTool, Toolbox, ToolScope } from "./tools.ts";
+import type { ActTool, AgentTool, Toolbox, ToolScope } from "./tools.ts";
 
 /** Payload of an event that gives one agent one task. */
 export const TaskPayload = z.strictObject({
@@ -200,12 +202,19 @@ export class AgentRun {
       });
       return { status: "done", content: `Done. ${note}` };
     }
-    const { act, service } = tool.plan(input, this.#scope);
-    const { prospect, registry } = this.session;
-    if (act.kind !== "approval_request" && act.scope !== prospect) throw new PermanentError(`${tool.id} planned an act for ${act.scope}, but this run is about ${prospect ?? "no prospect"}`);
-    const { actionId, externalId, replayed } = await actions.perform(runId, lease, { ...act, service: service.name, registryVersions: registry.versions }, service, signal);
-    this.trace("tool", { tool: tool.id, tier, status: "done", does: "act", action: actionId, external_id: externalId, replayed });
+    const { spec, service, evidence } = this.#planned(tool, input);
+    const { actionId, externalId, replayed } = await actions.perform(runId, lease, spec, service, signal);
+    this.trace("tool", { tool: tool.id, tier, status: "done", does: "act", action: actionId, occasion: spec.key, evidence, external_id: externalId, replayed });
     return { status: "done", content: `${replayed ? "Already done earlier, not repeated" : "Done"}. Reference: ${neutralise(externalId ?? actionId)}` };
+  }
+
+  /** The act a tool describes, with the identity and the prospect that only the runtime sets. */
+  #planned(tool: ActTool, input: Record<string, unknown>) {
+    const { prospect, registry } = this.session;
+    if (prospect === null && tool.kind !== "approval_request") throw new PermanentError(`${tool.id} needs a prospect, but this run is about none`);
+    const { payload, evidence = [], service } = tool.plan(input, this.#scope);
+    const key = businessKey(this.#deps.store.db, tool.id, tool.occasion?.(input, this.#scope) ?? this.#scope.event);
+    return { spec: { kind: tool.kind, scope: prospect ?? "owner", key, service: service.name, payload, registryVersions: registry.versions }, service, evidence };
   }
 
   #read(tool: Extract<AgentTool, { does: "read" }>, input: Record<string, unknown>): string {
@@ -226,7 +235,7 @@ export class AgentRun {
 
 /** Refusals that say what was wrong with this one call. Everything else stops the run, and the worker decides what happens. */
 function canReact(error: unknown): error is Error {
-  return [AccessError, MemoryError, ActionConflictError, ActionFailedError, NotAuthorizedError].some((type) => error instanceof type);
+  return [AccessError, MemoryError, ActionConflictError, ActionFailedError, NotAuthorizedError, WordingError].some((type) => error instanceof type);
 }
 
 function howToWork(turn: number, limit: number): string {

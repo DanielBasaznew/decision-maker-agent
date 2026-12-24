@@ -6,6 +6,8 @@ import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { json } from "node:stream/consumers";
 import { AGENT_WORKFLOW } from "../../src/executor/executor.ts";
+import { Memory } from "../../src/memory/memory.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
 import { Store } from "../../src/store/store.ts";
 import { delay } from "../../src/util.ts";
 import { call, finish as finishTurn, say, turnOf } from "../support/agent-bench.ts";
@@ -57,8 +59,15 @@ export async function setUpAgent(t: TestContext, options: MockOptions) {
   const served = await serve(state, options);
   const provider = new MockProvider();
   await provider.start();
-  provider.script = (body) => (turnOf(body) === 1 ? say(call("read_pilot_spec"), call("submit_pilot_order", { order: "pilot-1", product: "delivery-harness" })) : say(finishTurn(["submit_pilot_order"])));
+  provider.script = (body) => (turnOf(body) === 1 ? say(call("read_pilot_spec"), call("submit_pilot_order", { product: "delivery-harness" })) : say(finishTurn(["submit_pilot_order"])));
   const store = new Store(state.path);
+  // The customer's agreement, which the order carries out.
+  const memory = new Memory(store, loadRegistry("registries"));
+  store.queue.accept({ source: "mail", eventId: "agreed", kind: "message", payload: { prospect: "larch-labs", person: "ada", text: "We agree to the pilot." } }, { workflow: "test", maxAttempts: 1 });
+  store.db.run("UPDATE jobs SET state = 'done'");
+  store.db.run("UPDATE runs SET state = 'succeeded'");
+  const value = { product: { id: "delivery-harness", version: "1.0.0" }, scope: "Release checks for one repository", agreed_on: "2027-01-04", missing: [] };
+  memory.write({ kind: "pilot_specification", key: "pilot", value, source: { event: { source: "mail", eventId: "agreed" } }, confidence: "confirmed" }, { by: "test", prospect: "larch-labs" });
   const payload = { agent: "pilot", trigger: "pilot_agreed", prospect: "larch-labs", instruction: "Order the agreed pilot." };
   const { runId } = store.queue.accept({ source: "runtime", eventId: "task-1", kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
   t.after(() => { store.close(); provider.stop(); served.close(); state.remove(); });

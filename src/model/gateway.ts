@@ -153,9 +153,10 @@ export class ModelGateway {
     const tools = request.tools ?? [];
     const toolChoice = request.toolChoice ?? "auto";
     const maxOutputTokens = Math.min(request.maxOutputTokens ?? Infinity, agent.model.max_output_tokens, model.max_output_tokens);
-    if (model.tool_calls === "native") return { model, system: request.system, messages: request.messages, tools, toolChoice, maxOutputTokens };
+    const reasoningEffort = agent.model.reasoning_effort ?? model.reasoning_effort;
+    if (model.tool_calls === "native") return { model, system: request.system, messages: request.messages, tools, toolChoice, maxOutputTokens, reasoningEffort };
     const system = tools.length > 0 ? describeTools(request.system, tools, toolChoice === "required") : request.system;
-    return { model, system, messages: flatten(request.messages), tools: [], toolChoice, maxOutputTokens };
+    return { model, system, messages: flatten(request.messages), tools: [], toolChoice, maxOutputTokens, reasoningEffort };
   }
 
   /** Waits for the provider's limits. An owner limit is final and throws at once. */

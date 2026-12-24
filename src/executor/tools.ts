@@ -4,7 +4,8 @@ import { PermanentError } from "../errors.ts";
 import type { AgentSession } from "../memory/session.ts";
 import type { Registry } from "../registry/load.ts";
 import type { RegistryData } from "../registry/schema.ts";
-import type { ActionSpec } from "../store/actions.ts";
+import type { Occasion } from "../actions/identity.ts";
+import type { ActionKind } from "../store/actions.ts";
 
 /** What a tool gets to work with. The session decides what may be read and written, not the tool. */
 export interface ToolScope {
@@ -40,11 +41,17 @@ export interface RecordTool<I extends z.ZodObject = z.ZodObject> extends Common<
   record(input: z.infer<I>, scope: ToolScope): string;
 }
 
-/** Has an effect outside. It only describes the act; ActionRunner carries it out, once. */
+/**
+ * Has an effect outside. It only describes the act; ActionRunner carries it out, once. It does not name the act: the runtime
+ * builds the identity from the tool and the occasion, and the prospect is the one of the task.
+ */
 export interface ActTool<I extends z.ZodObject = z.ZodObject> extends Common<I> {
   does: "act";
-  /** key must name the business act, such as "follow-up-1". A tool call's ID would change when a turn is repeated. */
-  plan(input: z.infer<I>, scope: ToolScope): { act: Omit<ActionSpec, "service" | "registryVersions">; service: ExternalService };
+  kind: ActionKind;
+  /** The stored event the act answers or follows from. Without it, the event of the task. Never something the model wrote. */
+  occasion?(input: z.infer<I>, scope: ToolScope): Occasion;
+  /** payload is all the service gets. evidence stays in our records. Throws WordingError when the agent must word it differently. */
+  plan(input: z.infer<I>, scope: ToolScope): { payload: unknown; evidence?: string[]; service: ExternalService };
 }
 
 export type AgentTool = ReadTool | RecordTool | ActTool;

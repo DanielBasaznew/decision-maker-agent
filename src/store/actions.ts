@@ -22,7 +22,7 @@ export interface ActionSpec {
   kind: ActionKind;
   /** Whom or what it concerns, for example a prospect. */
   scope: string;
-  /** Names this one business act within the scope, for example "follow-up-1". Never a random value: a retry must find the same row. */
+  /** Names this one business act within the scope. Agents' acts get it from identity.ts. Never random and never from a model: a retry must find the same row. */
   key: string;
   /** The service that carries it out. Part of the request, so one order cannot go out through two channels. */
   service: string;
@@ -92,15 +92,23 @@ export class ActionLedger {
     return this.#db.all<HistoryRow>("SELECT attempt, state, note, external_id, at FROM action_history WHERE action_id = ? ORDER BY id", id);
   }
 
-  /** Records the intent, or returns the row of the same act. Refuses the same act with another service or content. */
+  /**
+   * Records the intent, or returns the row of the same act. While nothing was sent, or it certainly was not applied, the act may
+   * still be worded differently, and the newest content counts. After that, other content or another service is refused.
+   */
   record(runId: string, spec: ActionSpec): ActionRow {
     if (Object.keys(spec.registryVersions).length === 0) throw new PermanentError("an action must name the registry versions it is based on");
     const id = actionId(spec.kind, spec.scope, spec.key);
     const hash = fingerprint([spec.service, spec.payload]);
     const known = this.get(id);
     if (known) {
-      if (known.request_sha256 !== hash) throw new ActionConflictError(`${spec.kind} "${spec.key}" for ${spec.scope} is already recorded with a different service or content`);
-      return known;
+      const same = known.request_sha256 === hash;
+      if (!same && known.state !== "pending") throw new ActionConflictError(`${spec.kind} "${spec.key}" for ${spec.scope} is already recorded as ${known.state.replace("_", " ")}, with a different service or content; it is not sent again`);
+      if (known.state !== "pending") return known;
+      this.#db.run("UPDATE action_ledger SET service = ?, payload_json = ?, request_sha256 = ?, registry_versions_json = ?, run_id = ?, updated_at = ? WHERE action_id = ? AND state = 'pending'",
+        spec.service, canonicalJson(spec.payload), hash, canonicalJson(spec.registryVersions), runId, this.#now(), id);
+      if (!same) this.#note(id, "replaced by other content; the earlier one was not sent");
+      return this.get(id)!;
     }
     const now = this.#now();
     this.#db.run(
@@ -111,8 +119,12 @@ export class ActionLedger {
     return this.get(id)!;
   }
 
-  /** pending -> in_progress, or uncertain -> in_progress where the service recognises the key. attempts identifies this send. */
-  begin(id: string, from: "pending" | "uncertain", leaseToken: string): ActionRow {
+  /**
+   * pending -> in_progress, or uncertain -> in_progress where the service recognises the key. attempts identifies this send.
+   * request: what the caller is about to send. Refused when another worker has replaced the content meanwhile.
+   */
+  begin(id: string, from: "pending" | "uncertain", leaseToken: string, request: string): ActionRow {
+    if (this.get(id)?.request_sha256 !== request) throw new ActionConflictError(`action ${id} was replaced by other content before it was sent`);
     const now = this.#now();
     const { changes } = this.#db.run(
       `UPDATE action_ledger SET state = 'in_progress', attempts = attempts + 1, lease_token = ?, first_dispatched_at = COALESCE(first_dispatched_at, ?), last_dispatched_at = ?, updated_at = ?

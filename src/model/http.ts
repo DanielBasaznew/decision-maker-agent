@@ -47,12 +47,12 @@ export class OpenAiTransport implements Transport {
   }
 }
 
-function encode({ model, system, messages, tools, toolChoice, maxOutputTokens }: WireRequest): Record<string, unknown> {
+function encode({ model, system, messages, tools, toolChoice, maxOutputTokens, reasoningEffort }: WireRequest): Record<string, unknown> {
   return {
     model: model.id,
     max_tokens: maxOutputTokens,
     messages: [{ role: "system", content: system }, ...messages.map(encodeMessage)],
-    ...(model.reasoning_effort ? { reasoning_effort: model.reasoning_effort } : {}),
+    ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     ...(tools.length > 0 ? {
       tools: tools.map(({ name, description, inputSchema }) => ({ type: "function", function: { name, description, parameters: inputSchema } })),
       tool_choice: toolChoice,

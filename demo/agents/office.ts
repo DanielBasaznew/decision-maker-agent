@@ -23,12 +23,13 @@ const TASKS: TaskPayload[] = [
   { agent: "research", trigger: "task_assigned", prospect: larch, product, instruction: "Check what we know about this team against the product's fit criteria. Then ask the one discovery question that matters most." },
   { agent: "outreach", trigger: "follow_up_due", prospect: larch, product, instruction: "Send one short follow-up of at most 60 words that names our promise about the sandbox checklist. Claim only what the offer allows." },
   { agent: "conversation", trigger: "inbound_reply", prospect: larch, product, instruction: "Answer the latest message of this team in at most 80 words, and save what it tells us." },
-  { agent: "pilot", trigger: "pilot_agreed", prospect: larch, product, instruction: "The team has agreed to the pilot. Read the specification, then order the pilot as pilot-1 from the delivery channel. The runtime asks the owner before the order goes out." },
+  { agent: "pilot", trigger: "pilot_agreed", prospect: larch, product, instruction: "The team has agreed to the pilot. Read the specification, then order the pilot from the delivery channel. The runtime asks the owner before the order goes out." },
 ];
 
-export function addTasks(s: Scenario): Map<string, string> {
+export function addTasks(s: Scenario, agents = TASKS.map((task) => task.agent), prefix = "task-"): Map<string, string> {
+  s.agree();
   const { source } = s.reply("Thanks. Could it run on two repositories, and does it work without anybody watching? We release on Thursdays.");
-  return new Map(TASKS.map((task) => [task.agent, addTask(s, `task-${task.agent}`, task.agent === "conversation" ? { ...task, about: source.event } : task)]));
+  return new Map(TASKS.filter((task) => agents.includes(task.agent)).map((task) => [task.agent, addTask(s, `${prefix}${task.agent}`, task.agent === "conversation" ? { ...task, about: source.event } : task)]));
 }
 export function addTask(s: Scenario, eventId: string, payload: TaskPayload): string {
   return s.store.queue.accept({ source: "runtime", eventId, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 3 }).runId;

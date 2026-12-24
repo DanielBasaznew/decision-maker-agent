@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import * as z from "zod";
 import { mockTools } from "../../demo/agents/mock-tools.ts";
 import { closedGate } from "../../src/executor/gate.ts";
-import { defineTool, Toolbox, type ToolScope } from "../../src/executor/tools.ts";
+import { defineTool, Toolbox } from "../../src/executor/tools.ts";
 import { NotAuthorizedError } from "../../src/errors.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { AgentBench, call, finish, lastResults, offered, say, systemOf, turnOf } from "../support/agent-bench.ts";
@@ -33,6 +33,7 @@ describe("one executor for all five agents", () => {
       assert.ok(system.includes(agent.instructions[0]!) && system.includes(`Task of the ${id}`));
       assert.deepEqual(offered(body(i)), [...agent.tools.map(({ tool }) => tool).filter((tool) => tool !== "book_call"), "finish"]);
       assert.equal(body(i).max_tokens, agent.model.max_output_tokens);
+      assert.equal(body(i).reasoning_effort, agent.model.reasoning_effort ?? registry.models.models[0]!.reasoning_effort);
       assert.deepEqual([bench.record(runs[i]!).agent_id, bench.result(runs[i]!).status], [id, "done"]);
       const [started] = bench.steps(runs[i]!, "started");
       assert.deepEqual(started.tools_not_built, id === "conversation" ? ["book_call"] : []);
@@ -74,7 +75,7 @@ describe("the loop of model and tools", () => {
     assert.equal(bench.service.effects, 1);
     const [prospect, offer] = lastResults(body(1));
     assert.match(prospect!, /^<<DATA read_prospect>>[^]*Twelve people/);
-    assert.match(offer!, /^\{"claims"|^\{"pricing"/, "what the owner approved is not marked as data of others");
+    assert.match(offer!, /^\[\{"reference":"\{\{EV-P1-01/, "what the owner approved is not marked as data of others");
     assert.match(lastResults(body(2))[0]!, /^Done\. Reference: ext-1$/);
     assert.deepEqual([bench.store.db.all("SELECT * FROM graph_checkpoints").length, bench.store.db.all("SELECT * FROM graph_writes").length], [0, 0], "a finished run keeps no graph state");
   });
@@ -169,11 +170,11 @@ describe("a result is compared with what happened", () => {
     script(cut, say(finish()));
     bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "succeeded");
-    assert.match(lastResults(body(1)).at(-1)!, /cut off at the limit of 800 output tokens, and nothing in it was done/);
+    assert.match(lastResults(body(1)).at(-1)!, /cut off at the limit of 2000 output tokens, and nothing in it was done/);
     script(cut);
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "failed");
-    assert.match(bench.run(runId).last_error!, /ended 2 turns without a result; the last answer was cut off at the limit of 800 output tokens/);
+    assert.match(bench.run(runId).last_error!, /ended 2 turns without a result; the last answer was cut off at the limit of 2000 output tokens/);
   });
 
   it("the agent can repair it", async () => {
@@ -193,8 +194,8 @@ describe("a result is compared with what happened", () => {
 
 describe("proposals that must not run", () => {
   it("unknown tools, tools of another agent, wrong input and too many calls are refused, each with its reason", async () => {
-    const many = Array.from({ length: 5 }, (_, i) => call("draft_message", { purpose: `d${i}`, text: "x" }));
-    script(say(call("delete_everything"), call("submit_pilot_order", { order: "o1", product: "delivery-harness" }), call("send_message", { text: 5 }), call("send_message", "{not json"), ...many), say(finish()));
+    const many = Array.from({ length: 5 }, (_, i) => call("draft_message", { text: `x${i}` }));
+    script(say(call("delete_everything"), call("submit_pilot_order", { product: "delivery-harness" }), call("send_message", { text: 5 }), call("send_message", "{not json"), ...many), say(finish()));
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "succeeded");
     const results = lastResults(body(1));
@@ -218,11 +219,11 @@ describe("proposals that must not run", () => {
   it("the closed gate lets an agent read and note, and nothing else", async () => {
     bench.gate = closedGate;
     const proposals: Record<string, ReturnType<typeof call>[]> = {
-      lead: [call("read_pipeline"), call("ask_owner", { subject: "s", question: "May we?" }), call("delegate_task", { key: "k", agent: "research", task: "t" })],
+      lead: [call("read_pipeline"), call("ask_owner", { question: "May we?" }), call("delegate_task", { key: "k", agent: "research", task: "t" })],
       research: [call("read_prospect"), call("save_memory", { key: "size", text: "Twelve", important: false }), call("ask_discovery_question", { purpose: "q", person: null, text: "Who decides?" })],
-      outreach: [call("draft_message", { purpose: "p", text: "t" }), hello()],
+      outreach: [call("draft_message", { text: "t" }), hello()],
       conversation: [call("read_thread"), call("set_opt_out", { person: "bo" }), call("send_reply", { purpose: "r", person: null, text: "t" })],
-      pilot: [call("read_pilot_spec"), call("request_approval", { subject: "s", summary: "t" }), call("submit_pilot_order", { order: "o", product: "delivery-harness" }), call("send_status_update", { purpose: "u", person: null, text: "t" })],
+      pilot: [call("read_pilot_spec"), call("request_approval", { summary: "t" }), call("submit_pilot_order", { product: "delivery-harness" }), call("send_status_update", { purpose: "u", person: null, text: "t" })],
     };
     for (const [agent, calls] of Object.entries(proposals)) {
       script(say(...calls), say(finish()));
@@ -273,8 +274,8 @@ describe("proposals that must not run", () => {
 
 describe("a tool's own checks", () => {
   const tool = (change: object) => new Toolbox([defineTool({
-    id: "send_message", description: "d", does: "act", input: z.strictObject({ text: z.string() }),
-    plan: ({ text }: { text: string }, { session }: ToolScope) => ({ service: bench.service, act: { kind: "message", scope: session.prospect!, key: "k", payload: { text } } }), ...change,
+    id: "send_message", description: "d", does: "act", kind: "message", input: z.strictObject({ text: z.string() }),
+    plan: ({ text }: { text: string }) => ({ service: bench.service, payload: { text } }), ...change,
   } as never)]);
 
   it("a rule that a JSON schema cannot express, and that the gateway therefore cannot check, still holds", async () => {
@@ -285,13 +286,17 @@ describe("a tool's own checks", () => {
     assert.equal(bench.service.calls, 0);
   });
 
-  it("an act for a prospect other than that of the task is a fault of the tool: the run fails and nothing is sent", async () => {
+  it("a tool cannot choose the prospect or the name of its act; an occasion that nobody received stops the run", async () => {
     script(say(call("send_message", { text: "t" })), say(finish()));
     const runId = bench.assign("outreach");
-    const plan = () => ({ service: bench.service, act: { kind: "message", scope: "brine-works", key: "k", payload: {} } });
-    assert.equal(await bench.worker({ tools: tool({ plan }) }).runNext(), "failed");
-    assert.match(bench.run(runId).last_error!, /planned an act for brine-works, but this run is about larch-labs/);
-    assert.equal(bench.service.calls, 0);
+    const plan = () => ({ service: bench.service, payload: { text: "t" }, scope: "brine-works", key: "mine" });
+    assert.equal(await bench.worker({ tools: tool({ plan }) }).runNext(), "succeeded");
+    const row = bench.store.actions.inState("succeeded").find((entry) => entry.run_id === runId)!;
+    assert.deepEqual([row.scope, row.business_key], ["larch-labs", "send_message runtime/task-1"]);
+    const second = bench.assign("outreach");
+    assert.equal(await bench.worker({ tools: tool({ occasion: () => ({ source: "mail", eventId: "invented" }) }) }).runNext(), "failed");
+    assert.match(bench.run(second).last_error!, /names event mail\/invented, which was never received/);
+    assert.equal(bench.service.effects, 1);
   });
 });
 
@@ -343,7 +348,7 @@ describe("the tools and the catalog must agree", () => {
   it("an unknown tool, a doubled one, and an outside act without the ledger are refused at the start", () => {
     const make = (id: string, does: "record" | "act") => defineTool(does === "record"
       ? { id, description: "d", does, input: z.strictObject({}), record: () => "" }
-      : { id, description: "d", does, input: z.strictObject({}), plan: () => ({ service: service(), act: { kind: "message", scope: "s", key: "k", payload: {} } }) });
+      : { id, description: "d", does, kind: "message", input: z.strictObject({}), plan: () => ({ service: service(), payload: {} }) });
     assert.throws(() => bench.worker({ tools: new Toolbox([make("fly", "record")]) }), /fly is not in the catalog/);
     assert.throws(() => bench.worker({ tools: new Toolbox([make("send_message", "record")]) }), /cannot be a "record" tool/);
     assert.throws(() => bench.worker({ tools: new Toolbox([make("read_thread", "act")]) }), /cannot be a "act" tool/);

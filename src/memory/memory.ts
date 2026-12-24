@@ -26,6 +26,13 @@ export interface OptOut {
   at: string;
 }
 
+export interface Agreement {
+  specification: Entry<"pilot_specification">;
+  /** The message in which they agreed. */
+  event: { source: string; eventId: string };
+  message: string;
+}
+
 export interface ForgetResult {
   forgotten: number;
   /** Open promises that went with it. The owner should know, because nothing will remind us of them. */
@@ -159,6 +166,19 @@ export class Memory {
     return this.store.db.all<{ id: string }>(
       `SELECT prospect_id AS id FROM memory_entries WHERE prospect_id IS NOT NULL UNION SELECT prospect_id FROM prospect_controls UNION SELECT prospect_id FROM memory_tombstones
        UNION SELECT scope FROM action_ledger WHERE kind IN ('message', 'pilot_order') ORDER BY id`).map((row) => row.id).filter((id) => ProspectId.safeParse(id).success);
+  }
+
+  /**
+   * The customer's agreement to a pilot: the one confirmed specification for the product, taken from a message of theirs.
+   * undefined when there is none, or when several are current and nobody can say which was agreed.
+   */
+  agreement(prospect: string, product: string): Agreement | undefined {
+    const [specification, ...others] = (this.entries({ prospect, kinds: ["pilot_specification"] }) as Entry<"pilot_specification">[]).filter(({ value }) => value.product.id === product);
+    if (!specification || others.length > 0 || specification.confidence !== "confirmed") return undefined;
+    const event = this.store.db.get<{ source: string; event_id: string; payload_json: string }>("SELECT source, event_id, payload_json FROM inbound_events WHERE 'event ' || source || '/' || event_id = ?", specification.source);
+    const reply = event && ReplyPayload.safeParse(JSON.parse(event.payload_json));
+    if (!reply?.success || reply.data.prospect !== prospect) return undefined;
+    return { specification, event: { source: event!.source, eventId: event!.event_id }, message: reply.data.text };
   }
 
   // ---- Opt-out ---------------------------------------------------------------------------------

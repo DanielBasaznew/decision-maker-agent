@@ -22,7 +22,7 @@ describe("the demonstration of the five agents", () => {
   it("the live version sends nothing without a key", () => {
     const dir = mkdtempSync(join(tmpdir(), "dma-demo-"));
     try {
-      const { status, stderr } = node("demo/agents/live.ts", [], { DMA_STATE_DIR: dir });
+      const { status, stderr } = node("demo/agents/live.ts", ["1", "outreach"], { DMA_STATE_DIR: dir });
       assert.notEqual(status, 0);
       assert.match(stderr, /key/i);
     } finally {

@@ -1,5 +1,5 @@
 import { PermanentError, WaitError } from "../errors.ts";
-import type { ActionRow, ActionSpec } from "../store/actions.ts";
+import { ActionConflictError, actionId, type ActionRow, type ActionSpec } from "../store/actions.ts";
 import type { Lease } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
@@ -51,21 +51,29 @@ export class ActionRunner {
   async perform(runId: string, lease: Lease, spec: ActionSpec, service: ExternalService, signal: AbortSignal): Promise<ActionOutcome> {
     if (service.name !== spec.service) throw new PermanentError(`the action names ${spec.service}, but the adapter is ${service.name}`);
     const { queue, actions } = this.#store;
-    let row = queue.fenced(lease, () => actions.record(runId, spec));
-    const { action_id: id } = row;
-    if (row.state === "succeeded") return outcome(row, true);
-
-    if (row.state === "in_progress") {
-      if (queue.isLive(row.lease_token!)) throw new ActionUncertainError(`another worker is sending ${label(row)}`);
-      queue.fenced(lease, () => actions.uncertain(id, row.attempts, "the worker stopped while sending; the result is unknown"));
-      row = actions.get(id)!;
-    }
-    if (row.state === "uncertain") row = await this.#reconcile(row, lease, service, signal);
-    // Reconciliation may have found it.
+    // What was sent earlier is cleared up first, also when this proposal has other content. Otherwise it would stay unknown.
+    let earlier = actions.get(actionId(spec.kind, spec.scope, spec.key));
+    if (earlier?.state === "in_progress" || earlier?.state === "uncertain") earlier = await this.#settled(earlier, lease, service, signal);
+    if (earlier?.state === "needs_owner") throw this.#waitForOwner(earlier);
+    const row = queue.fenced(lease, () => actions.record(runId, spec));
     if (row.state === "succeeded") return outcome(row, true);
     if (row.state === "failed") throw new ActionFailedError(`${label(row)} failed: ${row.last_error}`);
+    if (row.state === "in_progress") throw new ActionUncertainError(`another worker is sending ${label(row)}`);
     if (row.state === "needs_owner") throw this.#waitForOwner(row);
     return this.#send(row, lease, service, signal);
+  }
+
+  /** Looks up what became of an interrupted or unclear send. It sends nothing. */
+  async #settled(row: ActionRow, lease: Lease, service: ExternalService, signal: AbortSignal): Promise<ActionRow> {
+    const { queue, actions } = this.#store;
+    const { action_id: id, attempts } = row;
+    if (row.state === "in_progress") {
+      if (queue.isLive(row.lease_token!)) throw new ActionUncertainError(`another worker is sending ${label(row)}`);
+      queue.fenced(lease, () => actions.uncertain(id, attempts, "the worker stopped while sending; the result is unknown"));
+      row = actions.get(id)!;
+    }
+    if (service.name !== row.service) throw new ActionConflictError(`${label(row)} was sent through ${row.service} with an unknown result; ${service.name} cannot settle it`);
+    return this.#reconcile(row, lease, service, signal);
   }
 
   /** Records what the owner found out and lets the waiting run continue. Who may call this is checked in Step 11. */
@@ -90,7 +98,7 @@ export class ActionRunner {
     signal.throwIfAborted();
     const { attempts } = queue.fenced(lease, () => {
       this.#authorize(actions.get(id)!);
-      return actions.begin(id, earlierUnknown ? "uncertain" : "pending", lease.token);
+      return actions.begin(id, earlierUnknown ? "uncertain" : "pending", lease.token, row.request_sha256);
     });
     try {
       const receipt = await withDeadline(this.#sendTimeoutMs, signal, (limited) => service.send(request(row, limited)));

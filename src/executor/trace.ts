@@ -39,8 +39,8 @@ export function exportTrace(store: Store, runId: string, gitSha: string): TraceL
       };
     }
     if (kind === "tool") {
-      const { tool, tier, status, action, external_id, replayed, reason } = detail;
-      return { ...line, action: tool, policy_tier: tier ?? null, result: replayed ? "done earlier" : status, ...(action ? { idempotency_key: action, external_id } : {}), ...(reason ? { reason } : {}) };
+      const { tool, tier, status, action, external_id, replayed, reason, occasion, evidence } = detail;
+      return { ...line, action: tool, policy_tier: tier ?? null, result: replayed ? "done earlier" : status, ...(action ? { idempotency_key: action, external_id, occasion, evidence } : {}), ...(reason ? { reason } : {}) };
     }
     return { ...line, detail: kind === "started" || kind === "resumed" ? { event: detail["event"], tools: detail["tools"], tools_not_built: detail["tools_not_built"] } : detail };
   });

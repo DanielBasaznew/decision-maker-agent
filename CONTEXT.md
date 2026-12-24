@@ -163,9 +163,9 @@ Token and turn limits below are **approved initial engineering targets** (`2026-
 | --- | ---: | ---: | ---: | ---: |
 | `lead` | 8 | 1,200 | 80,000 | `$0.50` *(only if paid API authorized)* |
 | `research` | 6 | 1,000 | 120,000 | `$0.50` *(only if paid API authorized)* |
-| `outreach` | 4 | 800 | 100,000 | `$0.50` *(only if paid API authorized)* |
+| `outreach` | 4 | 2,000 | 100,000 | `$0.50` *(only if paid API authorized)* |
 | `conversation` | 6 | 1,000 | 160,000 | `$0.75` *(only if paid API authorized)* |
-| `pilot` | 5 | 800 | 40,000 | `$0.25` *(only if paid API authorized)* |
+| `pilot` | 5 | 2,000 | 40,000 | `$0.25` *(only if paid API authorized)* |
 | **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |
 

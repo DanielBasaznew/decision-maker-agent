@@ -39,7 +39,8 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 ## Executor
 
 - Follow [src/executor/README.md](src/executor/README.md). LangChain and LangGraph are imported only in `graph.ts` and `saver.ts`. No file there names an agent.
-- A tool is a `read`, a `record` or an `act`. An `act` only describes what to send. Its key names the business act, never a tool call's ID.
+- A tool is a `read`, a `record` or an `act`. An `act` only describes what to send. The runtime builds its identity from the tool and the stored event it answers ([identity.ts](src/actions/identity.ts)). No input of a tool may name an act.
+- What a prospect reads goes through [wording.ts](src/messages/wording.ts): claims, limitations and prices are references that become the registry's own words.
 - Every tool call goes through `AgentRun.useTool` and the gate. Never give LangChain a tool function that does something.
 - Do not set LangGraph's `maxConcurrency`: it loses tool calls. Do not switch LangSmith tracing on.
 

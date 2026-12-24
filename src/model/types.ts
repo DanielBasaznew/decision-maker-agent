@@ -92,6 +92,8 @@ export interface WireRequest {
   tools: ToolSpec[];
   toolChoice: "auto" | "required";
   maxOutputTokens: number;
+  /** null: the provider's own default. */
+  reasoningEffort: string | null;
 }
 
 export interface WireAnswer {

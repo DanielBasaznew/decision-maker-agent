@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from ARCHITECTURE.md section 3 and CONTEXT.md sections 3 and 6."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Room for 2,000 output tokens and the lowest thinking level that Google documents for the model, because hidden thinking cut off two answers in the live trial (DEC-10). A claim is written as a reference, so its approved words reach the prospect and its evidence ID does not."
     }
   ],
   "id": "outreach",
@@ -21,13 +27,14 @@
   },
   "instructions": [
     "Write to one person about one problem they are likely to have. Keep it short and sound like a person.",
-    "Use an approved template. Use only claims listed for the product, and record the evidence ID of each one with the draft.",
+    "Use an approved template. Use only claims listed for the product. Write a claim as its reference in double braces, such as {{EV-…}}. It is replaced by the approved words.",
     "Do not state a price in a first message. Do not suggest that a discount is possible.",
     "Stop when the contact limit is reached. When a prospect replies, hand the thread to the conversation agent."
   ],
   "model": {
     "profile": "drafting",
-    "max_output_tokens": 800
+    "max_output_tokens": 2000,
+    "reasoning_effort": "minimal"
   },
   "budget": {
     "turns_per_task": 4,

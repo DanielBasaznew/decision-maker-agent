@@ -210,7 +210,7 @@ describe("reconciliation that gives no clear answer", () => {
 
 describe("workers that overlap", () => {
   it("an action that another live worker is sending is left alone", async () => {
-    store.queue.fenced(claim.lease, () => { store.actions.record(claim.run.run_id, order()); store.actions.begin(id, "pending", claim.lease.token); });
+    store.queue.fenced(claim.lease, () => { store.actions.record(claim.run.run_id, order()); store.actions.begin(id, "pending", claim.lease.token, store.actions.get(id)!.request_sha256); });
     const second = claimOne(store, "e2");
     await assert.rejects(runner.perform(second.run.run_id, second.lease, order(), service, new AbortController().signal), /another worker is sending/);
     assert.deepEqual([stateOf(), service.calls], ["in_progress", 0]);

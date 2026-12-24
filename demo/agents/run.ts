@@ -21,13 +21,13 @@ const finish = (summary: string, acts: string[] = []): Call => ["finish", { stat
 
 /** What the script answers in each turn. Agents are told apart by the tools they are offered. */
 const SCRIPT: Record<string, Call[][]> = {
-  read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { subject: "hospitals", question: "A hospital asked for a demo. May we answer?" }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
-  read_product: [[["read_prospect", {}], ["read_product", {}]], [["ask_discovery_question", { purpose: "budget-owner", person: "ada", text: "Who decides about the budget for tooling?" }]], [finish("Asked who decides about the budget.", ["ask_discovery_question"])]],
+  read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { question: "A hospital asked for a demo. May we answer?" }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
+  read_product: [[["read_prospect", {}], ["read_product", {}]], [["ask_discovery_question", { person: "ada", text: "Who decides about the budget for tooling?" }]], [finish("Asked who decides about the budget.", ["ask_discovery_question"])]],
   // Also proposes an order, which this agent has no tool for.
-  draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { order: "o-1", product: "delivery-harness" }]], [["send_message", { purpose: "checklist", person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],
+  draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { product: "delivery-harness" }]], [["send_message", { person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],
   // Claims a call that never happened, and corrects it when the review says so.
-  read_thread: [[["read_thread", {}], ["save_memory", { key: "release-day", text: "Releases on Thursdays", important: false }]], [["send_reply", { purpose: "two-repositories", person: "ada", text: "The pilot covers one repository. A person has to approve each step." }]], [finish("Answered and booked a call.", ["send_reply", "book_call"])], [finish("Answered. No call is booked.", ["send_reply"])]],
-  read_pilot_spec: [[["read_pilot_spec", {}], ["submit_pilot_order", { order: "pilot-1", product: "delivery-harness" }]], [finish("The approved pilot is ordered.", ["submit_pilot_order"])]],
+  read_thread: [[["read_thread", {}], ["save_memory", { key: "release-day", text: "Releases on Thursdays", important: false }]], [["send_reply", { person: "ada", text: "The pilot covers one repository. A person has to approve each step." }]], [finish("Answered and booked a call.", ["send_reply", "book_call"])], [finish("Answered. No call is booked.", ["send_reply"])]],
+  read_pilot_spec: [[["read_pilot_spec", {}], ["submit_pilot_order", { product: "delivery-harness" }]], [finish("The approved pilot is ordered.", ["submit_pilot_order"])]],
 };
 
 class ScriptedModel implements Transport {

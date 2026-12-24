@@ -3,7 +3,7 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActionRow } from "../store/actions.ts";
 import { errorMessage } from "../util.ts";
-import type { ForgetResult, Memory, OptOut } from "./memory.ts";
+import type { Agreement, ForgetResult, Memory, OptOut } from "./memory.ts";
 import { KINDS, ProspectId, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
 
 /** The agent's record does not allow this. */
@@ -100,6 +100,12 @@ export class AgentSession {
     this.#allowSource(kind === "pilot_order" ? "order_status" : "approval_status");
     if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
     return this.#memory.actions(kind, this.#prospect ?? undefined).map(({ action_id, business_key, service, state, external_id, updated_at }) => ({ action_id, business_key, service, state, external_id, updated_at }));
+  }
+
+  /** What the customer of this task agreed to for one product. */
+  agreement(product: string): Agreement | undefined {
+    this.#allow("read", "operational");
+    return this.#memory.agreement(this.#needProspect(), product);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */

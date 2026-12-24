@@ -137,7 +137,13 @@ export const AgentSchema = z.strictObject({
   role: text,
   goal: z.strictObject({ statement: text, measures: z.array(slug).min(1) }),
   instructions: texts,
-  model: z.strictObject({ profile: slug, max_output_tokens: count }),
+  model: z.strictObject({
+    profile: slug,
+    /** A model's hidden thinking counts against it too. */
+    max_output_tokens: count,
+    /** Overrides the setting of the model's own record for this agent. The provider must document it for the model. */
+    reasoning_effort: text.optional(),
+  }),
   budget: z.strictObject({ turns_per_task: count, tokens_per_day: count, usd_per_day_if_paid_use_is_authorized: cap }),
   tools: z.array(z.strictObject({ tool: slug, tier })).min(1),
   policies: z.array(ruleId).min(1),

@@ -18,7 +18,7 @@ afterEach(() => bench.close());
 
 const script = (...turns: Reply[]) => { bench.provider.script = (body) => turns[Math.min(turnOf(body), turns.length) - 1]!; };
 const hello = (purpose = "first", text = "Hello Ada") => call("send_message", { purpose, person: "ada", text });
-const order = call("submit_pilot_order", { order: "pilot-1", product: "delivery-harness" });
+const order = call("submit_pilot_order", { product: "delivery-harness" });
 const saved = () => bench.store.db.get<{ n: number }>("SELECT (SELECT COUNT(*) FROM graph_checkpoints) + (SELECT COUNT(*) FROM graph_writes) AS n")!.n;
 /** Claims the run's job as another worker would, after the first lease has ended. */
 const takeOver = () => { bench.scenario.wall = (bench.scenario.wall ?? Date.now()) + 120_000; return bench.store.queue.claim("other", 60_000)!; };
@@ -354,7 +354,7 @@ describe("what the graph state holds", () => {
   });
 
   it("the trace names what was used and repeats none of it", async () => {
-    script(say(call("read_prospect"), call("draft_message", { purpose: "p", text: "SECRET DRAFT" }), hello("first", "SECRET MESSAGE")), say(finish([], "SECRET SUMMARY")));
+    script(say(call("read_prospect"), call("draft_message", { text: "SECRET DRAFT" }), hello("first", "SECRET MESSAGE")), say(finish([], "SECRET SUMMARY")));
     const runId = bench.assign("outreach");
     await bench.worker().runNext();
     const trace = JSON.stringify(bench.store.agentRuns.steps(runId));
@@ -373,7 +373,7 @@ describe("the exported trace", () => {
     await bench.worker().runNext();
     const lines = exportTrace(bench.store, runId, "abc123");
     assert.deepEqual(lines.map(({ step }) => step), ["started", "context", "model", "tool", "tool", "context", "model", "review", "finished"]);
-    for (const line of lines) assert.deepEqual([line.run_id, line.git_sha, line["agent_id"], line["trigger"], line["agent_version"], line.sim_day], [runId, "abc123", "outreach", "task_assigned", "1.0.0", bench.scenario.session("lead", null).today]);
+    for (const line of lines) assert.deepEqual([line.run_id, line.git_sha, line["agent_id"], line["trigger"], line["agent_version"], line.sim_day], [runId, "abc123", "outreach", "task_assigned", "1.1.0", bench.scenario.session("lead", null).today]);
     const [, context, model, sent, refused] = lines as any[];
     assert.ok(context.context_summary.sections.length > 3);
     assert.deepEqual([model.model, model.tokens_in, model.tokens_out, model.tokens_total, model.cost_usd, model.attempts], ["gemini-3.5-flash-lite", 100, 20, 130, 0, 1]);

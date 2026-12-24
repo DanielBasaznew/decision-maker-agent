@@ -42,7 +42,7 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 
 ## Limits of this version
 
-- **Gemini counts its hidden thinking against `max_output_tokens`.** With 800, two answers of the outreach agent were cut off before any content. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
+- **Gemini counts its hidden thinking against `max_output_tokens`.** With 800, two answers of the outreach agent were cut off before any content. An agent's record can therefore set its own `reasoning_effort`. Google documents `minimal`, `low`, `medium` and `high` for this model, and thinking cannot be switched off. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
 - Whether the provider's project is free is configured, not detected.
 - Not streamed, text only, one provider at a time.
 - Input is estimated at one token for three bytes until the provider reports the real count.

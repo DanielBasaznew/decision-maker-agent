@@ -2,8 +2,13 @@
 // send goes to a mock service on this machine.
 import * as z from "zod";
 import type { ExternalService } from "../../src/actions/service.ts";
+import { NotAuthorizedError } from "../../src/errors.ts";
 import { defineTool, type AgentTool, type ToolScope } from "../../src/executor/tools.ts";
+import type { Agreement } from "../../src/memory/memory.ts";
 import type { Entry } from "../../src/memory/schema.ts";
+import { passagesOf, renderMessage, type Passage } from "../../src/messages/wording.ts";
+import type { Registry } from "../../src/registry/load.ts";
+import { fingerprint } from "../../src/util.ts";
 
 const nothing = z.strictObject({});
 const text = z.string().min(1).max(1_000);
@@ -12,11 +17,24 @@ const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/);
 const lines = (entries: Entry[]) => entries.map(({ kind, person, value }) => ({ kind, person, value }));
 const learned = (scope: ToolScope) => ({ source: { run: scope.runId } as const, confidence: "inferred" as const });
 
+const HINT = "To state a claim, limitation or price, write its reference in double braces, such as {{EV-…}}: it is replaced by the approved words. One message for each task.";
+const offerOf = (registry: Registry, product: string, kinds: Passage["kind"][]) => passagesOf(registry, registry.product(product)).filter(({ kind }) => kinds.includes(kind)).map(({ ref, text }) => ({ reference: `{{${ref}}}`, says: text }));
+
+/** The agreement that an order carries out. Without one there is nothing to order, whatever the model says. */
+function agreed({ session }: ToolScope, product: string): Agreement {
+  const agreement = session.agreement(product);
+  if (!agreement) throw new NotAuthorizedError(`there is no single confirmed agreement of this customer for ${product} on record`);
+  return agreement;
+}
+
 export function mockTools(service: ExternalService): AgentTool[] {
   const message = (id: string, description: string) => defineTool({
-    id, description, does: "act",
-    input: z.strictObject({ purpose: slug.describe("Names this one message, for example first-message or answer-to-price-question"), person: slug.nullable(), text }),
-    plan: ({ purpose, person, text }, { session }) => ({ service, act: { kind: "message", scope: session.prospect!, key: purpose, payload: { person, text } } }),
+    id, description: `${description} ${HINT}`, does: "act", kind: "message",
+    input: z.strictObject({ person: slug.nullable(), text }),
+    plan: ({ person, text: draft }, { registry }) => {
+      const { text, evidence } = renderMessage(draft, registry);
+      return { service, payload: { person, text }, evidence };
+    },
   });
   return [
     // Reading
@@ -24,12 +42,8 @@ export function mockTools(service: ExternalService): AgentTool[] {
     defineTool({ id: "read_prospect", description: "Returns what we know about the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("prospect", ["fact", "preference", "objection", "question"])) }),
     defineTool({ id: "read_thread", description: "Returns the conversation with the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => session.thread().map(({ direction, person, text }) => ({ direction, person, text })) }),
     defineTool({ id: "read_product", description: "Returns fit criteria and limitations of the live products.", does: "read", authoritative: true, input: nothing, read: (_, { registry }) => registry.liveProducts().map(({ id, summary, customer_fit, limitations }) => ({ id, summary, customer_fit, limitations })) }),
-    defineTool({ id: "read_offer", description: "Returns the price and the claims of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => {
-      // Not the note about who approved the price: it names the owner.
-      const { currency, pilot, after_pilot } = registry.product(product).pricing;
-      return { pricing: { currency, pilot, after_pilot }, claims: registry.sellableClaims(product).map(({ id, claim, qualifier }) => ({ id, claim, qualifier })) };
-    } }),
-    defineTool({ id: "read_evidence", description: "Returns the claims of one product with their evidence.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => registry.sellableClaims(product).map(({ id, claim, qualifier }) => ({ id, claim, qualifier })) }),
+    defineTool({ id: "read_offer", description: "Returns what may be said about one product, with its price.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["claim", "price"]) }),
+    defineTool({ id: "read_evidence", description: "Returns the claims and limitations of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["claim", "limitation"]) }),
     defineTool({ id: "read_pilot_spec", description: "Returns the agreed pilot specification.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("operational", ["pilot_specification"])) }),
     defineTool({ id: "poll_order_status", description: "Returns the state of the pilot orders of this prospect.", does: "read", input: nothing, read: (_, { session }) => session.actions("pilot_order") }),
     // Our own records
@@ -47,8 +61,8 @@ export function mockTools(service: ExternalService): AgentTool[] {
       record: ({ key, text }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `forecast-${key}`, value: { text, status: "open" }, ...learned(scope) }).id}.`,
     }),
     defineTool({
-      id: "draft_message", description: "Notes a draft. It is not sent.", does: "record", input: z.strictObject({ purpose: slug, text }),
-      record: ({ purpose, text }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `draft-${purpose}`, value: { text, status: "open" }, ...learned(scope) }).id}.`,
+      id: "draft_message", description: "Notes a draft. It is not sent.", does: "record", input: z.strictObject({ text }),
+      record: ({ text }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `draft-${fingerprint(scope.event).slice(0, 12)}`, value: { text, status: "open" }, ...learned(scope), keepBoth: true }).id}.`,
     }),
     defineTool({
       id: "set_opt_out", description: "Records that the person of the message, or with null the whole team, wants no more messages.", does: "record", input: z.strictObject({ person: slug.nullable() }),
@@ -60,16 +74,21 @@ export function mockTools(service: ExternalService): AgentTool[] {
     message("send_reply", "Sends a reply to the prospect."),
     message("send_status_update", "Tells the prospect the state of their order."),
     defineTool({
-      id: "ask_owner", description: "Asks the owner a question.", does: "act", input: z.strictObject({ subject: slug, question: text }),
-      plan: ({ subject, question }) => ({ service, act: { kind: "approval_request", scope: "owner", key: subject, payload: { question } } }),
+      id: "ask_owner", description: "Asks the owner a question. One question for each task.", does: "act", kind: "approval_request", input: z.strictObject({ question: text }),
+      plan: ({ question }) => ({ service, payload: { question } }),
     }),
     defineTool({
-      id: "request_approval", description: "Asks the owner to approve the pilot of this prospect.", does: "act", input: z.strictObject({ subject: slug, summary: text }),
-      plan: ({ subject, summary }, { session }) => ({ service, act: { kind: "approval_request", scope: session.prospect!, key: subject, payload: { summary } } }),
+      id: "request_approval", description: "Tells the owner about the pilot of this prospect.", does: "act", kind: "approval_request", input: z.strictObject({ summary: text }),
+      plan: ({ summary }) => ({ service, payload: { summary } }),
     }),
     defineTool({
-      id: "submit_pilot_order", description: "Orders the agreed pilot from the delivery channel.", does: "act", input: z.strictObject({ order: slug, product: slug }),
-      plan: ({ order, product }, { session, registry }) => ({ service, act: { kind: "pilot_order", scope: session.prospect!, key: order, payload: { product, version: registry.product(product).version } } }),
+      id: "submit_pilot_order", description: "Orders the agreed pilot of one product from the delivery channel.", does: "act", kind: "pilot_order", input: z.strictObject({ product: slug }),
+      occasion: ({ product }, scope) => ({ ...agreed(scope, product).event, product }),
+      plan: ({ product }, scope) => {
+        const { specification: { value: { scope: work, agreed_on } } } = agreed(scope, product);
+        const { version, pricing: { currency, pilot } } = scope.registry.product(product);
+        return { service, payload: { product, version, price: { currency, amount: pilot.amount }, work, agreed_on } };
+      },
     }),
   ];
 }
