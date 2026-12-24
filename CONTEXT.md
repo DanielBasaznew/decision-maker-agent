@@ -80,7 +80,7 @@ Every context starts with the agent's role, the full text of its rules, and its 
 | `lead` | Goal, other rules, pipeline counts, approval requests, open risks, owner's answers, questions for the owner | operational, business | operational, business | 6,000 | 1,426 | Conversations and profiles. Prospects appear as counts, and in the plan as IDs with reasons. |
 | `research` | Texts about the team, profile, open questions, product fit, discovery strategy, opt-out | prospect | prospect | 5,000 | 2,391 | Prices, promises, our orders |
 | `outreach` | Profile, offer with evidence, message options, opt-out, style notes | prospect, business | operational | 4,500 | 2,477 | Prices, the conversation, promises |
-| `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 7,000 | 4,150 | Pipeline counts, orders |
+| `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 9,000 | 4,150 | Pipeline counts, orders |
 | `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,711 | Conversation and profile |
 
 Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-14/contexts/). No agent sees another prospect, internal logs or secrets.
@@ -166,10 +166,10 @@ Token and turn limits below are **approved initial engineering targets** (`2026-
 
 | Scope | Max Turns / Task | Max Output Tokens / Call | Daily Token Cap (Simulated Day) | Conditional Daily Spend Cap *(default: `$0.00`)* |
 | --- | ---: | ---: | ---: | ---: |
-| `lead` | 8 | 1,200 | 80,000 | `$0.50` *(only if paid API authorized)* |
-| `research` | 6 | 1,000 | 120,000 | `$0.50` *(only if paid API authorized)* |
+| `lead` | 8 | 3,000 | 80,000 | `$0.50` *(only if paid API authorized)* |
+| `research` | 6 | 3,000 | 120,000 | `$0.50` *(only if paid API authorized)* |
 | `outreach` | 4 | 2,000 | 100,000 | `$0.50` *(only if paid API authorized)* |
-| `conversation` | 6 | 1,000 | 160,000 | `$0.75` *(only if paid API authorized)* |
+| `conversation` | 6 | 3,000 | 160,000 | `$0.75` *(only if paid API authorized)* |
 | `pilot` | 5 | 2,000 | 40,000 | `$0.25` *(only if paid API authorized)* |
 | **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -43,6 +43,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Back to the approved 1,000 output tokens: the version before raised them without the owner's decision (DEC-03, DEC-10). The increase is proposed as DEC-16."
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner approves 3,000 output tokens (DEC-16), because hidden thinking counts against the output limit."
     }
   ],
   "id": "research",
@@ -65,7 +71,7 @@
   ],
   "model": {
     "profile": "drafting",
-    "max_output_tokens": 1000
+    "max_output_tokens": 3000
   },
   "budget": {
     "turns_per_task": 6,

@@ -11,7 +11,7 @@ import { Logger } from "../../src/log.ts";
 import { AttemptFailure } from "../../src/model/errors.ts";
 import type { Transport, WireAnswer, WireRequest } from "../../src/model/types.ts";
 import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
-import { loadRegistry } from "../../src/registry/load.ts";
+import { readRegistry, Registry } from "../../src/registry/load.ts";
 import { delay } from "../../src/util.ts";
 import { Scenario } from "../memory/scenario.ts";
 import { MockOwner } from "./mock-owner.ts";
@@ -24,7 +24,7 @@ const finish = (summary: string, acts: string[] = []): Call => ["finish", { stat
 const ONE_QUESTION: Call[][] = [[["send_reply", { person: "bo", text: "Which repository would you start with?" }]], [finish("Asked one question.", ["send_reply"])]];
 /** What the script answers in each turn. Agents are told apart by the tools they are offered. */
 const SCRIPT: Record<string, Call[][]> = {
-  read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { questions: ["unwritten-limits"] }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
+  read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { questions: ["demo-question"] }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
   read_product: [[["read_prospect", {}], ["read_product", {}]], [["ask_discovery_question", { person: "ada", text: "Who decides about the budget for tooling?" }]], [finish("Asked who decides about the budget.", ["ask_discovery_question"])]],
   // Also proposes an order, which this agent has no tool for.
   draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { product: "delivery-harness" }]], [["send_message", { person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],
@@ -61,7 +61,10 @@ const [out, child, clocks] = process.argv.slice(2);
 if (!out) throw new Error("name a new folder for the results");
 installOfflineGuard();
 const log = new Logger(() => {});
-const registry = loadRegistry("registries");
+const records = readRegistry("registries");
+// The owner has no open question on record, so the demonstration brings one of its own.
+records.discovery.owner_questions = [{ id: "demo-question", question: "Which kind of tool should the example mention first?", needed_before: "offer" }];
+const registry = new Registry(records);
 
 /** Part 3 runs this in a second process: it dies after the service has accepted the message and before anything is saved. */
 if (child) {

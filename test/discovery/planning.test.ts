@@ -14,7 +14,7 @@ const shortlist = () => plan().shortlist.map(({ prospect }) => prospect);
 const tasks = () => bench.count("inbound_events", "kind = 'research_task'");
 /** Two questions more than the approved strategy has, so that asking several can be tested. */
 const moreQuestions = () => {
-  bench.change((data) => { data.discovery.owner_questions.unshift(...["excluded-teams", "first-choice"].map((id) => ({ id, question: `What about ${id}?`, needed_before: "first_message" as const }))); });
+  bench.change((data) => { data.discovery.owner_questions = ["excluded-teams", "first-choice", "third-question"].map((id) => ({ id, question: `What about ${id}?`, needed_before: "first_message" as const })); });
   bench.scenario.reopen(bench.scenario.registry);
 };
 const order = (product: string) => bench.scenario.act("pilot_order", { product }, "larch-labs", bench.service.name).action;
@@ -144,7 +144,7 @@ describe("what only the owner knows", () => {
     const [sent] = bench.store.db.all<{ payload_json: string; state: string }>("SELECT payload_json, state FROM action_ledger");
     assert.equal(sent!.state, "succeeded");
     assert.deepEqual(JSON.parse(sent!.payload_json), Object.fromEntries(bench.scenario.registry.discovery.owner_questions.slice(0, 2).map(({ id, question }) => [id, question])));
-    assert.deepEqual(states(), { "excluded-teams": "asked", "first-choice": "asked", "unwritten-limits": "open" });
+    assert.deepEqual(states(), { "excluded-teams": "asked", "first-choice": "asked", "third-question": "open" });
     assert.equal(bench.discovery.ownerQuestions(asking)[0]!.state, "open", "a run that continues after a crash may finish its own question");
 
     for (const [questions, why] of [[["excluded-teams"], /is asked already/], [["your-password"], /there is no question your-password/]] as const) {

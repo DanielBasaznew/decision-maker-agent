@@ -54,10 +54,9 @@ const refusals = (id: string) => model.refusals.filter(({ message }) => message 
 const day = async (days = 1) => { s.nextDay(days); await house.work(); await ownerDecides(); };
 
 try {
-  // 1. Find the teams, read about them, and write to those that fit. The owner answers one question and sees the first message.
+  // 1. Find the teams, read about them, and write to those that fit. The owner sees the first message.
   house.optOut();
   house.receive();
-  owner.send(house.operator().desk, "answer", { question: "unwritten-limits", answer: "None. This answer is invented for the demonstration." });
   await house.work();
   for (const round of ["round-2", "round-3", "round-4"]) { wakeLead(s.store, s.registry, "heartbeat", round); await house.work(); }
   const plan = sales().plan();

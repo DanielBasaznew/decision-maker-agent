@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner approves the strategy (DEC-14). The team sizes are a preferred profile and no restriction. The delivery harness is named first when both products fit equally and it has a free place. No industry or country is excluded beyond the rules and the simulation, so the two questions about that are answered here. Each fact also has the words in which a team is asked."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner sets no business limits beyond the written ones (DEC-17), so the question about them is answered and removed."
     }
   ],
   "approved": {
@@ -315,11 +321,5 @@
       ]
     }
   ],
-  "owner_questions": [
-    {
-      "id": "unwritten-limits",
-      "question": "Is there any limit on scope, timing or terms that the written rules do not mention?",
-      "needed_before": "offer"
-    }
-  ]
+  "owner_questions": []
 }
