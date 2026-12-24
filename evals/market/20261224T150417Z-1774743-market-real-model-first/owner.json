@@ -1,0 +1,29 @@
+{
+  "note": "Decisions of the simulated owner. None is a decision of the real owner.",
+  "interventions": [
+    {
+      "day": 1,
+      "at": "2027-01-04T10:00:00.000Z",
+      "command": "answer",
+      "about": "call-days",
+      "why": "the lead asked",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-01-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to willet-stores",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-01-05T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to willet-stores",
+      "why": "This is our price.",
+      "result": "done"
+    }
+  ]
+}
