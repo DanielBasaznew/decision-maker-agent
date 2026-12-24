@@ -1,18 +1,36 @@
 # CLAUDE.md
 
-Instructions for any coding agent working in this repository. Read [README.md](README.md) for current status, [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT.md](CONTEXT.md) for the approved design, and [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) for the 20 steps and what each must take over from earlier ones.
+The one authoritative set of working instructions for this repository, for people and coding tools alike. A brief from Daniel does not have to repeat them, and may override them for one step. There is no second file: a tool that looks for another name (such as `AGENTS.md`) reads this one. Read [README.md](README.md) for current status, [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT.md](CONTEXT.md) for the approved design, and [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) for the 20 steps and what each must take over from earlier ones.
 
-## Scope
+## Working agreement
 
-- Do only the step Daniel approved, then stop and report. Do not build ahead for later steps.
-- The architecture is decided (`ADR-13`): LangChain `createAgent` on LangGraph as the shared executor, inside our own queue, policy, ledger, memory and context code. Do not reopen it without a concrete blocker.
-- Prefer an existing file, a Node built-in or a Week 2 component to new code. Add a dependency only when the current step uses it, with an exact version.
-- Leave unrelated changes alone. Preserve planning documents, `simhours/` and recorded evidence.
+Daniel Basaznew owns the project, makes the decisions and is the responsible maintainer.
+
+- **One approved step at a time.** Follow the roadmap. Do the step Daniel approved, stop at its boundary, and report. Do not build ahead.
+- **Keep what works.** Extend existing code. No unrelated refactoring, rewrites or reopened decisions without a concrete blocker. The architecture is decided (`ADR-13`): LangChain `createAgent` on LangGraph as the shared executor, inside our own queue, policy, ledger, memory and context code.
+- **Prefer what exists**: a file here, a Node built-in, a Week 2 component, then an established library. Add a dependency only when the current step uses it, with an exact version.
+- **Commit locally, never push** without Daniel's approval for that push.
+- **Week 1 and Week 2 repositories are read-only.** Do not reuse their credentials.
+- **Additional API spending is zero.** No paid model, provider, service or subscription. A real model request needs Daniel's approval for that use.
+- **Protect secrets and personal data.** Never commit, log, print or send them.
+- **Preserve evidence.** Never invent, edit or backdate a result. Record a material architectural decision once, in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md), and a business decision in [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md).
+- **Attribution**: Daniel in commits and documents, and technical credits for reused work. No unnecessary references to AI assistants.
+- **Challenge** a questionable instruction with a short reason before following it.
+
+**Report** only: what changed, commit SHAs, test results, known limits, genuine blockers, decisions that have consequences, and what Daniel has to do by hand.
+
+## Verification
+
+- While building: run the tests of the part you change (`node --import ./test/setup/offline.ts --test test/<part>/*.test.ts`) and `npm run typecheck`. Each commit passes both.
+- At the end of a step: run `npm run check` once in full, in a fresh clone when files or dependencies were added.
+- New behaviour gets a test, including the failure case.
+- Reuse earlier evidence that is still valid instead of producing it again.
+- Fault injection, process kills and mutation testing are for a new material risk: something that could repeat or lose an outside act, bypass the policy, or leak a secret.
+- Write each fact in one document and link to it.
 
 ## Code
 
 - Node.js 22.18 or later, ES modules, strict TypeScript run directly by Node. Use only erasable syntax: no enums, namespaces or parameter properties. Import local files with their `.ts` extension.
-- Run `npm run check` before every commit. Add tests for new behaviour, including the failure case.
 - A file ported from Week 2 starts with its source path, commit and changes, and is listed in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 
 ## Business configuration
@@ -56,22 +74,21 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
 - The only approved model is `gemini-3.5-flash-lite` on the free tier, for all five agents (`DEC-09`). Do not add a fallback, another provider or a subscription.
-- Do not run `npm run model:check` or `npm run demo:agents:live`, or send any other real request, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
+- `npm run model:check` and `npm run demo:agents:live` send real requests: only with approval. Record usage and cost only as the provider reports them.
 - Nothing sent to a provider may name Daniel or another real person.
 - Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
 
 ## Safety
 
-- Sandbox only: no real prospects, personal data, money or external delivery. Paid model spend stays at $0.00 unless Daniel approves it.
+- Sandbox only: no real prospects, personal data, money or external delivery.
 - Tests and default runs stay offline. Do not remove or bypass [the offline guard](src/safety/offline-guard.ts). An external mode needs its own approved step.
-- Never commit, log or print secrets. Settings go in `.env`, which Git ignores; document new ones in `.env.example` without values.
-- Never modify the Week 1 or Week 2 repositories. Do not reuse their credentials.
+- Settings go in `.env`, which Git ignores; document new ones in `.env.example` without values.
 - Do not submit anything to Sim Hours or start a graded run. Daniel does that.
 - Limits on what agents may do belong in deterministic code, not in prompts.
 
 ## Evidence
 
-- Never invent, edit or backdate a result. Report failures and skipped checks.
+- Report failures and skipped checks. Leave planning records, `simhours/` and recorded evidence as they are.
 - Follow the conventions in [evals/](evals/README.md), [traces/](traces/README.md), [memory/](memory/README.md) and [market/](market/README.md).
 - Documents must separate what works now from what is planned.
 
@@ -79,4 +96,3 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 
 - Small, tested commits with Conventional Commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
 - Do not amend, squash, rebase or force-push existing history.
-- Push only when Daniel's instructions for the current step allow it.
