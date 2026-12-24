@@ -14,7 +14,7 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActBasis, ActionRow } from "../store/actions.ts";
 import { forecastPlan, type ForecastPlan } from "../schedule/progress.ts";
-import { stands, whyNotAccepted } from "./acceptance.ts";
+import { standingOf, stands, whyNotAccepted } from "./acceptance.ts";
 import { calls, contactWith, type Contact, type ContactState } from "./contact.ts";
 import { callText, whyNotThatTime } from "./calls.ts";
 
@@ -118,6 +118,8 @@ export class Sales {
     const contact = contactWith(this.#memory, prospect);
     if (contact.theirTurn) {
       const last = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).at(-1)!;
+      // Whoever wants no more messages waits for none.
+      if (this.#memory.optOuts(prospect).some(({ person }) => person === null || person === last.person)) return undefined;
       return { why: `their message of ${last.sourceAt.slice(0, 10)} has no answer, and nobody works on it`, task: answerTask(this.#registry, prospect, eventOf(last)) };
     }
     const given = this.#store.db.get("SELECT 1 FROM inbound_events WHERE source = 'runtime' AND event_id = ?", firstTask(prospect));
@@ -177,7 +179,9 @@ export class Sales {
   compose(prospect: string, choices: Choices, exceptRun: string): { text: string; evidence: string[]; person: string | null; use: MessageOptions["use"] } {
     const options = this.messageOptions(prospect, exceptRun);
     const last = (this.#memory.entries({ prospect, kinds: ["message"] })).at(-1);
-    const message = composeMessage(this.#registry, options, choices, this.#sure(prospect));
+    // The profile shows each fact with the ID of its entry, and an agent may name it by that.
+    const observation = this.#sure(prospect).find(({ id }) => id === choices.observation)?.key ?? choices.observation;
+    const message = composeMessage(this.#registry, options, { ...choices, observation }, this.#sure(prospect));
     const sent = this.#memory.actions("message", prospect).some(({ run_id, state, payload_json }) => run_id !== exceptRun && state !== "failed" && (JSON.parse(payload_json) as { text?: string }).text === message.text);
     if (sent) throw new SalesError("exactly this message was sent to them before; choose another observation or question");
     return { ...message, person: last?.person ?? null, use: options.use };
@@ -189,9 +193,11 @@ export class Sales {
    * Records what a message of theirs means for our offer. An acceptance is checked by code and becomes a pilot specification: the
    * offer they had received, the scope in their words, and what is still missing. It orders nothing.
    */
-  recordDecision(prospect: string, by: string, event: EventRef, { answer, product, quote, scope }: { answer: "accepted" | "declined" | "interested"; product: string | null; quote: string; scope: string | null }): string {
-    const { text, at } = this.#message(prospect, event);
+  recordDecision(prospect: string, by: string, event: EventRef, { answer, product, quote, scope }: { answer: "accepted" | "declined" | "interested"; product: string | null; quote: string; scope: string | null }, also: readonly EventRef[] = []): string {
+    const task = this.#message(prospect, event);
+    const { text, at, event: said } = this.#saidIn(prospect, event, quote, also);
     if (!stands(quote, text)) throw new SalesError("the quote does not stand word for word in their message");
+    event = said;
     const decide = (version: { id: string; version: string } | null) => this.#replace("decision", "our-offer", { answer, product: version, quote: quote.trim() }, event, by, prospect);
     if (answer !== "accepted") {
       const known = product === null ? null : this.#registry.liveProducts().find(({ id }) => id === product);
@@ -200,7 +206,7 @@ export class Sales {
       if (answer === "declined") this.#withdraw(prospect, event, by);
       return answer === "declined" ? "Recorded that they said no. Nobody will write to them unasked." : "Recorded as interest. This is no acceptance, and nothing can be ordered with it.";
     }
-    const newer = this.#memory.entries({ prospect, kinds: ["message"] }).some(({ sourceAt }) => sourceAt > at);
+    const newer = this.#memory.entries({ prospect, kinds: ["message"] }).some(({ sourceAt }) => sourceAt > task.at);
     if (newer) throw new SalesError("they have written again since; what they want now stands in that message");
     if (this.#discovery.view(prospect).stage === "closed") throw new SalesError("this team is closed");
     const received = this.#store.offers.communicated(prospect).filter(({ made_at }) => made_at <= at);
@@ -214,13 +220,14 @@ export class Sales {
     const fit = this.#discovery.view(prospect, undefined, false, { [product]: amount }).fits.find((entry) => entry.product === product);
     const against = fit?.checks.filter(({ result, preferred }) => result === "failed" && !preferred).map(({ criterion }) => criterion) ?? [];
     if (against.length > 0) throw new SalesError(`the product does not fit this team: ${against.join("; ")}. Tell them, and refer it to the owner`);
-    const why = whyNotAccepted(text, quote, offer.pricing.pilot.amount);
+    const doubt = at < task.at ? standingOf(this.#memory.messagesSince(prospect, event), amount).doubt : null;
+    const why = [...whyNotAccepted(text, quote, amount), ...(doubt === null ? [] : [`what they wrote after it puts it in doubt ("${doubt}")`])];
     if (why.length > 0) throw new SalesError(`this is no plain acceptance: ${why.join("; ")}. Record it as interest, and ask them with {{SAY-how-to-accept}}`);
-    // Its price may be another one today. The owner allows a new offer at the registered price, and a new yes to that (DEC-20).
-    const ended = hasEnded(offer, at);
-    if (ended && offer.version !== this.#registry.product(product).version) throw new SalesError(`that offer had ended on ${offer.valid_until!.slice(0, 10)}, and its terms are not ours any more, so it cannot be accepted. Record it as interest, and answer with a new offer: {{PRICE-${product}-pilot}} and {{SAY-how-to-accept}}. The owner approves the price before it is sent`);
+    // The owner allows a new offer at the registered price of today, and a new yes to that (DEC-20). Also when the price is still the same:
+    // the new offer holds for its full time, so a price change before the order cannot spoil what they accepted.
+    if (hasEnded(offer, at)) throw new SalesError(`that offer had ended on ${offer.valid_until!.slice(0, 10)}, so it cannot be accepted any more. Record it as interest, and answer with a new offer: {{PRICE-${product}-pilot}} and {{SAY-how-to-accept}}. The owner approves the price before it is sent`);
     // Saying yes twice is one yes. The first message stays the origin of the order, so there cannot be a second one.
-    const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && (entry.owner_review === null || ended));
+    const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && entry.owner_review === null);
     if (before && !this.#closed(before)) decide({ id: product, version: offer.version });
     if (before && !this.#closed(before)) return `They had accepted this offer before, and that counts once. ${scope === null || this.#ordered(prospect, product) ? this.#report(prospect, product) : this.addScope(prospect, by, scope)}`;
     const words = scope === null ? NO_SCOPE : this.#theirWords(prospect, scope);
@@ -261,8 +268,9 @@ export class Sales {
   }
 
   /** A promise with its date. One of theirs has to stand in their message; one of ours is what we tell them. A later entry with the same key replaces it. */
-  recordCommitment(prospect: string, by: string, event: EventRef, { key, who, text, due, status }: { key: string; who: "us" | "them"; text: string; due: string | null; status: "open" | "fulfilled" | "cancelled" }): string {
-    const message = this.#message(prospect, event);
+  recordCommitment(prospect: string, by: string, event: EventRef, { key, who, text, due, status }: { key: string; who: "us" | "them"; text: string; due: string | null; status: "open" | "fulfilled" | "cancelled" }, also: readonly EventRef[] = []): string {
+    const message = this.#saidIn(prospect, event, text, also);
+    event = message.event;
     const old = (this.#memory.entries({ prospect, kinds: ["commitment"] }) as Entry<"commitment">[]).find((entry) => entry.key === key);
     if (status !== "open" && !old) throw new SalesError(`there is no promise ${key} on record`);
     if (status === "open" && who === "them" && !stands(text, message.text)) throw new SalesError("a promise of theirs has to be in their words; quote them");
@@ -274,8 +282,8 @@ export class Sales {
   // ---- Calls -------------------------------------------------------------------------------------
 
   /** Checks a call against the message that asks for it. Returns the confirmation and what our records keep. */
-  planCall(prospect: string, event: EventRef, { start, quote, role }: { start: string; quote: string; role: string | null }, exceptRun: string): { text: string; person: string | null; evidence: string[] } {
-    const { text, person } = this.#message(prospect, event);
+  planCall(prospect: string, event: EventRef, { start, quote, role }: { start: string; quote: string; role: string | null }, exceptRun: string, also: readonly EventRef[] = []): { text: string; person: string | null; evidence: string[] } {
+    const { text, person } = this.#saidIn(prospect, event, quote, also);
     if (!stands(quote, text)) throw new SalesError("the quote does not stand word for word in their message");
     const { products } = this.#discovery.view(prospect);
     if (products.length === 0) throw new SalesError("we do not know yet that a product fits this team, so there is no call to book; ask what is missing first");
@@ -317,6 +325,12 @@ export class Sales {
     const entry = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).find((message) => message.source === `event ${source}/${eventId}`);
     if (!entry) throw new SalesError("this task is not about a message of theirs");
     return { text: entry.value.text, person: entry.person, at: entry.sourceAt };
+  }
+
+  /** The message with these words: the one of the task, or an earlier one that the task answers as well. Without the words anywhere, the first. */
+  #saidIn(prospect: string, event: EventRef, quote: string, also: readonly EventRef[]): { text: string; person: string | null; at: string; event: EventRef } {
+    const all = [event, ...also.toReversed()].map((ref) => ({ ...this.#message(prospect, ref), event: { source: ref.source, eventId: ref.eventId } }));
+    return all.find(({ text }) => stands(quote, text)) ?? all[0]!;
   }
 
   #theirWords(prospect: string, quote: string): string {

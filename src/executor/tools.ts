@@ -14,6 +14,8 @@ export interface ToolScope {
   runId: string;
   /** The message or decision the task is about, or else the event that started the run. A source for memory, which checks it. */
   event: { source: string; eventId: string };
+  /** Earlier messages of the same person that this task answers as well, because nobody had begun with them. */
+  also: readonly { source: string; eventId: string }[];
 }
 
 interface Common<I extends z.ZodObject> {

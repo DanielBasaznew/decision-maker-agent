@@ -71,7 +71,13 @@ const LESS = /\bdiscount\b|\bcheaper\b|\bfor free\b|\bfree (?:pilot|audit)\b|\d+
 /** A question about the price, or a wish for an offer. */
 const COSTS = /\b(?:cost|costs|price|charge|how much is)\b[^.!]*\?|\bsend us your offer\b/i;
 const WHEN = /(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2}) UTC/;
-const lastBlock = (system: string) => { const thread = /<<DATA prospect_thread>>\n([\s\S]*?)\n<<\/DATA>>/.exec(system)?.[1] ?? ""; return { thread, last: (/\[[^\]]+\] [^\n]*, received[^\n]*:\n((?:>[^\n]*\n?)+)(?![\s\S]*, received)/.exec(thread)?.[1] ?? "").replace(/^> ?/gm, "").trim() }; };
+/** The thread, and the message to answer, or several when the context marks them. */
+const lastBlock = (system: string) => {
+  const thread = /<<DATA prospect_thread>>\n([\s\S]*?)\n<<\/DATA>>/.exec(system)?.[1] ?? "";
+  const turns = [...thread.matchAll(/\[[^\]]+\] [^\n]*, (received|sent)[^\n]*:( TO ANSWER)?\n((?:>[^\n]*\n?)+)/g)].map(([, direction, toAnswer, text]) => ({ direction, toAnswer: toAnswer !== undefined, text: text!.replace(/^> ?/gm, "").trim() }));
+  const marked = turns.filter(({ toAnswer }) => toAnswer).map(({ text }) => text);
+  return { thread, last: marked.length > 0 ? marked.join("\n") : turns.findLast(({ direction }) => direction === "received")?.text ?? "" };
+};
 
 export class RuleReader extends ScriptedMarketModel {
   /** The approved words of each question, so that the reader can see which ones they have had. */
@@ -108,20 +114,31 @@ export class RuleReader extends ScriptedMarketModel {
 
   // ---- The lead --------------------------------------------------------------------------------
 
-  /** The first forecast is a guess. Later ones take the shares that came before. */
+  /**
+   * Counts everything under way, as the instructions of the lead say: teams that are ready or wait for research, conversations, calls that lie
+   * ahead and accepted offers. The first forecast rests on guesses, the later ones on the shares that came before.
+   */
   protected override plan(turn: number, text: string, withOutreach = false): Call[] {
-    const waiting = [...(/"shortlist":\[(.*?)\]/.exec(text)?.[1] ?? "").matchAll(/"prospect"/g)].length;
+    const number = (field: string) => Number(new RegExp(`"${field}":(\\d+)`).exec(text)?.[1] ?? 0);
+    const waiting = [...(/"shortlist":\[(.*?)\]/.exec(text)?.[1] ?? "").matchAll(/"prospect"/g)].length + number("not_on_the_shortlist_yet") + number("open");
+    const talks = JSON.parse(/"conversations":(\{[^}]*\})/.exec(text)?.[1] ?? "{}") as Record<string, number>;
+    const under = (state: string) => talks[state] ?? 0;
     return super.plan(turn, text, withOutreach).flatMap(([name, input]): Call[] => {
       if (name !== "record_forecast") return [[name, input]];
       const came = [...text.matchAll(/"came":(\{[^}]*\})/g)].map((match) => JSON.parse(match[1]!) as Record<string, number>);
       const sum = (field: string) => came.reduce((total, week) => total + (week[field] ?? 0), 0);
-      const first_messages = (input as { first_messages: number }).first_messages + Math.round(waiting / 2);
-      if (first_messages === 0) return [];
-      const share = (field: string, guess: number) => (sum("first_messages") > 0 ? sum(field) / sum("first_messages") : guess);
-      const expect = (field: string, guess: number) => Math.round(first_messages * share(field, guess));
-      const reason = came.length === 0 ? "Nothing has been sent yet. Half of the teams answering, a fifth of them on a call and a tenth of them with a pilot are guesses."
-        : `So far ${sum("answering_teams")} of ${sum("first_messages")} teams with a first message answered, with ${sum("qualified_calls")} qualified calls and ${sum("signed_pilots")} pilots. The same shares are expected of ${first_messages} new first messages.`;
-      return [[name, { first_messages, answering_teams: Math.min(first_messages, expect("answering_teams", 0.5)), qualified_calls: expect("qualified_calls", 0.2), signed_pilots: expect("signed_pilots", 0.1), reason }]];
+      const share = (part: string, of: string, guess: number) => (sum(of) > 0 ? Math.min(1, sum(part) / sum(of)) : guess);
+      const answer = share("answering_teams", "first_messages", 0.5);
+      const call = share("qualified_calls", "answering_teams", 0.3);
+      const pilot = share("signed_pilots", "qualified_calls", 0.3);
+      // New teams are found every week, so at least half of what last week brought is expected again.
+      const first_messages = Math.max((input as { first_messages: number }).first_messages + Math.round(waiting * 0.8), Math.round((came.at(-1)?.["first_messages"] ?? 0) / 2));
+      const answering_teams = Math.round(first_messages * answer + under("contacted") * answer / 2);
+      const qualified_calls = Math.round((answering_teams + under("talking") / 2) * call);
+      const signed_pilots = Math.round(under("agreed") + (under("call_booked") + qualified_calls / 2) * pilot);
+      const reason = came.length === 0 ? `Nothing has been sent yet. ${first_messages} first messages come from the teams that are ready or wait for research. Half of them answering and three in ten of those on a call are guesses.`
+        : `So far ${sum("answering_teams")} of ${sum("first_messages")} teams with a first message answered, with ${sum("qualified_calls")} qualified calls and ${sum("signed_pilots")} pilots. The same shares are expected of the new teams and of the conversations under way.`;
+      return [[name, { first_messages, answering_teams, qualified_calls, signed_pilots, reason }]];
     });
   }
 
@@ -190,6 +207,9 @@ export class RuleReader extends ScriptedMarketModel {
     if (turn === 2 && !answered) return this.#answer(thread, system, last, results);
     // A time that cannot be, or an answer that the owner rejected with a reason.
     if (/ask for a different one|ask for the time in UTC|ask for them|no call to book/.test(results)) return [["send_reply", { text: "{{SAY-thanks}} {{SAY-call}}" }]];
+    // The offer is over. The same answer again, now with the price of today, which the owner approves.
+    const ended = /state the price in the same message, such as \{\{PRICE-([a-z-]+)-pilot\}\}/.exec(results)?.[1];
+    if (ended && turn < 5) return [["send_reply", { text: `{{SAY-thanks}} {{PRICE-${ended}-pilot}} {{SAY-how-to-accept}}` }]];
     if (/the owner has rejected/.test(results) && turn < 5) return this.#answer(thread, system, last, results);
     // The plain wording says nothing that needs a record.
     return turn < 5 ? [["send_reply", { text: "{{SAY-thanks}} {{SAY-unknown}}" }]] : [finish("No answer is possible.")];
@@ -223,6 +243,8 @@ export class RuleReader extends ScriptedMarketModel {
 
     if (DECLINES.test(last)) return [["send_reply", { text: "{{SAY-declined}}" }]];
     if (/The acceptance is recorded|They had accepted this offer before/.test(results)) return reply("{{SAY-accepted}}", ...(/What should the pilot cover/.test(results) ? ["What should your pilot cover?"] : ask)).map(([name, input]): Call => [name, { text: (input as { text: string }).text.replace("{{SAY-thanks}} ", "") }]);
+    const over = /that offer had ended on [\s\S]*?\{\{PRICE-([a-z-]+)-pilot\}\}/.exec(results)?.[1];
+    if (over) return reply(`{{PRICE-${over}-pilot}}`, "{{SAY-how-to-accept}}");
     if (ACCEPTS.test(last)) return /does not fit this team/.test(results) ? reply("{{SAY-no-fit}}") : reply("{{SAY-how-to-accept}}");
 
     if (/\?|send us your offer/.test(last)) {

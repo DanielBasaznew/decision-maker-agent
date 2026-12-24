@@ -26,6 +26,8 @@ export interface TaskInput {
   productId?: string;
   /** The run that asks. Its own messages do not change what it may send. */
   exceptRun?: string;
+  /** The messages to answer, when there are several. None of them may be missing. */
+  answers?: readonly { source: string; eventId: string }[];
 }
 
 export type Reading = { items: Item[] } | { turns: Turn[] };

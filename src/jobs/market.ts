@@ -22,6 +22,7 @@ export const MARKET_SOURCE = "simhours";
 export type EventReader = (payload: unknown) => z.infer<typeof ReplyPayload>;
 
 const ATTEMPTS = 5;
+const ALL_OF_IT = "This prospect has written several messages that nobody has answered yet; they are marked TO ANSWER. Read all of them, save what each of them tells us, and answer everything in one reply.";
 
 export function marketWorkflow(store: Store, readers: Readonly<Record<string, EventReader>>): Workflow {
   return async ({ event }) => {
@@ -40,17 +41,37 @@ export function answerTask({ agents }: Registry, prospect: string, about: { sour
   return { agent: agent.id, trigger: REPLY, prospect, instruction: "Answer the latest message of this prospect, and save what it tells us.", about };
 }
 
-/** Records the message word for word and gives the agent that answers prospects one task. */
+/**
+ * Tasks to answer earlier messages of the same person that nobody has begun: no request to a model was answered in them, and no tool ran.
+ * One answer to everything is better than two that do not know of each other. Somebody else of the team still gets an answer of their own.
+ */
+function unbegun(store: Store, memory: Memory, prospect: string, person: string | null): { run: string; messages: NonNullable<TaskPayload["also"]> }[] {
+  const open = store.db.all<{ run_id: string; event_id: string; payload_json: string }>(
+    `SELECT r.run_id, e.event_id, e.payload_json FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.prospect_id = ? AND r.workflow = ? AND r.state IN ('queued', 'waiting') AND e.source = 'runtime' AND e.event_id GLOB ?
+       AND NOT EXISTS (SELECT 1 FROM trace_steps t WHERE t.run_id = r.run_id AND t.kind IN ('model', 'tool')) ORDER BY e.id`, prospect, AGENT_WORKFLOW, `${REPLY}:*`);
+  const from = new Map(memory.entries({ prospect, kinds: ["message"] }).map((entry) => [entry.source.replace(/^event /, `${REPLY}:`), entry.person]));
+  return open.filter(({ event_id }) => from.has(event_id) && from.get(event_id) === person).map(({ run_id, payload_json }) => { const { about, also = [] } = JSON.parse(payload_json) as TaskPayload; return { run: run_id, messages: [...also, ...(about ? [about] : [])] }; });
+}
+
+/** Records the message word for word and gives the agent that answers prospects one task, also when several messages wait for an answer. */
 export function messageWorkflow(store: Store, registry: () => Registry): Workflow {
   return async ({ event: { source, eventId, payload }, runId }) => {
     const current = registry();
-    const { prospect } = ReplyPayload.parse(payload);
+    const { prospect, person } = ReplyPayload.parse(payload);
     const task = answerTask(current, prospect, { source, eventId });
     return () => {
       const memory = new Memory(store, current);
       memory.recordReply(source, eventId);
       new Discovery(memory).sync(prospect, runId);
-      store.queue.accept({ source: "runtime", eventId: replyTask({ source, eventId }), kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
+      const covered = unbegun(store, memory, prospect, person);
+      const { runId: answering, duplicate } = store.queue.accept({ source: "runtime", eventId: replyTask({ source, eventId }), kind: "agent_task", payload: covered.length === 0 ? task : { ...task, instruction: ALL_OF_IT, also: covered.flatMap(({ messages }) => messages) } }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
+      if (duplicate) return;
+      for (const { run } of covered) {
+        if (!store.queue.cover(run, answering)) continue;
+        store.agentRuns.start(run, task.agent, prospect);
+        store.agentRuns.finish(run, { status: "nothing_to_do", summary: `Answered together with a later message, in ${answering}.`, open_points: [], acts: [], unconfirmed: [], turns: 0, report: "runtime" });
+        store.agentRuns.addStep(run, "finished", { status: "nothing_to_do", covered_by: answering, turns: 0, report: "runtime" });
+      }
     };
   };
 }

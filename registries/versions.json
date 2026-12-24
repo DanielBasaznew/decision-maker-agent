@@ -358,5 +358,15 @@
     "record": "messages",
     "version": "1.3.0",
     "sha256": "ae8d9dad635a6ae217604475bb701398b561009469aad6d2f6e957e995f83c19"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.10.0",
+    "sha256": "ed7885009ef0b329f968fc881321fe0596fe6c4aab31726faa8cfb75fdc48fe0"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.7.0",
+    "sha256": "2f343d15164f4986120f9619f4c4cc0525a94dd552d588b8632ef085b5578a87"
   }
 ]

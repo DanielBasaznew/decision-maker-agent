@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { RegistryData } from "../../src/registry/schema.ts";
 import { call } from "../support/agent-bench.ts";
-import { AUDIT, HARNESS } from "../support/discovery-bench.ts";
+import { AUDIT, GOOD, HARNESS } from "../support/discovery-bench.ts";
 import { reply, SalesBench } from "../support/sales-bench.ts";
 
 let bench: SalesBench;
@@ -13,7 +13,7 @@ const PRICE = `{{PRICE-${HARNESS}-pilot}}`;
 /** Everything an order needs, in one message. */
 const FACTS = "Yes, there is a written specification. We have a test environment without real data. Our lead reviews every release. We can spend 2000 dollars. It runs on Node.js under Linux. Nothing runs unattended, and there is no personal data in it.";
 const ANSWERS = [["written-spec", "yes", "there is a written specification"], ["test-environment", "yes", "We have a test environment without real data"], ["human-review", "yes", "Our lead reviews every release"], ["budget", "2000", "We can spend 2000 dollars"],
-  ["fits-node", "yes", "It runs on Node.js under Linux"], ["unattended-production", "no", "Nothing runs unattended"], ["production-data", "no", "there is no personal data in it"]].map(([fact, answer, quote]) => ({ fact, answer, quote, source: null }));
+  ["fits-node", "yes", "It runs on Node.js under Linux"], ["unattended-production", "no", "Nothing runs unattended"], ["production-data", "no", "there is no personal data in it"]].map(([fact, answer, quote]) => ({ fact: fact!, answer: answer!, quote: quote!, source: null }));
 const facts = call("record_findings", { findings: ANSWERS, not_stated: [] });
 const decide = (decision: string, quote: string, change: Record<string, unknown> = {}) => call("record_decision", { decision, product: HARNESS, quote, scope: null, ...change });
 const newPrice = (amount: number) => {
@@ -86,7 +86,7 @@ describe("an answer", () => {
 });
 
 describe("a call", () => {
-  it("is booked at the time they name, confirmed once, and counts when their role is known", async () => {
+  it("is booked at the time they name, confirmed once, and counts when their role and everything the product needs are known", async () => {
     const team = await bench.fitting("Alder Works");
     const book = (start: string, quote: string, role: string | null) => call("book_call", { start, quote, role });
     bench.will("conversation", [book("2027-01-08T15:00:00Z", "Thursday at 15:00 UTC", null)], [book("2027-01-07T15:00:00Z", "Thursday at 15:00 UTC", "I am the CTO")]);
@@ -94,9 +94,13 @@ describe("a call", () => {
     assert.equal(await bench.approve(), 0, "the confirmation is made of approved words");
     assert.match(bench.answers.join("\n"), /they named thursday, and that date is a friday/);
     assert.match(bench.sent(team)[0]!.text, /^Your call of 30 minutes with us is booked for Thursday 2027-01-07, 15:00 UTC\./);
-    assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().conversations], [1, { call_booked: 1 }]);
+    assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().conversations], [0, { call_booked: 1 }]);
+    assert.match(bench.sales.plan().goal.calls_that_do_not_count[0]!.why, /^not known yet: .*budget/);
+    bench.will("conversation", [facts]);
+    await bench.writes(team, FACTS);
+    assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().goal.calls_that_do_not_count], [1, []]);
 
-    const other = await bench.fitting("Birch Hut");
+    const other = await bench.fitting("Birch Hut", ANSWERS, `${GOOD} ${FACTS}`);
     bench.will("conversation", [book("2027-01-07T15:00:00Z", "Thursday at 15:00 UTC", null)], [book("2027-01-07T16:00:00Z", "or 16:00 on Thursday", "whoever is free")]);
     await bench.writes(other, "Thursday at 15:00 UTC, or 16:00 on Thursday. Our side: whoever is free.");
     await bench.approve();
@@ -189,17 +193,17 @@ describe("an acceptance", () => {
     assert.deepEqual(bench.sales.accepted(tooLate).map(({ version, price, owner_review }) => [version, price!.amount, owner_review]), [["1.1.0", 1_800, null]]);
   });
 
-  it("of an offer that has ended, and whose terms are still ours, counts once and is for the owner to review", async () => {
+  it("of an offer that has ended needs a new offer also when the price is the same, and that one survives a price change", async () => {
     const team = await offered();
     bench.scenario.now += 8 * 86_400_000;
-    for (let i = 0; i < 2; i++) {
-      bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" }), reply("{{SAY-accepted}}")]);
-      await bench.writes(team, "We accept the offer. It is about the invoice importer.");
-    }
-    const all = bench.sales.accepted(team);
-    assert.deepEqual([all.length, all[0]!.price!.amount], [1, 1_500]);
-    assert.match(all[0]!.owner_review!, /had ended on .* approving the order renews it/);
-    assert.match(bench.answers.join("\n"), /had accepted this offer before, and that counts once/);
+    const yes = decide("accepted", "We accept the offer.", { scope: "the invoice importer" });
+    bench.will("conversation", [yes], [decide("interested", "We accept the offer."), reply(`${PRICE} {{SAY-how-to-accept}}`)]);
+    await bench.writes(team, "We accept the offer. It is about the invoice importer.");
+    assert.deepEqual([bench.sales.accepted(team), await bench.approve()], [[], 1]);
+    bench.will("conversation", [yes]);
+    await bench.writes(team, "We accept the offer. It is about the invoice importer.");
+    newPrice(1_800);
+    assert.deepEqual(bench.sales.accepted(team).map(({ price, owner_review }) => [price!.amount, owner_review]), [[1_500, null]]);
   });
 
   it("said twice is one acceptance: the first message stays the origin of the order, and only what was missing is added", async () => {

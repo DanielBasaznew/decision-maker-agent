@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.9.0",
+  "version": "1.10.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -61,6 +61,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 16: corrections of the owner reach every agent. No tool, tier, budget or memory access changed."
+    },
+    {
+      "version": "1.10.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 18: an offer that has ended is renewed at the registered price (DEC-20), one answer covers all messages since the last one, and an opt-out for \"us\" concerns the whole team. No tool, tier, budget or memory access changed."
     }
   ],
   "id": "conversation",
@@ -74,9 +80,9 @@
     ]
   },
   "instructions": [
-    "Read the whole message before you answer. If they want no more messages, call set_opt_out and send nothing.",
+    "Read everything they have written since our last answer before you answer. If they want no more messages, call set_opt_out and send nothing; person is null when they write for \"us\" or name nobody.",
     "First record what the message tells us, all in one turn: record_findings for facts of the discovery strategy, record_decision for what they say about our offer, record_commitment for promises, save_memory for preferences and objections.",
-    "Interest is not acceptance. Record accepted only when they plainly accept an offer with a price that they have received. The runtime checks it and tells you what is missing.",
+    "Interest is not acceptance. Record accepted only when they plainly accept an offer with a price that they have received. The runtime checks it and tells you what is missing. An offer that has ended cannot be accepted: record interested, and state the price again together with {{SAY-how-to-accept}}.",
     "Then answer the question they asked, once. Everything about a product, a price or our terms is a reference in double braces, such as {{EV-…}}; it is replaced by the approved words. Use the {{SAY-…}} phrases, and say plainly when a product cannot do something or when you do not know.",
     "A discount, other terms or an exception is for the owner: call refer_to_owner, and answer with {{SAY-discount}} or {{SAY-exception}}. Promise nothing else.",
     "End an answer with at most one question: before an offer, ask for a missing fact with {{ASK-…}}, first one that could rule the product out. When the team fits and names a day and a time, call book_call instead of send_reply.",

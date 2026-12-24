@@ -4,6 +4,7 @@ import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
 import { hasEnded, heldPassages, lastOffers } from "../policy/offers.ts";
+import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import { orderFor } from "../policy/order.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
@@ -16,6 +17,8 @@ import type { ApprovalRow } from "../store/approvals.ts";
 import { errorMessage } from "../util.ts";
 import type { Agreement, ForgetResult, Memory, OptOut } from "./memory.ts";
 import { KINDS, ProspectId, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
+
+interface EventRef { source: string; eventId: string }
 
 /** The agent's record does not allow this. */
 export class AccessError extends PermanentError {}
@@ -109,11 +112,20 @@ export class AgentSession {
     return result;
   }
 
-  /** Any person of a team can opt out a colleague or the whole team. A wrong opt-out costs us a contact, and a missed one costs them. */
-  optOut(person: string | null, source: Source): void {
+  /**
+   * Any person of a team can opt out a colleague or the whole team. Their words decide how far it reaches: an agent can make it wider, but
+   * not narrower than what they wrote. Returns whom it concerns; null is the whole team.
+   */
+  optOut(person: string | null, source: Source, also: readonly EventRef[] = []): string | null {
     this.#needTool("set_opt_out");
-    this.#memory.optOut(this.#needProspect(), person, this.#requested(source).ref, this.#agent.id);
-    this.#discovery.sync(this.#needProspect());
+    const prospect = this.#needProspect();
+    const messages = this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[];
+    const all = [source, ...also.toReversed().map((event) => ({ event }))].map((each) => { const { ref } = this.#requested(each); return { ref, message: messages.find((entry) => entry.source === `event ${ref}`) }; });
+    const { ref, message } = all.find((entry) => entry.message && WANTS_NO_MESSAGES.test(entry.message.value.text)) ?? all[0]!;
+    const scope = message ? optOutScope(message.value.text, message.person, person) : person;
+    this.#memory.optOut(prospect, scope, ref, this.#agent.id);
+    this.#discovery.sync(prospect);
+    return scope;
   }
 
   /** Everybody may know whom not to contact, but only for the prospect at hand. */
@@ -226,10 +238,10 @@ export class AgentSession {
   }
 
   /** Stores answers that stand in those texts, and returns what follows from them for the fit. about: the text meant when a claim names none. */
-  recordFindings(claimed: readonly Claimed[], runId: string, about?: { source: string; eventId: string }): ReturnType<Discovery["recordFindings"]> {
+  recordFindings(claimed: readonly Claimed[], runId: string, about?: EventRef, also: readonly EventRef[] = []): ReturnType<Discovery["recordFindings"]> {
     this.#needTool("record_findings");
     this.#allow("write", "prospect");
-    const result = this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId, about);
+    const result = this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId, about, also);
     this.#sales.refresh(this.#needProspect());
     return result;
   }
@@ -247,9 +259,9 @@ export class AgentSession {
     return this.#sales.compose(this.#needProspect(), choices, runId);
   }
 
-  recordDecision(event: { source: string; eventId: string }, decision: Parameters<Sales["recordDecision"]>[3]): string {
+  recordDecision(event: EventRef, decision: Parameters<Sales["recordDecision"]>[3], also: readonly EventRef[] = []): string {
     this.#needTool("record_decision");
-    const note = this.#sales.recordDecision(this.#needProspect(), this.#agent.id, event, decision);
+    const note = this.#sales.recordDecision(this.#needProspect(), this.#agent.id, event, decision, also);
     this.#discovery.sync(this.#needProspect());
     return note;
   }
@@ -259,14 +271,14 @@ export class AgentSession {
     return this.#sales.addScope(this.#needProspect(), this.#agent.id, scope);
   }
 
-  recordCommitment(event: { source: string; eventId: string }, commitment: Parameters<Sales["recordCommitment"]>[3]): string {
+  recordCommitment(event: EventRef, commitment: Parameters<Sales["recordCommitment"]>[3], also: readonly EventRef[] = []): string {
     this.#allow("write", "operational");
-    return this.#sales.recordCommitment(this.#needProspect(), this.#agent.id, event, commitment);
+    return this.#sales.recordCommitment(this.#needProspect(), this.#agent.id, event, commitment, also);
   }
 
-  planCall(event: { source: string; eventId: string }, call: Parameters<Sales["planCall"]>[2], runId: string): ReturnType<Sales["planCall"]> {
+  planCall(event: EventRef, call: Parameters<Sales["planCall"]>[2], runId: string, also: readonly EventRef[] = []): ReturnType<Sales["planCall"]> {
     this.#needTool("book_call");
-    return this.#sales.planCall(this.#needProspect(), event, call, runId);
+    return this.#sales.planCall(this.#needProspect(), event, call, runId, also);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */

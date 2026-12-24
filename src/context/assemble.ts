@@ -86,10 +86,12 @@ export function assembleContext(session: AgentSession, task: TaskInput): Assembl
   const { sections, turns } = readSections(session, task);
   const thread = sections.find((section) => section.source === "prospect_thread");
 
-  if (thread) thread.items = turns.map((turn, index) => verbatim(turn, { mandatory: index === turns.length - 1, priority: 1 }));
+  const answers = new Set(task.answers?.map(({ source, eventId }) => `event ${source}/${eventId}`));
+  const toAnswer = new Set(answers.size === 0 ? [] : session.read("prospect", ["message"]).filter(({ source }) => answers.has(source)).map(({ id }) => id));
+  if (thread) thread.items = turns.map((turn, index) => verbatim(turn, { mandatory: index === turns.length - 1 || toAnswer.has(turn.id), priority: 1 }, toAnswer.has(turn.id)));
   const before = measure(render(sections, new Set(sections.flatMap((section) => section.items))));
   const compact = before.estimatedTokens > budget * COMPACT_ABOVE && turns.length > RECENT_TURNS;
-  if (thread && compact) thread.items = [...turns.slice(0, -RECENT_TURNS).map(shorten), ...thread.items.slice(-RECENT_TURNS)];
+  if (thread && compact) thread.items = thread.items.map((item, index) => (index < turns.length - RECENT_TURNS && !toAnswer.has(item.ref) ? shorten(turns[index]!) : item));
 
   const chosen = choose(agent.id, sections, budget);
   const text = render(sections, chosen);

@@ -97,8 +97,7 @@ The strictest finding decides, and all findings are kept. A decision names each 
 | --- | --- |
 | The current version, and the last offer they had received states the same | The current price |
 | An older version that was offered, accepted while the offer was valid | **The price of that offer** |
-| An older offer, accepted too late | Nothing yet. The yes is refused as an acceptance, and the agent answers with a new offer at the price of today, which the owner approves (`DEC-20`). The customer accepts that one. |
-| An offer accepted too late, whose terms are still the registered ones | The price of today, and the owner is asked to review it: approving the order renews the offer |
+| An offer that had ended | Nothing yet. The yes is refused as an acceptance, and the agent answers with a new offer at the price of today, which the owner approves (`DEC-20`). The customer accepts that one. |
 | An older offer without a validity on record | The price of that offer, and the owner is asked to review it |
 | Another version than their last offer states | The price of the version they named, and the owner is asked to review it |
 | Terms that no message on record has offered | Nothing. The order is refused |

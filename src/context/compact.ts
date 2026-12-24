@@ -20,8 +20,8 @@ export function signalsIn(text: string): string[] {
 }
 
 /** Each line of a message is marked, so a message cannot imitate the heading of another turn. */
-export function verbatim(turn: Turn, options: Pick<Item, "mandatory" | "priority">): Item {
-  return { ref: turn.id, at: turn.at, text: `${heading(turn)}\n${neutralise(turn.text).replace(/^/gm, "> ")}`, ...options };
+export function verbatim(turn: Turn, options: Pick<Item, "mandatory" | "priority">, toAnswer = false): Item {
+  return { ref: turn.id, at: turn.at, text: `${heading(turn)}${toAnswer ? " TO ANSWER" : ""}\n${neutralise(turn.text).replace(/^/gm, "> ")}`, ...options };
 }
 
 /**

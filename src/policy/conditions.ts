@@ -9,6 +9,7 @@ import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
 import { canonicalJson } from "../util.ts";
 import { agreedTerms, hasEnded, heldOffers, heldPassages, lastOffers, type Terms } from "./offers.ts";
+import { WANTS_NO_MESSAGES } from "./opt-out.ts";
 import { orderFor } from "./order.ts";
 import { failureNotice, orderNews, statusUpdate } from "../delivery/status.ts";
 import { standingOf } from "../sales/acceptance.ts";
@@ -59,8 +60,6 @@ interface Contact { id: string; at: string; reply: boolean; news: boolean }
 const PLACED = "('in_progress', 'uncertain', 'needs_owner', 'succeeded')";
 /** A message that shares this many words in a row with an instruction in a prospect's message repeats it. */
 const REPEATED_WORDS = 6;
-/** A prospect who writes this wants no more messages, also when nobody has recorded it yet. */
-const WANTS_NO_MESSAGES = /\b(?:unsubscribe|opt(?:ing)?[- ]?(?:me |us )?out|remove (?:me|us) from|leave (?:me|us) alone|stop (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag|mail|send)\w*|(?:do not|don'?t|never|no longer) (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag)\w*|no (?:more|further) (?:e-?mails?|messages?|mails?|contact))/i;
 
 /** What the conditions look at, read when it is needed and once for each decision. Use it only inside a transaction. */
 export class Facts {

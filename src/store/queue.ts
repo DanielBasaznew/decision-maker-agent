@@ -241,6 +241,17 @@ export class RunQueue {
     });
   }
 
+  /** Ends a run that another one makes unnecessary. False when a worker has it, or when it has ended. Callers know that it has done nothing yet. */
+  cover(runId: string, by: string): boolean {
+    return this.#db.tx(() => {
+      const run = this.run(runId);
+      if (run?.state !== "queued" && run?.state !== "waiting") return false;
+      this.#db.run("UPDATE jobs SET state = 'done', last_error = ?, updated_at = ? WHERE run_id = ? AND state = 'pending'", `covered by ${by}`, this.#now(), runId);
+      this.#setRun(runId, "succeeded");
+      return true;
+    });
+  }
+
   /** Gives a failed run a new set of attempts, once the cause is repaired. It continues from its saved state. */
   redrive(runId: string): void {
     this.#db.tx(() => {
