@@ -28,6 +28,9 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `reviews` | Orders that the owner completes: the documents, the report and who released it |
 | `sightings` | Which directory record belongs to which team, with one-way hashes of its name and domain |
 | `pipeline`, `pipeline_history` | Where each team stands and why, and every change of it. [Discovery](../discovery/README.md) explains the stages. |
+| `owner_notices` | What the owner was told without asking, once for each cause |
+| `schedule_state`, `heartbeats` | Where the cycle began, which records were seen last, and each look at the goal. [The scheduler](../schedule/README.md) explains them. |
+| `forecasts`, `owner_reports` | What the lead expected each week, what came, and the weekly report |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
 [queue.ts](queue.ts) owns the first three, [agent-runs.ts](agent-runs.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, [ledger.ts](../model/ledger.ts) owns the model tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
@@ -52,7 +55,7 @@ stateDiagram-v2
 - Failures use up attempts, with a growing pause. A stopped worker does not, but after 11 stops the run fails, so one bad job cannot block the queue for ever.
 - A failed run keeps its event, graph state and actions. Nothing deletes it. This is the lesson of interim Scenario C, where clearing failed rows would have deleted the only copy of approved orders.
 
-- **Two clocks.** Events, runs, memory and actions carry business time, which is the `virtual_now` of the current session. Jobs, leases, model quotas and the waiting times of a service use real time. A simulated week therefore ends no lease, refills no quota and proves nothing about a lost request.
+- **Two clocks.** Events, runs, memory and actions carry business time, which is the `virtual_now` of the current session. It stands still until the session has said it. Jobs, leases, model quotas and the waiting times of a service use real time. A simulated week therefore ends no lease, refills no quota and proves nothing about a lost request.
 - **Later, and one at a time.** A job can be given a business time before which it does not start. Two runs about the same prospect never work at once; a waiting one keeps nobody out.
 
 ## A workflow
@@ -117,4 +120,4 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 - Forgetting deletes memory entries only. Events and actions keep their payloads, so a tool must read what a prospect said from memory and not from the event. The graph state of runs that may have used it is deleted too.
 - Payloads are not encrypted, except messages of the endpoint until they are answered. Only invented data belongs here.
 - A new session empties the tables of the one before and leaves a copy in `sessions/`. The copies are never deleted by the program.
-- [WorkLoop](../jobs/loop.ts) polls the queue while the endpoint runs. What starts by itself, such as a follow-up or a report, is Step 16.
+- [WorkLoop](../jobs/loop.ts) polls the queue while the endpoint runs. What starts by itself is decided by [the scheduler](../schedule/README.md).

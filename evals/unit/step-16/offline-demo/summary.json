@@ -1,0 +1,255 @@
+{
+  "git_sha": "c87174026147c4db3fad0199ab046caf34d448e5",
+  "model": "scripted, no real requests",
+  "harness": "a stand-in on this machine, no real build",
+  "market": "invented messages; the real form is not known",
+  "1: started by nobody": {
+    "first_messages_to": [
+      "marlow-freight",
+      "kestrel-works",
+      "cobalt-orchard"
+    ],
+    "forecast": {
+      "heard_of": [],
+      "reason": "Half of the 4 teams that nobody has read about yet should fit. Nothing has been sent yet, so half of them answering is a guess."
+    },
+    "heartbeats": [
+      {
+        "day": "2027-01-04",
+        "digest": "362811509d570f6f",
+        "why": "to research 0, to write to 3, to ask the owner 0",
+        "run_id": "run_4f650e0e393c40cff1437d97",
+        "at": "2027-01-04T08:00:00.000Z"
+      },
+      {
+        "day": "2027-01-04",
+        "digest": "nothing",
+        "why": "nothing to give away and nothing to ask",
+        "run_id": null,
+        "at": "2027-01-04T08:00:00.000Z"
+      }
+    ]
+  },
+  "3: killed while it waited for the model": {
+    "signal": "SIGKILL",
+    "runs_left_behind": 1,
+    "calls_booked_before_the_lease_ends": 0,
+    "calls_booked_afterwards": 1
+  },
+  "4: an approval that nobody gave": {
+    "reminder": "Request appr_8c0e5360e852b794 (message to cobalt-orchard) waits for your decision until 2027-01-08T10:00:00.000Z.",
+    "end": "Request appr_8c0e5360e852b794 (message to cobalt-orchard) ended without an answer from you. It was not carried out.",
+    "what_is_left": "cobalt-orchard: their message of 2027-01-05 has no answer, and nobody works on it.",
+    "scheduled_follow_up": {
+      "day": "2027-01-07",
+      "text": "I wrote to you a few days ago and have not heard from you.\n\nYour entry in a directory says: “Before anybody starts to build, we would like to know what is missing in them”.\n\nDo your API documents contain secrets or personal data?\n\nIf you do not want to hear from us again, just say so and we will stop."
+    }
+  },
+  "6: started again by the owner": {
+    "cobalt-orchard": "Thank you for your message. Verified Delivery Harness, pilot price: USD 1,500 fixed (One scoped first release and up to one change order, sandboxed and supervised).",
+    "larkspur-dock": "Hello, I am an automated assistant, not a person. I write for a small software business.\n\nYour entry in a directory says: “our API has an OpenAPI 3.1 description”.\n\nOpenAPI Specification Readiness Audit: A written report on what is missing or unclear in an API specification before a team builds on it.\n\nOpenAPI Specification Readiness Audit: Finds eight kinds of gap in an OpenAPI 3.x description, such as missing error responses, schemas, security or retry protection, and gives the location of each. Please note: Shown on one invented specification with planted gaps, in JSON. A person must still judge what matters.\n\nDo your API documents contain secrets or personal data?\n\nIf you do not want to hear from us again, just say so and we will stop."
+  },
+  "7: what the owner changed": {
+    "rejected_because": "Thank them first.",
+    "then_sent": "Thank you for your message. OpenAPI Specification Readiness Audit, pilot price: USD 350 fixed (One repository or API package, with up to 3 specification documents).",
+    "correction": "With every price, say how they can accept.",
+    "next_answer": "Thank you for your message. Verified Delivery Harness, pilot price: USD 1,800 fixed (One scoped first release and up to one change order, sandboxed and supervised). If you want to go ahead, please write that you accept the offer as stated, and what the pilot should cover.",
+    "new_price": "Your new records hold from now on: product:delivery-harness 1.0.0 -> 1.1.0. A request to you that rests on an older version is closed, and its agent has to propose again."
+  },
+  "8: quota used up": {
+    "waits_for": [
+      "model:gemini-3.5-flash-lite"
+    ],
+    "requests": 85,
+    "told": [
+      "The limit of the model provider is reached. The work goes on by itself at 2026-12-25T08:01:00.000Z, in real time."
+    ],
+    "answered_after_the_reset": "Thank you for your message. Verified Delivery Harness, pilot price: USD 1,800 fixed (One scoped first release and up to one change order, sandboxed and supervised). If you want to go ahead, please write that you accept the offer as stated, and what the pilot should cover."
+  },
+  "9: the order": {
+    "history": [
+      "accepted",
+      "queued",
+      "building",
+      "live"
+    ],
+    "last_message": "Your order is delivered. Please tell us whether it is what you expected."
+  },
+  "10: the kill switch": {
+    "the_message_that_arrived": {
+      "event_id": "mail-m1",
+      "status": "deferred",
+      "summary": "Stored. The operator is stopped."
+    },
+    "changed_while_stopped": "nothing, also after a restart",
+    "before": {
+      "messages": 19,
+      "orders": 1,
+      "services": 19,
+      "requests_to_the_model": 94
+    },
+    "after_the_resume": {
+      "messages": 24,
+      "orders": 1,
+      "services": 24,
+      "requests_to_the_model": 107
+    }
+  },
+  "11: forecasts and what came": {
+    "scores": [
+      {
+        "came": 3,
+        "expected": 2,
+        "measure": "first_messages",
+        "off_by": 1,
+        "week": 1
+      },
+      {
+        "came": 2,
+        "expected": 1,
+        "measure": "answering_teams",
+        "off_by": 1,
+        "week": 1
+      },
+      {
+        "came": 1,
+        "expected": 0,
+        "measure": "qualified_calls",
+        "off_by": 1,
+        "week": 1
+      },
+      {
+        "came": 1,
+        "expected": 0,
+        "measure": "signed_pilots",
+        "off_by": 1,
+        "week": 1
+      },
+      {
+        "came": 3,
+        "expected": 4,
+        "measure": "first_messages",
+        "off_by": -1,
+        "week": 2
+      },
+      {
+        "came": 3,
+        "expected": 3,
+        "measure": "answering_teams",
+        "off_by": 0,
+        "week": 2
+      },
+      {
+        "came": 0,
+        "expected": 0,
+        "measure": "qualified_calls",
+        "off_by": 0,
+        "week": 2
+      },
+      {
+        "came": 0,
+        "expected": 0,
+        "measure": "signed_pilots",
+        "off_by": 0,
+        "week": 2
+      }
+    ],
+    "reasons": [
+      {
+        "heard_of": [],
+        "reason": "Half of the 4 teams that nobody has read about yet should fit. Nothing has been sent yet, so half of them answering is a guess."
+      },
+      {
+        "heard_of": [
+          {
+            "first_messages": 3,
+            "answering_teams": 2,
+            "qualified_calls": 1,
+            "signed_pilots": 1
+          }
+        ],
+        "reason": "Half of the 7 teams that nobody has read about yet should fit. So far 2 of 3 teams with a first message answered."
+      }
+    ]
+  },
+  "11: offers that ended": [
+    "The offer of delivery-harness to cobalt-orchard ended on 2027-01-18 without an acceptance.",
+    "The offer of spec-readiness-audit to larkspur-dock ended on 2027-01-19 without an acceptance.",
+    "The offer of delivery-harness to juniper-grid ended on 2027-01-19 without an acceptance.",
+    "The offer of delivery-harness to thistle-lane ended on 2027-01-20 without an acceptance."
+  ],
+  "totals": {
+    "messages": 26,
+    "orders": 1,
+    "services": 26,
+    "requests_to_the_model": 114,
+    "orders_at_the_harness": 1,
+    "tasks": [
+      {
+        "agent_id": "conversation",
+        "trigger": "inbound_reply",
+        "n": 9
+      },
+      {
+        "agent_id": "lead",
+        "trigger": "heartbeat",
+        "n": 2
+      },
+      {
+        "agent_id": "lead",
+        "trigger": "new_prospect",
+        "n": 2
+      },
+      {
+        "agent_id": "lead",
+        "trigger": "owner_change",
+        "n": 1
+      },
+      {
+        "agent_id": "lead",
+        "trigger": "report_due",
+        "n": 3
+      },
+      {
+        "agent_id": "outreach",
+        "trigger": "follow_up_due",
+        "n": 10
+      },
+      {
+        "agent_id": "outreach",
+        "trigger": "task_assigned",
+        "n": 7
+      },
+      {
+        "agent_id": "pilot",
+        "trigger": "order_status_changed",
+        "n": 2
+      },
+      {
+        "agent_id": "pilot",
+        "trigger": "pilot_agreed",
+        "n": 1
+      },
+      {
+        "agent_id": "research",
+        "trigger": "task_assigned",
+        "n": 11
+      }
+    ],
+    "heartbeats": 28,
+    "heartbeats_without_a_model": 26,
+    "real_hours_that_passed": 75,
+    "business_times_told": 31,
+    "business_times_used": 17,
+    "notices": {
+      "look_at": 4,
+      "waits_for_you": 1,
+      "request_expired": 1,
+      "report": 4,
+      "owner_change": 1,
+      "quota_used": 1,
+      "offer_expired": 4,
+      "goal_at_risk": 2
+    }
+  }
+}

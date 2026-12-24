@@ -81,6 +81,13 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 - Do not connect the harness in `program.ts` without an approved step. Never change Week 2 to make something fit.
 - A new channel implements `DeliveryChannel` and is named in the catalog and in the product's record.
 
+## Schedule
+
+- Follow [src/schedule/README.md](src/schedule/README.md). What starts by itself is started by `Scheduler`, through the queue, and named after its cause. Add no timer and no second scheduler.
+- Never move business time. Only an event of the simulation does. Leases, retries and quotas use `store.wall`.
+- Two things can happen at the same business time, so never decide by it which came first.
+- A forecast that was recorded is never changed. A correction of the owner says how to work and allows nothing.
+
 ## Policy and owner
 
 - Follow [src/policy/README.md](src/policy/README.md) and, for everything that Sim Hours calls, [src/endpoint/README.md](src/endpoint/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.

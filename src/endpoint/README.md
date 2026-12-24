@@ -50,7 +50,7 @@ The contract names four results of `deliver` and does not define them. We use th
 
 ## The owner's channel
 
-`npm run owner -- status`, `requests`, `notices`, `approve`, `reject`, `stop`, `resume` and more; without a command it lists them. It signs with `owner.key` in the state folder, which is made on first use and which only your user can read. **Whoever can read that file is the owner.** No agent, tool or event gets it. It works while the operator runs.
+`npm run owner -- status`, `requests`, `notices`, `approve`, `reject`, `stop`, `resume`, `weekly` and more; without a command it lists them. It signs with `owner.key` in the state folder, which is made on first use and which only your user can read. **Whoever can read that file is the owner.** No agent, tool or event gets it. It works while the operator runs.
 
 ## Where the real market will fit
 

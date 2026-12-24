@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 15/20 steps completed (75%)
+**Current progress:** 16/20 steps completed (80%)
 
 ## Project objective
 
@@ -139,7 +139,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Deliver the first product through Factory contract v1 and track its order status.
     - Integrate the OpenAPI audit delivery channel, including report preparation and simulated owner review.
     - Demonstrate duplicate-safe delivery and both products operating through the same registry-driven agents.
-- [ ]  **Step 16 — Persistent operation, learning and owner reporting**
+- [x]  **Step 16 — Persistent operation, learning and owner reporting**
     - Connect event triggers, follow-up schedules, delivery status changes and a selective heartbeat.
     - Coordinate concurrent work and verify recovery from interruptions, duplicate events and service outages.
     - Apply owner-approved price and rule changes immediately to pending and future actions.
@@ -284,13 +284,15 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 14, closed | Before an offer, ask for the facts that the strategy needs by then, first those that would rule the product out. |
 | 14, closed | Record booked calls, so that the plan can count them toward the goal. |
 | 14, closed | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. *Measured: [evidence](../evals/unit/step-14/README.md#how-often-a-harmless-message-waits).* |
-| 14, open | The owner decides about the message templates (`DEC-15`). `DEC-16` is decided. |
+| 14, closed | The owner decided about the message templates (`DEC-15`) and `DEC-16`. |
+| 16, open | The owner decides about the wording of `order-confirmed` in [messages.json](../registries/messages.json). Until then its first use waits for them. |
 | 14, closed | Tell the agent why the owner said no. The reason is stored and not passed on. |
 | 15, closed | Start from `accepted()` in [sales.ts](../src/sales/sales.ts): only an offer that is `ready`, with its recorded version, price and scope. One with `owner_review`, for example accepted too late, needs that review first. |
 | 15, open | Order from the real harness. It needs access to a world that only Sim Hours issues with a Factory run ([limits](../src/delivery/README.md#limits)). Then connect it in [program.ts](../src/program.ts), as a step of its own. |
-| 16 | Tell the lead about the state of orders in its plan and reports. The owner sees it already. |
-| 16 | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
-| 16 | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
+| 16, closed | Tell the lead about the state of orders in its plan and reports. The owner sees it already. |
+| 16, closed | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
+| 16, closed | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
+| 18 | Measure whether a real model uses its earlier forecasts and the owner's corrections. Step 16 shows only that both reach it ([evidence](../evals/unit/step-16/README.md)). |
 | 18 | Run the comparison of one agent with several, prepared in [src/discovery/README.md](../src/discovery/README.md#the-comparison-of-one-agent-with-several-prepared-not-run). |
 | 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |

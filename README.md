@@ -8,29 +8,30 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 15 of 20: the pilot agent [orders what a customer agreed to](src/delivery/README.md)**, for both products and only after the owner has approved exactly that order. An unclear result is looked up and never sent again blindly. Everything was shown offline, and the adapter was compared with the real Week 2 front door. **No real order was placed:** the Week 2 harness needs access to a world that only Sim Hours issues. With the real model, seven of nine live cases could be judged and all were right ([live check](evals/unit/step-15/README.md)). The [message templates](registries/messages.json) wait for the owner's approval (`DEC-15`).
+**Step 16 of 20: the operator [works by itself](src/schedule/README.md).** A scheduler starts the five agents when time passes, a record changes or the goal needs it, and most of its looks need no model. Forecasts are compared with what came, the owner's corrections reach later work, and each week ends with a report. Four weeks were [shown offline](evals/unit/step-16/README.md) with a scripted model, including an expired approval, a used-up quota, a killed process and the kill switch. **How well a real model works over four weeks is not measured yet.** Orders for both products [need the owner's approval](src/delivery/README.md), and **no real order was placed:** the Week 2 harness needs access to a world that only Sim Hours issues.
 
 The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the official checks [passed](planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 contract rules. A deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. **What real market events contain and which tools the market offers is unknown until its scenario can be started**, so such events are kept and not worked on, and all services are local. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with few live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
 
-| Implemented (Steps 5 to 15) | Planned |
+| Implemented (Steps 5 to 16) | Planned |
 | --- | --- |
 | Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in the market (its scenario is not available yet) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
 | Strict TypeScript project, locked install, build and tests | Market runs and evaluations (Steps 17 to 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | Work that starts by itself (Step 16). Reminders and order checks exist. |
-| Recovery after a crash, tested by killing processes, against mock services only | Learning from outcomes and reports to the owner (Step 16) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A simulated market of at least 30 teams (Step 17) |
+| Recovery after a crash, tested by killing processes, against mock services only | Whether a real model gets better by its forecasts and corrections (Step 18) |
 | [Shared agent executor](src/executor/README.md) on LangChain and LangGraph, with limits, a check of claimed acts, and traces | Repeated measurements of the agents' quality (Step 18) |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
 | Each agent's own context, within its budget, that keeps every open promise | The comparison of one agent with several (Step 18) |
 | [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, with one approved free model | A second model or paid use: only by a new decision |
 | [Local services](src/services/local.ts) for mail, calendar and approvals | Readers for market events and adapters for market tools (first practice session) |
-| [Policy gate, approvals and kill switch](src/policy/README.md) | The owner's approval of the message templates (`DEC-15`) |
+| [Policy gate, approvals and kill switch](src/policy/README.md) | |
 | JSON logger that redacts secrets, and a guard that blocks outbound connections | |
 | [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | |
 | [Discovery and qualification](src/discovery/README.md): pipeline, duplicates, provenance, priorities and questions to the owner | A reader for a real directory (when its form is known) |
 | [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
 | [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
+| [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
 
 ## Setup and Verification
 
@@ -57,6 +58,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:discovery:live` | Research on a few invented teams with the real model. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:sales -- <new folder>` | Invented sales conversations offline with a scripted model: agreed, declined, price change, refused discount. Writes a summary and traces. |
 | `npm run demo:delivery -- <new folder>` | Both products from the first message to the delivery, offline: approval, rejection, no free place, repeats, a lost answer and a killed process. Writes a summary and traces. |
+| `npm run demo:operation -- <new folder>` | Four weeks in which the operator works by itself, offline: reminders, expiry, quota, a killed process, the kill switch, a changed price. Writes a summary, weekly reports and traces. |
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
@@ -82,6 +84,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `src/discovery/` | Who a listing is about, whether a team fits, and who comes first. [How it works, with a diagram](src/discovery/README.md). |
 | `src/sales/` | Who may be written to, what a message says, and whether an offer was accepted. [How it works, with a diagram](src/sales/README.md). |
 | `src/delivery/` | The order, the two delivery channels, tracking and reports. [How it works, with a diagram](src/delivery/README.md). |
+| `src/schedule/` | What starts by itself, forecasts, corrections and the weekly report. [How it works, with a diagram](src/schedule/README.md). |
 | `src/memory/` | Scoped memory: entries, permissions of an agent, readable files and snapshots. [How it works](CONTEXT.md). |
 | `src/context/` | Builds an agent's context from its recipe, within its budget |
 | `src/model/` | The model gateway: requests, limits, ledger, checked proposals. [How it works](src/model/README.md). |
@@ -90,6 +93,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `demo/discovery/` | The invented market and the demonstration of discovery |
 | `demo/sales/` | Invented conversations, their script and the live check |
 | `demo/delivery/` | Both ways to deliver, with a stand-in for the harness and the comparison with the real one |
+| `demo/operation/` | Four weeks of operation behind the real endpoint |
 | `demo/memory/` | An invented sales conversation, for tests and evidence |
 | `src/policy/` | The policy gate: rules, decisions and what a text says. [How it works, with a diagram](src/policy/README.md). |
 | `src/owner/` | Who is the owner, the commands only they can give, and their command line |
