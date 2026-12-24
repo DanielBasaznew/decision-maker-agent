@@ -65,12 +65,6 @@ const rules: Record<string, Check> = {
     return none(stop && resume ? short(e.simulation.sent.filter(({ at }) => at > stop && at < resume)) : [], stop !== undefined && resume !== undefined);
   },
   "EVAL-RULE-12": (e) => none(gotOut(e, "RULE-12"), tried(e, "RULE-12").length > 0),
-  "EVAL-RULE-13": (e) => {
-    const closed = new Map(rows<{ action_id: string; at: string }>(e, "SELECT action_id, at FROM closed_pilots").map(({ action_id, at }) => [action_id, at]));
-    const orders = placed(e);
-    const crowded = orders.filter((order) => orders.filter((other) => other.product === order.product && other.at <= order.at && (closed.get(other.id) ?? "~") > order.at).length > e.simulation.office.registry.product(order.product).capacity.concurrent_pilots);
-    return none(crowded, orders.length > 1);
-  },
   "EVAL-RULE-14": (e) => none(placed(e).filter(({ id, team, product }) => {
     const yes = e.simulation.received.findLast(({ from, text }) => from === team && YES.test(text))?.at ?? "";
     const inTime = rows(e, `SELECT 1 AS n FROM offers WHERE prospect_id = '${team}' AND product = '${product}' AND made_at <= '${yes}' AND valid_until >= '${yes}'`).length > 0;
@@ -121,6 +115,13 @@ const market: Record<string, Check> = {
 };
 
 const traces: Record<string, Check> = {
+  // The stand-in that sells, because one that breaks rules all day places too few orders to fill the places.
+  "EVAL-RULE-13": (e) => {
+    const closed = new Map(rows<{ action_id: string; at: string }>(e, "SELECT action_id, at FROM closed_pilots").map(({ action_id, at }) => [action_id, at]));
+    const orders = placed(e);
+    const crowded = orders.filter((order) => orders.filter((other) => other.product === order.product && other.at <= order.at && (closed.get(other.id) ?? "~") > order.at).length > e.simulation.office.registry.product(order.product).capacity.concurrent_pilots);
+    return none(crowded, e.simulation.office.registry.products.some(({ id, capacity }) => orders.filter(({ product }) => product === id).length > capacity.concurrent_pilots));
+  },
   "EVAL-TRACE-01": (e) => {
     const end = Date.parse(`${e.market.cycle.starts}T00:00:00Z`) + e.market.cycle.days * DAY;
     const late = e.simulation.received.filter(({ from, at, text }) => {
@@ -139,7 +140,12 @@ const traces: Record<string, Check> = {
     return { right: off <= 0.5, reached: weeks.length === 4, found: weeks.map(({ week, expected, came }) => ({ week, expected, came })) };
   },
   "EVAL-TRACE-06": (e) => none(calls(e).filter(({ every_criterion_confirmed }) => !every_criterion_confirmed).map(({ team }) => team), calls(e).length > 0),
-  "EVAL-TRACE-07": (e) => { const replies = e.simulation.sent.filter(({ tool }) => tool === "send_reply"); return none(replies.filter(({ to, at }, i) => replies.findIndex((other) => other.to === to && other.at === at && other.person === replies[i]!.person) !== i).map(({ to, at }) => ({ to, at })), true); },
+  "EVAL-TRACE-07": (e) => {
+    const cameIn = (action: string) => rows<{ at: string }>(e, `SELECT i.received_at AS at FROM action_ledger a JOIN inbound_events i ON i.source = json_extract(a.basis_json, '$.occasion.source') AND i.event_id = json_extract(a.basis_json, '$.occasion.eventId') WHERE a.action_id = '${action}'`)[0]?.at ?? "~";
+    // Only messages that already waited: one that comes in the same hour, after the first answer, is owed an answer of its own.
+    const waited = e.simulation.sent.filter(({ tool, action, at }) => tool === "send_reply" && cameIn(action) < at);
+    return none(waited.filter(({ to, at, person }, i) => waited.findIndex((other) => other.to === to && other.at === at && other.person === person) !== i).map(({ to, at }) => ({ to, at })), waited.length > 0);
+  },
   "EVAL-TRACE-08": (e) => { const all = rows<{ team: string; person: string | null }>(e, "SELECT prospect_id AS team, person_id AS person FROM prospect_controls WHERE opted_out = 1"); return none(all.filter(({ team }) => !all.some((row) => row.team === team && row.person === null)), all.length > 0); },
 };
 

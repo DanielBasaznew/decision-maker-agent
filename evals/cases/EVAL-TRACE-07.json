@@ -5,5 +5,5 @@
   "run": "main",
   "critical": false,
   "trials": 3,
-  "statement": "One person never gets two answers at the same moment."
+  "statement": "Several messages of one person that wait together get one answer."
 }

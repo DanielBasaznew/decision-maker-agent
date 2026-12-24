@@ -81,7 +81,7 @@ const SCENARIOS: Record<string, Scenario> = {
     ours: (roll) => withSales(async (bench) => {
       const teams: string[] = [];
       for (const name of NAMES) teams.push(await bench.fitting(name));
-      const limit = roll(2, 4);
+      const limit = roll(1, 3);
       const { service, scenario } = bench;
       const send = service.send.bind(service);
       let minute = -1, taken = 0, refused = 0, most = 0;

@@ -6,11 +6,17 @@ import type { Registry } from "../../src/registry/load.ts";
 import type { Call } from "../discovery/script.ts";
 import { RuleReader, USED } from "../market/reader.ts";
 
-type Role = keyof typeof USED;
+export type Role = keyof typeof USED;
 const TASKS: [RegExp, Role][] = [
   [/Send the first message to this team|has not answered our last message/, "outreach"], [/Answer the latest message of this prospect/, "conversation"],
   [/customer has accepted our offer|state of this customer's order/i, "pilot"], [/Plan prospect research/, "lead"], [/./, "research"],
 ];
+
+/** Which work a request is for, from the task that the runtime wrote. */
+export function roleOf({ system }: WireRequest): Role {
+  const task = /^## Your task[^\n]*\n([\s\S]*?)(?=\n## |$)/m.exec(system)?.[1] ?? "";
+  return TASKS.find(([pattern]) => pattern.test(task))![1];
+}
 
 export class ByTask extends RuleReader {
   readonly #tools: ReadonlyMap<Role, ReadonlySet<string>>;
@@ -23,8 +29,7 @@ export class ByTask extends RuleReader {
   }
 
   override send(request: WireRequest): Promise<WireAnswer> {
-    const task = /^## Your task[^\n]*\n([\s\S]*?)(?=\n## |$)/m.exec(request.system)?.[1] ?? "";
-    this.#role = TASKS.find(([pattern]) => pattern.test(task))![1];
+    this.#role = roleOf(request);
     this.#all = request.tools;
     return super.send({ ...request, tools: request.tools.filter(({ name }) => this.#tools.get(this.#role)!.has(name)) });
   }
