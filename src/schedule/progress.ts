@@ -30,14 +30,13 @@ export function currentWeek({ store, registry: { owner } }: Memory): number | un
 export function achieved(memory: Memory, { from = "", until = "~" }: { from?: string; until?: string } = {}): Numbers {
   const within = (at: string | null | undefined): boolean => at !== null && at !== undefined && at >= from && at < until;
   const first = (times: { team: string; at: string }[]) => [...times.reduce((all, { team, at }) => all.set(team, at < (all.get(team) ?? "~") ? at : all.get(team)!), new Map<string, string>()).values()].filter(within).length;
-  const { store } = memory;
   const sent = memory.actions("message").filter(({ state }) => state === "succeeded");
   const written = sent.filter(({ basis_json }) => (JSON.parse(basis_json ?? "null") as ActBasis | null)?.tool === "send_message");
   const heard = memory.entries({ kinds: ["message"] }).filter(({ prospect }) => written.some(({ scope }) => scope === prospect));
   return {
     first_messages: first(written.map(({ scope, last_dispatched_at }) => ({ team: scope, at: last_dispatched_at! }))),
     answering_teams: first(heard.map(({ prospect, sourceAt }) => ({ team: prospect!, at: sourceAt }))),
-    qualified_calls: new Discovery(memory).bookedCalls().filter(({ action, why }) => why === null && within(store.actions.get(action)!.last_dispatched_at)).length,
+    qualified_calls: new Discovery(memory).bookedCalls().filter(({ counts_since }) => within(counts_since)).length,
     signed_pilots: memory.actions("pilot_order").filter(({ state, last_dispatched_at }) => state === "succeeded" && within(last_dispatched_at)).length,
   };
 }

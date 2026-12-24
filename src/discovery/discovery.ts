@@ -210,11 +210,15 @@ export class Discovery {
    * Every call that was booked, and why it does not count for the owner's goal. null: it does. The goal asks for a team that meets the
    * criteria of a product, so a criterion that nobody has confirmed yet keeps the call from counting until it is known.
    */
-  bookedCalls(): (Call & { why: string | null })[] {
+  bookedCalls(): (Call & { why: string | null; counts_since: string | null })[] {
     return calls(this.#memory).map((call) => {
       const { products, fits } = this.view(call.prospect);
-      const open = products.map((id) => fits.find(({ product }) => product === id)!.checks.filter(({ preferred, result }) => !preferred && result !== "met").map(({ fact }) => fact)).sort((a, b) => a.length - b.length)[0];
-      return { ...call, why: open === undefined ? "the team does not meet the criteria" : open.length > 0 ? `not known yet: ${[...new Set(open)].join(", ")}` : call.role === null ? "nobody has told us the role of the person" : null };
+      const required = products.map((id) => fits.find(({ product }) => product === id)!.checks.filter(({ preferred }) => !preferred));
+      const [best] = required.map((checks) => ({ checks, open: checks.filter(({ result }) => result !== "met").map(({ fact }) => fact) })).sort((a, b) => a.open.length - b.open.length);
+      const why = best === undefined ? "the team does not meet the criteria" : best.open.length > 0 ? `not known yet: ${[...new Set(best.open)].join(", ")}` : call.role === null ? "nobody has told us the role of the person" : null;
+      // A call is often confirmed days after it was booked. It counts from then on, so the weeks add up to the total.
+      const facts = why === null ? this.#memory.entries({ prospect: call.prospect, kinds: ["finding"] }).filter(({ key }) => best!.checks.some(({ fact }) => fact === key)).map(({ recordedAt }) => recordedAt) : [];
+      return { ...call, why, counts_since: why === null ? [this.#store.actions.get(call.action)!.last_dispatched_at!, ...facts].sort().at(-1)! : null };
     });
   }
 

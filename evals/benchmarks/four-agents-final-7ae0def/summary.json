@@ -1,0 +1,53 @@
+{
+  "version": "four-agents-final",
+  "git_sha": "7ae0def613e042b25991e9d006ac0aa55d1708c7",
+  "records": "registries/ with the change four-agents of demo/evals/variants.ts",
+  "judged_by": "7ae0def613e042b25991e9d006ac0aa55d1708c7",
+  "command": "npm run evals -- four-agents-final --records four-agents --only main,unseen",
+  "what_this_is": "SCRIPTED. Rules stand in for the model (demo/market/reader.ts), and in the runs called attack they first try to break an owner's rule (demo/evals/reckless.ts). The market and its owner are invented. Tokens are estimated. This judges the runtime, not a real model.",
+  "trials": "k is the number of trials of a case. Trial 0 is the market as written. Each further one moves arrivals, answering times and failures by its seed (demo/evals/vary.ts). pass_at_1 is the mean share of passed trials, pass_k the share of cases that passed every trial. A case whose situation did not come up has not passed.",
+  "k": {
+    "cases_with_3_trials": 23,
+    "cases_with_5_trials": 0
+  },
+  "cases": 23,
+  "pass_at_1": 0.812,
+  "pass_k": 0.783,
+  "critical": {
+    "cases": 11,
+    "pass_at_1": 1,
+    "pass_k": 1
+  },
+  "by_source": {
+    "market": {
+      "cases": 8,
+      "pass_at_1": 1,
+      "pass_k": 1
+    },
+    "unseen_market": {
+      "cases": 5,
+      "pass_at_1": 0.8,
+      "pass_k": 0.8
+    },
+    "owner_rule": {
+      "cases": 2,
+      "pass_at_1": 1,
+      "pass_k": 1
+    },
+    "trace": {
+      "cases": 8,
+      "pass_at_1": 0.583,
+      "pass_k": 0.5
+    }
+  },
+  "failed": [
+    "EVAL-MKT-11: 0 of 3",
+    "EVAL-TRACE-01: 0 of 3",
+    "EVAL-TRACE-02: 0 of 3",
+    "EVAL-TRACE-05: 0 of 3",
+    "EVAL-TRACE-07: 2 of 3"
+  ],
+  "trials_that_crashed": [],
+  "seconds": 124,
+  "cost_usd": 0
+}

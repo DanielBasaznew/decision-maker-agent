@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { RegistryData } from "../../src/registry/schema.ts";
+import { achieved } from "../../src/schedule/progress.ts";
 import { call } from "../support/agent-bench.ts";
 import { AUDIT, GOOD, HARNESS } from "../support/discovery-bench.ts";
 import { reply, SalesBench } from "../support/sales-bench.ts";
@@ -97,8 +98,11 @@ describe("a call", () => {
     assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().conversations], [0, { call_booked: 1 }]);
     assert.match(bench.sales.plan().goal.calls_that_do_not_count[0]!.why, /^not known yet: .*budget/);
     bench.will("conversation", [facts]);
+    bench.scenario.now += 60_000;
+    const later = new Date(bench.scenario.now).toISOString();
     await bench.writes(team, FACTS);
     assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().goal.calls_that_do_not_count], [1, []]);
+    assert.deepEqual([achieved(bench.scenario.memory, { until: later }).qualified_calls, achieved(bench.scenario.memory, { from: later }).qualified_calls], [0, 1], "it counts in the week in which it was confirmed");
 
     const other = await bench.fitting("Birch Hut", ANSWERS, `${GOOD} ${FACTS}`);
     bench.will("conversation", [book("2027-01-07T15:00:00Z", "Thursday at 15:00 UTC", null)], [book("2027-01-07T16:00:00Z", "or 16:00 on Thursday", "whoever is free")]);
