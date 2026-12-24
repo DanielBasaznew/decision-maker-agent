@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import type { ActionOutcome, ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";
-import { PermanentError, WaitError } from "../errors.ts";
+import { PermanentError, TimedWaitError, WaitError } from "../errors.ts";
 import type { Logger } from "../log.ts";
 import type { ActionSpec } from "../store/actions.ts";
 import { LeaseLostError, type Claim, type InboundEvent, type RunState } from "../store/queue.ts";
@@ -134,7 +134,8 @@ export class Worker {
     if (error instanceof WaitError) {
       if (error.stillWaiting()) queue.wait(lease, error.waitingFor, message);
       else queue.release(lease);
-    } else if (error instanceof PermanentError) queue.fail(lease, message);
+    } else if (error instanceof TimedWaitError) queue.waitUntil(lease, error.waitingFor, message, error.until);
+    else if (error instanceof PermanentError) queue.fail(lease, message);
     else if (shuttingDown) queue.release(lease);
     else queue.retry(lease, message, Math.min(MAX_PAUSE_MS, this.#retryBaseMs * 2 ** (job.attempts - 1)));
   }

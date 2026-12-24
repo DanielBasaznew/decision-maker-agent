@@ -27,6 +27,9 @@ export interface JobRow {
   max_attempts: number;
   /** Claims that ended because the worker stopped. They do not use up an attempt, but they are limited too. */
   interruptions: number;
+  /** Pauses until a known time, for example for a model's quota. They do not use up an attempt, but they are limited too. */
+  waits: number;
+  /** Real time. */
   run_after: string;
   lease_owner: string | null;
   lease_token: string | null;
@@ -59,11 +62,14 @@ export class EventConflictError extends Error {}
 export class LeaseLostError extends Error {}
 
 const MAX_INTERRUPTIONS = 10;
+const MAX_WAITS = 30;
 
 export class RunQueue {
   #db: Db;
   #clock: Clock;
-  constructor(db: Db, clock: Clock) { this.#db = db; this.#clock = clock; }
+  #wall: Clock;
+  /** Events and runs carry business time, jobs and leases real time. */
+  constructor(db: Db, clock: Clock, wall: Clock) { this.#db = db; this.#clock = clock; this.#wall = wall; }
 
   /**
    * Stores an event together with the run and the job it starts, so an accepted event cannot lose its work.
@@ -79,7 +85,7 @@ export class RunQueue {
         this.#db.run("UPDATE inbound_events SET duplicate_count = duplicate_count + 1 WHERE id = ?", known.id);
         return { runId: known.run_id, duplicate: true };
       }
-      const now = this.#now();
+      const now = this.#businessNow();
       const id = this.#db.run("INSERT INTO inbound_events (source, event_id, kind, payload_json, payload_sha256, received_at) VALUES (?, ?, ?, ?, ?, ?)",
         event.source, event.eventId, event.kind, canonicalJson(event.payload), hash, now).lastInsertRowid;
       const runId = `run_${fingerprint([event.source, event.eventId]).slice(0, 24)}`;
@@ -153,6 +159,30 @@ export class RunQueue {
     this.#finish(lease, "done", "waiting", { error: reason, waitingFor });
   }
 
+  /**
+   * Parks the run until a moment of real time. It stays in the state "waiting" with its job, so nothing is lost by a restart,
+   * and claim() takes it when the time has come. It uses no attempt. A run that keeps being parked is failed in the end.
+   */
+  waitUntil(lease: Lease, waitingFor: string, reason: string, until: Date): "waiting" | "failed" {
+    return this.fenced(lease, () => {
+      const job = this.#db.get<JobRow>("SELECT * FROM jobs WHERE id = ?", lease.jobId)!;
+      if (job.waits >= MAX_WAITS) {
+        this.fail(lease, `stopped after waiting ${job.waits} times: ${reason}`);
+        return "failed";
+      }
+      this.#requeue(job, { error: reason, attempts: job.attempts - 1, interruptions: job.interruptions, runAfter: until.toISOString() });
+      this.#db.run("UPDATE jobs SET waits = waits + 1 WHERE id = ?", job.id);
+      this.#setRun(job.run_id, "waiting", { error: reason, waitingFor });
+      return "waiting";
+    });
+  }
+
+  /** When the next job is due, in real time. A caller sleeps until then instead of asking again and again. */
+  nextDue(): Date | undefined {
+    const row = this.#db.get<{ at: string | null }>("SELECT MIN(CASE state WHEN 'pending' THEN run_after ELSE lease_expires_at END) AS at FROM jobs WHERE state IN ('pending', 'running')");
+    return row?.at ? new Date(row.at) : undefined;
+  }
+
   /** Queues the job again after a pause, or fails the run when its attempts are used up. */
   retry(lease: Lease, error: string, pauseMs: number): "queued" | "failed" {
     return this.fenced(lease, () => {
@@ -178,7 +208,12 @@ export class RunQueue {
   resume(waitingFor: string): number {
     return this.#db.tx(() => {
       const runs = this.#db.all<RunRow>("SELECT * FROM runs WHERE state = 'waiting' AND waiting_for = ?", waitingFor);
-      for (const run of runs) this.#restart(run);
+      for (const run of runs) {
+        // A run that waits for a known time still has its job.
+        const parked = this.#db.run("UPDATE jobs SET run_after = ?, updated_at = ? WHERE run_id = ? AND state = 'pending'", this.#now(), this.#now(), run.run_id);
+        if (parked.changes === 1) this.#setRun(run.run_id, "queued", { error: run.last_error });
+        else this.#restart(run);
+      }
       return runs.length;
     });
   }
@@ -234,10 +269,14 @@ export class RunQueue {
 
   #setRun(runId: string, state: RunState, details: { error?: string | null; waitingFor?: string } = {}): void {
     this.#db.run("UPDATE runs SET state = ?, last_error = ?, waiting_for = ?, updated_at = ? WHERE run_id = ?",
-      state, details.error ?? null, details.waitingFor ?? null, this.#now(), runId);
+      state, details.error ?? null, details.waitingFor ?? null, this.#businessNow(), runId);
   }
 
   #now(offsetMs = 0): string {
-    return new Date(this.#clock().getTime() + offsetMs).toISOString();
+    return new Date(this.#wall().getTime() + offsetMs).toISOString();
+  }
+
+  #businessNow(): string {
+    return this.#clock().toISOString();
   }
 }

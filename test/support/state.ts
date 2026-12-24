@@ -13,12 +13,14 @@ export class State {
   readonly dir = mkdtempSync(join(tmpdir(), "dma-state-"));
   readonly path = join(this.dir, "agent.db");
   now = Date.parse("2026-12-23T08:00:00Z");
+  /** Real time. Follows now until a test sets it, for example to show that moving business time changes no lease. */
+  wall: number | undefined;
   #open: Store[] = [];
   readonly clock = () => new Date(this.now);
 
   /** Each call is a separate connection to the same file. */
   open(): Store {
-    const store = new Store(this.path, this.clock);
+    const store = new Store(this.path, this.clock, () => new Date(this.wall ?? this.now));
     this.#open.push(store);
     return store;
   }

@@ -232,6 +232,14 @@ export const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 4,
+    name: "waiting for a known time",
+    sql: `
+      -- How often a job was parked until a known time, for example until a model's daily quota opens again.
+      ALTER TABLE jobs ADD COLUMN waits INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

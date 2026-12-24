@@ -1,7 +1,7 @@
 // Adapted from Week 2 verified-delivery-harness, src/model/errors.ts @ 4d20e97.
 // Changed here: errors are split by whether trying later can help, which is what the worker needs to know, and a provider's
 // own words are kept out of messages, because they can repeat what a prospect wrote.
-import { PermanentError } from "../errors.ts";
+import { PermanentError, TimedWaitError } from "../errors.ts";
 
 /** Trying again later can help. The worker's normal retry applies. Messages never hold a key, a prompt or an answer. */
 export class ModelRetryableError extends Error {}
@@ -20,17 +20,15 @@ export class ModelUnavailableError extends ModelRetryableError {
   }
 }
 
-/** A provider limit is reached. Nothing was sent, or the provider refused without working on it. */
-export class ModelRateLimitError extends ModelRetryableError {
+/** A provider limit is reached. Nothing was sent, or the provider refused without working on it. The run waits until then. */
+export class ModelRateLimitError extends TimedWaitError {
   readonly model: string;
-  readonly until: Date;
   /** daily: the model is unusable until the provider's next day, so another model may be tried. */
   readonly scope: "minute" | "day";
   constructor(model: string, scope: "minute" | "day", why: string, until: Date) {
-    super(`${model}: ${why}; free again at ${until.toISOString()}`);
+    super(`model:${model}`, `${model}: ${why}; free again at ${until.toISOString()}`, until);
     this.model = model;
     this.scope = scope;
-    this.until = until;
   }
 }
 

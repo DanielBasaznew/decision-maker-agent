@@ -178,15 +178,24 @@ describe("the provider's limits", () => {
   it("does not ask a model again on a day when its quota is used up, also after a restart", async () => {
     bench.provider.script = () => ({ status: 429, body: '{"error":{"status":"RESOURCE_EXHAUSTED","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}}' });
     const registry = registryWith();
-    await assert.rejects(bench.gateway({ registry, maxAttempts: 1 }).complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:00:00.000Z");
+    await assert.rejects(bench.gateway({ registry, maxAttempts: 1 }).complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:01:00.000Z");
     bench.store.close();
     const again = bench.state.open();
     const gateway = new ModelGateway({ registry, store: again, transport: new OpenAiTransport(bench.provider.url, KEY), log: silent });
     await assert.rejects(gateway.complete(ask()), ModelRateLimitError);
     assert.equal(bench.provider.requests.length, 1);
-    bench.state.now = Date.parse("2026-12-24T08:00:01Z");
+    bench.state.now = Date.parse("2026-12-24T08:01:01Z");
     bench.provider.script = () => ({ text: "ok" });
     assert.equal((await gateway.complete(ask())).text, "ok");
+  });
+
+  it("counts the provider's limits in real time, however far the simulation has moved", async () => {
+    bench.state.wall = Date.parse("2026-12-23T08:00:00Z");
+    const gateway = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_day = 2; }) });
+    for (const day of ["2027-01-04", "2027-01-05"]) { bench.state.now = Date.parse(`${day}T08:00:00Z`); await gateway.complete(ask({ simulatedDay: day })); }
+    bench.state.now += 30 * 86_400_000;
+    await assert.rejects(gateway.complete(ask({ simulatedDay: "2027-02-04" })), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:00:00.000Z");
+    assert.deepEqual(bench.rows().map((row) => [row.simulated_day, row.provider_day]), [["2027-01-04", "2026-12-23"], ["2027-01-05", "2026-12-23"]]);
   });
 
   it("keeps our own ceilings for requests and tokens a minute", async () => {

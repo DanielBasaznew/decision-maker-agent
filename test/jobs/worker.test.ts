@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { ActionRunner } from "../../src/actions/runner.ts";
-import { PermanentError, WaitError } from "../../src/errors.ts";
+import { PermanentError, TimedWaitError, WaitError } from "../../src/errors.ts";
 import { Worker, type Stage } from "../../src/jobs/worker.ts";
 import type { Store } from "../../src/store/store.ts";
 import { MockService } from "../support/mock-service.ts";
@@ -112,6 +112,49 @@ describe("how a run ends", () => {
     assert.equal(await waits.runNext(), "queued");
     assert.equal(await waits.runNext(), "succeeded");
     assert.equal(store.queue.jobs(runId).at(-1)!.attempts, 1);
+  });
+
+  it("a wait for a known time parks the run, survives a restart, uses no attempt, and ends by itself", async () => {
+    const runId = accept();
+    const until = new Date(state.now + 8 * 3_600_000);
+    const quota = () => worker(stage("ask", async () => { if (state.now < until.getTime()) throw new TimedWaitError("model:m", "quota used up", until); }));
+    assert.equal(await quota().runNext(), "waiting");
+    store.close();
+    store = state.open();
+    const run = store.queue.run(runId)!;
+    assert.deepEqual([run.state, run.waiting_for, store.queue.jobs(runId)[0]!.attempts, store.queue.nextDue()], ["waiting", "model:m", 0, until]);
+    state.now = until.getTime() - 1;
+    assert.equal(await quota().runNext(), undefined);
+    state.now += 1;
+    assert.equal(await quota().runNext(), "succeeded");
+    assert.equal(store.queue.jobs(runId).length, 1);
+    assert.equal(store.queue.nextDue(), undefined);
+  });
+
+  it("such a wait can be ended early, and a run that is parked again and again is failed, not lost", async () => {
+    const runId = accept();
+    const always = worker(stage("ask", async () => { throw new TimedWaitError("model:m", "quota used up", new Date(state.now + 60_000)); }));
+    await always.runNext();
+    assert.equal(store.queue.resume("model:m"), 1);
+    assert.deepEqual([store.queue.run(runId)!.state, store.queue.jobs(runId).length], ["queued", 1]);
+    let turns = 1;
+    while (await always.runNext() !== "failed") { state.now += 60_000; turns++; }
+    assert.equal(turns, 30);
+    assert.match(store.queue.run(runId)!.last_error!, /stopped after waiting 30 times/);
+    store.queue.redrive(runId);
+    assert.equal(await always.runNext(), "waiting");
+  });
+
+  it("moving business time ends no lease and no wait", async () => {
+    const runId = accept();
+    state.wall = state.now;
+    const jumps = worker(stage("work", async () => { state.now += 7 * 86_400_000; }), stage("ask", async () => { throw new TimedWaitError("model:m", "quota used up", new Date(state.wall! + 60_000)); }));
+    assert.equal(await jumps.runNext(), "waiting");
+    state.now += 7 * 86_400_000;
+    assert.equal(await jumps.runNext(), undefined, "a simulated week does not refill a real quota");
+    assert.equal(store.queue.run(runId)!.updated_at.slice(0, 10), "2026-12-30");
+    state.wall += 60_000;
+    assert.equal(await jumps.runNext(), "waiting");
   });
 
   it("an orderly shutdown gives the job back without using an attempt", async () => {

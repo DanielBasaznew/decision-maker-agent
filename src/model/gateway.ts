@@ -30,6 +30,8 @@ export interface GatewayOptions {
 
 /** How often a model without native tool calling may correct an answer that is not valid JSON. */
 const CORRECTIONS = 1;
+/** A refusal just after midnight, from a clock that runs behind ours, would close the model for another whole day. */
+const RESET_MARGIN_MS = 60_000;
 /** Room for the framing of each message and of the request, in tokens. */
 const FRAMING = 16;
 
@@ -134,8 +136,8 @@ export class ModelGateway {
         this.#log.warn("model call", { ...fields, outcome: error.processed === "no" ? "failed" : "usage unknown", http_status: error.status, error: error.message });
         if (request.signal?.aborted) throw cancelled(request);
         if (error.status === 429) {
-          const now = this.#store.clock().getTime();
-          const until = error.dailyQuota ? nextDay(now, limits.time_zone) : new Date(now + (error.retryAfterMs ?? 60_000));
+          const now = this.#store.wall().getTime();
+          const until = error.dailyQuota ? new Date(nextDay(now, limits.time_zone).getTime() + RESET_MARGIN_MS) : new Date(now + (error.retryAfterMs ?? 60_000));
           this.#store.modelCalls.block(provider.id, model.id, error.dailyQuota ? "day" : "minute", until);
           if (error.dailyQuota) throw new ModelRateLimitError(model.id, "day", "the provider's daily quota is used up", until);
         }
@@ -158,12 +160,12 @@ export class ModelGateway {
 
   /** Waits for the provider's limits. An owner limit is final and throws at once. */
   async #reserve(call: CallSpec, limits: CallLimits, signal: AbortSignal | undefined): Promise<number> {
-    const start = this.#store.clock().getTime();
+    const start = this.#store.wall().getTime();
     for (;;) {
       if (signal?.aborted) throw cancelled(call);
       const slot = this.#store.modelCalls.reserve(call, limits);
       if ("id" in slot) return slot.id;
-      const now = this.#store.clock().getTime();
+      const now = this.#store.wall().getTime();
       if (now + slot.waitMs > start + this.#options.maxWaitMs) throw new ModelRateLimitError(call.model, "minute", slot.why, new Date(now + slot.waitMs));
       await this.#options.sleep(slot.waitMs, signal);
     }
