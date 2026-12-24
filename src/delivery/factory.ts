@@ -28,27 +28,31 @@ const Status = z.object({ state: z.enum(["queued", "discovering", "building", "t
 const Answer = z.object({ result: z.object({ isError: z.boolean().optional(), content: z.array(z.object({ text: z.string().optional() })).optional(), structuredContent: z.unknown().optional() }) });
 
 const STATES: Record<z.infer<typeof Status>["state"], DeliveryState> = { queued: "accepted", discovering: "in_progress", building: "in_progress", testing: "in_progress", deploying: "in_progress", live: "delivered", failed: "failed" };
-/** The harness refuses a signature that is more than 5 minutes old. So a request that is still on its way after 6 can do nothing any more. */
-const SETTLE_MS = 360_000;
+/**
+ * How long an unknown order is asked for again before the owner has to look. It is no proof: how old a signature may be is a setting of the
+ * harness (HARNESS_SIGNATURE_TOLERANCE_SECONDS, 5 minutes unless changed, up to an hour), and it is checked before the order is stored.
+ */
+const ASK_OWNER_MS = 360_000;
 /** Errors of a connection that never came about. */
 const NEVER_ARRIVED = ["ECONNREFUSED", "ENOTFOUND", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"];
 
 export class FactoryChannel implements DeliveryChannel {
   readonly name = "factory-contract-v1";
   /**
-   * No idempotency is stated, although the harness recognises a repeated order. It does so only within one run_id, and a repeat with another one
-   * makes a second order. So an unclear order is always looked up, and sent again only when the harness clearly says that it does not know it.
+   * No idempotency is stated, although the harness recognises a repeated order. It does so only within one run_id and only while it keeps its
+   * database, and nothing in its answers tells us that either holds. So we never repeat an unclear order by ourselves. When the owner says
+   * that it did not arrive, it is sent with the same order_id, run_id and webhook-id, so even a first copy that comes late stays one order.
    */
-  readonly lookup: { settleMs: number; find: (request: ServiceRequest) => Promise<LookupResult> };
+  readonly lookup: { settleMs: null; askOwnerMs: number; find: (request: ServiceRequest) => Promise<LookupResult> };
   readonly #access: () => FactoryAccess | null;
   readonly #clock: Clock;
   readonly #wall: Clock;
 
-  constructor({ access, clock, wall, settleMs = SETTLE_MS }: { access: () => FactoryAccess | null; clock: Clock; wall: Clock; settleMs?: number }) {
+  constructor({ access, clock, wall, askOwnerMs = ASK_OWNER_MS }: { access: () => FactoryAccess | null; clock: Clock; wall: Clock; askOwnerMs?: number }) {
     this.#access = access;
     this.#clock = clock;
     this.#wall = wall;
-    this.lookup = { settleMs, find: (request) => this.#find(request) };
+    this.lookup = { settleMs: null, askOwnerMs, find: (request) => this.#find(request) };
   }
 
   notReady(): string | null {

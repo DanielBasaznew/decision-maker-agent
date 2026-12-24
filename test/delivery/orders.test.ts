@@ -85,6 +85,23 @@ describe("an accepted offer for the first product", () => {
     assert.deepEqual([bench.harness.submissions, bench.orders().length], [1, 1]);
   });
 
+  it("that the customer puts in doubt is not sent, although the owner has approved it, until they accept again", async () => {
+    bench.accepts(TEAM);
+    await bench.work();
+    const [request] = desk().requests();
+    bench.scenario.reply("Please wait, we have second thoughts.", "ada", TEAM);
+    assert.deepEqual(desk().requests()[0]!.later_messages, ["Please wait, we have second thoughts."]);
+    bench.owner.approve(desk(), request!);
+    await bench.work();
+    assert.deepEqual([bench.harness.submissions, bench.orders().filter(({ state }) => state === "succeeded").length], [0, 0]);
+    assert.match(desk().deliveries().cannot_be_ordered_now[0]!.why, /puts it in doubt \("please wait"\)/);
+    bench.scenario.reply("All good. We accept the offer as stated.", "ada", TEAM);
+    bench.willOrder();
+    await bench.work();
+    await bench.approve();
+    assert.deepEqual([bench.harness.submissions, bench.orders().length], [1, 1]);
+  });
+
   it("is not started while the harness is not connected or something is missing, and the owner sees why", async () => {
     bench.access = () => null;
     bench.accepts(TEAM);
@@ -119,7 +136,12 @@ describe("no order is placed twice", () => {
     bench.harness.troubles = [trouble];
     await bench.work();
     await bench.wait(1);
-    if (trouble === "error") await bench.wait(7);
+    if (trouble === "error") {
+      for (let i = 0; i < 3; i++) await bench.wait(7);
+      assert.deepEqual([bench.harness.submissions, states()], [0, ["needs_owner"]]);
+      bench.owner.send(desk(), "settle", { action: bench.orders()[0]!.action_id, result: "did_not_happen" });
+      await bench.work();
+    }
     once();
     assert.equal(bench.harness.submissions, 1);
   });
@@ -138,13 +160,22 @@ describe("no order is placed twice", () => {
     assert.deepEqual([bench.harness.submissions, bench.state(order)], [1, "accepted"]);
   });
 
-  it("when the request was lost: it is sent again only after no copy of it can arrive any more", async () => {
+  for (const arrives of [false, true]) it(`when the request ${arrives ? "comes late, after everybody thought it was lost" : "was lost"}: the owner decides whether it is sent again, and it stays one order`, async () => {
     await placed();
-    bench.harness.troubles = ["before"];
+    bench.harness.troubles = ["late"];
     await bench.work();
     await bench.wait(1);
-    assert.deepEqual([bench.harness.submissions, states()], [0, ["uncertain"]], "not found is no proof yet");
-    await bench.wait(7);
+    assert.deepEqual([bench.harness.submissions, states()], [0, ["uncertain"]]);
+    for (let i = 0; i < 6; i++) await bench.wait(11);
+    assert.deepEqual([bench.harness.submissions, states()], [0, ["needs_owner"]], "unknown to the harness is no proof, so nothing is sent again");
+    const [unclear] = desk().status().unclear;
+    assert.match(unclear!.why!, /does not prove that it never arrives/);
+    assert.equal(bench.owner.send(desk(), "settle", { action: unclear!.action, result: "did_not_happen" }).result, "done");
+    if (arrives) bench.harness.arrive();
+    await bench.work();
+    once();
+    assert.equal(bench.harness.submissions, arrives ? 2 : 1);
+    bench.harness.arrive();
     once();
   });
 

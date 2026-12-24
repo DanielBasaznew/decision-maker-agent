@@ -25,10 +25,10 @@ const before = git("status", "--porcelain");
 // Their code has its own types; here only the behaviour counts.
 const load = (file: string): Promise<any> => import(join(week2, "src", file));
 
-async function realFrontDoor(dir: string): Promise<{ url: string; count: (table: string) => number; close: () => void }> {
+async function realFrontDoor(dir: string, signatureToleranceSeconds = 300): Promise<{ url: string; count: (table: string) => number; close: () => void }> {
   const [{ Db }, { migrate }, stores, { JobRepo }, { ReleaseRepo }, { MessageRepo }, { SecretBox }, { Logger }, { OrderService }, { buildMcpServer }, { ToolDispatcher }, { WebhookReplayGate }, { createFrontDoor }] = await Promise.all(
     ["store/db.ts", "store/migrations.ts", "store/orders.ts", "store/jobs.ts", "store/releases.ts", "store/messages.ts", "secrets.ts", "log.ts", "services/orders.ts", "mcp/server.ts", "mcp/dispatcher.ts", "http/replay.ts", "http/server.ts"].map(load));
-  const db = new Db(join(dir, "harness.db"));
+  const db = new Db(join(dir, `harness-${signatureToleranceSeconds}.db`));
   migrate(db);
   const clock = () => new Date();
   const log = new Logger(() => {});
@@ -37,7 +37,7 @@ async function realFrontDoor(dir: string): Promise<{ url: string; count: (table:
     db, log, orders: new stores.OrderRepo(db, clock), products: new stores.ProductRepo(db, clock), secrets: new stores.OrderSecretRepo(db, box, log), jobs: new JobRepo(db, clock), releases: new ReleaseRepo(db, clock),
     jobMaxAttempts: 1, onQueued: () => {}, worldPolicy: { allowedHosts: [] },
   });
-  const config = { name: "week-2-front-door", version: "0", repoUrl: "", codingHarnesses: [], models: [], signingKey: signingKey(SECRET), maxBodyBytes: 1_000_000, signatureToleranceSeconds: 300 };
+  const config = { name: "week-2-front-door", version: "0", repoUrl: "", codingHarnesses: [], models: [], signingKey: signingKey(SECRET), maxBodyBytes: 1_000_000, signatureToleranceSeconds };
   const createMcpServer = () => buildMcpServer({ config, orders, deliveries: {}, log });
   const dispatcher = new ToolDispatcher(createMcpServer);
   const server = createFrontDoor({ config, log, createMcpServer, replay: new WebhookReplayGate(new MessageRepo(db, box, clock), dispatcher, log) }) as Server;
@@ -61,23 +61,37 @@ async function steps(url: string): Promise<Record<string, unknown>> {
     status: await harness.progress("act_1", AbortSignal.timeout(10_000)),
     status_again: (await harness.progress("act_1", AbortSignal.timeout(10_000))).state,
     wrong_secret: await refusal(channel({ signingSecret: `whsec_${Buffer.alloc(32, 9).toString("base64")}` }).send(request("act_2"))),
-    signature_older_than_the_wait: await refusal(channel({}, () => new Date(Date.now() - 360_000)).send(request("act_2"))),
+    signature_older_than_its_default: await refusal(channel({}, () => new Date(Date.now() - 360_000)).send(request("act_2"))),
     nothing_came_of_these: (await harness.lookup.find(request("act_2"))).status,
   };
+}
+
+/** Why "unknown" is no proof after any fixed time: a harness with another setting takes an order whose signature is 50 minutes old. And why a repeat of ours is one order. */
+async function repeats(url: string): Promise<Record<string, unknown>> {
+  const access = () => ({ ...new StandInHarness().access, url });
+  const request: ServiceRequest = { idempotencyKey: "act_3", kind: "pilot_order", payload: { customer: "invented-team", product: "delivery-harness", version: "1.0.0", price: { currency: "USD", amount: 1 }, work: "an invented tool", agreed_on: "2027-01-04", requirements: [{ fact: "written-spec", question: "Is it written down?", answer: "yes" }] }, signal: AbortSignal.timeout(10_000) };
+  const at = (minutesAgo: number) => new FactoryChannel({ access, clock: () => new Date("2027-01-05T10:00:00Z"), wall: () => new Date(Date.now() - minutesAgo * 60_000) });
+  const first = await at(50).send(request);
+  const again = await at(0).send(request);
+  return { order_with_a_signature_of_50_minutes_ago: "accepted", sent_again: JSON.stringify(first) === JSON.stringify(again) ? "the first answer, no second order" : "another answer" };
 }
 
 const dir = mkdtempSync(join(tmpdir(), "dma-compatibility-"));
 const standIn = await new StandInHarness().start();
 const real = await realFrontDoor(dir);
+const patient = await realFrontDoor(dir, 3_600);
 try {
   const [theirs, ours] = [await steps(real.url), await steps(standIn.url)];
   assert.deepEqual(theirs, ours, "the stand-in behaves differently from the real front door");
   const stored = { orders: real.count("orders"), jobs_waiting_for_a_worker_that_does_not_exist: real.count("jobs") };
   assert.deepEqual(stored, { orders: 1, jobs_waiting_for_a_worker_that_does_not_exist: 1 });
+  const longer = { ...await repeats(patient.url), orders: patient.count("orders"), jobs: patient.count("jobs") };
+  assert.deepEqual([longer.orders, longer.jobs], [1, 1]);
   assert.equal(git("status", "--porcelain"), before, "the Week 2 repository changed");
-  console.log(JSON.stringify({ our_git_sha: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), week2_git_sha: git("rev-parse", "HEAD"), same_as_the_stand_in: true, stored_in_the_temporary_database: stored, week2_repository_unchanged: true, results: theirs }, null, 2));
+  console.log(JSON.stringify({ our_git_sha: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), week2_git_sha: git("rev-parse", "HEAD"), same_as_the_stand_in: true, stored_in_the_temporary_database: stored, week2_repository_unchanged: true, results: theirs, with_a_longer_signature_tolerance: longer }, null, 2));
 } finally {
   real.close();
+  patient.close();
   await standIn.stop();
   rmSync(dir, { recursive: true, force: true });
 }

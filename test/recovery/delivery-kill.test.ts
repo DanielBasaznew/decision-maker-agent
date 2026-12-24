@@ -40,11 +40,14 @@ describe("the operator is killed while it orders from the harness", () => {
     assert.equal(bench.state(bench.orders()[0]!.action_id), "accepted");
   });
 
-  it("before anything was sent: the next process sends it once, and not before a lost copy could no longer arrive", async () => {
+  it("before anything was sent: the next process sends nothing by itself, and places one order once the owner has looked", async () => {
     await killed("before_sending");
     await bench.wait(2);
     assert.deepEqual(result().slice(0, 3), [0, 0, 0]);
-    await bench.wait(7);
+    for (let i = 0; i < 3; i++) await bench.wait(7);
+    assert.deepEqual(result(), [0, 0, 0, "needs_owner"]);
+    bench.owner.send(bench.operator().desk, "settle", { action: bench.orders()[0]!.action_id, result: "did_not_happen" });
+    await bench.work();
     assert.deepEqual(result(), [1, 1, 0, "succeeded"]);
   });
 });

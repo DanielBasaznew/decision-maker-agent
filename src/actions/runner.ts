@@ -182,8 +182,9 @@ export class ActionRunner {
     const windowMs = service.idempotency?.windowMs;
     // The key must still be remembered when a slow request arrives, so the send time counts as well.
     if (windowMs === null || (windowMs !== undefined && age(row.first_sent_at) + this.#sendTimeoutMs < windowMs)) return row;
-    if (service.lookup && (!answer || settleMs !== null)) throw new ActionUncertainError(`${label(row)} cannot be reconciled yet: ${problem}`);
-    write(() => actions.needsOwner(id, attempts, NO_SAFE_WAY));
+    const early = settleMs !== null || age(row.last_sent_at) < (service.lookup?.askOwnerMs ?? 0);
+    if (service.lookup && (!answer || early)) throw new ActionUncertainError(`${label(row)} cannot be reconciled yet: ${problem}`);
+    write(() => actions.needsOwner(id, attempts, answer ? "the service does not know it, and that does not prove that it never arrives" : NO_SAFE_WAY));
     return actions.get(id)!;
   }
 

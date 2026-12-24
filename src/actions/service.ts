@@ -22,6 +22,8 @@ export interface ExternalService {
   readonly lookup?: {
     /** How long after sending "not found" proves that nothing happened. null: it never does. */
     readonly settleMs: number | null;
+    /** With settleMs null: how long after sending it is worth asking again before the owner has to decide. */
+    readonly askOwnerMs?: number;
     /** Throws when the service cannot answer. */
     find(request: ServiceRequest): Promise<LookupResult>;
   };

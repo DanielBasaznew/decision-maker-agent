@@ -10,8 +10,9 @@ import { sha256Hex } from "../../src/util.ts";
 export const SECRET = `whsec_${Buffer.alloc(32, 7).toString("base64")}`;
 type State = "queued" | "discovering" | "building" | "testing" | "deploying" | "live" | "failed";
 interface Order { run_id: string; client_name: string; request_text: string; state: State; note: string; release?: string }
-/** before: it goes away without having read the order. after: it has the order, and the answer is lost. hang: it has the order and never answers. */
-export type Trouble = "before" | "after" | "hang" | "error";
+/** before: it goes away without having read the order. after: it has the order, and the answer is lost. hang: it has the order and never answers.
+ * late: the connection breaks, and it stores the order only when arrive() is called. */
+export type Trouble = "before" | "late" | "after" | "hang" | "error";
 
 export class StandInHarness {
   readonly orders = new Map<string, Order>();
@@ -21,6 +22,8 @@ export class StandInHarness {
   statusCalls = 0;
   troubles: Trouble[] = [];
   onOrder: () => void = () => {};
+  /** Stores an order that was held back. */
+  arrive: () => void = () => {};
   #server: Server | undefined;
   #port = 0;
   #replays = new Map<string, unknown>();
@@ -43,6 +46,7 @@ export class StandInHarness {
       const submit = params.name === "submit_order";
       const trouble = submit ? this.troubles.shift() : undefined;
       if (trouble === "before") return void request.socket.destroy();
+      if (trouble === "late") { this.arrive = () => { this.#submit(params.arguments); }; return void request.socket.destroy(); }
       if (trouble === "error") return send(500, { jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null });
       const result = this.#replays.get(checked.id) ?? (submit ? this.#submit(params.arguments) : this.#status(String(params.arguments["order_id"])));
       if (!(result as { isError?: boolean }).isError) this.#replays.set(checked.id, result);

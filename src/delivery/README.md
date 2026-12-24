@@ -43,8 +43,9 @@ The owner's commands are `deliveries`, `report`, `document`, `release`, `decline
 
 ## When nobody knows whether the order arrived
 
-- **It is looked up, not sent again.** The harness recognises a repeated order only within one `run_id`, so we state no idempotency. Ours is always derived from the order, as a second safeguard.
-- "Unknown order" counts only after 6 minutes. The harness refuses signatures older than 5 minutes, so a lost request can do nothing by then. Then it is sent once more.
+- **It is looked up, and never sent again by us.** If the harness knows it, everything goes on.
+- If the harness says "unknown" for 6 minutes, the owner has to look: `settle <order> happened | did_not_happen | give_up`. Until then nothing is sent. "Unknown" is no proof, because how old a request may be is a setting of the harness (1 second to 1 hour), and it checks that before it stores the order.
+- After `did_not_happen` the order goes out with the same `order_id`, `run_id` and `webhook-id`. Within one `run_id` the harness returns its first answer to a repeat, so a first copy that arrives late is still one order. That holds for the version we read (`4d20e97`) and while it keeps its database. We cannot see either from outside, so we do not rely on it without the owner.
 - If the run has ended meanwhile, tracking goes on looking every 10 minutes. The owner sees the order under "has to look" and can settle it.
 - A question about the status that gets no answer changes nothing.
 
