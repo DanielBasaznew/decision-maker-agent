@@ -148,7 +148,7 @@ describe("forgetting", () => {
     s.seed();
     const late = s.event("mail", { prospect: "larch-labs", person: "ada", text: "Arrived, but not recorded yet" });
     s.session("conversation").optOut(null, s.reply("Stop writing to us.").source);
-    const result = s.session("conversation").forget({}, s.reply("Delete everything you have.").source);
+    const result = s.session("conversation").forget({}, s.owner("Delete everything you have."));
     assert.equal(result.openCommitments, 1);
     s.reopen();
     assert.deepEqual([s.memory.entries({ prospect: "larch-labs", includeReplaced: true }), s.memory.thread("larch-labs")], [[], []]);
@@ -194,11 +194,11 @@ describe("forgetting", () => {
     s.session("research").write(fact("project", SECRET, source));
     s.reopen();
     assert.ok(onDisk().includes(SECRET));
-    assert.equal(s.session("conversation").forget({}, s.reply("Forget").source).fileCleaned, true);
+    assert.equal(s.session("conversation").forget({}, s.owner("Forget")).fileCleaned, true);
     assert.ok(!onDisk().includes(SECRET));
     // The documented limit: the event a message arrived in is part of the execution log, which forgetting does not change.
     s.reply(`My name is ${SECRET}`);
-    s.session("conversation").forget({}, s.reply("Forget").source);
+    s.session("conversation").forget({}, s.owner("Forget"));
     assert.ok(onDisk().includes(SECRET));
   });
 
@@ -209,6 +209,20 @@ describe("forgetting", () => {
     assert.throws(() => conversation.forget({}, { run: "x" }), /needs the event/);
     assert.throws(() => conversation.forget({ entries: ["mem_other"] }, s.owner("Delete")), MemoryError);
     assert.equal(conversation.forget({ entries: [entry.id] }, s.owner("Delete it")).forgotten, 1);
+  });
+
+  it("people decide about their own data, and only the owner about a colleague or the whole team", () => {
+    const conversation = s.session("conversation");
+    const about = (person: string) => conversation.write({ kind: "preference", key: "tone", person, value: { text: "short" }, source: s.reply("Short, please", person).source, confidence: "confirmed" });
+    const [ada, bo] = [about("ada"), about("bo")];
+    const { source } = s.reply("Forget Bo and all of us", "ada");
+    for (const request of [{ person: "bo" }, {}, { entries: [ada.id, bo.id] }]) assert.throws(() => conversation.forget(request, source), /only the owner/);
+    assert.throws(() => conversation.forget({ person: "ada" }, s.reply("Forget Ada", null).source), /only the owner/);
+    assert.ok(s.memory.entry(bo.id));
+    assert.ok(conversation.forget({ person: "ada" }, source).forgotten > 0);
+    assert.equal(s.memory.entry(ada.id), undefined);
+    assert.ok(conversation.forget({}, s.owner("They all want to be forgotten")).forgotten > 0);
+    assert.equal(s.memory.entry(bo.id), undefined);
   });
 });
 

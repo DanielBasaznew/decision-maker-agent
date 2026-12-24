@@ -115,7 +115,7 @@ describe("nothing old comes back", () => {
     assert.match(stored.text, /Fifteen people/);
     assert.doesNotMatch(stored.text, /Twelve people/);
 
-    s.session("conversation").forget({}, s.reply("Forget us").source);
+    s.session("conversation").forget({}, s.owner("Forget us"));
     assert.equal(isCurrent(stored, session, TASK), false);
     assert.doesNotMatch(context("research").text, /Fifteen|flaky/);
     assert.doesNotMatch(context("conversation").text, /flaky|checklist|Twelve/);

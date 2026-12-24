@@ -80,15 +80,25 @@ export class AgentSession {
     return this.#memory.write(input, { by: this.#agent.id, prospect: this.#prospect });
   }
 
-  /** Carries out a request to forget. The request is a stored event, which the tombstones name. */
+  /**
+   * Carries out a request to forget. The request is a stored event, which the tombstones name. People may ask it for themselves
+   * and for facts about nobody in particular. A colleague's data, or everything about the team, needs an event of the owner.
+   */
   forget(request: { person?: string; entries?: readonly string[] }, source: Source): ForgetResult {
     this.#allow("write", "prospect");
-    return this.#memory.forget({ ...request, prospect: this.#needProspect() }, this.#agent.id, this.#requestRef(source));
+    const prospect = this.#needProspect();
+    const { ref, person } = this.#requested(source);
+    if (person !== undefined) {
+      const others = request.entries ? request.entries.some((id) => { const about = this.#memory.entry(id)?.person ?? null; return about !== null && about !== person; }) : person === null || request.person !== person;
+      if (others) throw new AccessError("only the owner can have a colleague or the whole team forgotten; ask the owner");
+    }
+    return this.#memory.forget({ ...request, prospect }, this.#agent.id, ref);
   }
 
+  /** Any person of a team can opt out a colleague or the whole team. A wrong opt-out costs us a contact, and a missed one costs them. */
   optOut(person: string | null, source: Source): void {
     if (!this.#agent.tools.some((entry) => entry.tool === "set_opt_out")) throw new AccessError(`${this.#agent.id} does not have the tool set_opt_out`);
-    this.#memory.optOut(this.#needProspect(), person, this.#requestRef(source), this.#agent.id);
+    this.#memory.optOut(this.#needProspect(), person, this.#requested(source).ref, this.#agent.id);
   }
 
   /** Everybody may know whom not to contact, but only for the prospect at hand. */
@@ -151,9 +161,9 @@ export class AgentSession {
     return this.#prospect;
   }
 
-  #requestRef(source: Source): string {
+  #requested(source: Source): { ref: string; person: string | null | undefined } {
     try {
-      return this.#memory.requestRef(source, this.#prospect);
+      return this.#memory.request(source, this.#prospect);
     } catch (error) {
       throw new AccessError(errorMessage(error));
     }

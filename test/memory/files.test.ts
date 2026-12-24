@@ -68,7 +68,7 @@ describe("memory files", () => {
   it("lose forgotten content at once", () => {
     keepMemoryFiles(s.memory, dir);
     assert.match(read("prospect/larch-labs.md"), /flaky/);
-    s.session("conversation").forget({}, s.reply("Forget us").source);
+    s.session("conversation").forget({}, s.owner("Forget us"));
     for (const [path, content] of renderMemory(s.memory)) {
       assert.equal(read(path), content);
       if (path.includes("larch")) assert.doesNotMatch(content, /flaky|checklist|Twelve|Thank you/);

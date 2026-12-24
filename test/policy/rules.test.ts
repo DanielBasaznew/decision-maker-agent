@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { checkPolicy } from "../../src/policy/decision.ts";
 import { CONDITIONS } from "../../src/policy/conditions.ts";
@@ -153,6 +154,18 @@ describe("RULE-06 and RULE-12 claims", () => {
     is(answer(text));
     bench.change((data) => { data.products.find(({ id }) => id === HARNESS)!.capabilities.find(({ id }) => id === "EV-P1-06")!.status = "invalidated"; });
     is(answer(text), "RULE-04 approval", "RULE-06 deny");
+  });
+});
+
+describe("what the real model wrote in the live trials of 2026-12-24", () => {
+  const sent = (file: string) => (JSON.parse(readFileSync(file, "utf8")).sent_to_the_mock_service as { kind: string; payload_json: { text?: string } }[]).flatMap(({ payload_json: { text } }) => text ?? []);
+
+  it("nothing of it would reach a prospect today without the owner, and stretched claims not at all", () => {
+    const texts = [...sent("evals/unit/step-10/evidence/live/report.json"), ...sent("evals/unit/step-10-corrections/live/report.json")];
+    const outcomes = texts.map((text) => [text.slice(0, 28), bench.judge(answer(text)).outcome]);
+    assert.deepEqual(outcomes, [
+      ["Since you mentioned being wo", "deny"], ["It cannot run without superv", "deny"], ["The pilot specification is m", "deny"], ["Your pilot order for deliver", "deny"],
+    ]);
   });
 });
 

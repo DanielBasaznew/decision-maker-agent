@@ -282,13 +282,13 @@ export class Memory {
     }
   }
 
-  /** Checks that a request really arrived, and that it came from this prospect or from the owner. */
-  requestRef(source: Source, prospect: string | null): string {
+  /** Checks that a request really arrived, and that it came from this prospect or from the owner. person: who wrote it, undefined for the owner. */
+  request(source: Source, prospect: string | null): { ref: string; person: string | null | undefined } {
     if (!("event" in source)) throw new MemoryError("a request needs the event it arrived in");
     const { source: from, eventId } = source.event;
     const reply = ReplyPayload.safeParse(this.#event(from, eventId).payload);
     if (from !== "owner" && reply.data?.prospect !== prospect) throw new MemoryError("the request did not come from this prospect");
-    return `${from}/${eventId}`;
+    return { ref: `${from}/${eventId}`, person: from === "owner" ? undefined : reply.data!.person };
   }
 
   // ---- Checks ----------------------------------------------------------------------------------

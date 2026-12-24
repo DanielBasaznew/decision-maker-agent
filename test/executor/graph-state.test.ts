@@ -303,7 +303,7 @@ describe("what the graph state holds", () => {
     const runId = bench.assign("outreach");
     await bench.worker().runNext();
     assert.ok(bench.savedState().includes("You lose two days a week"));
-    const request = bench.scenario.event("mail", { prospect: "larch-labs", person: "ada", text: "Delete everything about us." });
+    const request = bench.scenario.owner("Larch Labs asked us to delete everything about them.");
     bench.scenario.session("conversation").forget({}, request);
     assert.deepEqual([saved(), bench.record(runId).generation], [0, 1]);
     release();
@@ -313,7 +313,7 @@ describe("what the graph state holds", () => {
   });
 
   it("a request to forget during a model call stops that worker from saving", async () => {
-    const request = bench.scenario.event("mail", { prospect: "larch-labs", person: "ada", text: "Delete everything about us." });
+    const request = bench.scenario.owner("Larch Labs asked us to delete everything about them.");
     let first = true;
     bench.provider.script = (body) => { if (first) { first = false; bench.scenario.session("conversation").forget({}, request); return say(hello()); } return turnOf(body) === 1 ? say(finish()) : say(finish()); };
     const runId = bench.assign("outreach");
