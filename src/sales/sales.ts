@@ -1,11 +1,13 @@
-import { Discovery, type Plan, type TeamView } from "../discovery/discovery.ts";
+import { Discovery, eventOf, type Plan, type TeamView } from "../discovery/discovery.ts";
 import { ordersToLookAt } from "../delivery/attention.ts";
 import type { TaskPayload } from "../executor/agent-run.ts";
+import { answerTask } from "../jobs/market.ts";
 import { AGENT_WORKFLOW } from "../jobs/worker.ts";
 import { MemoryError, type Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import { claimsOf, composeMessage, type Choices, type MessageOptions } from "../messages/templates.ts";
 import { saidPassages, TIME_SLOT } from "../messages/wording.ts";
+import { OwnerProof } from "../owner/boundary.ts";
 import { openPilots } from "../policy/conditions.ts";
 import { agreedTerms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
@@ -84,7 +86,7 @@ export class Sales {
       accepted_offers: this.accepted().map(({ prospect, product, ready }) => ({ prospect, product, ready_for_the_pilot: ready })),
       orders: this.#store.deliveries.all().map(({ prospect_id, product, state }) => ({ prospect: prospect_id, product, state })),
       forecast: forecastPlan(this.#memory),
-      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...ordersToLookAt(this.#store).map(({ prospect, why }) => ({ prospect, why })), ...plan.owner_has_to_look],
+      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...ordersToLookAt(this.#store).map(({ prospect, why }) => ({ prospect, why })), ...teams.flatMap((team) => { const why = this.#unfinished(team)?.why; return why ? [{ prospect: team, why }] : []; }), ...plan.owner_has_to_look],
     };
   }
 
@@ -98,9 +100,37 @@ export class Sales {
     if (why) throw new SalesError(why);
     if (contact.state !== "not_contacted") return `${prospect} has a first message already. Reminders are planned by the runtime. Nothing new was started.`;
     if (forecastPlan(this.#memory)?.needed) throw new SalesError("record the forecast for this week first, with record_forecast; then give this team away");
-    const payload: TaskPayload = { agent: writerFor(this.#registry, "task_assigned").id, trigger: "task_assigned", prospect, instruction: "Send the first message to this team: once, with the template for it, and with the observation that best shows why we write to them." };
-    const { duplicate } = this.#store.queue.accept({ source: "runtime", eventId: firstTask(prospect), kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
+    const { duplicate } = this.#store.queue.accept({ source: "runtime", eventId: firstTask(prospect), kind: "agent_task", payload: this.#firstMessage(prospect) }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
     return duplicate ? `${prospect} was given to outreach before. Nothing new was started.` : `${prospect} is given to outreach.`;
+  }
+
+  #firstMessage(prospect: string): TaskPayload {
+    return { agent: writerFor(this.#registry, "task_assigned").id, trigger: "task_assigned", prospect, instruction: "Send the first message to this team: once, with the template for it, and with the observation that best shows why we write to them." };
+  }
+
+  /**
+   * A task that has ended without the message it was for: the owner did not answer in time, or the agent found no wording that is
+   * allowed. The runtime does not repeat it by itself, because the same would happen again. The owner sees it and can start it again.
+   */
+  #unfinished(prospect: string): { why: string; task: TaskPayload } | undefined {
+    if (this.#store.db.get("SELECT 1 FROM runs WHERE prospect_id = ? AND state IN ('queued', 'running', 'waiting', 'failed')", prospect)) return undefined;
+    if (this.#discovery.view(prospect).stage === "closed") return undefined;
+    const contact = contactWith(this.#memory, prospect);
+    if (contact.theirTurn) {
+      const last = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).at(-1)!;
+      return { why: `their message of ${last.sourceAt.slice(0, 10)} has no answer, and nobody works on it`, task: answerTask(this.#registry, prospect, eventOf(last)) };
+    }
+    const given = this.#store.db.get("SELECT 1 FROM inbound_events WHERE source = 'runtime' AND event_id = ?", firstTask(prospect));
+    if (!given || contact.state !== "not_contacted" || this.whyNoOutreach(prospect, undefined, contact) !== undefined) return undefined;
+    return { why: "the task to write to them ended without a message", task: this.#firstMessage(prospect) };
+  }
+
+  /** The owner wants an unfinished task done after all. It is a new task: every act in it is judged, and asked for, again. */
+  startAgain(proof: OwnerProof): void {
+    const { prospect } = OwnerProof.read(proof, "start_again");
+    const unfinished = this.#store.pipeline.get(prospect) || this.#memory.prospects().includes(prospect) ? this.#unfinished(prospect) : undefined;
+    if (!unfinished) throw new Error(`no task for ${prospect} has ended without its message`);
+    this.#store.queue.accept({ source: "runtime", eventId: `again:${proof.commandId}`, kind: "agent_task", payload: unfinished.task }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
   }
 
   #mayBeFirst(prospect: string): boolean {
@@ -304,8 +334,7 @@ export class Sales {
     const terms = agreement && agreedTerms(this.#store, this.#registry, spec.prospect!, agreement, agreement.acceptedAt);
     const missing = this.#missing(spec.prospect!, value.product.id, value.scope, terms?.price.amount);
     if (value.scope === spec.value.scope && JSON.stringify(missing) === JSON.stringify(spec.value.missing)) return;
-    const [, source, eventId] = /^event ([^/]+)\/(.+)$/s.exec(spec.source)!;
-    this.#replace("pilot_specification", spec.key, { ...value, missing }, { source: source!, eventId: eventId! }, by, spec.prospect!);
+    this.#replace("pilot_specification", spec.key, { ...value, missing }, eventOf(spec), by, spec.prospect!);
   }
 
   /** They have changed their mind, so what they agreed to before counts for nothing. */

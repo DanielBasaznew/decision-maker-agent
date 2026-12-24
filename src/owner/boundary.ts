@@ -31,6 +31,8 @@ export const COMMANDS = {
   decline_order: z.strictObject({ order: id, reason: note }),
   /** Lets a failed run go on after its cause is repaired. Every act in it is judged again. */
   continue_run: z.strictObject({ run: id, reason: note }),
+  /** Starts a task for this team again that ended without its message. Every act in it is judged, and asked for, again. */
+  start_again: z.strictObject({ prospect: id, reason: note }),
 } as const;
 export type CommandName = keyof typeof COMMANDS;
 export type CommandOf<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>;

@@ -120,6 +120,7 @@ export class OwnerDesk {
       new Discovery(new Memory(this.#store, this.#registry())).sync(prospect);
     }
     else if (name === "add_document" || name === "release_report" || name === "decline_order") checkSoon(this.#store, reviewCommand(this.#store, this.#registry(), proof, name), `owner:${proof.commandId}`);
+    else if (name === "start_again") new Sales(new Memory(this.#store, this.#registry())).startAgain(proof);
     else if (name === "continue_run") queue.redrive(OwnerProof.read(proof, name).run);
     else {
       const { action, reason } = OwnerProof.read(proof, name);

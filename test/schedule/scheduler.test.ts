@@ -159,6 +159,55 @@ describe("requests and offers whose time ends", () => {
   });
 });
 
+describe("a task that ended without its message", () => {
+  const again = (prospect: string) => bench.command("start_again", { prospect, reason: "Try it again." });
+  const why = () => bench.told("look_at").join("\n");
+
+  it("is told to the owner when their answer came too late, and is done once they start it again", async () => {
+    const team = await bench.fitting("Alder Works");
+    bench.will("conversation", [reply("{{PRICE-delivery-harness-pilot}}")]);
+    await bench.writes(team, "What does it cost?");
+    assert.match(again(team).note, /no task for alder-works has ended/, "it still waits for the owner");
+    await bench.later(73);
+    assert.match(why(), /alder-works: their message of 2027-01-04 has no answer, and nobody works on it/);
+    assert.equal(bench.lead().plan().owner_has_to_look.filter(({ prospect }) => prospect === team).length, 1);
+    const told = bench.told("look_at").length;
+    await bench.later(24);
+    assert.deepEqual([bench.told("look_at").length, bench.sent(team)], [told, []], "it is said once, and nothing is sent by itself");
+
+    bench.will("conversation", [reply("{{PRICE-delivery-harness-pilot}}")]);
+    assert.equal(again(team).result, "done");
+    assert.equal(again(team).result, "refused", "one task is enough");
+    await bench.work();
+    assert.equal(bench.sent(team).length, 0, "a price still needs the owner");
+    await bench.approve();
+    assert.equal(bench.sent(team).length, 1);
+    assert.deepEqual(bench.lead().plan().owner_has_to_look, []);
+  });
+
+  it("is told to the owner when no first message was allowed, and the limits hold for the second try too", async () => {
+    const team = await bench.fitting("Alder Works");
+    plan(team);
+    bench.will("outreach", [call("send_message", { template: "first-contact", observation: "engineers", claim: "EV-INVENTED", question: null })]);
+    await bench.later(24);
+    assert.match(why(), /alder-works: the task to write to them ended without a message/);
+    bench.will("outreach", [first()]);
+    assert.equal(again(team).result, "done");
+    await bench.work();
+    assert.equal(bench.sent(team).length, 1);
+    assert.match(again(team).note, /no task for alder-works has ended/);
+    assert.match(again("nobody-here").note, /no task for nobody-here has ended/);
+  });
+
+  it("is not started for a team that wants no messages any more", async () => {
+    const team = await bench.fitting("Alder Works");
+    bench.will("conversation", [call("set_opt_out", { person: null })]);
+    await bench.writes(team, "Please do not write to us again.");
+    assert.equal(why(), "");
+    assert.equal(again(team).result, "refused");
+  });
+});
+
 describe("failures", () => {
   it("of the outside are tried again later by themselves, at most twice, and then left to the owner", async () => {
     bench.provider.script = () => ({ status: 500, body: "{}" });

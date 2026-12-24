@@ -39,6 +39,7 @@ const HELP = `npm run owner -- <command>
   release <order> [reason]             delivers the report as it stands now
   decline <order> [reason]             ends an order that cannot be carried out
   continue <run> [reason]              lets a failed run go on after its cause is repaired
+  again <prospect> [reason]            starts a task again that ended without its message, for example when a request expired
   close-pilot <action> [reason]        gives back the place of a finished pilot
   lift-opt-out <prospect> <person|all> [reason]`;
 
@@ -107,6 +108,7 @@ async function run([command, ...rest]: string[]): Promise<void> {
       if (!others[0]) throw new Error("name the file");
       send("add_document", { order: first, name: basename(others[0]), document: JSON.parse(readFileSync(others[0], "utf8")) as unknown });
     } else if (command === "decline") send("decline_order", { order: first, reason: words(others) });
+    else if (command === "again") send("start_again", { prospect: first, reason: words(others) });
     else if (command === "continue") send("continue_run", { run: first, reason: words(others) });
     else if (command === "close-pilot") send("close_pilot", { action: first, reason: words(others) });
     else if (command === "lift-opt-out") {

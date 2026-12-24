@@ -33,14 +33,19 @@ export function marketWorkflow(store: Store, readers: Readonly<Record<string, Ev
   };
 }
 
+/** The task to answer one message of a prospect. */
+export function answerTask({ agents }: Registry, prospect: string, about: { source: string; eventId: string }): TaskPayload {
+  const agent = agents.find(({ triggers }) => triggers.includes(REPLY));
+  if (!agent) throw new PermanentError(`no agent is started by ${REPLY}`);
+  return { agent: agent.id, trigger: REPLY, prospect, instruction: "Answer the latest message of this prospect, and save what it tells us.", about };
+}
+
 /** Records the message word for word and gives the agent that answers prospects one task. */
 export function messageWorkflow(store: Store, registry: () => Registry): Workflow {
   return async ({ event: { source, eventId, payload }, runId }) => {
     const current = registry();
-    const agent = current.agents.find(({ triggers }) => triggers.includes(REPLY));
-    if (!agent) throw new PermanentError(`no agent is started by ${REPLY}`);
     const { prospect } = ReplyPayload.parse(payload);
-    const task: TaskPayload = { agent: agent.id, trigger: REPLY, prospect, instruction: "Answer the latest message of this prospect, and save what it tells us.", about: { source, eventId } };
+    const task = answerTask(current, prospect, { source, eventId });
     return () => {
       const memory = new Memory(store, current);
       memory.recordReply(source, eventId);

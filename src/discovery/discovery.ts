@@ -367,7 +367,8 @@ function isSuspicious({ value: { text } }: Original): boolean {
 }
 
 /** The event an original was recorded from: "event directory/abc". */
-function eventOf({ source }: Original): { source: string; eventId: string } {
+/** The stored event that an entry about a message or listing comes from. */
+export function eventOf({ source }: { source: string }): { source: string; eventId: string } {
   const [, from, eventId] = /^event ([^/]+)\/(.+)$/s.exec(source)!;
   return { source: from!, eventId: eventId! };
 }
