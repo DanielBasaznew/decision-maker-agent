@@ -388,6 +388,23 @@ describe("the exported trace", () => {
     assert.doesNotMatch(JSON.stringify(lines), /SECRET|Twelve/);
   });
 
+  it("shows every failed attempt at the model, before an answer and in a run that never got one", async () => {
+    const down: Reply = { status: 503, body: '{"error":{"message":"SECRET WORDS"}}' };
+    bench.provider.script = (_, index) => (index === 1 ? say(finish()) : down);
+    const [first, second] = [bench.assign("outreach"), bench.assign("lead")];
+    await bench.worker().runNext();
+    const lines = exportTrace(bench.store, first, "abc123") as any[];
+    assert.deepEqual(lines.map(({ step }) => step), ["started", "context", "model_attempt", "model", "review", "finished"]);
+    assert.deepEqual([lines[2].result, lines[2].http_status, lines[2].attempt, lines[2].agent_id, lines[2].tokens_total, lines[2].cost_usd], ["failed", 503, 1, "outreach", null, 0]);
+    for (let i = 0; i < 2; i++) { await bench.worker().runNext(); bench.scenario.ahead += 60_000; }
+    const failed = exportTrace(bench.store, second, "abc123") as any[];
+    assert.deepEqual(failed.filter(({ step }) => step.startsWith("model")).map(({ step, http_status }) => [step, http_status]), Array(4).fill(["model_attempt", 503]));
+    const traced = [...lines, ...failed].filter(({ step }) => step === "model" || step === "model_attempt");
+    assert.equal(traced.length, bench.provider.requests.length, "the traces hold every request");
+    assert.equal(new Set(traced.map(({ trace_id }) => trace_id)).size, traced.length);
+    assert.doesNotMatch(JSON.stringify([...lines, ...failed]), /SECRET/);
+  });
+
   it("counts the weeks from the start of the owner's cycle, and names none before a cycle has started", async () => {
     script(say(finish()));
     const runId = bench.assign("outreach");

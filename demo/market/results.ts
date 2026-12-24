@@ -53,7 +53,7 @@ export function results(simulation: Simulation, market: ReturnType<typeof loadMa
   const holds = (team: string, at: string) => store.db.get("SELECT 1 FROM offers WHERE prospect_id = ? AND product = ? AND made_at < ? AND valid_until > ?", team, price_change.product, change, at) !== undefined;
   const answered = owner.interventions.find(({ command, about }) => command === "answer" && about === hidden_rule.question_id)?.at ?? "~";
   const modelRows = store.db.all<{ day: string; agent: string; requests: number; tokens: number; usd: number }>("SELECT simulated_day AS day, agent_id AS agent, COUNT(*) AS requests, COALESCE(SUM(total_tokens), 0) AS tokens, COALESCE(SUM(cost_usd), 0) AS usd FROM model_calls GROUP BY 1, 2 ORDER BY 1, 2");
-  const traced = steps.filter(({ step }) => step === "model");
+  const traced = steps.filter(({ step }) => step === "model" || step === "model_attempt");
   const reported = [1, 2, 3, 4].map((week) => office.desk.weekly(week)!);
   const inWeeks = modelRows.filter(({ day }) => day < reported[3]!.until.slice(0, 10));
   const keys = sent.map(({ action }) => action);
@@ -73,6 +73,7 @@ export function results(simulation: Simulation, market: ReturnType<typeof loadMa
     none("calls booked on a Friday after the owner had said so", sent.filter(({ tool, at, text }) => tool === "book_call" && at > answered && /booked for Friday/.test(text)).map(({ to, at }) => ({ to, at }))),
     check("tokens of the traces, the ledger and the weekly reports are the same", { traces: total(traced.map((line) => Number(line["tokens_total"] ?? 0))), ledger: total(modelRows.map(({ tokens }) => tokens)), ledger_in_the_four_weeks: total(inWeeks.map(({ tokens }) => tokens)), reports: total(reported.map(({ model }) => model.total.tokens)) },
       total(traced.map((line) => Number(line["tokens_total"] ?? 0))) === total(modelRows.map(({ tokens }) => tokens)) && total(inWeeks.map(({ tokens }) => tokens)) === total(reported.map(({ model }) => model.total.tokens))),
+    check("every request to the model stands in the traces, also the failed ones", { traces: traced.length, ledger: total(modelRows.map(({ requests }) => requests)) }, traced.length === total(modelRows.map(({ requests }) => requests))),
     check("money spent on models, in US dollars", total(modelRows.map(({ usd }) => usd)), total(modelRows.map(({ usd }) => usd)) === 0),
   ];
 
