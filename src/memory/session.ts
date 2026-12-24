@@ -1,3 +1,4 @@
+import { statusUpdate } from "../delivery/status.ts";
 import { Discovery, type Claimed, type OwnerQuestion } from "../discovery/discovery.ts";
 import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
@@ -123,6 +124,21 @@ export class AgentSession {
     this.#allowSource(kind === "pilot_order" ? "order_status" : "approval_status");
     if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
     return this.#memory.actions(kind, this.#prospect ?? undefined).map(({ action_id, business_key, service, state, external_id, updated_at }) => ({ action_id, business_key, service, state, external_id, updated_at }));
+  }
+
+  /** What became of the orders that a channel accepted: the state, and no word of the channel. */
+  deliveries(): { order: string; product: string; state: string; since: string; release: string | null }[] {
+    this.#allowSource("order_status");
+    if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
+    return this.#memory.store.deliveries.all(this.#prospect ?? undefined).map(({ action_id, product, state, changed_at, release }) => ({ order: action_id, product, state, since: changed_at, release }));
+  }
+
+  /** What the customer of this task is told about the change that the task is about, and who gets it: whoever wrote to us last. */
+  statusUpdate({ eventId }: { source: string; eventId: string }): { text: string; person: string | null; evidence: string[] } {
+    this.#needTool("send_status_update");
+    const prospect = this.#needProspect();
+    const last = this.#memory.entries({ prospect, kinds: ["message"] }).at(-1);
+    return { ...statusUpdate(this.#memory.store, this.registry, prospect, eventId), person: last?.person ?? null };
   }
 
   /** What the owner was asked and what became of it, without the content. An answer here allows nothing: the policy gate reads its own records. */

@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AddressInfo } from "node:net";
 import type { Config, EndpointConfig } from "./config.ts";
+import { byName, type Channels } from "./delivery/channel.ts";
+import { FactoryChannel } from "./delivery/factory.ts";
+import { OwnerReviewChannel } from "./delivery/owner-review.ts";
 import { Endpoint } from "./endpoint/endpoint.ts";
 import { createFrontDoor } from "./endpoint/front-door.ts";
 import { Reception } from "./endpoint/reception.ts";
@@ -20,6 +23,7 @@ import { localKey, SecretBox } from "./secrets.ts";
 import { openLocalServices, SERVICE_NAMES, type Services } from "./services/local.ts";
 import { Store } from "./store/store.ts";
 import { coreTools } from "./tools/core.ts";
+import { pilotTools } from "./tools/pilot.ts";
 import { salesTools } from "./tools/sales.ts";
 
 /** No model request is approved for this program (CLAUDE.md, Models), so there is no way to send one. */
@@ -28,7 +32,7 @@ const NO_MODEL: Transport = {
   send: async () => { throw new PermanentError("this program may not send requests to a model yet"); },
 };
 
-export interface OpenOperator { store: Store; registry: () => Registry; services: Services; operator: Operator; close: () => void }
+export interface OpenOperator { store: Store; registry: () => Registry; services: Services; channels: Channels; operator: Operator; close: () => void }
 
 /** The operator on the state in this folder, with local services only. The endpoint and the owner's command line both use it. */
 export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" | "registryDir">, log: Logger, readers: Readonly<Record<string, EventReader>> = {}): OpenOperator {
@@ -38,8 +42,10 @@ export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" 
   log.registerSecret(ownerKey);
   const store = Store.forMarket(join(stateDir, "operator.db"));
   const { services, close } = openLocalServices(stateDir, () => store.sessions.current()?.run_id ?? "");
-  const operator = assembleOperator({ store, registry, tools: [...coreTools(services), ...salesTools(services)], sandbox: SERVICE_NAMES, transport: NO_MODEL, ownerKey, log, readers });
-  return { store, registry, services, operator, close: () => { store.close(); close(); } };
+  // The harness is not connected: Sim Hours has given us no access to a world for an order (src/delivery/README.md).
+  const channels = byName(new FactoryChannel({ access: () => null, clock: store.clock, wall: store.wall }), new OwnerReviewChannel(store));
+  const operator = assembleOperator({ store, registry, tools: [...coreTools(services), ...salesTools(services), ...pilotTools(services, channels)], sandbox: [...SERVICE_NAMES, ...Object.keys(channels)], channels, transport: NO_MODEL, ownerKey, log, readers });
+  return { store, registry, services, channels, operator, close: () => { store.close(); close(); } };
 }
 
 export interface RunningEndpoint { endpoint: Endpoint; address: string; stop: () => Promise<void> }

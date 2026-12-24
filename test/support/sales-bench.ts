@@ -10,7 +10,7 @@ import { DiscoveryBench, GOOD, GOOD_FINDINGS, listing } from "./discovery-bench.
 
 type Calls = ReturnType<typeof call>[];
 /** By a tool that only this agent has. */
-const AGENTS = { lead: "delegate_task", outreach: "send_message", conversation: "send_reply" } as const;
+const AGENTS = { pilot: "submit_pilot_order", lead: "delegate_task", outreach: "send_message", conversation: "send_reply" } as const;
 export type AgentName = keyof typeof AGENTS | "research";
 
 /** The real operator with the real tools of Steps 12 to 14. A test says what each agent proposes in its next task. */
@@ -70,7 +70,7 @@ export class SalesBench extends DiscoveryBench {
 
   /** What the outside has received: messages to teams, newest last. */
   sent(prospect?: string): { tool: string; person: string | null; text: string }[] {
-    return this.scenario.memory.actions("message", prospect).filter(({ state }) => state === "succeeded").sort((a, b) => a.last_dispatched_at!.localeCompare(b.last_dispatched_at!))
+    return this.scenario.memory.actions("message", prospect).filter(({ state, basis_json }) => state === "succeeded" && basis_json !== null).sort((a, b) => a.last_dispatched_at!.localeCompare(b.last_dispatched_at!))
       .map(({ payload_json, basis_json }) => ({ tool: (JSON.parse(basis_json!) as { tool: string }).tool, ...(JSON.parse(payload_json) as { person: string | null; text: string }) }));
   }
 }

@@ -72,7 +72,8 @@ export const internalReference = (text: string): string | undefined => INTERNAL.
  * prospect may be told: an earlier offer, or their own words.
  */
 export function renderMessage(draft: string, registry: Registry, held: readonly Passage[] = []): { text: string; evidence: string[] } {
-  const known = new Map([...allPassages(registry), ...held].filter(({ text }) => !text.includes(TIME_SLOT)).map((passage) => [passage.ref.toLowerCase(), passage]));
+  const reserved = new Set(registry.messages.phrases.filter(({ tool }) => tool !== undefined).map(({ id }) => `SAY-${id}`));
+  const known = new Map([...allPassages(registry), ...held].filter(({ ref, text }) => !text.includes(TIME_SLOT) && !reserved.has(ref)).map((passage) => [passage.ref.toLowerCase(), passage]));
   const evidence: string[] = [];
   const text = draft.replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (_, ref: string) => {
     const passage = known.get(ref.toLowerCase());

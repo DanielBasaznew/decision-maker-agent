@@ -1,5 +1,7 @@
 import { LISTING_WORKFLOW, listingWorkflow, OWNER_ANSWER_WORKFLOW, ownerAnswerWorkflow } from "./discovery/intake.ts";
 import { ActionRunner } from "./actions/runner.ts";
+import type { Channels } from "./delivery/channel.ts";
+import { DeliveryTracking } from "./delivery/tracking.ts";
 import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
 import { Toolbox, type AgentTool } from "./executor/tools.ts";
 import { MARKET_WORKFLOW, marketWorkflow, MESSAGE_WORKFLOW, messageWorkflow, type EventReader } from "./jobs/market.ts";
@@ -26,6 +28,8 @@ export interface OperatorParts {
   /** The key of the adapter that recognises the owner. */
   ownerKey: string;
   log: Logger;
+  /** The delivery channels that exist here, by their ID in the catalog. A product whose channel is missing or not ready is not ordered. Default: none. */
+  channels?: Channels;
   /** Which kinds of market events we can read, and how. Events of any other kind are kept until there is a reader. Default: none. */
   readers?: Readonly<Record<string, EventReader>>;
   gateway?: GatewayOptions;
@@ -43,7 +47,7 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
@@ -51,15 +55,18 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     store, registry, gate, actions, log, tools: new Toolbox(tools), onFinished: afterRun(store, registry),
     gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
   });
+  const tracking = new DeliveryTracking({ store, registry, channels, actions });
   const worker = new Worker({ store, log, workflows: {
+    ...tracking.workflows,
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
     [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry), [FOLLOW_UP_WORKFLOW]: followUpWorkflow(store, registry),
   }, ...options });
   return {
     runNext(shutdown) {
       gate.refresh();
+      tracking.sync();
       return worker.runNext(shutdown);
     },
-    desk: new OwnerDesk({ store, registry, boundary, gate, actions }),
+    desk: new OwnerDesk({ store, registry, boundary, gate, actions, tracking }),
   };
 }

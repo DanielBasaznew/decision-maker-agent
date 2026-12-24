@@ -1,4 +1,5 @@
 import { Discovery, type Plan, type TeamView } from "../discovery/discovery.ts";
+import { ordersToLookAt } from "../delivery/attention.ts";
 import type { TaskPayload } from "../executor/agent-run.ts";
 import { AGENT_WORKFLOW } from "../jobs/worker.ts";
 import { MemoryError, type Memory } from "../memory/memory.ts";
@@ -77,7 +78,7 @@ export class Sales {
       outreach: this.#discovery.readyForOutreach().filter(({ prospect }) => this.#mayBeFirst(prospect)).slice(0, this.#registry.discovery.limits.shortlist).map(({ prospect, product }) => ({ prospect, product })),
       conversations,
       accepted_offers: this.accepted().map(({ prospect, product, ready }) => ({ prospect, product, ready_for_the_pilot: ready })),
-      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...plan.owner_has_to_look],
+      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...ordersToLookAt(this.#store), ...plan.owner_has_to_look],
     };
   }
 
@@ -315,10 +316,10 @@ export class Sales {
   }
 }
 
-/** The agent that writes messages nobody asked for. Which one that is stands in the registry. */
-export function writerFor(registry: Registry, trigger: string): Agent {
-  const [agent, ...others] = registry.agents.filter(({ status, tools, triggers }) => status === "active" && triggers.includes(trigger) && tools.some(({ tool }) => tool === WRITING_TOOL));
-  if (!agent || others.length > 0) throw new SalesError(`exactly one active agent that is started by ${trigger} needs the tool ${WRITING_TOOL}`);
+/** The agent that does a kind of work: the one with this trigger and tool. Which one that is stands in the registry. Without a tool: the one that writes unasked. */
+export function writerFor(registry: Registry, trigger: string, needed: string = WRITING_TOOL): Agent {
+  const [agent, ...others] = registry.agents.filter(({ status, tools, triggers }) => status === "active" && triggers.includes(trigger) && tools.some(({ tool }) => tool === needed));
+  if (!agent || others.length > 0) throw new SalesError(`exactly one active agent that is started by ${trigger} needs the tool ${needed}`);
   return agent;
 }
 

@@ -181,8 +181,8 @@ export const MessagesSchema = z.strictObject({
   approved: approval.nullable(),
   /** parts: SAY-<phrase>, or one of the slots. */
   templates: z.array(z.strictObject({ id: slug, use: z.enum(TEMPLATE_USES), parts: z.array(z.union([z.enum(TEMPLATE_SLOTS), z.string().regex(/^SAY-[a-z][a-z0-9-]*$/)])).min(1) })).min(1),
-  /** An agent writes {{SAY-<id>}} where `when` applies. {time} is filled in by the runtime. */
-  phrases: z.array(z.strictObject({ id: slug, when: text, text })).min(1),
+  /** An agent writes {{SAY-<id>}} where `when` applies. {time} is filled in by the runtime. tool: only this tool says it, and no agent can write it. */
+  phrases: z.array(z.strictObject({ id: slug, when: text, text, tool: slug.optional() })).min(1),
 });
 
 // ---- Agents ----------------------------------------------------------------------------------

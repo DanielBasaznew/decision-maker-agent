@@ -163,7 +163,7 @@ function checkDiscovery({ owner, discovery, products }: RegistryData): string[] 
   return problems;
 }
 
-function checkMessages({ owner, messages, products }: RegistryData): string[] {
+function checkMessages({ owner, messages, products, catalog }: RegistryData): string[] {
   const problems: string[] = [];
   if (messages.approved && messages.approved.by !== owner.id) problems.push(`the messages are approved by ${messages.approved.by}, who is not the owner`);
   for (const { id, use, parts } of messages.templates) {
@@ -171,7 +171,8 @@ function checkMessages({ owner, messages, products }: RegistryData): string[] {
     if (use === "first_message" && !parts.includes("observation")) problems.push(`message template ${id} is a first message without an observation about the team`);
   }
   for (const use of TEMPLATE_USES) if (!messages.templates.some((entry) => entry.use === use)) problems.push(`there is no message template for ${use}`);
-  for (const { id, text } of messages.phrases) {
+  for (const { id, text, tool } of messages.phrases) {
+    if (tool !== undefined && !catalog.tools.some((entry) => entry.id === tool)) problems.push(`phrase ${id} is for the unknown tool ${tool}`);
     if (/\{(?!time\})/.test(text)) problems.push(`phrase ${id} has a place that nothing fills`);
     // A statement about a product needs evidence, so it belongs in the product record.
     if (products.some((product) => text.includes(product.id) || text.includes(product.name))) problems.push(`phrase ${id} names a product; what we say about one stands in its record`);

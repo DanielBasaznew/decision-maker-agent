@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 14: a proposal for the templates and phrases that prospects read. The owner has not approved it yet, so the first use of each wording waits for them (RULE-04)."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 15: three phrases that tell a customer about their order. They are part of the proposal and not approved either."
     }
   ],
   "approved": null,
@@ -49,6 +55,9 @@
     { "id": "how-to-accept", "when": "They sound ready, but have not plainly accepted an offer they received.", "text": "If you want to go ahead, please write that you accept the offer as stated, and what the pilot should cover." },
     { "id": "accepted", "when": "The runtime has confirmed their acceptance.", "text": "Thank you, I have noted that you accept. Nothing is ordered yet, because the owner has to approve each order." },
     { "id": "declined", "when": "They say no.", "text": "Thank you for telling us. We will not write about this again unless you ask." },
-    { "id": "call-booked", "when": "Only for book_call, which fills in the time.", "text": "Your call of 30 minutes with us is booked for {time}. If that does not suit you any more, just write." }
+    { "id": "call-booked", "when": "Only for book_call, which fills in the time.", "text": "Your call of 30 minutes with us is booked for {time}. If that does not suit you any more, just write." },
+    { "id": "order-documents", "when": "Only for send_status_update: an audit is ordered and waits for the documents.", "text": "Your audit is ordered. Please send us the OpenAPI description in JSON: up to 3 documents, without secrets or personal data.", "tool": "send_status_update" },
+    { "id": "order-delivered", "when": "Only for send_status_update: the order is delivered.", "text": "Your order is delivered. Please tell us whether it is what you expected.", "tool": "send_status_update" },
+    { "id": "order-problem", "when": "Only for send_status_update: the delivery failed.", "text": "There is a problem with your order. The owner is looking at it, and we will write to you again.", "tool": "send_status_update" }
   ]
 }

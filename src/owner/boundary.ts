@@ -21,6 +21,14 @@ export const COMMANDS = {
   duplicate: z.strictObject({ prospect: id, same: z.boolean(), reason: note }),
   /** Frees the place of a finished or cancelled pilot. */
   close_pilot: z.strictObject({ action: id, reason: note }),
+  /** For an order that the owner completes: a document that the customer has sent, as parsed JSON. The report is prepared from it. */
+  add_document: z.strictObject({ order: id, name: id, document: z.unknown().refine((value) => (JSON.stringify(value) ?? "").length <= 1_000_000, "the document is too large") }),
+  /** report: the fingerprint of the report that the owner has read. It is what gets delivered. */
+  release_report: z.strictObject({ order: id, report: sha256, reason: note }),
+  /** The order cannot be carried out. It ends as failed. */
+  decline_order: z.strictObject({ order: id, reason: note }),
+  /** Lets a failed run go on after its cause is repaired. Every act in it is judged again. */
+  continue_run: z.strictObject({ run: id, reason: note }),
 } as const;
 export type CommandName = keyof typeof COMMANDS;
 export type CommandOf<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>;

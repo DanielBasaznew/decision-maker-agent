@@ -77,15 +77,15 @@ export class LocalService implements ExternalService {
 }
 
 /**
- * The outside services of the business, one for each kind of effect. Tools are given these and know no other. The pipeline is not
- * among them: it is our own database. An adapter for the real market takes the same place once its tools and what they guarantee
+ * The outside services of the business, one for each kind of effect. Tools are given these and know no other. Orders are not among them: they
+ * go through the delivery channels (src/delivery/). The pipeline is our own database. An adapter for the real market takes the same place once its tools and what they guarantee
  * are known; until then only local ones exist.
  */
-export interface Services { mail: ExternalService; calendar: ExternalService; approvals: ExternalService; delivery: ExternalService }
-export const SERVICE_NAMES = ["mail", "calendar", "approvals", "delivery"] as const satisfies readonly (keyof Services)[];
+export interface Services { mail: ExternalService; calendar: ExternalService; approvals: ExternalService }
+export const SERVICE_NAMES = ["mail", "calendar", "approvals"] as const satisfies readonly (keyof Services)[];
 
 export function openLocalServices(dir: string, session: () => string): { services: Services; close: () => void } {
   const open = (name: keyof Services) => new LocalService(name, join(dir, `local-${name}.db`), { idempotencyWindowMs: null, settleMs: 0, session });
-  const services = { mail: open("mail"), calendar: open("calendar"), approvals: open("approvals"), delivery: open("delivery") };
+  const services = { mail: open("mail"), calendar: open("calendar"), approvals: open("approvals") };
   return { services, close: () => { for (const service of Object.values(services)) service.close(); } };
 }

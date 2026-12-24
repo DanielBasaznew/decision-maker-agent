@@ -262,6 +262,8 @@ export class Memory {
       // What a run has read or concluded about this prospect may repeat the content too.
       this.store.agentRuns.forget(prospect);
       this.store.pipeline.forget(prospect);
+      this.store.deliveries.forget(prospect);
+      this.store.reviews.forget(prospect);
       for (const { approval_id } of this.store.approvals.forget(prospect)) this.store.queue.resume(approvalKey(approval_id));
       let openCommitments = 0;
       for (const row of all) {

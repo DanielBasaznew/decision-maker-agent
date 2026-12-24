@@ -2,6 +2,8 @@ import type { ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";
 import { Discovery, type Candidate, type NotReady, type OwnerQuestion } from "../discovery/discovery.ts";
 import { OWNER_ANSWER_WORKFLOW } from "../discovery/intake.ts";
+import { reviewCommand } from "../delivery/owner-review.ts";
+import { checkSoon, type DeliveryTracking } from "../delivery/tracking.ts";
 import { Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import type { Finding } from "../policy/decision.ts";
@@ -19,7 +21,11 @@ import { NotOwnerError, OwnerProof, type OwnerBoundary, type OwnerCommand } from
 export interface Answer { result: "done" | "repeated" | "refused"; note: string }
 
 /** A question for the owner, with everything they decide about. approve and reject have to name approval and proposal_sha256. */
-export interface OpenRequest { approval: string; proposal_sha256: string; proposal: Proposal; reasons: Finding[]; requested_at: string; expires_at: string }
+export interface OpenRequest {
+  approval: string; proposal_sha256: string; proposal: Proposal; reasons: Finding[]; requested_at: string; expires_at: string;
+  /** For an order: the whole message with which the customer accepted. Code has checked its wording; only a person can see what it means. */
+  their_message?: string;
+}
 
 export interface Status {
   /** The current simulation, if one has opened a session. world: why its address or token cannot be used, or null. */
@@ -45,13 +51,15 @@ export class OwnerDesk {
   #boundary: OwnerBoundary;
   #gate: PolicyGate;
   #actions: ActionRunner;
+  #tracking: DeliveryTracking;
 
-  constructor(parts: { store: Store; registry: () => Registry; boundary: OwnerBoundary; gate: PolicyGate; actions: ActionRunner }) {
+  constructor(parts: { store: Store; registry: () => Registry; boundary: OwnerBoundary; gate: PolicyGate; actions: ActionRunner; tracking: DeliveryTracking }) {
     this.#store = parts.store;
     this.#registry = parts.registry;
     this.#boundary = parts.boundary;
     this.#gate = parts.gate;
     this.#actions = parts.actions;
+    this.#tracking = parts.tracking;
   }
 
   /** Never throws for a wrong command: the sender gets the reason, and the log keeps the attempt. */
@@ -101,6 +109,8 @@ export class OwnerDesk {
       if (!this.#store.pipeline.decide(prospect, same)) throw new Error(`${prospect} is not a possible duplicate that waits for your answer`);
       new Discovery(new Memory(this.#store, this.#registry())).sync(prospect);
     }
+    else if (name === "add_document" || name === "release_report" || name === "decline_order") checkSoon(this.#store, reviewCommand(this.#store, this.#registry(), proof, name), `owner:${proof.commandId}`);
+    else if (name === "continue_run") queue.redrive(OwnerProof.read(proof, name).run);
     else {
       const { action, reason } = OwnerProof.read(proof, name);
       const order = actions.get(action);
@@ -135,8 +145,24 @@ export class OwnerDesk {
   requests(): OpenRequest[] {
     return this.#store.approvals.inState("pending").filter((row) => row.proposal_json !== null && !this.#store.approvals.isExpired(row)).map((row) => ({
       approval: row.approval_id, proposal_sha256: row.proposal_sha256, proposal: JSON.parse(row.proposal_json!) as Proposal, reasons: JSON.parse(row.reasons_json) as Finding[],
-      requested_at: row.requested_at, expires_at: row.expires_at,
+      requested_at: row.requested_at, expires_at: row.expires_at, ...this.#theirMessage(JSON.parse(row.proposal_json!) as Proposal),
     }));
+  }
+
+  #theirMessage({ kind, occasion }: Proposal): { their_message?: string } {
+    if (kind !== "pilot_order") return {};
+    const event = this.#store.db.get<{ text: string }>("SELECT payload_json ->> '$.text' AS text FROM inbound_events WHERE source || '/' || event_id = ?", occasion);
+    return event ? { their_message: event.text } : {};
+  }
+
+  /** Every order that was placed and how it stands, the reports to read, and accepted offers that cannot be ordered now. */
+  deliveries() {
+    const { deliveries, reviews } = this.#store;
+    return {
+      orders: deliveries.all().map((row) => ({ ...row, history: deliveries.history(row.action_id) })),
+      reviews: reviews.all().map((row) => ({ order: row.order_id, prospect: row.prospect_id, state: row.state, documents: reviews.documents(row).map(({ name, sha256 }) => ({ name, sha256 })), report: row.report, report_sha256: row.report_sha256, reason: row.reason, decided_by: row.decided_by })),
+      cannot_be_ordered_now: this.#tracking.waiting(),
+    };
   }
 
   /** What the owner is told without being asked: acts at the level "act and notify", and requests that wait for a free place. */

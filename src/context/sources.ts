@@ -92,7 +92,7 @@ export const READERS: Readonly<Record<string, Reader>> = {
       ...session.actions("approval_request").map((action) => must(action.action_id, `- message to the owner "${neutralise(action.business_key)}": ${action.state}`)),
     ],
   }),
-  order_status: (session) => ({ items: session.actions("pilot_order").map((action) => must(action.action_id, `- order "${neutralise(action.business_key)}" through ${action.service}: ${action.state}${action.external_id ? `, their ID ${neutralise(action.external_id)}` : ""}, ${action.updated_at}`)) }),
+  order_status: (session) => ({ items: [...session.deliveries().map(({ order, product, state, since }) => must(`state-${order}`, `- delivery of ${product}: ${state.replaceAll("_", " ")} since ${since.slice(0, 10)}`)), ...session.actions("pilot_order").map((action) => must(action.action_id, `- order "${neutralise(action.business_key)}" through ${action.service}: ${action.state}${action.external_id ? `, their ID ${neutralise(action.external_id)}` : ""}, ${action.updated_at}`))] }),
   opt_out_flag: (session) => {
     if (session.prospect === null) return { items: [] };
     const optOuts = session.optOuts();
@@ -128,7 +128,7 @@ export const READERS: Readonly<Record<string, Reader>> = {
   /** For an agent that answers: the phrases. For one that writes unasked: what the next message to this team may contain. */
   message_templates: (session, { exceptRun }) => {
     const { templates, phrases } = session.registry.messages;
-    if (session.agent.tools.some(({ tool }) => tool === "send_reply")) return { items: phrases.filter(({ text }) => !text.includes(TIME_SLOT)).map(({ id, when, text }) => must(`SAY-${id}`, `- {{SAY-${id}}} ${when} "${text}"`)) };
+    if (session.agent.tools.some(({ tool }) => tool === "send_reply")) return { items: phrases.filter(({ text, tool }) => tool === undefined && !text.includes(TIME_SLOT)).map(({ id, when, text }) => must(`SAY-${id}`, `- {{SAY-${id}}} ${when} "${text}"`)) };
     try {
       const { use, templates: fitting, product, observations, claims, questions } = session.messageOptions(exceptRun);
       const list = (values: readonly string[]) => values.join(", ") || "none";

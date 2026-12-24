@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.9.0",
+  "version": "1.10.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -67,6 +67,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The tools of Step 14 and the message templates exist, with record_decision, record_commitment and refer_to_owner as new names. No tier changed."
+    },
+    {
+      "version": "1.10.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 15: the four tools of the pilot agent and both delivery channels exist."
     }
   ],
   "repositories": [
@@ -229,7 +235,7 @@
       "id": "read_pilot_spec",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 15
     },
     {
@@ -243,14 +249,14 @@
       "id": "submit_pilot_order",
       "kind": "pilot_order",
       "minimum_tier": "await_approval",
-      "status": "planned",
+      "status": "implemented",
       "step": 15
     },
     {
       "id": "poll_order_status",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 15
     },
     {
@@ -258,7 +264,7 @@
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
       "replies": true,
-      "status": "planned",
+      "status": "implemented",
       "step": 15
     }
   ],
@@ -445,7 +451,7 @@
     },
     {
       "id": "order_status",
-      "source_of_truth": "SQLite action_ledger. The delivery channel's own status joins in Step 15.",
+      "source_of_truth": "SQLite action_ledger, and deliveries for what the delivery channel last said",
       "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
@@ -584,14 +590,14 @@
   "delivery_channels": [
     {
       "id": "factory-contract-v1",
-      "description": "Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status).",
-      "status": "planned",
+      "description": "Orders go to the Week 2 harness through Factory contract v1 (submit_order, order_status). The adapter is built and tested on this machine. No harness is connected to the operator, because a new order needs access to a world that only Sim Hours issues.",
+      "status": "implemented",
       "step": 15
     },
     {
       "id": "manual-owner-review",
-      "description": "Orders enter a local queue. The specification is checked, the audit runs, a report is prepared, and the owner reviews it before it is delivered.",
-      "status": "planned",
+      "description": "Orders enter a local queue. The owner adds the documents that the customer has sent, the audit runs and a report is prepared, and the owner reviews it before it is delivered.",
+      "status": "implemented",
       "step": 15
     }
   ],

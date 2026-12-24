@@ -498,6 +498,57 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX history_by_team ON pipeline_history(prospect_id, id);
     `,
   },
+  {
+    version: 11,
+    name: "delivery",
+    sql: `
+      -- What became of each order that a channel has accepted, as the channel last reported it. note is the channel's own text: only the
+      -- owner reads it. problem says why the last question to the channel had no answer. Times are business time.
+      CREATE TABLE deliveries (
+        action_id   TEXT PRIMARY KEY REFERENCES action_ledger(action_id),
+        prospect_id TEXT NOT NULL,
+        product     TEXT NOT NULL,
+        channel     TEXT NOT NULL,
+        state       TEXT NOT NULL CHECK (state IN ('accepted','needs_documents','in_progress','owner_review','delivered','failed')),
+        stage       TEXT,
+        note        TEXT,
+        release     TEXT,
+        checks      INTEGER NOT NULL DEFAULT 0,
+        problem     TEXT,
+        checked_at  TEXT,
+        changed_at  TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX deliveries_by_prospect ON deliveries(prospect_id);
+
+      -- Every change of it. Append-only.
+      CREATE TABLE delivery_history (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        action_id TEXT NOT NULL REFERENCES deliveries(action_id),
+        state     TEXT NOT NULL,
+        stage     TEXT,
+        at        TEXT NOT NULL
+      ) STRICT;
+
+      -- The queue of the channel manual-owner-review: orders that a person completes. The documents, the order and the report are emptied
+      -- when the customer asks us to forget. report_sha256 is what the owner released, or has to name to release it.
+      CREATE TABLE reviews (
+        order_id       TEXT PRIMARY KEY,
+        prospect_id    TEXT NOT NULL,
+        order_json     TEXT,
+        state          TEXT NOT NULL CHECK (state IN ('needs_documents','owner_review','delivered','failed')),
+        documents_json TEXT,
+        report         TEXT,
+        report_sha256  TEXT,
+        reason         TEXT,
+        decided_by     TEXT,
+        command_id     TEXT,
+        received_at    TEXT NOT NULL,
+        changed_at     TEXT NOT NULL,
+        CHECK (state NOT IN ('delivered','failed') OR command_id IS NOT NULL),
+        CHECK (state <> 'delivered' OR report_sha256 IS NOT NULL)
+      ) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

@@ -288,5 +288,20 @@
     "record": "agent:research",
     "version": "1.7.0",
     "sha256": "b8965ec32956acebc978d9d2bbbd8cf3c160b28de7cc630c68a35204f6273ce8"
+  },
+  {
+    "record": "catalog",
+    "version": "1.10.0",
+    "sha256": "dd033261a9bb4f85a9741a038cca78cc2bcdc7f796c82fe908cf51149888b829"
+  },
+  {
+    "record": "messages",
+    "version": "1.1.0",
+    "sha256": "a8a92546d05d254a575d976990b17a3675f9eb90b8d9e851e7c87b62132f7eff"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.5.0",
+    "sha256": "ddec88b228b727010575df576f06784d4377d669e73967ae1a8dc2590cb1ae04"
   }
 ]

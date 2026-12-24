@@ -29,7 +29,7 @@ export type AnsweredTool = "start_session" | "deliver" | "stop";
 /** What belongs to one simulation, in an order in which it can be deleted. A new session starts without it. */
 export const SESSION_TABLES = [
   "pipeline_history", "sightings", "pipeline",
-  "offers", "closed_pilots", "action_history", "approvals", "action_ledger", "graph_writes", "graph_checkpoints", "agent_runs", "trace_steps", "retired_stage_checkpoints",
+  "offers", "reviews", "delivery_history", "deliveries", "closed_pilots", "action_history", "approvals", "action_ledger", "graph_writes", "graph_checkpoints", "agent_runs", "trace_steps", "retired_stage_checkpoints",
   "memory_tombstones", "memory_entries", "prospect_controls", "jobs", "runs", "inbound_events",
 ] as const;
 /** What outlives a simulation. */

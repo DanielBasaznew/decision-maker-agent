@@ -9,6 +9,10 @@ import { CONDITIONS } from "../../src/policy/conditions.ts";
 import type { ExternalService } from "../../src/actions/service.ts";
 import { coreTools } from "../../src/tools/core.ts";
 import { salesTools } from "../../src/tools/sales.ts";
+import { pilotTools } from "../../src/tools/pilot.ts";
+import { FactoryChannel } from "../../src/delivery/factory.ts";
+import { OwnerReviewChannel } from "../../src/delivery/owner-review.ts";
+import type { Store } from "../../src/store/store.ts";
 
 // The registry as committed, compared with the values Daniel approved (planning/BUSINESS_DESIGN.md, DEC-02, DEC-03, DEC-07).
 const registry = loadRegistry("registries");
@@ -65,10 +69,11 @@ describe("approved configuration", () => {
 
   it("marks a runtime name as implemented only when code implements it", () => {
     const approvals = {} as ExternalService;
+    const channels = [new FactoryChannel({ access: () => null, clock: () => new Date(), wall: () => new Date() }).name, new OwnerReviewChannel({} as Store).name];
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
-    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals })].map((tool) => tool.id), ...model_profiles.map((profile) => profile.id)].sort());
-    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 14));
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals }), ...pilotTools({ mail: approvals }, {})].map((tool) => tool.id), ...channels, ...model_profiles.map((profile) => profile.id)].sort());
+    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 15));
   });
 
   it("cannot be changed by a consumer, and refuses unknown names", () => {

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -31,6 +31,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "References the new rule about earlier offers, RULE-14."
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 15: the order is made by code and the runtime asks for the approval, so the agent no longer writes that request."
     }
   ],
   "id": "pilot",
@@ -44,11 +50,11 @@
     ]
   },
   "instructions": [
-    "Check that the specification is complete and that the customer's agreement is on record. Send missing details back to the conversation agent.",
-    "Request the owner's approval with the product version, price, scope and customer agreement. Do not submit an order before it is granted.",
-    "Use the delivery channel in the product record. Never place the same order through a second channel.",
-    "If the result of an order is unclear, check its status. Do not submit it again.",
-    "Tell the customer only what the order status shows. Do not promise a date the channel has not confirmed."
+    "Your order was made by code from what the customer agreed to. Read it with read_pilot_spec, then place it once with submit_pilot_order. The runtime asks the owner for the approval, with the exact order.",
+    "If something is missing or nothing can be ordered, say so and stop. The runtime asks the customer for missing details through the conversation.",
+    "The delivery channel follows from the product. Never place the same order through a second channel.",
+    "If the result of an order is unclear, say that it is unclear. The runtime looks it up. Do not submit it again.",
+    "When the state of an order has changed, tell the customer once with send_status_update. Promise nothing that the status does not show."
   ],
   "model": {
     "profile": "drafting",
