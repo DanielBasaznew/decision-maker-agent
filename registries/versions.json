@@ -153,5 +153,10 @@
     "record": "agent:pilot",
     "version": "1.4.0",
     "sha256": "736f86dbe5977ff39cd1517886bc1a72fff81931e5917258bc99e8c866d5f65f"
+  },
+  {
+    "record": "catalog",
+    "version": "1.7.0",
+    "sha256": "8dd182b1a8b6b7433696959a4bdeade8b6134389066c4c24b5d81015cd6cc064"
   }
 ]

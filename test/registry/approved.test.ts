@@ -6,7 +6,8 @@ import { renderDocuments } from "../../src/registry/documents.ts";
 import { loadRegistry, RegistryError } from "../../src/registry/load.ts";
 import { isLooser, MANDATORY_POLICIES } from "../../src/registry/validate.ts";
 import { CONDITIONS } from "../../src/policy/conditions.ts";
-import { setOptOut } from "../../src/tools/opt-out.ts";
+import type { ExternalService } from "../../src/actions/service.ts";
+import { coreTools } from "../../src/tools/core.ts";
 
 // The registry as committed, compared with the values Daniel approved (planning/BUSINESS_DESIGN.md, DEC-02, DEC-03, DEC-07).
 const registry = loadRegistry("registries");
@@ -64,8 +65,8 @@ describe("approved configuration", () => {
   it("marks a runtime name as implemented only when code implements it", () => {
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
-    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), setOptOut.id, ...model_profiles.map((profile) => profile.id)].sort());
-    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 11));
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...coreTools({ approvals: {} as ExternalService }).map((tool) => tool.id), ...model_profiles.map((profile) => profile.id)].sort());
+    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 12));
   });
 
   it("cannot be changed by a consumer, and refuses unknown names", () => {

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -49,6 +49,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Adds the condition offer_needs_review, and says which tools may give a genuine reply (RULE-07)."
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The tools of Step 12 exist: what an agent reads, save_memory and request_approval. No name or tier changed."
     }
   ],
   "repositories": [
@@ -68,7 +74,7 @@
       "id": "read_pipeline",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
@@ -96,21 +102,21 @@
       "id": "read_prospect",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
       "id": "read_product",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
       "id": "save_memory",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
@@ -125,7 +131,7 @@
       "id": "read_offer",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
@@ -146,14 +152,14 @@
       "id": "read_thread",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
       "id": "read_evidence",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
@@ -190,7 +196,7 @@
       "id": "request_approval",
       "kind": "owner_contact",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 12
     },
     {
