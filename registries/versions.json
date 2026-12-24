@@ -253,5 +253,20 @@
     "record": "agent:research",
     "version": "1.5.0",
     "sha256": "e3d4437a524c0bfda4a840966647baf45954ad29145f66ba94e0a8133dc9797f"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.7.0",
+    "sha256": "062fdc53a76547fa9bc962d29e517c4a7c8cf79d5c8169a0ff97b14dde6dba43"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.4.0",
+    "sha256": "4a2861a6f9497eaca5226b46376fe94fd47a619e668f195dad143508f3495a91"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.6.0",
+    "sha256": "56cb52057ecade372c608ec7e758204ae36dbb5f0bbca4b7cad9b3bbbe7256d8"
   }
 ]

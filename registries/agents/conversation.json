@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -43,6 +43,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Room for hidden thinking, which Gemini counts as output. In the live check of Step 14, 4 of 6 answers of the two agents that think ended at 1,000 tokens before a call was complete."
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Back to the approved 1,000 output tokens and 7,000 context tokens: the version before raised them without the owner's decision (DEC-03, DEC-10). The increase is proposed as DEC-16."
     }
   ],
   "id": "conversation",
@@ -66,7 +72,7 @@
   ],
   "model": {
     "profile": "planning",
-    "max_output_tokens": 3000
+    "max_output_tokens": 1000
   },
   "budget": {
     "turns_per_task": 6,
@@ -129,7 +135,7 @@
     "RULE-12"
   ],
   "context": {
-    "token_budget": 9000,
+    "token_budget": 7000,
     "sources": [
       {
         "source": "prospect_thread",
