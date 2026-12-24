@@ -6,7 +6,7 @@ import type { ExternalService } from "../actions/service.ts";
 import { PermanentError, TimedWaitError, WaitError } from "../errors.ts";
 import type { Logger } from "../log.ts";
 import type { ActionSpec } from "../store/actions.ts";
-import { LeaseLostError, type Claim, type InboundEvent, type RunState } from "../store/queue.ts";
+import { LeaseLostError, type Claim, type InboundEvent, type Lease, type RunState } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
 
@@ -35,10 +35,24 @@ export interface Stage {
   run(context: StageContext): Promise<StageResult | void>;
 }
 
+export interface RunContext {
+  runId: string;
+  event: InboundEvent;
+  lease: Lease;
+  /** Aborted when the claim is lost or the worker shuts down. */
+  signal: AbortSignal;
+}
+
+/**
+ * Works on one run and keeps its own progress. It may be started again for the same run at any time. What it returns is
+ * committed together with the end of the run, or not at all.
+ */
+export type Workflow = (context: RunContext) => Promise<(() => void) | void>;
+
 export interface WorkerOptions {
   store: Store;
   actions: ActionRunner;
-  workflows: Readonly<Record<string, readonly Stage[]>>;
+  workflows: Readonly<Record<string, readonly Stage[] | Workflow>>;
   log: Logger;
   leaseMs?: number;
   retryBaseMs?: number;
@@ -57,7 +71,7 @@ export class Worker {
 
   constructor(options: WorkerOptions) {
     for (const [name, stages] of Object.entries(options.workflows)) {
-      if (new Set(stages.map((stage) => stage.name)).size !== stages.length) throw new Error(`workflow ${name} has two stages with the same name`);
+      if (typeof stages !== "function" && new Set(stages.map((stage) => stage.name)).size !== stages.length) throw new Error(`workflow ${name} has two stages with the same name`);
     }
     this.#store = options.store;
     this.#actions = options.actions;
@@ -106,6 +120,10 @@ export class Worker {
     const { queue, checkpoints } = this.#store;
     const stages = this.#workflows[run.workflow];
     if (!stages) throw new PermanentError(`no workflow is called ${run.workflow}`);
+    if (typeof stages === "function") {
+      const commit = await stages({ runId: run.run_id, event, lease, signal });
+      return queue.fenced(lease, () => { commit?.(); queue.succeed(lease); });
+    }
     const outputs = new Map(checkpoints.completed(run.run_id, stages.map((stage) => stage.name)).map(({ stage, output }) => [stage, output]));
     const context: StageContext = {
       runId: run.run_id, event, signal,

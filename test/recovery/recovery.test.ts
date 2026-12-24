@@ -1,49 +1,18 @@
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { json } from "node:stream/consumers";
 import { Store } from "../../src/store/store.ts";
 import { delay } from "../../src/util.ts";
-import { MockService, type MockOptions } from "../support/mock-service.ts";
+import type { MockOptions } from "../support/mock-service.ts";
 import { event, State } from "../support/state.ts";
 import type { CrashPoint, Task } from "./process.ts";
+import { finish, serve, start as startFile, until } from "./support.ts";
 
 // Real processes, real database files and SIGKILL. The mock service runs in this process with its own database, so it keeps
 // its records when the operator process dies.
 
-interface Child { process: ChildProcess; lines: string[]; exited: Promise<{ signal: string | null; code: number | null; errors: string }> }
-function start(task: Task): Child {
-  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "test/recovery/process.ts", JSON.stringify(task)], { stdio: ["ignore", "pipe", "pipe"] });
-  const lines: string[] = [];
-  let [output, errors] = ["", ""];
-  child.stdout.on("data", (chunk: Buffer) => { output += chunk; lines.splice(0, Infinity, ...output.split("\n").filter(Boolean)); });
-  child.stderr.on("data", (chunk: Buffer) => { errors += chunk; });
-  return { process: child, lines, exited: new Promise((resolve) => child.on("close", (code, signal) => resolve({ signal, code, errors }))) };
-}
-async function finish(child: Child): Promise<string[]> {
-  const { code, errors } = await child.exited;
-  assert.deepEqual([code, errors], [0, ""]);
-  return child.lines;
-}
-const until = async (ready: () => boolean) => { while (!ready()) await delay(5); };
-
-/** Serves a mock over HTTP. onAccepted runs after the effect is stored and before the answer; true drops the answer. */
-async function serve(state: State, options: MockOptions) {
-  const service = new MockService(join(state.dir, "service.db"), options);
-  const hooks = { onAccepted: (): boolean => false };
-  const server = createServer(async (request, response) => {
-    const { key, payload } = await json(request) as { key: string; payload: unknown };
-    const answer = request.url === "/find" ? service.find(key) : service.apply(key, payload);
-    if (request.url === "/send" && hooks.onAccepted()) return void request.socket.destroy();
-    response.end(JSON.stringify(answer));
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return { service, hooks, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => { server.closeAllConnections(); server.close(); service.close(); } };
-}
+const start = (task: Task) => startFile("process", task);
 
 describe("several processes on one new database", { concurrency: true }, () => {
   let state: State;

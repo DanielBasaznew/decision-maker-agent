@@ -240,6 +240,62 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE jobs ADD COLUMN waits INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    version: 5,
+    name: "agent runs",
+    sql: `
+      -- One row for each run that an agent works on. generation changes when its graph state is discarded, so a worker that
+      -- still holds the old state in memory cannot save it again. result_json is emptied when the prospect asks us to forget.
+      CREATE TABLE agent_runs (
+        run_id      TEXT PRIMARY KEY REFERENCES runs(run_id),
+        agent_id    TEXT NOT NULL,
+        prospect_id TEXT,
+        generation  INTEGER NOT NULL DEFAULT 0,
+        result_json TEXT,
+        started_at  TEXT NOT NULL,
+        finished_at TEXT
+      ) STRICT;
+      CREATE INDEX agent_runs_by_prospect ON agent_runs(prospect_id);
+
+      -- Where LangGraph keeps the position of a run. It says how far a run has got, never what is true about the business.
+      -- Written under the lease of the job, and deleted when the run succeeds or something it may have used is forgotten.
+      CREATE TABLE graph_checkpoints (
+        run_id        TEXT NOT NULL REFERENCES agent_runs(run_id),
+        ns            TEXT NOT NULL,
+        checkpoint_id TEXT NOT NULL,
+        parent_id     TEXT,
+        type          TEXT NOT NULL,
+        checkpoint    BLOB NOT NULL,
+        metadata      BLOB NOT NULL,
+        sha256        TEXT NOT NULL,
+        PRIMARY KEY (run_id, ns, checkpoint_id)
+      ) STRICT;
+      CREATE TABLE graph_writes (
+        run_id        TEXT NOT NULL REFERENCES agent_runs(run_id),
+        ns            TEXT NOT NULL,
+        checkpoint_id TEXT NOT NULL,
+        task_id       TEXT NOT NULL,
+        idx           INTEGER NOT NULL,
+        task_path     TEXT NOT NULL,
+        channel       TEXT NOT NULL,
+        type          TEXT NOT NULL,
+        value         BLOB NOT NULL,
+        sha256        TEXT NOT NULL,
+        PRIMARY KEY (run_id, ns, checkpoint_id, task_id, idx)
+      ) STRICT;
+
+      -- What each run did and why, append-only. It names entries, rules and requests, and never repeats their content.
+      CREATE TABLE trace_steps (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id      TEXT NOT NULL REFERENCES runs(run_id),
+        kind        TEXT NOT NULL,
+        detail_json TEXT NOT NULL,
+        business_at TEXT NOT NULL,
+        at          TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX trace_by_run ON trace_steps(run_id, id);
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

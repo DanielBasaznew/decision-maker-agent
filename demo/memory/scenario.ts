@@ -19,19 +19,28 @@ export class Scenario {
   store: Store;
   registry: Registry;
   memory: Memory;
+  /** Real time, for jobs, leases and quotas. undefined: the clock of this computer. */
+  wall: number | undefined;
+  /** Added to this computer's clock. */
+  ahead = 0;
   #sequence = 0;
 
   constructor(registry = loadRegistry("registries")) {
     this.registry = registry;
-    this.store = new Store(this.path, () => new Date(this.now));
+    this.store = this.connect();
     this.memory = new Memory(this.store, registry);
+  }
+
+  /** One more connection to the same database, as another process has. The caller closes it. */
+  connect(): Store {
+    return new Store(this.path, () => new Date(this.now), () => new Date(this.wall ?? Date.now() + this.ahead));
   }
 
   /** Closes and opens the database, as a restart does. */
   reopen(registry = this.registry): void {
     this.store.close();
     this.registry = registry;
-    this.store = new Store(this.path, () => new Date(this.now));
+    this.store = this.connect();
     this.memory = new Memory(this.store, registry);
   }
 

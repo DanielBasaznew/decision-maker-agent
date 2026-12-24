@@ -1,3 +1,4 @@
+import { PermanentError } from "../errors.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActionRow } from "../store/actions.ts";
@@ -6,7 +7,7 @@ import type { ForgetResult, Memory, OptOut } from "./memory.ts";
 import { KINDS, ProspectId, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
 
 /** The agent's record does not allow this. */
-export class AccessError extends Error {}
+export class AccessError extends PermanentError {}
 
 export interface AgentTask {
   agentId: string;

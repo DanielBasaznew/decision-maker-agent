@@ -1,6 +1,9 @@
 /** Trying again cannot help: the input or the decision has to change first. The worker fails the run at once and keeps it. */
 export class PermanentError extends Error {}
 
+/** Thrown by ActionRunner's authorize when a rule forbids the act. Nothing was sent, and the agent is told why. */
+export class NotAuthorizedError extends Error {}
+
 /**
  * The run can go on by itself at a known moment of real time, for example when a provider's quota opens again. The worker
  * parks it until then without using up an attempt.

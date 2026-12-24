@@ -1,3 +1,4 @@
+import { PermanentError } from "../errors.ts";
 import { AccessError, AgentSession } from "../memory/session.ts";
 import { sha256Hex } from "../util.ts";
 import { RECENT_TURNS, shorten, signalsIn, verbatim } from "./compact.ts";
@@ -17,7 +18,7 @@ export function estimateTokens(text: string): number {
 }
 
 /** What must be in the context does not fit. Nothing was cut to hide that; somebody has to shorten a source or raise the budget. */
-export class ContextBudgetError extends Error {
+export class ContextBudgetError extends PermanentError {
   readonly needed: number;
   readonly budget: number;
   /** Estimated tokens of the mandatory part of each section, largest first. */

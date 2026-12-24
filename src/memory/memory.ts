@@ -226,6 +226,8 @@ export class Memory {
       const mark = (entryId: string | null, factId: string | null, personId: string | null) => this.store.db.run(
         "INSERT INTO memory_tombstones (entry_id, fact_id, prospect_id, person_id, forgotten_at, requested_by, request_ref) VALUES (?, ?, ?, ?, ?, ?, ?)", entryId, factId, prospect, personId, now, by, requestRef);
       if (!entries) mark(null, null, person ?? null);
+      // What a run has read or concluded about this prospect may repeat the content too.
+      this.store.agentRuns.forget(prospect);
       let openCommitments = 0;
       for (const row of all) {
         if (!chosen.has(row.entry_id)) continue;
