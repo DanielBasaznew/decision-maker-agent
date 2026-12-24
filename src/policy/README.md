@@ -125,6 +125,7 @@ A working process gave its run back 127 to 159 ms after the command in five meas
 
 ## Limits
 
+- **An opt-out that the agent overlooks** is found by English word patterns ([opt-out.ts](opt-out.ts)). It blocks the team until it is recorded, or until the owner says with `lift-opt-out` that the message was none. An unusual wording that neither the pattern nor the agent recognises is missed.
 - **After the act is marked as being sent, nothing can call it back.** An opt-out or a stop in that moment comes too late for this one send.
 - The text check uses English word patterns. It can refuse a harmless sentence: a discovery question of the real model with the words "without supervision" is denied under RULE-12. It could also miss a claim in unusual words, if the sentence still looked like a plain question or a courtesy.
 - Of 40 harmless sentences an agent might write itself, 6 passed, 23 would wait for the owner and 11 would be refused. The phrases in [messages.json](../../registries/messages.json) are the way around it ([measured](../../evals/unit/step-14/README.md#how-often-a-harmless-message-waits)).

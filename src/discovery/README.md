@@ -46,13 +46,9 @@ What only the owner knows is asked with `ask_owner`, in the words of the strateg
 
 `npm run demo:discovery -- <new folder>` runs an [invented market](../../demo/discovery/market.ts) with traps offline: rejection, too little evidence, two products, duplicates, an opt-out, an injection and a contradiction. What a careful reader finds was written down apart from what the agents see. Results: [evals/unit/step-13/](../../evals/unit/step-13/).
 
-## The comparison of one agent with several (prepared, not run)
+## The comparison of one agent with several
 
-Done in Step 18: [results](../../evals/benchmarks/README.md). Both sides use the invented market, its [score](../../demo/discovery/market.ts), the same model, tools, limits and code. Only registry records differ: [`singleAgentRegistry()`](../../demo/discovery/setup.ts) gives the lead everything the research agent has, with the same daily tokens (one less) and the sum of both context budgets.
-
-1. Fix the commit, the model and the number of requests before the first run. Run each side three times, in turns.
-2. Compare right decisions, correct, wrong and missed facts, requests, tokens and time. Report every run, also failed ones.
-3. With a script in place of the model both sides give the same result. That only shows that both work.
+Done in Step 18: [method and results](../../evals/benchmarks/README.md). It uses the whole market instead of discovery alone, which was the first plan. [`singleAgentRegistry()`](../../demo/discovery/setup.ts) still compares both for discovery alone in `npm run demo:discovery`, with a script in place of the model.
 
 ## Limits
 

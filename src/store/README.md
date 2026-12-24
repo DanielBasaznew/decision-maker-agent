@@ -52,7 +52,7 @@ stateDiagram-v2
 
 - An event, its run and its first job are stored together. The same event again returns the first run. The same ID with other content is an error.
 - A claim carries a fresh token and a time limit, which the worker renews while it works. Every write to the run checks the token in its own transaction, so a worker that was overtaken cannot change it. One thing is still accepted from such a worker: a clear answer from a service about the send it made, because that is a fact.
-- Failures use up attempts, with a growing pause. A stopped worker does not, but after 11 stops the run fails, so one bad job cannot block the queue for ever.
+- Failures use up attempts, with a growing pause. A service that says when it takes messages again (`retryAfterMs`) uses up none: the run waits until then. A stopped worker does not, but after 11 stops the run fails, so one bad job cannot block the queue for ever.
 - A failed run keeps its event, graph state and actions. Nothing deletes it. This is the lesson of interim Scenario C, where clearing failed rows would have deleted the only copy of approved orders.
 
 - **Two clocks.** Events, runs, memory and actions carry business time, which is the `virtual_now` of the current session. It stands still until the session has said it. Jobs, leases, model quotas and the waiting times of a service use real time. A simulated week therefore ends no lease, refills no quota and proves nothing about a lost request.
