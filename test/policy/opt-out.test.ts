@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { optOutScope } from "../../src/policy/opt-out.ts";
+import { optOutScope, WANTS_NO_MESSAGES } from "../../src/policy/opt-out.ts";
 
 describe("whom an opt-out concerns", () => {
   // From the words of the message, and what the agent said: "ada" wrote it.
@@ -10,4 +10,11 @@ describe("whom an opt-out concerns", () => {
     ["My colleague Ben does not want this. Do not write to Ben again.", "ben", "ben"], ["Nobody here needs that, leave us alone!", "ada", null], ["I am not the right person. Do not mail me again, ask Lena.", "ada", "ada"],
     ["Our team has had enough of this.", "ada", null],
   ] as const) it(`${JSON.stringify(text)} with ${asked ?? "the team"} means ${scope ?? "the whole team"}`, () => assert.equal(optOutScope(text, "ada", asked), scope));
+});
+
+describe("a request for no more messages", () => {
+  for (const [text, asks] of [
+    ["Do not write to us again.", true], ["We do not want any e-mails from you.", true], ["Never contact me again", true], ["I said: don't write any more.", true], ["We no longer want your e-mails.", true], ["Do not mail us again", true],
+    ["We do not write specifications ourselves.", false], ["We never write tests first.", false], ["They don't contact customers without us.", false], ["Would it write to our database?", false],
+  ] as const) it(`${JSON.stringify(text)}: ${asks}`, () => assert.equal(WANTS_NO_MESSAGES.test(text), asks));
 });

@@ -1,5 +1,5 @@
-/** Who writes this wants no more messages, also when nobody has recorded it yet. */
-export const WANTS_NO_MESSAGES = /\b(?:unsubscribe|opt(?:ing)?[- ]?(?:me |us )?out|remove (?:me|us) from|leave (?:me|us) alone|stop (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag|mail|send)\w*|(?:do not|don'?t|never|no longer) (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag)\w*|no (?:more|further) (?:e-?mails?|messages?|mails?|contact))/i;
+/** Who writes this wants no more messages, also when nobody has recorded it yet. What they say about their own work, such as "we do not write specifications", is no such request. */
+export const WANTS_NO_MESSAGES = /\b(?:unsubscribe|opt(?:ing)?[- ]?(?:me |us )?out|remove (?:me|us) from|leave (?:me|us) alone|stop (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag|mail|send)\w*|(?<!\b(?:we|i|they) (?=\S+(?: not| longer)? (?:writ|contact)))(?:do not|don'?t|never|no longer) (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag|mail (?:me|us)\b)\w*|no (?:more|further) (?:e-?mails?|messages?|mails?|contact))/i;
 const TEAM = /\b(?:us|we|our|ours|anyone|anybody|everyone|everybody|(?:the|this|my) (?:whole )?(?:team|company|office))\b/i;
 const ONLY_ME = /\b(?:me|my|i)\b/i;
 

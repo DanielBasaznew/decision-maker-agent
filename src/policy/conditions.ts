@@ -9,7 +9,7 @@ import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
 import { canonicalJson } from "../util.ts";
 import { agreedTerms, hasEnded, heldOffers, heldPassages, lastOffers, type Terms } from "./offers.ts";
-import { WANTS_NO_MESSAGES } from "./opt-out.ts";
+import { optOutScope, WANTS_NO_MESSAGES } from "./opt-out.ts";
 import { orderFor } from "./order.ts";
 import { failureNotice, orderNews, statusUpdate } from "../delivery/status.ts";
 import { standingOf } from "../sales/acceptance.ts";
@@ -198,8 +198,13 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
     // A message to the team as a whole may reach the person who opted out.
     const blocking = optOuts.filter(({ person }) => person === null || message.person === null || person === message.person);
     if (blocking.length > 0) return found("the recipient or their team has opted out", ...blocking.map((entry) => `opt-out of ${entry.at} (${entry.source})`));
-    const [newest] = received;
-    if (newest && WANTS_NO_MESSAGES.test(newest.text)) return found("their newest message asks for no more messages; record the opt-out and send nothing", `event ${newest.source}/${newest.eventId}`);
+    // A request that nobody recorded still counts, also when they or a colleague wrote something else since. An agent records it, or the owner says that it was none.
+    const overlooked = received.find((entry) => {
+      if (!WANTS_NO_MESSAGES.test(entry.text) || memory.optOutSettled(act.scope!, entry.person, entry.at)) return false;
+      const person = optOutScope(entry.text, entry.person, entry.person);
+      return person === null || message.person === null || person === message.person;
+    });
+    if (overlooked) return found("a message of theirs asks for no more messages; record the opt-out and send nothing", `event ${overlooked.source}/${overlooked.eventId}`);
     return none;
   } },
 

@@ -218,9 +218,15 @@ export class Memory {
       .filter((row) => row.opted_out === 1).map((row) => ({ person: row.person_id, source: row.source_ref, at: row.recorded_at }));
   }
 
+  /** True when what this person asked for at that time has been dealt with: an opt-out was recorded since, or the owner said that there is none. */
+  optOutSettled(prospect: string, person: string | null, since: string): boolean {
+    return this.store.db.get("SELECT 1 AS n FROM prospect_controls WHERE prospect_id = ? AND (person_id IS NULL OR person_id IS ?) AND recorded_at >= ? LIMIT 1", prospect, person, since) !== undefined;
+  }
+
   #control(prospect: string, person: string | null, optedOut: boolean, source: string, by: string): void {
     if (![prospect, person ?? "x"].every((id) => ProspectId.safeParse(id).success)) throw new MemoryError("an opt-out needs a valid prospect or person ID");
-    if (this.optOuts(prospect).some((entry) => entry.person === person) === optedOut) return;
+    // The owner's word that there is no opt-out is kept also when none was recorded: it settles a request that only looks like one.
+    if (optedOut && this.optOuts(prospect).some((entry) => entry.person === person)) return;
     this.store.db.run("INSERT INTO prospect_controls (prospect_id, person_id, opted_out, source_ref, recorded_by, recorded_at) VALUES (?, ?, ?, ?, ?, ?)",
       prospect, person, optedOut ? 1 : 0, source, by, this.#now());
     this.#changed();

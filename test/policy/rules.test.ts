@@ -72,6 +72,29 @@ describe("RULE-01 opt-out", () => {
   });
 });
 
+describe("RULE-01 a request that the agent overlooked", () => {
+  const later = () => { bench.scenario.now += 3_600_000; };
+  it("still counts after they or a colleague wrote something else, until it is recorded or the owner says that it was none", () => {
+    bench.scenario.reply("Please do not write to us again.", "bo");
+    later();
+    is(answer(QUESTION), "RULE-01 deny");
+    is(answer(QUESTION, { person: "bo" }), "RULE-01 deny");
+    bench.scenario.memory.liftOptOut(proofOf("lift_opt_out", { prospect: TEAM, person: null, reason: "They meant our newsletter." }));
+    is(answer(QUESTION));
+    later();
+    bench.scenario.reply("I mean it: stop writing to us.", "bo");
+    later();
+    is(answer(QUESTION), "RULE-01 deny");
+  });
+
+  it("of one person leaves the others reachable", () => {
+    bench.scenario.reply("Do not write to me again.", "bo");
+    later();
+    is(answer(QUESTION));
+    is(answer(QUESTION, { person: null }), "RULE-01 deny");
+  });
+});
+
 describe("RULE-02 and RULE-03 prices and discounts", () => {
   it("a price needs the owner, also in the registry's words", () => {
     const text = "Verified Delivery Harness, pilot price: USD 1,500 fixed (One scoped first release and up to one change order, sandboxed and supervised).";
