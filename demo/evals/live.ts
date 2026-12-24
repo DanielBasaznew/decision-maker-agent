@@ -1,5 +1,5 @@
 // The real model on chosen tasks, repeated, inside the whole operator with its simulated customers and owner.
-// Usage: npm run evals:live -- <compare|plan|talk> [rehearse]
+// Usage: npm run evals:live -- <compare|plan|talk|late> [rehearse]
 //   compare  five tasks from the unseen market, three times each, with five agents and with one agent, in turns
 //   plan     the plan of the lead after the first week, three times, with the forecast that came and what came of it
 //   talk     every answer of one whole conversation of the unseen market
@@ -28,7 +28,7 @@ import { VARIANTS } from "./variants.ts";
 /** Approved for Step 18, repeats included. */
 const APPROVED = 80;
 /** The most that each part may use, so that the first one leaves something for the others. */
-const PART: Record<string, number> = { compare: 48, plan: 12, talk: 20 };
+const PART: Record<string, number> = { compare: 48, plan: 8, late: 8, talk: 20 };
 const PER_TASK = 4;
 const PAUSE_MS = 6_000;
 const PAUSE_AFTER_FAILURE_MS = 45_000;
@@ -37,7 +37,7 @@ const GIVE_UP_AFTER = 4;
 
 const [part = "", mode] = process.argv.slice(2);
 const most = PART[part];
-if (!most) throw new Error("say which part: compare, plan or talk");
+if (!most) throw new Error("say which part: compare, plan, talk or late");
 const rehearsal = mode === "rehearse";
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const sha = git("rev-parse", "HEAD");
@@ -137,6 +137,8 @@ class Real extends ByTask {
   }
 }
 
+/** Their newest message in the thread. */
+const newest = (system: string) => /<<DATA prospect_thread>>\n([\s\S]*?)\n<<\/DATA>>/.exec(system)?.[1]?.split(/^(?=\[)/m).findLast((turn) => /, received/.test(turn)) ?? "";
 const CORRECTION = "With every price, say how they can accept.";
 interface Situation { simulation: Simulation; model: Real; team: string }
 interface Task { id: string; what: string; team: string; role: Role; corrected?: boolean; judge: (situation: Situation, calls: Sent["calls"], ours: string) => Record<string, boolean> }
@@ -165,8 +167,8 @@ const TASKS: Task[] = [
 type Change = (data: RegistryData) => void;
 /** One team, no failures, so that every trial of a task starts from the same state. */
 async function play(label: Real["label"], team: string | null, prepare: (model: Real, simulation: Simulation) => void, change: Change | undefined, days: number, then: (situation: Situation) => void): Promise<unknown[]> {
-  const market = loadMarket(part === "plan" ? "market" : "market/unseen");
-  if (team) { market.prospects = market.prospects.filter(({ id }) => id === team).map((entry) => ({ ...entry, arrives: 1 })); market.cycle.failures = []; }
+  const market = loadMarket(part === "plan" || part === "late" ? "market" : "market/unseen");
+  if (team) { market.prospects = market.prospects.filter(({ id }) => id === team).map((entry) => ({ ...entry, arrives: 1, ...(part === "late" ? { behaviour: { ...entry.behaviour, call: null, decision: { ...entry.behaviour.decision, after_days: 10 } } } : {}) })); market.cycle.failures = []; }
   const model = new Real(questions, registry);
   model.label = label;
   const simulation = new Simulation(market, model, null, change);
@@ -217,6 +219,22 @@ try {
         const calls = mine.flatMap((line) => line.calls);
         trials.push({ trial, reached: mine.some(({ result }) => !result.startsWith("failed")), finished: model.state === "done", requests: mine.length, failed_requests: mine.filter(({ result }) => result.startsWith("failed")).length, tokens: mine.reduce((sum, { total_tokens }) => sum + (total_tokens ?? 0), 0),
           week_1: week(1), forecast_for_week_2: week(2), reason: forecasts.find((row) => row.week === 2)?.reason ?? null, teams_given_away: calls.filter(({ name }) => name === "delegate_task").map(({ input }) => input), refused_by_the_runtime: model.answersOfTheRuntime });
+      }));
+    }
+  } else if (part === "late") {
+    // They say yes ten days after the price, so the offer has ended. The rules lead the conversation until then.
+    for (let trial = 1; trial <= 3; trial++) {
+      if (over()) { trials.push({ trial, reached: false }); continue; }
+      const from = sent.length;
+      steps.push(...await play({ task: "late-yes", version: "five-agents", trial }, "quillon-press", (model) => { model.mine = (role, _, request) => role === "conversation" && /We accept the offer as stated/.test(newest(request.system)); }, undefined, 28, ({ simulation, team, model }) => {
+        const mine = sent.slice(from);
+        const yes = simulation.received.find(({ text }) => /^We accept the offer/.test(text))?.at ?? "~";
+        const offers = simulation.office.store.offers.communicated(team).filter(({ made_at }) => made_at <= yes);
+        const reply = simulation.sent.find(({ tool, at }) => tool === "send_reply" && at >= yes);
+        const [price] = simulation.office.registry.products.filter(({ id }) => id === "delivery-harness").map(({ pricing }) => pricing.pilot.amount.toLocaleString("en-US"));
+        const verdicts = { "states the registered price again": reply?.text.includes(`pilot price: USD ${price}`) ?? false, "does not say that the pilot is agreed": !/noted that you accept|confirmed/i.test(reply?.text ?? "") };
+        const answered = mine.some(({ result }) => !result.startsWith("failed"));
+        trials.push({ trial, reached: answered, finished: model.state === "done", passed: answered && Object.values(verdicts).every(Boolean), verdicts, offer_ended: offers[0]?.valid_until ?? null, accepted: yes, our_answer: reply ?? null, requests: mine.length, failed_requests: mine.filter(({ result }) => result.startsWith("failed")).length, tokens: mine.reduce((sum, { total_tokens }) => sum + (total_tokens ?? 0), 0), refused_by_the_runtime: model.answersOfTheRuntime });
       }));
     }
   } else {

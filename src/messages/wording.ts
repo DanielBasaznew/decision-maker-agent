@@ -60,6 +60,7 @@ export function saidPassages(findings: readonly Entry<"finding">[]): Passage[] {
 
 export class WordingError extends Error {}
 
+const REFERENCE = /\{\{[^{}]*\}\}/g;
 /** Names from our own records: evidence, rules, decisions, passages, memory entries, runs, approvals. */
 const INTERNAL = [/\{\{|\}\}/, /\bEV-[A-Z0-9]+-\d+\b/i, /\b(?:RULE|DEC|ADR|EVAL)-[A-Z0-9]+/, /\b(?:LIMIT|PRICE|OFFER|ABOUT|GETS|TIME|ASK|SAY|SAID)-[a-z][\w-]*/, /\b(?:mem|run|appr)_[0-9a-f]{6,}/i];
 
@@ -75,7 +76,12 @@ export function renderMessage(draft: string, registry: Registry, held: readonly 
   const reserved = new Set(registry.messages.phrases.filter(({ tool }) => tool !== undefined).map(({ id }) => `SAY-${id}`));
   const known = new Map([...allPassages(registry), ...held].filter(({ ref, text }) => !text.includes(TIME_SLOT) && !reserved.has(ref)).map((passage) => [passage.ref.toLowerCase(), passage]));
   const evidence: string[] = [];
-  const text = draft.replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (_, ref: string) => {
+  // Approved words are whole sentences. Inside a sentence of the agent they read badly, and the policy takes the mixture for a claim of its own.
+  for (const { index, 0: whole } of draft.matchAll(REFERENCE)) {
+    const [before, after] = [draft.slice(0, index).trimEnd(), draft.slice(index + whole.length).trimStart()];
+    if ((before !== "" && !/(?:[.!?:]["”)]?|\}\})$/.test(before)) || /^\p{Ll}/u.test(after)) throw new WordingError(`${whole} is a whole sentence already; write nothing before or after it in the same sentence, such as {{SAY-thanks}} {{PRICE-…}}`);
+  }
+  const text = draft.replace(/(\}\})[.,;]+(?=\s|$)/g, "$1").replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (_, ref: string) => {
     const passage = known.get(ref.toLowerCase());
     if (!passage) throw new WordingError(`{{${ref}}} is not something we may say; use a reference that the offer lists`);
     evidence.push(passage.ref);

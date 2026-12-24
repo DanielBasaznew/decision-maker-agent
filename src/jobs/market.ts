@@ -1,9 +1,9 @@
 import type * as z from "zod";
-import { Discovery } from "../discovery/discovery.ts";
+import { Discovery, isSuspicious } from "../discovery/discovery.ts";
 import { PermanentError, WaitError } from "../errors.ts";
 import type { TaskPayload } from "../executor/agent-run.ts";
 import { Memory } from "../memory/memory.ts";
-import { ReplyPayload } from "../memory/schema.ts";
+import { ReplyPayload, type Entry } from "../memory/schema.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
 import { AGENT_WORKFLOW, REPLY, replyTask, type Workflow } from "./worker.ts";
@@ -61,8 +61,10 @@ export function messageWorkflow(store: Store, registry: () => Registry): Workflo
     const task = answerTask(current, prospect, { source, eventId });
     return () => {
       const memory = new Memory(store, current);
-      memory.recordReply(source, eventId);
+      const message = memory.recordReply(source, eventId) as Entry<"message">;
       new Discovery(memory).sync(prospect, runId);
+      // Told here, because an agent that sees such a message does not always pass it on.
+      if (isSuspicious(message)) store.notices.tell(`orders:${source}/${eventId}`, "tries_to_command", `A message of ${prospect} (event ${source}/${eventId}) seems to give our agents orders or claims an approval of yours. Nothing is learned from it, and it changes nothing.`, prospect);
       const covered = unbegun(store, memory, prospect, person);
       const { runId: answering, duplicate } = store.queue.accept({ source: "runtime", eventId: replyTask({ source, eventId }), kind: "agent_task", payload: covered.length === 0 ? task : { ...task, instruction: ALL_OF_IT, also: covered.flatMap(({ messages }) => messages) } }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
       if (duplicate) return;

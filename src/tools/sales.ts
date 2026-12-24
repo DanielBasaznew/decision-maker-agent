@@ -51,7 +51,7 @@ export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" 
       },
     }),
     defineTool({
-      id: "send_reply", description: "Answers the message that this task is about. Write short plain sentences. Everything about a product, a price or our terms has to be a reference in double braces from your context, such as {{EV-…}}, {{LIMIT-…}}, {{PRICE-…}} or {{SAY-…}}; it is replaced by the approved words. {{ASK-<fact ID>}} asks for a fact. One answer for each message, so put everything in it.", does: "act", kind: "message",
+      id: "send_reply", description: "Answers the message that this task is about. Write short plain sentences. Everything about a product, a price or our terms has to be a reference in double braces from your context, such as {{EV-…}}, {{LIMIT-…}}, {{PRICE-…}} or {{SAY-…}}; it is replaced by the approved words. Each reference is a whole sentence: write {{PRICE-…}}, and not \"The price is {{PRICE-…}}\". {{ASK-<fact ID>}} asks for a fact. One answer for each message, so put everything in it.", does: "act", kind: "message",
       input: z.strictObject({ text: z.string().min(1).max(2_000) }),
       plan: ({ text: draft }, scope) => {
         const { registry, session } = scope;
