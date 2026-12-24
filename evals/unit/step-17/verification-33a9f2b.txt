@@ -1,0 +1,26 @@
+Full check of Step 17 in a fresh clone
+commit: 33a9f2bb74327628eb6962a7104f8932e15dc0a3
+date: 2026-12-24T15:19:42Z   node: v22.20.0
+npm ci: exit 0
+tests, all 61 files in five parallel parts:
+# tests 90 # pass 90 # fail 0 
+# tests 296 # pass 296 # fail 0 
+# tests 103 # pass 103 # fail 0 
+# tests 233 # pass 233 # fail 0 
+# tests 16 # pass 16 # fail 0 
+build-start: exit 0
+demo:agents: exit 0
+demo:audit: exit 0
+demo:delivery: exit 0
+demo:discovery: exit 0
+demo:endpoint: exit 0
+demo:market: exit 0
+demo:memory: exit 0
+demo:operation: exit 0
+demo:sales: exit 0
+registry:check: exit 0
+typecheck: exit 0
+total: 738 tests, 738 passed
+demo:market again: conversations, teams, owner's decisions, refusals and reports identical to the recorded baseline
+demo:operation: reports of weeks 2 to 4 identical to those of Step 16; week 1 has 2 approvals instead of 3, because the text of the order confirmation is approved now (DEC-19)
+real model requests in this check: 0
