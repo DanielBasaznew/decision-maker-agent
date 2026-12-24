@@ -30,7 +30,7 @@ export type AnsweredTool = "start_session" | "deliver" | "stop";
 export const SESSION_TABLES = [
   "pipeline_history", "sightings", "pipeline",
   "offers", "reviews", "delivery_history", "deliveries", "closed_pilots", "action_history", "approvals", "action_ledger", "graph_writes", "graph_checkpoints", "agent_runs", "trace_steps", "retired_stage_checkpoints",
-  "memory_tombstones", "memory_entries", "prospect_controls", "jobs", "runs", "inbound_events",
+  "memory_tombstones", "memory_entries", "prospect_controls", "owner_notices", "jobs", "runs", "inbound_events",
 ] as const;
 /** What outlives a simulation. */
 export const KEPT_TABLES = ["schema_migrations", "sessions", "contract_answers", "endpoint_messages", "kill_switch", "owner_commands", "model_calls", "model_blocks"] as const;
@@ -123,4 +123,10 @@ export class Sessions {
 export function marketTime(db: Db): Date | undefined {
   const row = db.get<{ virtual_now: string | null }>("SELECT virtual_now FROM sessions ORDER BY seq DESC LIMIT 1");
   return row?.virtual_now ? new Date(row.virtual_now) : undefined;
+}
+
+/** When the current session began, in real time. It stands in for a business time that nobody has told us. */
+export function frozenTime(db: Db): Date | undefined {
+  const row = db.get<{ started_at: string }>("SELECT started_at FROM sessions ORDER BY seq DESC LIMIT 1");
+  return row && new Date(row.started_at);
 }

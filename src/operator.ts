@@ -62,7 +62,9 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry), [FOLLOW_UP_WORKFLOW]: followUpWorkflow(store, registry),
   }, ...options });
   return {
-    runNext(shutdown) {
+    async runNext(shutdown) {
+      // Nothing changes until the owner has resumed, not even a request whose time is over.
+      if (store.killSwitch.current()) return undefined;
       gate.refresh();
       tracking.sync();
       return worker.runNext(shutdown);

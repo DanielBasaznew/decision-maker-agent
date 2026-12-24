@@ -12,7 +12,7 @@ import { Offers } from "./offers.ts";
 import { Pipeline } from "./pipeline.ts";
 import { RunQueue } from "./queue.ts";
 import { Inbox } from "./inbox.ts";
-import { marketTime, Sessions } from "./sessions.ts";
+import { frozenTime, marketTime, Sessions } from "./sessions.ts";
 
 /** The durable state of the operator: one database file, brought to the newest version when it is opened. */
 export class Store {
@@ -21,6 +21,8 @@ export class Store {
   readonly clock: Clock;
   /** Real time: leases, pauses, and the limits of a model provider. A simulation never moves it. */
   readonly wall: Clock;
+  /** False while nobody has told us the business time. It stands still then, and nothing is planned by it. */
+  readonly timeIsKnown: () => boolean;
   readonly queue: RunQueue;
   readonly actions: ActionLedger;
   readonly agentRuns: AgentRuns;
@@ -35,10 +37,11 @@ export class Store {
   readonly sessions: Sessions;
   readonly inbox: Inbox;
 
-  constructor(path: string, clock: Clock = systemClock, wall: Clock = systemClock) {
+  constructor(path: string, clock: Clock = systemClock, wall: Clock = systemClock, timeIsKnown: () => boolean = () => true) {
     this.db = new Db(path);
     this.clock = clock;
     this.wall = wall;
+    this.timeIsKnown = timeIsKnown;
     try {
       migrate(this.db, clock);
     } catch (error) {
@@ -60,10 +63,13 @@ export class Store {
     this.inbox = new Inbox(this.db, wall);
   }
 
-  /** The store of the operator program. Its business time is the time of the current simulation, as last reported to us. */
+  /**
+   * The store of the operator program. Its business time is the time of the current simulation, as last reported to us, and only a
+   * report moves it. A session that has told us no time stands still at the moment it began.
+   */
   static forMarket(path: string, wall: Clock = systemClock): Store {
     let db: Db | undefined;
-    const store = new Store(path, () => (db && marketTime(db)) ?? wall(), wall);
+    const store = new Store(path, () => (db && (marketTime(db) ?? frozenTime(db))) ?? wall(), wall, () => db !== undefined && marketTime(db) !== undefined);
     db = store.db;
     return store;
   }

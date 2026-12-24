@@ -61,7 +61,10 @@ describe("the five tools", () => {
 
   it("business time never goes back, and a time that cannot be read changes nothing", async () => {
     await call("start_session", start("run-1", { virtual_now: "check-virtual_now" }));
-    assert.ok(Math.abs(bench.store.clock().getTime() - Date.now()) < 5_000, "without a time from the simulation it is real time");
+    const { started_at } = bench.store.sessions.current()!;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(bench.store.clock().toISOString(), started_at, "without a time from the simulation it stands still");
+    assert.equal(bench.store.timeIsKnown(), false);
     await call("deliver", event("a", { virtual_now: "2099-01-04T09:00:00Z" }));
     await call("deliver", event("b", { virtual_now: "2098-01-04T09:00:00Z" }));
     await call("deliver", event("c", { virtual_now: "soon" }));
