@@ -1,0 +1,19 @@
+Step 12, commit 4f918a6, fresh clone, Node v22.20.0, 2026-12-24 (EAT)
+
+npm ci                      exit 0, 122 packages, 0 vulnerabilities
+npm run typecheck           exit 0
+npm test, run in four parts at the same time, each exit 0
+  root, actions, context, jobs, memory, model, registry, services, store   # tests 307 # pass 307 # fail 0 # skipped 0 
+  policy, executor                                                          # tests 170 # pass 170 # fail 0 # skipped 0 
+  recovery                                                                  # tests 49 # pass 49 # fail 0 # skipped 0 
+  endpoint, relay                                                           # tests 41 # pass 41 # fail 0 # skipped 0 
+  total: 567 tests, 567 passed
+npm run registry:check      exit 0
+npm run build               exit 0
+npm start, start:built      exit 0
+npm run demo:endpoint       exit 0, 14 calls as expected (evals/contracts/operator-v1/local-check.json)
+
+In a network namespace with loopback only (everything except actions, context, memory, services, executor and most of recovery):
+  # tests 367 # pass 367 # fail 0 # skipped 0 
+
+On commit 4747251, before the last fix to src/store/sessions.ts: demo:agents, demo:memory and demo:audit, exit 0.

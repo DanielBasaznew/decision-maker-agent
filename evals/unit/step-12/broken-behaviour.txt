@@ -1,0 +1,26 @@
+Deliberate breaks of the code, each in a copy, with the tests that should notice it. 2026-12-24, on the working tree that became
+commits 2bcff0e to f7c9ab3; the last one on 4f918a6.
+
+noticed                       start_session: a repeat is not recognised
+noticed                       deliver: the answer is not stored
+noticed                       stop: only the session, not the kill switch
+noticed                       stop: the session goes on after the owner resumes
+noticed                       stop of an earlier run ends the current one
+noticed                       start_session after its deadline is accepted
+noticed                       business time goes back
+noticed                       the token is stored readable
+noticed after a new test      an unanswered message is stored readable
+noticed                       the token stays in the row that is copied
+noticed                       relay: acknowledged before it is stored
+noticed                       relay: no recovery after a restart
+noticed                       https: the signature is not compared
+noticed                       https: no limit on the age of a request
+noticed                       two runs about one prospect at the same time
+noticed                       planned work starts too early
+noticed after a new test      a service's waiting time is measured in business time
+noticed                       requests of an earlier session count against the new budget
+noticed                       the host of the world is not checked
+noticed                       two sessions share the keys of a local service
+noticed                       the copy of an ended session holds the sealed token of an unanswered call
+
+Two breaks were not noticed at first. Their tests were added and noticed them.

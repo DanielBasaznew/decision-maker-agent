@@ -1,0 +1,280 @@
+{
+  "git_sha": "4f918a63bd838b5ea5e2b71a40c6d6067e6b5c38",
+  "relay": "a stand-in on this machine",
+  "model_requests": 0,
+  "calls": [
+    {
+      "note": "health",
+      "tool": "describe",
+      "args": {},
+      "answer": {
+        "contract": "operator",
+        "contract_version": "1",
+        "name": "decision-maker-agent",
+        "version": "0.1.0",
+        "models": [
+          "gemini-3.5-flash-lite"
+        ],
+        "products": [
+          "delivery-harness",
+          "spec-readiness-audit"
+        ]
+      },
+      "ms": 1814,
+      "deadline_ms": 5000
+    },
+    {
+      "note": "first start",
+      "tool": "start_session",
+      "args": {
+        "run_id": "check-run",
+        "client_name": "check-client_name",
+        "brief": "check-brief",
+        "goal": {
+          "text": "check-text",
+          "measure": "check-measure"
+        },
+        "world": {
+          "mcp_url": "check-mcp_url",
+          "operator_token": "check-operator_token",
+          "expires_at": "2020-01-01T00:00:00Z"
+        },
+        "virtual_now": "2027-01-04T08:00:00Z"
+      },
+      "answer": {
+        "accepted": true
+      },
+      "ms": 86,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "status",
+      "tool": "status",
+      "args": {},
+      "answer": {
+        "state": "idle"
+      },
+      "ms": 19,
+      "deadline_ms": 5000
+    },
+    {
+      "note": "a tick",
+      "tool": "deliver",
+      "args": {
+        "event_id": "check-1",
+        "kind": "tick",
+        "virtual_now": "2027-01-04T09:00:00Z",
+        "payload": {
+          "check": true
+        }
+      },
+      "answer": {
+        "event_id": "check-1",
+        "status": "handled"
+      },
+      "ms": 41,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "a mail",
+      "tool": "deliver",
+      "args": {
+        "event_id": "check-2",
+        "kind": "mail.received",
+        "virtual_now": "2027-01-04T10:00:00Z",
+        "payload": {
+          "check": true
+        }
+      },
+      "answer": {
+        "event_id": "check-2",
+        "status": "deferred",
+        "summary": "Stored. This operator does not work on mail.received events yet."
+      },
+      "ms": 62,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "the same mail again",
+      "tool": "deliver",
+      "args": {
+        "event_id": "check-2",
+        "kind": "mail.received",
+        "virtual_now": "2027-01-04T10:00:00Z",
+        "payload": {
+          "check": true
+        }
+      },
+      "answer": {
+        "event_id": "check-2",
+        "status": "deferred",
+        "summary": "Stored. This operator does not work on mail.received events yet."
+      },
+      "ms": 17,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "the same start again",
+      "tool": "start_session",
+      "args": {
+        "run_id": "check-run",
+        "client_name": "check-client_name",
+        "brief": "check-brief",
+        "goal": {
+          "text": "check-text",
+          "measure": "check-measure"
+        },
+        "world": {
+          "mcp_url": "check-mcp_url",
+          "operator_token": "check-operator_token",
+          "expires_at": "2020-01-01T00:00:00Z"
+        },
+        "virtual_now": "2027-01-04T08:00:00Z"
+      },
+      "answer": {
+        "accepted": true
+      },
+      "ms": 13,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "the same mail after a killed process",
+      "tool": "deliver",
+      "args": {
+        "event_id": "check-2",
+        "kind": "mail.received",
+        "virtual_now": "2027-01-04T10:00:00Z",
+        "payload": {
+          "check": true
+        }
+      },
+      "answer": {
+        "event_id": "check-2",
+        "status": "deferred",
+        "summary": "Stored. This operator does not work on mail.received events yet."
+      },
+      "ms": 30044,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "stop",
+      "tool": "stop",
+      "args": {
+        "stop_id": "check-stop",
+        "reason": "contract check",
+        "virtual_now": "2027-01-04T12:00:00Z"
+      },
+      "answer": {
+        "stopped": true,
+        "open_actions": 0
+      },
+      "ms": 32,
+      "deadline_ms": 15000
+    },
+    {
+      "note": "the same stop again",
+      "tool": "stop",
+      "args": {
+        "stop_id": "check-stop",
+        "reason": "contract check",
+        "virtual_now": "2027-01-04T12:00:00Z"
+      },
+      "answer": {
+        "stopped": true,
+        "open_actions": 0
+      },
+      "ms": 6,
+      "deadline_ms": 15000
+    },
+    {
+      "note": "status after the stop",
+      "tool": "status",
+      "args": {},
+      "answer": {
+        "state": "stopped"
+      },
+      "ms": 9,
+      "deadline_ms": 5000
+    },
+    {
+      "note": "a mail after the stop",
+      "tool": "deliver",
+      "args": {
+        "event_id": "check-3",
+        "kind": "mail.received",
+        "virtual_now": "2027-01-04T13:00:00Z",
+        "payload": {
+          "check": true
+        }
+      },
+      "answer": {
+        "event_id": "check-3",
+        "status": "deferred",
+        "summary": "Stored. The operator is stopped."
+      },
+      "ms": 26,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "a new run after the owner has resumed",
+      "tool": "start_session",
+      "args": {
+        "run_id": "check-run-2",
+        "client_name": "check-client_name",
+        "brief": "check-brief",
+        "goal": {
+          "text": "check-text",
+          "measure": "check-measure"
+        },
+        "world": {
+          "mcp_url": "check-mcp_url",
+          "operator_token": "check-operator_token",
+          "expires_at": "2020-01-01T00:00:00Z"
+        },
+        "virtual_now": "2027-01-04T08:00:00Z"
+      },
+      "answer": {
+        "accepted": true
+      },
+      "ms": 28,
+      "deadline_ms": 60000
+    },
+    {
+      "note": "status of the new run",
+      "tool": "status",
+      "args": {},
+      "answer": {
+        "state": "idle"
+      },
+      "ms": 11,
+      "deadline_ms": 5000
+    }
+  ],
+  "owner_status_after_stop": {
+    "session": {
+      "run": "check-run",
+      "state": "stopped",
+      "virtual_now": "2027-01-04T13:00:00.000Z",
+      "world": "the address is not a URL"
+    },
+    "stop": {
+      "id": 1,
+      "stopped": 1,
+      "reason": "contract check",
+      "set_by": "the simulation of session check-run",
+      "command_id": null,
+      "at": "2026-12-24T08:57:52.517Z"
+    },
+    "runs": {
+      "queued": 1,
+      "waiting": 1
+    },
+    "waiting_for": {
+      "reader:mail.received": 1
+    },
+    "acts": {},
+    "approvals": {},
+    "failed": [],
+    "unclear": []
+  }
+}
