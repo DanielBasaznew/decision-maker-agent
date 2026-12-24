@@ -76,15 +76,15 @@ export class DeliveryTracking {
       const { delivery_channel: id } = registry.product(product);
       const channel = this.#channels[id];
       const why = "problem" in made ? made.problem : !channel ? `there is no connection to ${id}` : channel.notReady();
-      return { prospect, product, message, order: "order" in made ? made.order : null, why };
+      return { prospect, product, message, order: "order" in made ? made.order : null, renewed: "order" in made ? made.renewed : 0, why };
     });
   }
 
-  /** The gate judges the order itself. An order with other content, for example a new scope, is a new task; the ledger still knows one act for one agreement. */
+  /** The gate judges the order itself. An order with other content, for example a new scope, is a new task, and so is one that the customer confirmed after a doubt; the ledger still knows one act for one agreement. */
   #startPilots(): void {
-    for (const { prospect, product, message, order, why } of this.#ready()) {
+    for (const { prospect, product, message, order, renewed, why } of this.#ready()) {
       if (why !== null || order === null) continue;
-      const eventId = `pilot:${message}:${product}:${fingerprint(order).slice(0, 12)}`;
+      const eventId = `pilot:${message}:${product}:${fingerprint(order).slice(0, 12)}${renewed > 0 ? `:${renewed}` : ""}`;
       if (this.#known(eventId)) continue;
       const task: TaskPayload = { agent: writerFor(this.#registry(), "pilot_agreed", ORDER_TOOL).id, trigger: "pilot_agreed", prospect, product, instruction: "This customer has accepted our offer, and nothing is missing. Read the specification and order the pilot. The runtime asks the owner before the order goes out." };
       this.#store.queue.accept({ source: "runtime", eventId, kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });

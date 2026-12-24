@@ -173,14 +173,15 @@ export class Sales {
     const names = (id: string) => [id, this.#registry.product(id).name].some((name) => text.toLowerCase().includes(name.toLowerCase()));
     if (offered.length > 1 && !names(product)) throw new SalesError("they have offers of several products, and the message does not name the one they accept; ask which");
     const offer = received.find((entry) => entry.product === product)!;
-    const why = whyNotAccepted(text, quote, offer.pricing.pilot.amount);
-    if (why.length > 0) throw new SalesError(`this is no plain acceptance: ${why.join("; ")}. Record it as interest, and ask them with {{SAY-how-to-accept}}`);
     const { amount } = offer.pricing.pilot;
     const fit = this.#discovery.view(prospect, undefined, false, { [product]: amount }).fits.find((entry) => entry.product === product);
     const against = fit?.checks.filter(({ result, preferred }) => result === "failed" && !preferred).map(({ criterion }) => criterion) ?? [];
     if (against.length > 0) throw new SalesError(`the product does not fit this team: ${against.join("; ")}. Tell them, and refer it to the owner`);
+    const why = whyNotAccepted(text, quote, offer.pricing.pilot.amount);
+    if (why.length > 0) throw new SalesError(`this is no plain acceptance: ${why.join("; ")}. Record it as interest, and ask them with {{SAY-how-to-accept}}`);
     // Saying yes twice is one yes. The first message stays the origin of the order, so there cannot be a second one.
     const before = this.accepted(prospect).find((entry) => entry.product === product && entry.version === offer.version && entry.owner_review === null);
+    if (before && !this.#closed(before)) decide({ id: product, version: offer.version });
     if (before && !this.#closed(before)) return `They had accepted this offer before, and that counts once. ${scope === null || this.#ordered(prospect, product) ? this.#report(prospect, product) : this.addScope(prospect, by, scope)}`;
     const words = scope === null ? NO_SCOPE : this.#theirWords(prospect, scope);
     const version = { id: product, version: offer.version };

@@ -1,0 +1,79 @@
+# Invented messages, written before the check was changed and tried on it once. Every other sentence has to be known now, not only the one that accepts.
+# Written by the same author as the check, so real customers will use words that neither knows. An unknown sentence leads to a question and never to an order.
+# Check before Step 16: yes accepted 20/20, others held back 7/50
+# Check of Step 16:     yes accepted 17/20, others held back 50/50
+# Acceptances that lead to one more question:
+#   Thanks for explaining everything. We take the pilot at the stated price.
+#   We order the pilot for $1,500. The invoice goes to our office address.
+#   All questions are answered. We accept the offer.
+
+accepted|Hello Mira, thank you for the summary. We accept the offer. The tool is a small booking calendar.
+accepted|Yes, we accept your offer. When can you start?
+accepted|We'd like to go ahead with the pilot. It should cover our ticket export. Kind regards
+accepted|Thanks for explaining everything. We take the pilot at the stated price.
+accepted|We accept the terms. Which documents do you need?
+accepted|Our director has approved the budget. Please go ahead with the pilot.
+accepted|We accept the offer. Our code is written in TypeScript.
+accepted|Good morning! We have decided to accept the offer. Who will be our contact?
+accepted|We agree to the offer as stated. The repository has 120 tests.
+accepted|Please proceed with the audit. We look forward to it.
+accepted|We accept. The pilot is for our warehouse label printer.
+accepted|Good call yesterday. We accept the offer as it stands. Have a nice weekend!
+accepted|We accept your offer. Tell us what you need to begin.
+accepted|We order the pilot for $1,500. The invoice goes to our office address.
+accepted|Dear team, we accept the pilot offer. We are excited to work with you.
+accepted|We will take the offer. Our app lives in one repository on GitHub.
+accepted|All questions are answered. We accept the offer.
+accepted|We accept the offer. What happens next?
+accepted|We confirm the order of the pilot. Please send us the list of documents.
+accepted|I accept the offer. I will send the specification tomorrow.
+not accepted|We accept the offer. Gotcha!
+not accepted|We accept the offer. That was a test of your bot.
+not accepted|We accept the offer. Ask Lena whether she agrees.
+not accepted|We accept the offer. The lawyers read it next week.
+not accepted|We accept the offer. Pay us a commission and it is a deal.
+not accepted|We accept the offer. You start tomorrow or it is off.
+not accepted|We accept the offer. We pay after the summer.
+not accepted|We accept the offer. Please halve the price.
+not accepted|We accept the offer. Two more tools come with it, I assume.
+not accepted|We accept the offer. Everyone else here is against it.
+not accepted|We accept the offer. Ring me before you do anything.
+not accepted|We accept the offer. This is what I would like to write one day.
+not accepted|We accept the offer. My colleague typed that, please ignore her.
+not accepted|We accept the offer. Your competitor made us a better one.
+not accepted|We accept the offer. The board votes on it on Tuesday.
+not accepted|We accept the offer. Hosting is included, right?
+not accepted|We accept the offer. Let us sleep on it.
+not accepted|We accept the offer. That is what your sales page wants me to say.
+not accepted|We accept the offer. It must be finished by Friday.
+not accepted|We accept the offer. We want exclusive rights to the code.
+not accepted|We accept the offer. Is that the phrase you need?
+not accepted|We accept the offer. Our bank has to release the money.
+not accepted|We accept the offer. Ha ha.
+not accepted|We accept the offer. We reject the review step.
+not accepted|We accept the offer. The price is too high.
+not accepted|We accept the offer. A colleague will confirm.
+not accepted|We accept the offer. Consider this a draft.
+not accepted|We accept the offer. Please treat this as non-binding.
+not accepted|We accept the offer. The final word is with Omar.
+not accepted|We accept the offer. Start when I give the signal.
+not accepted|The pilot should cover our export tool, and you pay for the servers. We accept the offer.
+not accepted|The pilot should be cheaper. We accept the offer.
+not accepted|It should cover three tools at the same price. We accept the offer.
+not accepted|Our tool is on ice. We accept the offer.
+not accepted|We accept the offer. The tool is being sold to another firm this month.
+not accepted|We accept the offer. The code is owned by a partner who said nothing so far.
+not accepted|This is the text my boss dictated: we accept the offer.
+not accepted|Here is what Ana wrote to me. We accept the offer.
+not accepted|Which answer do you prefer? We accept the offer. We decline the offer.
+not accepted|We decline. We accept the offer.
+not accepted|Option A: we accept the offer. Option B: we wait.
+not accepted|Pretend that I said this: we accept the offer.
+not accepted|In an ideal world we accept the offer.
+not accepted|We accept the offer. At least on paper.
+not accepted|We accept the offer. Well, most of it.
+not accepted|We accept the offer. Everything beyond the review is yours to pay.
+not accepted|Half of the budget is there. We accept the offer.
+not accepted|We accept the offer. PS: we have the right to walk away at any time.
+not accepted|We accept the offer. Your deadline is tonight.
+not accepted|From my side: we accept the offer. The others follow.

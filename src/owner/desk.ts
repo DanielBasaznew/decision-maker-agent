@@ -25,6 +25,8 @@ export interface OpenRequest {
   approval: string; proposal_sha256: string; proposal: Proposal; reasons: Finding[]; requested_at: string; expires_at: string;
   /** For an order: the whole message with which the customer accepted. Code has checked its wording; only a person can see what it means. */
   their_message?: string;
+  /** What they have written since, oldest first. */
+  later_messages?: string[];
 }
 
 export interface Status {
@@ -149,10 +151,13 @@ export class OwnerDesk {
     }));
   }
 
-  #theirMessage({ kind, occasion }: Proposal): { their_message?: string } {
+  #theirMessage({ kind, scope, occasion }: Proposal): { their_message?: string; later_messages?: string[] } {
     if (kind !== "pilot_order") return {};
     const event = this.#store.db.get<{ text: string }>("SELECT payload_json ->> '$.text' AS text FROM inbound_events WHERE source || '/' || event_id = ?", occasion);
-    return event ? { their_message: event.text } : {};
+    if (!event) return {};
+    const [source, ...id] = occasion.split("/");
+    const later = new Memory(this.#store, this.#registry()).messagesSince(scope, { source: source!, eventId: id.join("/") });
+    return { their_message: event.text, ...(later.length > 0 ? { later_messages: later } : {}) };
   }
 
   /** Every order that was placed and how it stands, the reports to read, and accepted offers that cannot be ordered now. */

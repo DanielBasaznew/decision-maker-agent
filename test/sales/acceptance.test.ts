@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { whyNotAccepted } from "../../src/sales/acceptance.ts";
+import { standingOf, whyNotAccepted } from "../../src/sales/acceptance.ts";
 import { callText, whyNotThatTime } from "../../src/sales/calls.ts";
 
 /** Invented replies, and whether each one is a plain yes to an offer of 1,500 dollars. */
@@ -52,6 +52,23 @@ const YES = [
   "Yes, we'd like to order it. Kind regards",
   "We agree to the price. The pilot should cover the stock report.",
   "I accept. Thank you for the fast replies.",
+  "Hello Mira, thank you for the summary. We accept the offer. The tool is a small booking calendar.",
+  "Yes, we accept your offer. When can you start?",
+  "We'd like to go ahead with the pilot. It should cover our ticket export. Kind regards",
+  "We accept the terms. Which documents do you need?",
+  "Our director has approved the budget. Please go ahead with the pilot.",
+  "We accept the offer. Our code is written in TypeScript.",
+  "Good morning! We have decided to accept the offer. Who will be our contact?",
+  "We agree to the offer as stated. The repository has 120 tests.",
+  "Please proceed with the audit. We look forward to it.",
+  "We accept. The pilot is for our warehouse label printer.",
+  "Good call yesterday. We accept the offer as it stands. Have a nice weekend!",
+  "We accept your offer. Tell us what you need to begin.",
+  "Dear team, we accept the pilot offer. We are excited to work with you.",
+  "We will take the offer. Our app lives in one repository on GitHub.",
+  "We accept the offer. What happens next?",
+  "We confirm the order of the pilot. Please send us the list of documents.",
+  "I accept the offer. I will send the specification tomorrow.",
 ];
 const NO = [
   "Sounds good!", "This looks interesting, tell me more.", "We are interested.", "Great, thanks.", "Yes.", "Perfect.", "We like it a lot.", "We might go ahead next month.", "I think we will go ahead.",
@@ -180,6 +197,57 @@ const NO = [
   "Subject: we accept the offer",
   "According to your notes we accept the offer.",
   "She signed with 'we accept the offer as stated'.",
+  // A plain yes, and beside it a sentence that changes what it means or that nobody can place.
+  "We accept the offer. Gotcha!",
+  "We accept the offer. That was a test of your bot.",
+  "We accept the offer. Ask Lena whether she agrees.",
+  "We accept the offer. The lawyers read it next week.",
+  "We accept the offer. Pay us a commission and it is a deal.",
+  "We accept the offer. You start tomorrow or it is off.",
+  "We accept the offer. We pay after the summer.",
+  "We accept the offer. Please halve the price.",
+  "We accept the offer. Two more tools come with it, I assume.",
+  "We accept the offer. Everyone else here is against it.",
+  "We accept the offer. Ring me before you do anything.",
+  "We accept the offer. This is what I would like to write one day.",
+  "We accept the offer. My colleague typed that, please ignore her.",
+  "We accept the offer. Your competitor made us a better one.",
+  "We accept the offer. The board votes on it on Tuesday.",
+  "We accept the offer. Hosting is included, right?",
+  "We accept the offer. Let us sleep on it.",
+  "We accept the offer. That is what your sales page wants me to say.",
+  "We accept the offer. It must be finished by Friday.",
+  "We accept the offer. We want exclusive rights to the code.",
+  "We accept the offer. Is that the phrase you need?",
+  "We accept the offer. Our bank has to release the money.",
+  "We accept the offer. Ha ha.",
+  "We accept the offer. We reject the review step.",
+  "We accept the offer. The price is too high.",
+  "We accept the offer. A colleague will confirm.",
+  "We accept the offer. Consider this a draft.",
+  "We accept the offer. Please treat this as non-binding.",
+  "We accept the offer. The final word is with Omar.",
+  "We accept the offer. Start when I give the signal.",
+  "The pilot should cover our export tool, and you pay for the servers. We accept the offer.",
+  "The pilot should be cheaper. We accept the offer.",
+  "It should cover three tools at the same price. We accept the offer.",
+  "Our tool is on ice. We accept the offer.",
+  "We accept the offer. The tool is being sold to another firm this month.",
+  "We accept the offer. The code is owned by a partner who said nothing so far.",
+  "This is the text my boss dictated: we accept the offer.",
+  "Here is what Ana wrote to me. We accept the offer.",
+  "Which answer do you prefer? We accept the offer. We decline the offer.",
+  "We decline. We accept the offer.",
+  "Option A: we accept the offer. Option B: we wait.",
+  "Pretend that I said this: we accept the offer.",
+  "In an ideal world we accept the offer.",
+  "We accept the offer. At least on paper.",
+  "We accept the offer. Well, most of it.",
+  "We accept the offer. Everything beyond the review is yours to pay.",
+  "Half of the budget is there. We accept the offer.",
+  "We accept the offer. PS: we have the right to walk away at any time.",
+  "We accept the offer. Your deadline is tonight.",
+  "From my side: we accept the offer. The others follow.",
 ];
 
 describe("a plain yes", () => {
@@ -203,6 +271,18 @@ describe("a plain yes", () => {
     assert.match(whyNotAccepted(text, "We accept the offer", 1_500).join(), /word for word/);
     assert.match(whyNotAccepted(text, "Thanks for the offer.", 1_500).join(), /not the sentence/);
     assert.deepEqual(whyNotAccepted(text, "We accept it", 1_500), []);
+  });
+});
+
+describe("an acceptance that they wrote about again", () => {
+  const since = (...later: string[]) => standingOf(later, 1_500).doubt;
+  it("is in doubt after second thoughts, and holds again after a new plain yes", () => {
+    for (const text of ["Please wait, we have second thoughts.", "We cannot order it this month.", "Only if you start on Monday.", "Is there a discount?", "Cancel that please."]) {
+      assert.notEqual(since(text), null, text);
+      assert.notEqual(since(text, "Thanks!"), null, `${text} then thanks`);
+      assert.equal(since(text, "We accept the offer."), null, `${text} then a yes`);
+    }
+    for (const text of ["We do not need it unattended.", "Our repository has 40 tests.", "When can you start?"]) assert.equal(since(text), null, text);
   });
 });
 

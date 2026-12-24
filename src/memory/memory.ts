@@ -194,6 +194,11 @@ export class Memory {
     return { specification, event: { source: event!.source, eventId: event!.event_id }, message: reply.data.text, acceptedAt: event!.received_at };
   }
 
+  /** What the team has written after that event, oldest first, also when no agent has read it yet. */
+  messagesSince(prospect: string, { source, eventId }: { source: string; eventId: string }): string[] {
+    return this.store.db.all<{ text: string }>("SELECT payload_json ->> '$.text' AS text FROM inbound_events WHERE json_valid(payload_json) AND payload_json ->> '$.prospect' = ? AND payload_json ->> '$.text' IS NOT NULL AND id > (SELECT id FROM inbound_events WHERE source = ? AND event_id = ?) ORDER BY id", prospect, source, eventId).map(({ text }) => text);
+  }
+
   // ---- Opt-out ---------------------------------------------------------------------------------
 
   optOut(prospect: string, person: string | null, source: string, by: string): void {

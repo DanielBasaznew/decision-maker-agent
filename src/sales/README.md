@@ -27,7 +27,8 @@ flowchart TB
 
 ## Rules
 
-- **Interest is no acceptance.** A yes counts only as a plain statement about the offer, while an offer is on record. Everything else in that sentence has to be known as harmless, and quoted or forwarded text is not theirs. The same yes twice counts once.
+- **Interest is no acceptance.** A yes counts only as a plain statement about the offer, while an offer is on record. Every other word of that sentence and every other sentence of the message has to be known as harmless, and quoted or forwarded text is not theirs. Otherwise nothing is recorded as accepted and the agent asks. The same yes twice counts once.
+- **A doubt in a later message stops the order**, also after the owner has approved it, until they accept plainly again.
 - An acceptance is ready for the pilot when its terms are on record, the scope is known and no needed fact is missing. Otherwise `accepted()` says what is missing. An offer accepted too late also carries `owner_review`. The owner still approves every order.
 - After an unanswered message one reminder and one last message may follow, at the pause of the owner's limits. A reminder is prepared by the runtime, and dropped if they answered, declined, opted out or booked a call. The same text is never sent twice.
 - A no closes the talk. Nobody writes again unless they do.
@@ -41,7 +42,7 @@ flowchart TB
 
 ## Limits
 
-- The acceptance check uses English patterns and can be fooled in both directions ([measured](../../evals/unit/step-15/README.md#telling-a-yes-from-anything-else)), mostly by a second sentence next to a plain yes. That is why a yes never orders anything, and the owner sees the whole message with the order.
+- The acceptance check uses English patterns and can be wrong in both directions ([measured](../../evals/unit/step-16/README.md#telling-a-yes-from-anything-else)). It now rather asks once too often. The owner sees the whole message, and what they wrote since, with every order.
 - Until the owner approves `messages.json`, nearly every message waits for them.
 - "Write to me next month" is recorded, but the reminder still follows the normal pause.
 - A time in another zone than UTC is asked again.
