@@ -11,6 +11,7 @@ import { OwnerBoundary } from "./owner/boundary.ts";
 import { OwnerDesk } from "./owner/desk.ts";
 import { PolicyGate } from "./policy/gate.ts";
 import type { Registry } from "./registry/load.ts";
+import { afterRun, FOLLOW_UP_WORKFLOW, followUpWorkflow } from "./sales/follow-up.ts";
 import type { RunState } from "./store/queue.ts";
 import type { Store } from "./store/store.ts";
 
@@ -47,12 +48,12 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
   const executor = new AgentExecutor({
-    store, registry, gate, actions, log, tools: new Toolbox(tools),
+    store, registry, gate, actions, log, tools: new Toolbox(tools), onFinished: afterRun(store, registry),
     gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
   });
   const worker = new Worker({ store, log, workflows: {
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
-    [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry),
+    [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry), [FOLLOW_UP_WORKFLOW]: followUpWorkflow(store, registry),
   }, ...options });
   return {
     runNext(shutdown) {

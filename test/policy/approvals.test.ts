@@ -93,6 +93,17 @@ describe("from proposal to send", () => {
   });
 });
 
+it("two contents for one act in one turn: the first is asked, the second is refused, and the run does not go round in circles", async () => {
+  bench.provider.script = (body) => (turnOf(body) === 1 ? say(call("send_message", { person: "ada", text: "Shall I send an example?" }), call("send_message", { person: "ada", text: "Shall I send a list?" })) : say(finish()));
+  bench.assign("outreach");
+  for (let i = 0; i < 3; i++) await next();
+  assert.deepEqual([await next(), approvals()], [undefined, ["pending"]]);
+  bench.owner.approve(operator.desk, bench.question(operator));
+  assert.equal(await next(), "succeeded");
+  assert.match(lastResults(bench.provider.requests.at(-1)!.body).join(), /Done.*already asked about other content|already asked about other content.*Done|has other content|other content/s);
+  assert.equal(bench.service.effects, 1);
+});
+
 describe("a yes covers one proposal, for a limited time", () => {
   it("no answer in time ends the request, wakes the run and is no permission", async () => {
     const { question } = await asked();

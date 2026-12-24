@@ -1,21 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { contactsIn, readText, repeats, wordingHash } from "../../src/policy/text.ts";
-import { allPassages } from "../../src/messages/wording.ts";
+import type { Entry } from "../../src/memory/schema.ts";
+import { allPassages, saidPassages, type Passage } from "../../src/messages/wording.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 
 const registry = loadRegistry("registries");
-const read = (text: string) => readText(text, registry);
+const read = (text: string, held: readonly Passage[] = []) => readText(text, registry, held);
 /** What a text leads to: the fields that hold something. */
-const kinds = (text: string) => {
-  const { prices, otherAmounts, discounts, claims, unattended, wording, questions, internal, contacts, claimsApproval } = read(text);
-  return Object.entries({ prices, otherAmounts, discounts, claims, unattended, wording, questions, contacts }).filter(([, list]) => list.length > 0).map(([name]) => name)
+const kinds = (text: string, held: readonly Passage[] = []) => {
+  const { prices, otherAmounts, discounts, claims, unattended, phrases, wording, questions, internal, contacts, claimsApproval } = read(text, held);
+  return Object.entries({ prices, otherAmounts, discounts, claims, unattended, phrases, wording, questions, contacts }).filter(([, list]) => list.length > 0).map(([name]) => name)
     .concat(internal ? ["internal"] : [], claimsApproval ? ["claimsApproval"] : []);
 };
 
 describe("what a message says", () => {
   it("the registry's own words need nothing but a price's approval", () => {
-    for (const passage of allPassages(registry)) assert.deepEqual(kinds(`Hello Ada. ${passage.text} Kind regards`), passage.kind === "price" ? ["prices"] : [], passage.ref);
+    const said = saidPassages([{ key: "engineers", confidence: "confirmed", value: { answer: "12", quote: "we pay $900 for 12 people, free of charge" } } as Entry<"finding">]);
+    for (const { ref, kind, text } of [...allPassages(registry), ...said]) assert.deepEqual(kinds(`Hello Ada. ${text.replace("{time}", "Thursday 2027-01-14, 15:00 UTC")} Kind regards`, said), kind === "price" ? ["prices"] : kind === "phrase" ? ["phrases"] : [], ref);
+    assert.ok(kinds(said[0]!.text).length > 0, "without the record it is only a text with an amount");
     assert.deepEqual(read(allPassages(registry)[0]!.text).products, ["delivery-harness"]);
   });
 

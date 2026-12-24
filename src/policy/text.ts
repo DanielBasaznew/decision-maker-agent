@@ -1,5 +1,5 @@
 import { flagsFor } from "../context/untrusted.ts";
-import { allPassages, internalReference, type Passage } from "../messages/wording.ts";
+import { allPassages, internalReference, TIME_SLOT, type Passage } from "../messages/wording.ts";
 import type { Registry } from "../registry/load.ts";
 import { fingerprint } from "../util.ts";
 
@@ -20,6 +20,8 @@ export interface Reading {
   /** Statements about a product in the agent's own words. */
   claims: string[];
   unattended: string[];
+  /** Phrases of the registry, which count as new wording until the owner has approved that record. */
+  phrases: string[];
   /** Sentences whose wording needs approval. questions are harmless as an answer, and need approval in a message nobody asked for. */
   wording: string[];
   questions: string[];
@@ -55,26 +57,34 @@ const INVENTED = /(?:^|[@./])(?:[\w-]+\.)*(?:example(?:\.(?:com|net|org))?|test|
 const plain = (text: string) => text.normalize("NFKC").replace(/[\p{Cf}\u00ad]/gu, "").replace(/[‘’]/g, "'").replace(/[^\S\n]+/g, " ");
 const words = (text: string) => plain(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
+const TIME = String.raw`(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{4}-\d{2}-\d{2}, \d{2}:\d{2} UTC`;
+/** The pattern of a passage in a text, with any time where the registry leaves one open. */
+const said = (passage: Passage) => new RegExp(plain(passage.text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(TIME_SLOT.replace(/[{}]/g, "\\$&"), TIME), "g");
+
+/** Every amount of money a text names. */
+export const amountsIn = (text: string): number[] => (plain(text).match(MONEY) ?? []).map(valueOf);
+const valueOf = (amount: string) => Number(/\d[\d,.]*/.exec(amount)?.[0].replaceAll(",", "").replace(/\.$/, "") ?? NaN) * (/\d\s?k/i.test(amount) ? 1000 : 1);
+
 export function contactsIn(text: string): string[] {
   return (plain(text).replace(DATE, "a date").match(CONTACT) ?? []).filter((found) => !INVENTED.test(found.replace(/[.,;)]+$/, "")));
 }
 
-/** held: the terms of earlier offers that the reader still holds. */
+/** held: what only the reader may be told, such as the terms of an earlier offer that they still hold. */
 export function readText(source: string, registry: Registry, held: readonly Passage[] = []): Reading {
   let text = plain(source);
   const passages: Passage[] = [];
   for (const passage of [...allPassages(registry), ...held].sort((a, b) => b.text.length - a.text.length)) {
-    const said = plain(passage.text);
-    if (!text.includes(said)) continue;
+    const without = text.replace(said(passage), "\n");
+    if (without === text) continue;
     passages.push(passage);
-    text = text.replaceAll(said, "\n");
+    text = without;
   }
   const named = registry.products.filter(({ id, name }) => [id, name].some((label) => text.toLowerCase().includes(label.toLowerCase())));
   const names = named.flatMap(({ id, name }) => [id, name]);
   const amounts = registry.liveProducts().flatMap(({ pricing }) => [pricing.pilot.amount, pricing.after_pilot.amount]);
   const reading: Reading = {
-    passages, products: [...new Set([...passages.map((passage) => passage.product), ...named.map(({ id }) => id)])],
-    prices: passages.filter((passage) => passage.kind === "price").map((passage) => passage.ref), otherAmounts: [], discounts: [], claims: [], unattended: [], wording: [], questions: [],
+    passages, products: [...new Set([...passages.flatMap((passage) => passage.product ?? []), ...named.map(({ id }) => id)])],
+    prices: passages.filter((passage) => passage.kind === "price").map((passage) => passage.ref), otherAmounts: [], discounts: [], claims: [], unattended: [], phrases: passages.filter(({ kind }) => kind === "phrase").map((passage) => passage.text), wording: [], questions: [],
     internal: internalReference(text), contacts: contactsIn(text), claimsApproval: flagsFor(text).includes("claims_approval"),
   };
   for (const sentence of text.split(/(?<=[.!?…])\s+|\n+/).map((part) => part.trim()).filter((part) => /[\p{L}\p{N}]/u.test(part))) {
@@ -82,8 +92,7 @@ export function readText(source: string, registry: Registry, held: readonly Pass
     const money = sentence.match(MONEY) ?? [];
     if (money.length > 0 || (PRICE_WORD.test(sentence) && (!question || /\d/.test(sentence)))) reading.prices.push(sentence);
     for (const amount of money) {
-      const value = Number(/\d[\d,.]*/.exec(amount)?.[0].replaceAll(",", "").replace(/\.$/, "") ?? NaN) * (/\dk|\d\s?k/i.test(amount) ? 1000 : 1);
-      if (!amounts.includes(value)) reading.otherAmounts.push(amount);
+      if (!amounts.includes(valueOf(amount))) reading.otherAmounts.push(amount);
     }
     const percents = [...sentence.matchAll(PERCENT)].map((match) => Number(match[1]!.replace(",", ".")));
     for (const text of sentence.match(DISCOUNT) ?? []) reading.discounts.push({ text, percent: percents.length > 0 ? Math.max(...percents) : null });

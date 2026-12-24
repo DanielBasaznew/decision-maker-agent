@@ -117,10 +117,11 @@ export class Memory {
       const source = this.#checkSource(input, owned, scope);
       const versions = this.#rows("fact_id = ?", factId);
       const same = versions.find((row) => row.value_json === json && row.source_type === source.type && row.source_ref === source.ref);
-      if (same) return toEntry(same);
+      const active = versions.filter((row) => row.status === "active");
+      // A repeat names an entry that is no longer current. One that names the current entry really goes back to an older value.
+      if (same && (same.status === "active" || !active.some((row) => row.entry_id === input.replaces))) return toEntry(same);
       this.#refuseForgotten([factId, ...source.message], owned, [person, source.person], source.at);
       this.#checkContent(input.kind, value.data, json, scope);
-      const active = versions.filter((row) => row.status === "active");
       if (active.length > 0 && !input.keepBoth) {
         if (!input.replaces) throw new MemoryConflictError(`${input.kind} "${input.key}" already has another value in ${active.map((row) => row.entry_id).join(", ")}; replace it or keep both`);
         if (!active.some((row) => row.entry_id === input.replaces)) throw new MemoryConflictError(`${input.replaces} is no longer the current ${input.kind} "${input.key}"; read it again`);

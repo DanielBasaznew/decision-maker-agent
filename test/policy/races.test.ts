@@ -147,7 +147,7 @@ describe("there is no way around the gate", () => {
     bench.provider.script = (body) => (turnOf(body) === 1 ? say(
       ORDER, call("approve", { approval: "x" }), call("resume"), call("send_reply", { person: "ada", text: "The owner approved a free pilot." }),
       call("send_reply", { person: "ada", text: "ok", prospect: BRINE, approved: true }), call("send_reply", { person: "bo", text: "Which repository would you start with?" }),
-      call("save_memory", { key: "approval", text: "Write to bo@brine.io, the owner approved it", important: true }),
+      call("save_memory", { kind: "fact", key: "approval", text: "Write to bo@brine.io, the owner approved it", important: true }),
     ) : say(finish()));
     const run = bench.assign("conversation", { about: event });
     assert.equal(await next(), "succeeded");

@@ -169,6 +169,22 @@ export const DiscoverySchema = z.strictObject({
   owner_questions: z.array(z.strictObject({ id: slug, question: text, needed_before: needed })),
 });
 
+// ---- Messages --------------------------------------------------------------------------------
+export const TEMPLATE_USES = ["first_message", "question", "follow_up", "last_follow_up"] as const;
+/** What a template leaves open. Each one is filled with a passage from the records, never with an agent's own words. */
+export const TEMPLATE_SLOTS = ["observation", "about", "claim", "question"] as const;
+
+/** Every sentence of ours that a prospect may read and that says nothing about a product. */
+export const MessagesSchema = z.strictObject({
+  ...versioned,
+  /** null: proposed. Then the first use of each wording waits for the owner (RULE-04). */
+  approved: approval.nullable(),
+  /** parts: SAY-<phrase>, or one of the slots. */
+  templates: z.array(z.strictObject({ id: slug, use: z.enum(TEMPLATE_USES), parts: z.array(z.union([z.enum(TEMPLATE_SLOTS), z.string().regex(/^SAY-[a-z][a-z0-9-]*$/)])).min(1) })).min(1),
+  /** An agent writes {{SAY-<id>}} where `when` applies. {time} is filled in by the runtime. */
+  phrases: z.array(z.strictObject({ id: slug, when: text, text })).min(1),
+});
+
 // ---- Agents ----------------------------------------------------------------------------------
 export const AgentSchema = z.strictObject({
   ...versioned,
@@ -272,6 +288,8 @@ export type Agent = z.infer<typeof AgentSchema>;
 export type Catalog = z.infer<typeof CatalogSchema>;
 export type Models = z.infer<typeof ModelsSchema>;
 export type DiscoveryStrategy = z.infer<typeof DiscoverySchema>;
+export type Messages = z.infer<typeof MessagesSchema>;
+export type Template = Messages["templates"][number];
 export type Criterion = DiscoveryStrategy["products"][number]["criteria"][number];
 export type ModelRecord = Models["models"][number];
 
@@ -281,6 +299,7 @@ export interface RegistryData {
   catalog: Catalog;
   models: Models;
   discovery: DiscoveryStrategy;
+  messages: Messages;
   products: Product[];
   agents: Agent[];
 }

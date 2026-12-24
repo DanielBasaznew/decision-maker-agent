@@ -115,15 +115,15 @@ describe("the research agent", () => {
     assert.match(text, /- engineers \(a whole number\): How many software engineers/);
     assert.doesNotMatch(text, /quarry|halibut|1[,.]?500/i);
     assert.equal(sections.find(({ source }) => source === "prospect_sources")!.trust, "data");
-    assert.throws(() => session.discoveryPlan(), AccessError);
-    assert.throws(() => session.delegateResearch(TEAM), AccessError);
+    assert.throws(() => session.plan(), AccessError);
+    assert.throws(() => session.delegate(TEAM), AccessError);
     for (const agent of ["outreach", "pilot"]) assert.throws(() => bench.scenario.session(agent, TEAM).recordFindings([], "r"), AccessError, agent);
     assert.throws(() => bench.lead().recordFindings([], "r"), AccessError);
   });
 
   it("works through the shared executor: its quotes are checked, and the refusal tells it why", async () => {
     await bench.found("Fennel Pike");
-    bench.lead().delegateResearch(TEAM);
+    bench.lead().delegate(TEAM);
     let seen = "";
     bench.provider.script = (body) => {
       if (!offered(body).includes("record_findings")) return say(finish());
@@ -141,7 +141,7 @@ describe("the research agent", () => {
 
   it("a team whose texts say nothing useful is insufficient after research, with what is unknown", async () => {
     await bench.found("Fennel Pike", { text: "We make things. Nice people, good coffee." });
-    bench.lead().delegateResearch(TEAM);
+    bench.lead().delegate(TEAM);
     bench.provider.script = (body) => (offered(body).includes("record_findings") && turnOf(body) === 1 ? say(call("record_findings", { findings: [], not_stated: [] })) : say(finish()));
     await bench.work();
     assert.equal(bench.view(TEAM).stage, "insufficient");

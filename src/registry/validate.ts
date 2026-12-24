@@ -1,4 +1,4 @@
-import { TIERS, type Agent, type Claim, type Owner, type Product, type RegistryData, type Rule, type Tier } from "./schema.ts";
+import { TEMPLATE_USES, TIERS, type Agent, type Claim, type Owner, type Product, type RegistryData, type Rule, type Tier } from "./schema.ts";
 
 /**
  * Situations that some business-wide rule must cover, and the loosest outcome that rule may give. The registry chooses the
@@ -47,7 +47,7 @@ export function ruleText(rule: Rule, owner: Owner): string {
 
 /** Checks what a single-record schema cannot: references between records, and mandatory policy. */
 export function crossCheck(data: RegistryData): string[] {
-  const { owner, rules, catalog, models, discovery, products, agents } = data;
+  const { owner, rules, catalog, models, discovery, messages, products, agents } = data;
   const problems: string[] = [];
   const need = (ok: boolean, message: string) => { if (!ok) problems.push(message); };
   const ids = (list: { id: string }[]) => new Set(list.map((entry) => entry.id));
@@ -55,7 +55,7 @@ export function crossCheck(data: RegistryData): string[] {
   for (const [name, list] of [
     ["rule", rules.rules], ["product", products], ["agent", agents], ["owner measure", owner.goal.measures], ["claim", products.flatMap((p) => p.capabilities)],
     ["repository", catalog.repositories], ["tool", catalog.tools], ["condition", catalog.conditions], ["context source", catalog.context_sources],
-    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations], ["model", models.models], ["discovery fact", discovery.facts], ["owner question", discovery.owner_questions],
+    ["trigger", catalog.triggers], ["delivery channel", catalog.delivery_channels], ["model profile", catalog.model_profiles], ["evaluation", catalog.evaluations], ["model", models.models], ["discovery fact", discovery.facts], ["owner question", discovery.owner_questions], ["message template", messages.templates], ["phrase", messages.phrases],
   ] as [string, { id: string }[]][]) {
     for (const id of repeated(list.map((entry) => entry.id))) problems.push(`${name} ${id} is defined more than once`);
   }
@@ -66,7 +66,7 @@ export function crossCheck(data: RegistryData): string[] {
   const pilotTarget = owner.goal.measures.find((measure) => measure.id === "signed_pilots")?.target ?? 0;
   need(pilotMinimum <= pilotTarget, `owner target mix needs ${pilotMinimum} pilots but the signed_pilots target is ${pilotTarget}`);
 
-  problems.push(...checkRules(data), ...checkModels(data), ...checkDiscovery(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
+  problems.push(...checkRules(data), ...checkModels(data), ...checkDiscovery(data), ...checkMessages(data), ...products.flatMap((product) => checkProduct(product, data)), ...agents.flatMap((agent) => checkAgent(agent, data)));
 
   need(agents.filter((agent) => agent.kind === "lead").length === 1, "there must be exactly one lead agent");
   need(agents.filter((agent) => agent.kind === "specialist").length >= MINIMUM_SPECIALISTS, `there must be at least ${MINIMUM_SPECIALISTS} specialist agents`);
@@ -160,6 +160,23 @@ function checkDiscovery({ owner, discovery, products }: RegistryData): string[] 
       }
     }
   }
+  return problems;
+}
+
+function checkMessages({ owner, messages, products }: RegistryData): string[] {
+  const problems: string[] = [];
+  if (messages.approved && messages.approved.by !== owner.id) problems.push(`the messages are approved by ${messages.approved.by}, who is not the owner`);
+  for (const { id, use, parts } of messages.templates) {
+    for (const part of parts) if (part.startsWith("SAY-") && !messages.phrases.some((phrase) => `SAY-${phrase.id}` === part)) problems.push(`message template ${id} uses unknown phrase ${part}`);
+    if (use === "first_message" && !parts.includes("observation")) problems.push(`message template ${id} is a first message without an observation about the team`);
+  }
+  for (const use of TEMPLATE_USES) if (!messages.templates.some((entry) => entry.use === use)) problems.push(`there is no message template for ${use}`);
+  for (const { id, text } of messages.phrases) {
+    if (/\{(?!time\})/.test(text)) problems.push(`phrase ${id} has a place that nothing fills`);
+    // A statement about a product needs evidence, so it belongs in the product record.
+    if (products.some((product) => text.includes(product.id) || text.includes(product.name))) problems.push(`phrase ${id} names a product; what we say about one stands in its record`);
+  }
+  if (hasAmount(messages)) problems.push("a message states a dollar amount; prices come only from product records");
   return problems;
 }
 

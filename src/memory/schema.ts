@@ -24,6 +24,8 @@ export const KINDS = {
   preference: { scope: "prospect", value: z.strictObject({ text }) },
   objection: { scope: "prospect", value: z.strictObject({ text, status: z.enum(["open", "answered"]) }) },
   question: { scope: "prospect", value: z.strictObject({ text, priority: z.enum(["required", "preferred"]), status: z.enum(["open", "answered"]) }) },
+  /** What they last said about our offer, in their words. Only code makes an agreement out of it (src/sales/). */
+  decision: { scope: "prospect", value: z.strictObject({ answer: z.enum(["accepted", "declined", "interested"]), product: productRef.nullable(), quote: z.string().min(1).max(400) }) },
   /** A promise by either side. product is the version the terms were agreed on. */
   commitment: {
     scope: "operational",

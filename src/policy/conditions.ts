@@ -1,7 +1,8 @@
 import * as z from "zod";
 import { flagsFor } from "../context/untrusted.ts";
 import { Memory, type Agreement } from "../memory/memory.ts";
-import { ReplyPayload } from "../memory/schema.ts";
+import { ReplyPayload, type Entry } from "../memory/schema.ts";
+import { saidPassages, type Passage } from "../messages/wording.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent, Owner } from "../registry/schema.ts";
 import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
@@ -75,7 +76,9 @@ export class Facts {
 
   get now(): number { return this.store.clock().getTime(); }
   get message(): { person: string | null; text: string } { return this.#once("message", () => FORMS.message.parse(this.act.payload)); }
-  get reading(): Reading { return this.#once("reading", () => readText(this.message.text, this.registry, heldPassages(this.store, this.registry, this.act.scope!))); }
+  get reading(): Reading { return this.#once("reading", () => readText(this.message.text, this.registry, [...heldPassages(this.store, this.registry, this.act.scope!), ...this.#said])); }
+  /** Their own words that a message may repeat to them. An older answer counts too: it is still what they said. */
+  get #said(): Passage[] { return saidPassages(this.memory.entries({ prospect: this.act.scope, kinds: ["finding"], includeReplaced: true }) as Entry<"finding">[]); }
   get order(): z.infer<typeof PilotOrder> { return this.#once("order", () => PilotOrder.parse(this.act.payload)); }
   get agreement(): Agreement | undefined { return this.#once("agreement", () => this.memory.agreement(this.act.scope!, this.order.product)); }
 
@@ -283,6 +286,7 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
 };
 
 /** Sentences that need the owner's approval. In a message nobody asked for, that includes questions. */
-export function newWording({ reading, answers }: Facts): string[] {
-  return answers ? reading.wording : [...reading.wording, ...reading.questions];
+export function newWording({ reading, answers, registry }: Facts): string[] {
+  const phrases = registry.messages.approved ? [] : reading.phrases;
+  return [...reading.wording, ...phrases, ...(answers ? [] : reading.questions)];
 }

@@ -49,7 +49,7 @@ describe("which team comes first", () => {
 
   it("puts a team that has answered before a new one, and leaves out those with nothing to read", async () => {
     await bench.found("Fennel Pike", { text: "We make things." });
-    bench.lead().delegateResearch("fennel-pike");
+    bench.lead().delegate("fennel-pike");
     await bench.work();
     await bench.found("Tool Shed");
     assert.deepEqual(shortlist(), ["tool-shed"]);
@@ -66,15 +66,15 @@ describe("which team comes first", () => {
 describe("giving work away", () => {
   it("the same work is given once, whoever asks and however often, also after a restart", async () => {
     await bench.found("Fennel Pike");
-    assert.match(bench.lead().delegateResearch("fennel-pike"), /is given to research/);
-    assert.match(bench.lead().delegateResearch("fennel-pike"), /already given .* that is open\. Nothing new/);
+    assert.match(bench.lead().delegate("fennel-pike"), /is given to research/);
+    assert.match(bench.lead().delegate("fennel-pike"), /already given .* that is open\. Nothing new/);
     bench.scenario.reopen();
-    assert.match(bench.lead().delegateResearch("fennel-pike"), /Nothing new/);
+    assert.match(bench.lead().delegate("fennel-pike"), /Nothing new/);
     assert.equal(tasks(), 1);
     await bench.work();
-    assert.match(bench.lead().delegateResearch("fennel-pike"), /that is done/);
+    assert.match(bench.lead().delegate("fennel-pike"), /that is done/);
     bench.scenario.reply("One more thing: we are 12.", "ada", "fennel-pike");
-    assert.match(bench.lead().delegateResearch("fennel-pike"), /is given to research/);
+    assert.match(bench.lead().delegate("fennel-pike"), /is given to research/);
     assert.equal(tasks(), 2);
   });
 
@@ -84,20 +84,20 @@ describe("giving work away", () => {
     for (const name of ["Ash One", "Ash Two", "Ash Three", "Ash Four"]) await bench.found(name);
     assert.deepEqual([shortlist().length, plan().not_on_the_shortlist_yet], [3, 1]);
     const late = ["ash-one", "ash-two", "ash-three", "ash-four"].find((id) => !shortlist().includes(id))!;
-    assert.throws(() => bench.lead().delegateResearch(late), /not on the shortlist now/);
-    assert.throws(() => bench.lead().delegateResearch("nobody"), /there is no team nobody/);
+    assert.throws(() => bench.lead().delegate(late), /not on the shortlist now/);
+    assert.throws(() => bench.lead().delegate("nobody"), /there is no team nobody/);
     const [first, second] = shortlist();
-    bench.lead().delegateResearch(first!);
-    bench.lead().delegateResearch(second!);
-    assert.throws(() => bench.lead().delegateResearch(shortlist()[0]!), /2 research tasks are open, which is the limit/);
+    bench.lead().delegate(first!);
+    bench.lead().delegate(second!);
+    assert.throws(() => bench.lead().delegate(shortlist()[0]!), /2 research tasks are open, which is the limit/);
     assert.equal(tasks(), 2);
   });
 
   it("the lead plans with IDs and counts, and never with what a team wrote", async () => {
     await bench.researched("Fennel Pike");
-    assert.doesNotMatch(JSON.stringify([bench.lead().discoveryPlan(), bench.lead().pipelineSummary()]) + assembleContext(bench.lead(), { instruction: "Plan." }).text, /12 engineers|backlog holds/);
+    assert.doesNotMatch(JSON.stringify([bench.lead().plan(), bench.lead().pipelineSummary()]) + assembleContext(bench.lead(), { instruction: "Plan." }).text, /12 engineers|backlog holds/);
     assert.equal(bench.lead().pipelineSummary().stages.qualified, 1);
-    assert.throws(() => bench.scenario.session("lead", "fennel-pike").discoveryPlan(), /only the lead sees all teams, in a task about the business/);
+    assert.throws(() => bench.scenario.session("lead", "fennel-pike").plan(), /only the lead sees all teams, in a task about the business/);
   });
 });
 

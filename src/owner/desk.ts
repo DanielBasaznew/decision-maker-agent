@@ -1,12 +1,13 @@
 import type { ActionRunner } from "../actions/runner.ts";
 import type { ExternalService } from "../actions/service.ts";
-import { Discovery, type Candidate, type NotReady, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
+import { Discovery, type Candidate, type NotReady, type OwnerQuestion } from "../discovery/discovery.ts";
 import { OWNER_ANSWER_WORKFLOW } from "../discovery/intake.ts";
 import { Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import type { Finding } from "../policy/decision.ts";
 import { capacityKey, type PolicyGate } from "../policy/gate.ts";
 import type { Registry } from "../registry/load.ts";
+import { Sales, type AcceptedOffer, type SalesPlan } from "../sales/sales.ts";
 import type { ActionRow, ActionState } from "../store/actions.ts";
 import { approvalKey, type ApprovalState, type Proposal } from "../store/approvals.ts";
 import type { RunState } from "../store/queue.ts";
@@ -145,9 +146,10 @@ export class OwnerDesk {
   }
 
   /** What was found and what it means: the plan, the teams that may be written to, why the others may not, and the questions for the owner. */
-  pipeline(): { plan: Plan; ready_for_outreach: Candidate[]; not_ready: NotReady[]; questions: OwnerQuestion[] } {
-    const discovery = new Discovery(new Memory(this.#store, this.#registry()));
-    return { plan: discovery.plan(), ready_for_outreach: discovery.readyForOutreach(), not_ready: discovery.notReady(), questions: discovery.ownerQuestions() };
+  pipeline(): { plan: SalesPlan; accepted_offers: AcceptedOffer[]; ready_for_outreach: Candidate[]; not_ready: NotReady[]; questions: OwnerQuestion[] } {
+    const memory = new Memory(this.#store, this.#registry());
+    const [discovery, sales] = [new Discovery(memory), new Sales(memory)];
+    return { plan: sales.plan(), accepted_offers: sales.accepted(), ready_for_outreach: discovery.readyForOutreach(), not_ready: discovery.notReady(), questions: discovery.ownerQuestions() };
   }
 
   status(): Status {

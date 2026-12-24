@@ -31,7 +31,11 @@ export class PolicyBench extends AgentBench {
     });
   }
 
+  /** True for tests that are about reminders. Elsewhere time passes for other reasons. */
+  reminders = false;
+
   dropHistory(): void {
+    if (!this.reminders) this.store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending' AND run_id IN (SELECT run_id FROM runs WHERE workflow = 'follow_up')");
     this.store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending' AND run_id IN (SELECT run_id FROM runs WHERE workflow = 'test')");
   }
 

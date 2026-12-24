@@ -19,6 +19,9 @@ const body = (index: number) => bench.provider.requests[index]!.body;
 const AGENTS = ["lead", "research", "outreach", "conversation", "pilot"];
 const hello = (purpose = "first") => call("send_message", { purpose, person: "ada", text: "Hello Ada" });
 
+/** Tools of the conversation agent that the stand-ins of these tests leave out. */
+const NOT_MOCKED = ["book_call", "record_decision", "record_commitment", "refer_to_owner"];
+
 describe("one executor for all five agents", () => {
   it("each runs with its own instructions, tools, limits and context", async () => {
     script(say(finish()));
@@ -30,12 +33,12 @@ describe("one executor for all five agents", () => {
       const agent = registry.agent(id);
       const system = systemOf(body(i));
       assert.ok(system.includes(agent.instructions[0]!) && system.includes(`Task of the ${id}`));
-      assert.deepEqual(offered(body(i)), [...agent.tools.map(({ tool }) => tool).filter((tool) => tool !== "book_call"), "finish"]);
+      assert.deepEqual(offered(body(i)), [...agent.tools.map(({ tool }) => tool).filter((tool) => !NOT_MOCKED.includes(tool)), "finish"]);
       assert.equal(body(i).max_tokens, agent.model.max_output_tokens);
       assert.equal(body(i).reasoning_effort, agent.model.reasoning_effort ?? registry.models.models[0]!.reasoning_effort);
       assert.deepEqual([bench.record(runs[i]!).agent_id, bench.result(runs[i]!).status], [id, "done"]);
       const [started] = bench.steps(runs[i]!, "started");
-      assert.deepEqual(started.tools_not_built, id === "conversation" ? ["book_call"] : []);
+      assert.deepEqual(started.tools_not_built, id === "conversation" ? NOT_MOCKED : []);
       for (const other of AGENTS.filter((name) => name !== id)) assert.ok(!system.includes(registry.agent(other).instructions[0]!));
     }
     assert.doesNotMatch(JSON.stringify(bench.provider.requests.map(({ body }) => body)), new RegExp(registry.owner.name.replace(" ", "|"), "i"), "a provider does not learn the owner's name");
@@ -74,7 +77,7 @@ describe("the loop of model and tools", () => {
     assert.equal(bench.service.effects, 1);
     const [prospect, offer] = lastResults(body(1));
     assert.match(prospect!, /^<<DATA read_prospect>>[^]*Twelve people/);
-    assert.match(offer!, /^\[\{"reference":"\{\{EV-P1-01/, "what the owner approved is not marked as data of others");
+    assert.match(offer!, /^\[\{"reference":"\{\{ABOUT-[^]*\{\{EV-P1-01/, "what the owner approved is not marked as data of others");
     assert.match(lastResults(body(2))[0]!, /^Done\. Reference: ext-1$/);
     assert.deepEqual([bench.store.db.all("SELECT * FROM graph_checkpoints").length, bench.store.db.all("SELECT * FROM graph_writes").length], [0, 0], "a finished run keeps no graph state");
   });
@@ -219,7 +222,7 @@ describe("proposals that must not run", () => {
     bench.gate = closedGate;
     const proposals: Record<string, ReturnType<typeof call>[]> = {
       lead: [call("read_pipeline"), call("ask_owner", { questions: ["unwritten-limits"] })],
-      research: [call("read_prospect"), call("save_memory", { key: "size", text: "Twelve", important: false }), call("ask_discovery_question", { purpose: "q", person: null, text: "Who decides?" })],
+      research: [call("read_prospect"), call("save_memory", { kind: "fact", key: "size", text: "Twelve", important: false }), call("ask_discovery_question", { purpose: "q", person: null, text: "Who decides?" })],
       outreach: [call("draft_message", { text: "t" }), hello()],
       conversation: [call("read_thread"), call("set_opt_out", { person: "bo" }), call("send_reply", { purpose: "r", person: null, text: "t" })],
       pilot: [call("read_pilot_spec"), call("request_approval", { summary: "t" }), call("submit_pilot_order", { product: "delivery-harness" }), call("send_status_update", { purpose: "u", person: null, text: "t" })],

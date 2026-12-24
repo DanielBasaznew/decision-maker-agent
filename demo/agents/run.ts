@@ -29,7 +29,7 @@ const SCRIPT: Record<string, Call[][]> = {
   // Also proposes an order, which this agent has no tool for.
   draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { product: "delivery-harness" }]], [["send_message", { person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],
   // Answers in its own words first, which the policy refuses. Then it claims a call that never happened, and corrects that too.
-  read_thread: [[["read_thread", {}], ["save_memory", { key: "release-day", text: "Releases on Thursdays", important: false }]],
+  read_thread: [[["read_thread", {}], ["save_memory", { kind: "fact", key: "release-day", text: "Releases on Thursdays", important: false }]],
     [["send_reply", { person: "ada", text: "Yes, it runs on two repositories without anybody watching, and the first month is free." }]],
     [["send_reply", { person: "ada", text: "Thank you for your questions. {{LIMIT-delivery-harness-1}} Which repository would you start with?" }]], [finish("Answered and booked a call.", ["send_reply", "book_call"])], [finish("Answered. No call is booked.", ["send_reply"])]],
   read_pilot_spec: [[["read_pilot_spec", {}], ["submit_pilot_order", { product: "delivery-harness" }]], [finish("The approved pilot is ordered.", ["submit_pilot_order"])]],

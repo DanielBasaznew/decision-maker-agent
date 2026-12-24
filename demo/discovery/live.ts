@@ -52,7 +52,7 @@ try {
   while (store.db.get("SELECT 1 FROM jobs JOIN runs USING (run_id) WHERE jobs.state = 'pending' AND workflow = 'listing'")) await operator.runNext();
   store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending'");
   const lead = house.s.session("lead", null);
-  for (const team of teams) log.info(lead.delegateResearch(team));
+  for (const team of teams) log.info(lead.delegate(team));
   while (await operator.runNext()) { /* until nothing is due */ }
 
   const rows = store.db.all<{ run_id: string; prospect_id: string; result_json: string | null; state: string; last_error: string | null }>("SELECT a.run_id, a.prospect_id, a.result_json, r.state, r.last_error FROM agent_runs a JOIN runs r USING (run_id) ORDER BY a.rowid");

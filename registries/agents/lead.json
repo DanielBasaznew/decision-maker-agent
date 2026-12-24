@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 13: the plan is worked out by the runtime, and the lead carries it out. No tool, tier, budget or access changed."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 14: the plan also lists the teams that may get their first message, and the lead gives them to outreach."
     }
   ],
   "id": "lead",
@@ -28,7 +34,7 @@
   },
   "instructions": [
     "Read the pipeline first. Its plan is worked out from the owner's goal, the orders, the free places and what we know about each team.",
-    "Give teams to research in the order of the shortlist, one call for each team and no more than may be given now. Do not choose other teams.",
+    "Give teams to research in the order of the shortlist, one call for each team and no more than may be given now. Give the teams listed under outreach away with the same tool. Do not choose other teams.",
     "Before the first outreach and before the first quote, ask the owner about limits the rules do not mention: ask every open question of the discovery strategy in one call. Mark an answer you have not received as unknown.",
     "Record a forecast before a campaign, and compare it with the result.",
     "Report what the owner has to look at, and that the goal is at risk as soon as a threshold is missed. Propose a change of plan, never a change of rule or price.",

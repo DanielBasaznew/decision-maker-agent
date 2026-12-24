@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,6 +13,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Room for 2,000 output tokens and the lowest thinking level that Google documents for the model, because hidden thinking cut off two answers in the live trial (DEC-10). A claim is written as a reference, so its approved words reach the prospect and its evidence ID does not."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 14: a message is a template filled with passages of the records, and the agent chooses them. No tool, tier or budget changed."
     }
   ],
   "id": "outreach",
@@ -26,10 +32,10 @@
     ]
   },
   "instructions": [
-    "Write to one person about one problem they are likely to have. Keep it short and sound like a person.",
-    "Use an approved template. Use only claims listed for the product. Write a claim as its reference in double braces, such as {{EV-…}}. It is replaced by the approved words.",
-    "Do not state a price in a first message. Do not suggest that a discount is possible.",
-    "Stop when the contact limit is reached. When a prospect replies, hand the thread to the conversation agent."
+    "Your context says which message is next for this team and what each template needs. Choose the template, the observation, the claim and the question, and call send_message once. You write no sentence yourself.",
+    "Choose the observation that best shows why this team may have a use for the product, not a mere number.",
+    "Choose a claim or a limitation that matters for exactly that. Choose the question whose answer would rule the product out, or else the one that an offer needs most.",
+    "If no message may be sent now, send nothing and say why. When a prospect replies, the conversation agent takes over."
   ],
   "model": {
     "profile": "drafting",

@@ -120,6 +120,9 @@ export class PolicyGate implements ToolGate {
     if (open && open.proposal_sha256 !== hash) {
       // Two runs with different content for one act: the owner answers the first, and the other cannot push it aside.
       if (open.run_id !== act.runId && LIVE.includes(queue.run(open.run_id)!.state)) return refuse("another run has already asked the owner about this act, with other content");
+      // One turn with two contents for one act. Without this, each would push the other aside for ever.
+      const asked = JSON.parse(open.proposal_json ?? "null") as Proposal | null;
+      if (open.run_id === act.runId && open.state === "pending" && !approvals.isExpired(open) && asked && Object.entries(asked.versions).every(([name, version]) => registry.versions[name] === version)) return refuse("the owner is already asked about other content for this act, and there is only one for each task");
       approvals.close(open.approval_id, "superseded", "the proposal or the records behind it have changed");
     } else if (open && approvals.isExpired(open)) approvals.close(open.approval_id, "expired", "no answer or no use in time");
     if (decision.outcome === "allow") return { verdict: "allow", policy };
@@ -128,12 +131,17 @@ export class PolicyGate implements ToolGate {
     if (last?.state === "pending") return wait(last);
     // used: it was sent with this approval, and certainly not applied.
     if ((last?.state === "approved" || last?.state === "used") && !approvals.isExpired(last)) return { verdict: "allow", policy };
-    if (last?.state === "rejected") return refuse("the owner has rejected exactly this proposal");
+    if (last?.state === "rejected") return refuse(`the owner has rejected exactly this proposal. Their reason: ${this.#unnamed(last.note ?? "none given", registry)}`);
     if (last?.state === "expired" && last.decided_at === null && last.run_id === act.runId) return refuse("the owner has not answered in time");
     const wording = act.kind === "message" ? newWording(new Facts(this.#store, registry, act, registry.agent(act.basis.agent), this.#sandbox)) : [];
     return wait(approvals.request({
       runId: act.runId, prospect: act.scope, proposal, reasons: decision.findings, wording: wording.length > 0 ? wordingHash(wording) : null, validHours: registry.owner.limits.approval_valid_hours,
     }));
+  }
+
+  /** A model gets to read it, and a provider may keep what it is sent. */
+  #unnamed(note: string, { owner }: Registry): string {
+    return owner.name.split(" ").reduce((text, name) => text.replace(new RegExp(`\\b${name}\\b`, "gi"), "the owner"), note);
   }
 
   #proposal({ id, kind, scope, service, payload, basis }: Act, { versions, authority }: PolicyDecision): Proposal {

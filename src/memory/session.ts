@@ -1,10 +1,12 @@
-import { Discovery, type Claimed, type OwnerQuestion, type Plan } from "../discovery/discovery.ts";
+import { Discovery, type Claimed, type OwnerQuestion } from "../discovery/discovery.ts";
 import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
 import { agreedTerms, heldPassages, type Terms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
+import { Sales, type SalesPlan } from "../sales/sales.ts";
+import type { Choices, MessageOptions } from "../messages/templates.ts";
 import type { ActionRow } from "../store/actions.ts";
 import type { ApprovalRow } from "../store/approvals.ts";
 import { errorMessage } from "../util.ts";
@@ -149,15 +151,15 @@ export class AgentSession {
   // ---- Discovery (src/discovery/) ----------------------------------------------------------------
 
   /** Which teams to look at first, and why. It names teams by their ID, and repeats nothing that one said. */
-  discoveryPlan(): Plan {
+  plan(): SalesPlan {
     this.#needWhole("read_pipeline");
-    return this.#discovery.plan();
+    return this.#sales.plan();
   }
 
-  /** Gives one team of the shortlist to the agent that researches. */
-  delegateResearch(prospect: string): string {
+  /** Gives one team of the plan to the agent that works on it next. */
+  delegate(prospect: string): string {
     this.#needWhole("delegate_task");
-    return this.#discovery.delegate(prospect);
+    return this.#sales.delegate(prospect);
   }
 
   /** What the owner was asked, answered or still has to be asked. */
@@ -184,7 +186,44 @@ export class AgentSession {
   recordFindings(claimed: readonly Claimed[], runId: string, about?: { source: string; eventId: string }): ReturnType<Discovery["recordFindings"]> {
     this.#needTool("record_findings");
     this.#allow("write", "prospect");
-    return this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId, about);
+    const result = this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId, about);
+    this.#sales.refresh(this.#needProspect());
+    return result;
+  }
+
+  // ---- Outreach and conversation (src/sales/) ------------------------------------------------------
+
+  /** What the next message that nobody asked for may contain, or the reason why there may be none. */
+  messageOptions(runId?: string): MessageOptions {
+    this.#allow("read", "prospect");
+    return this.#sales.messageOptions(this.#needProspect(), runId);
+  }
+
+  compose(choices: Choices, runId: string): ReturnType<Sales["compose"]> {
+    this.#allow("read", "prospect");
+    return this.#sales.compose(this.#needProspect(), choices, runId);
+  }
+
+  recordDecision(event: { source: string; eventId: string }, decision: Parameters<Sales["recordDecision"]>[3]): string {
+    this.#needTool("record_decision");
+    const note = this.#sales.recordDecision(this.#needProspect(), this.#agent.id, event, decision);
+    this.#discovery.sync(this.#needProspect());
+    return note;
+  }
+
+  addScope(scope: string): string {
+    this.#needTool("record_decision");
+    return this.#sales.addScope(this.#needProspect(), this.#agent.id, scope);
+  }
+
+  recordCommitment(event: { source: string; eventId: string }, commitment: Parameters<Sales["recordCommitment"]>[3]): string {
+    this.#allow("write", "operational");
+    return this.#sales.recordCommitment(this.#needProspect(), this.#agent.id, event, commitment);
+  }
+
+  planCall(event: { source: string; eventId: string }, call: Parameters<Sales["planCall"]>[2], runId: string): ReturnType<Sales["planCall"]> {
+    this.#needTool("book_call");
+    return this.#sales.planCall(this.#needProspect(), event, call, runId);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */
@@ -210,6 +249,7 @@ export class AgentSession {
   }
 
   get #discovery(): Discovery { return new Discovery(this.#memory); }
+  get #sales(): Sales { return new Sales(this.#memory); }
 
   #needTool(tool: string): void {
     if (!this.#agent.tools.some((entry) => entry.tool === tool)) throw new AccessError(`${this.#agent.id} does not have the tool ${tool}`);

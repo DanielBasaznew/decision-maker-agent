@@ -45,13 +45,13 @@ describe("who a listing is about", () => {
       assert.notEqual(prospect, "fennel-pike");
       assert.equal(result, "possible_duplicate");
       await bench.work();
-      assert.throws(() => bench.lead().delegateResearch(prospect), /may be the same team as fennel-pike; the owner decides/);
+      assert.throws(() => bench.lead().delegate(prospect), /may be the same team as fennel-pike; the owner decides/);
       assert.ok(!bench.discovery.plan().shortlist.some((entry) => entry.prospect === prospect));
       assert.deepEqual(bench.discovery.plan().owner_has_to_look, [{ prospect, why: "may be the same team as fennel-pike" }]);
 
       assert.equal(bench.command("duplicate", { prospect, same: false, reason: "two offices" }).result, "done");
       assert.equal(bench.view(prospect).stage, "new");
-      assert.match(bench.lead().delegateResearch(prospect), /is given to research/);
+      assert.match(bench.lead().delegate(prospect), /is given to research/);
       assert.equal(bench.command("duplicate", { prospect, same: true, reason: "" }).result, "refused", "it was decided already");
     });
   }
@@ -88,7 +88,7 @@ describe("opt-outs and requests to forget", () => {
     bench.scenario.session("conversation", "fennel-pike").optOut(null, source);
     assert.equal(bench.view("fennel-pike").stage, "closed");
     assert.equal(bench.store.pipeline.history("fennel-pike").at(-1)!.stage, "closed");
-    assert.throws(() => bench.lead().delegateResearch("fennel-pike"), /is closed/);
+    assert.throws(() => bench.lead().delegate("fennel-pike"), /is closed/);
     const before = events();
     assert.equal(bench.receive(listing("Fennel Pike", { text: "We changed our text." })).result, "closed");
     assert.equal(events(), before);

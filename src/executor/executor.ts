@@ -28,6 +28,8 @@ export interface ExecutorOptions {
   gate: ToolGate;
   actions: ActionRunner;
   log: Logger;
+  /** Called in the transaction that ends a run with a result. */
+  onFinished?: (runId: string, prospect: string | null) => void;
 }
 
 /**
@@ -88,6 +90,7 @@ export class AgentExecutor {
       agentRuns.finish(runId, end.result);
       const { status, acts, unconfirmed, turns, report } = end.result;
       run.trace("finished", { status, unconfirmed, turns, report, ...(report === "runtime" ? { acts, notify: true } : {}) });
+      this.#options.onFinished?.(runId, task.prospect);
     };
   };
 

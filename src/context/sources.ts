@@ -1,5 +1,7 @@
 import { describe, trace } from "../memory/describe.ts";
+import { MemoryError } from "../memory/memory.ts";
 import type { Entry, Kind, Turn } from "../memory/schema.ts";
+import { TIME_SLOT } from "../messages/wording.ts";
 import type { AgentSession } from "../memory/session.ts";
 import type { Product } from "../registry/schema.ts";
 import { neutralise } from "./untrusted.ts";
@@ -22,6 +24,8 @@ export interface TaskInput {
   instruction: string;
   /** Limits product facts to one product. Absent: every live product. */
   productId?: string;
+  /** The run that asks. Its own messages do not change what it may send. */
+  exceptRun?: string;
 }
 
 export type Reading = { items: Item[] } | { turns: Turn[] };
@@ -70,9 +74,15 @@ export const READERS: Readonly<Record<string, Reader>> = {
   product_offer: productFacts((product, { registry }) => ({
     summary: product.summary, deliverables: product.deliverables,
     claims: registry.sellableClaims(product.id).map(({ id, claim, qualifier }) => ({ evidence: id, claim, qualifier })),
-    limitations: product.limitations, not_claimed: product.not_claimed.map(({ claim }) => claim),
+    limitations: Object.fromEntries(product.limitations.map((text, i) => [`LIMIT-${product.id}-${i + 1}`, text])), also_as_reference: [`ABOUT-${product.id}`, `GETS-${product.id}`, `TIME-${product.id}`], not_claimed: product.not_claimed.map(({ claim }) => claim),
   })),
-  product_prices: productFacts(({ pricing: { currency, pilot, after_pilot }, approved_discounts }) => ({ currency, pilot, after_pilot, approved_discounts })),
+  product_prices: productFacts(({ id, pricing: { currency, pilot, after_pilot }, approved_discounts }, session) => {
+    const held = session.heldPrices().filter(({ product }) => product === id);
+    return {
+      currency, [`PRICE-${id}-pilot`]: pilot, [`PRICE-${id}-after`]: after_pilot, approved_discounts,
+      ...(held.length > 0 ? { earlier_offer_that_still_holds_for_this_customer: Object.fromEntries(held.map(({ ref, text }) => [ref, text])) } : {}),
+    };
+  }),
   delivery_channel: productFacts(({ delivery_channel, capacity }) => ({ delivery_channel, capacity })),
 
   pipeline_summary: (session) => ({ items: [must("pipeline", json(session.pipelineSummary()))] }),
@@ -91,8 +101,8 @@ export const READERS: Readonly<Record<string, Reader>> = {
   },
 
   prospect_profile: (session) => ({
-    items: withConflicts(read(session, "prospect", "fact", "finding", "preference", "objection"), (entry, note, conflict) => {
-      const important = conflict || (entry.kind === "fact" && (entry as Entry<"fact">).value.important);
+    items: withConflicts(read(session, "prospect", "decision", "fact", "finding", "preference", "objection"), (entry, note, conflict) => {
+      const important = conflict || entry.kind === "decision" || (entry.kind === "fact" && (entry as Entry<"fact">).value.important);
       const open = entry.kind === "objection" && (entry as Entry<"objection">).value.status === "open";
       return line(entry, important, open ? 2 : entry.kind === "preference" ? 3 : 4, note);
     }),
@@ -114,6 +124,21 @@ export const READERS: Readonly<Record<string, Reader>> = {
       ...facts.filter(({ state }) => state !== "known").map(({ id, type, question, neededFor, state }) => must(id, `- ${id} (${type === "number" ? "a whole number" : "yes or no"}${state === "conflict" ? ", TWO DIFFERENT ANSWERS on record" : ""}): ${question} For ${neededFor.join(", ")}.`)),
       ...(known.length > 0 ? [must("known", `Known already: ${known.join(", ")}.`)] : []),
     ] };
+  },
+  /** For an agent that answers: the phrases. For one that writes unasked: what the next message to this team may contain. */
+  message_templates: (session, { exceptRun }) => {
+    const { templates, phrases } = session.registry.messages;
+    if (session.agent.tools.some(({ tool }) => tool === "send_reply")) return { items: phrases.filter(({ text }) => !text.includes(TIME_SLOT)).map(({ id, when, text }) => must(`SAY-${id}`, `- {{SAY-${id}}} ${when} "${text}"`)) };
+    try {
+      const { use, templates: fitting, product, observations, claims, questions } = session.messageOptions(exceptRun);
+      const list = (values: readonly string[]) => values.join(", ") || "none";
+      return { items: [must("message-options", [`The next message to this team is a ${use.replaceAll("_", " ")}${product ? ` about ${product.name}` : ""}.`,
+        ...fitting.map(({ id, parts }) => `Template ${id}: ${parts.map((part) => phrases.find((phrase) => `SAY-${phrase.id}` === part)?.text ?? `[${part}]`).join(" / ")}`),
+        `observation: ${list(observations)}`, `claim: ${list(claims)}`, `question: ${list(questions)}`].join("\n"))] };
+    } catch (error) {
+      if (!(error instanceof MemoryError)) throw error;
+      return { items: [must("message-options", `No message may be sent to this team now: ${error.message}. Templates on record: ${templates.map(({ id }) => id).join(", ")}.`)] };
+    }
   },
   open_questions: (session) => ({
     items: read(session, "prospect", "question").filter(({ value }) => value.status === "open").map((entry) => line(entry, entry.value.priority === "required", 3)),

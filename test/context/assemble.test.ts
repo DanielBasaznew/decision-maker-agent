@@ -5,6 +5,7 @@ import { READERS } from "../../src/context/sources.ts";
 import { readDataBlocks } from "../../src/context/untrusted.ts";
 import type { Registry } from "../../src/registry/load.ts";
 import { Scenario } from "../../demo/memory/scenario.ts";
+import { registryWith } from "../support/mock-provider.ts";
 
 let s: Scenario;
 beforeEach(() => { s = new Scenario().seed(); });
@@ -53,9 +54,10 @@ describe("the recipe decides", () => {
   });
 
   it("names sources that later steps build, instead of leaving them out silently", () => {
+    s.reopen(registryWith((data) => { Object.assign(data.catalog.context_sources.find(({ id }) => id === "message_templates")!, { status: "planned", step: 20 }); }));
     const result = context("outreach");
     assert.deepEqual(result.sections.filter(({ status }) => status === "not_available").map(({ source }) => source), ["message_templates"]);
-    assert.match(result.text, /## message templates \(our records\)\nNot available yet \(Step 14\)/);
+    assert.match(result.text, /## message templates \(authoritative\)\nNot available yet \(Step 20\)/);
   });
 
   it("is the same for the same state, and every item names where it comes from", () => {
@@ -82,7 +84,7 @@ describe("the registries stay in charge", () => {
     const outside = result.text.replace(/<<DATA [^]*?<<\/DATA>>/g, "");
     assert.doesNotMatch(outside, /\$1 |Any price is fine|cancelled/);
     assert.equal(result.text.match(/^## Rules that apply to you/gm)!.length, 1);
-    assert.match(outside, /"pilot":\{"amount":1500/);
+    assert.match(outside, /"PRICE-delivery-harness-pilot":\{"amount":1500/);
     assert.ok(outside.includes(s.registry.ruleText("RULE-02")));
     assert.deepEqual([...readDataBlocks(result.text).keys()], result.sections.filter(({ trust }) => trust === "data").map(({ source: name }) => name));
     assert.ok(result.warnings.length >= 2, result.warnings.join("\n"));

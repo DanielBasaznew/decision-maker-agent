@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "lineage": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 14: a proposal for the templates and phrases that prospects read. The owner has not approved it yet, so the first use of each wording waits for them (RULE-04)."
+    }
+  ],
+  "approved": null,
+  "templates": [
+    {
+      "id": "first-contact",
+      "use": "first_message",
+      "parts": ["SAY-hello", "observation", "about", "claim", "question", "SAY-goodbye"]
+    },
+    {
+      "id": "fit-question",
+      "use": "question",
+      "parts": ["SAY-hello", "observation", "SAY-one-question", "question", "SAY-goodbye"]
+    },
+    {
+      "id": "reminder",
+      "use": "follow_up",
+      "parts": ["SAY-wrote-before", "observation", "question", "SAY-goodbye"]
+    },
+    {
+      "id": "last-reminder",
+      "use": "last_follow_up",
+      "parts": ["SAY-last-message", "about", "question"]
+    }
+  ],
+  "phrases": [
+    { "id": "hello", "when": "The start of a first message.", "text": "Hello, I am an automated assistant for a small software business." },
+    { "id": "one-question", "when": "Before a question to a team we know little about.", "text": "We do not know yet whether we can help you, so I have one question." },
+    { "id": "goodbye", "when": "The end of a message that nobody asked for.", "text": "If you do not want to hear from us again, just say so and we will stop." },
+    { "id": "wrote-before", "when": "The start of a reminder.", "text": "I wrote to you a few days ago and have not heard from you." },
+    { "id": "last-message", "when": "The start of the last reminder.", "text": "This is my last message, unless you write back." },
+    { "id": "thanks", "when": "The start of an answer.", "text": "Thank you for your message." },
+    { "id": "fair-point", "when": "They object to something. A claim or a limitation follows.", "text": "That is a fair point. Here is what our records show, with its limits." },
+    { "id": "discount", "when": "They ask for a lower price, a free pilot, a refund or other payment terms.", "text": "I cannot change a price or promise a discount. The owner decides about that, and I am passing your request on." },
+    { "id": "exception", "when": "They ask for anything else that our rules do not allow or do not mention.", "text": "I cannot agree to that myself. The owner decides about it, and I am passing your request on." },
+    { "id": "unknown", "when": "Nothing in the records answers their question.", "text": "I do not know the answer to that, and I do not want to guess." },
+    { "id": "not-offered", "when": "They want something that no product does.", "text": "We do not offer that." },
+    { "id": "no-fit", "when": "What they told us rules our products out.", "text": "From what you told us, our products do not fit your need, so I would not recommend them." },
+    { "id": "call", "when": "Their team fits and a call would help.", "text": "Would a call of 30 minutes help? If so, please name a day and a time in UTC." },
+    { "id": "how-to-accept", "when": "They sound ready, but have not plainly accepted an offer they received.", "text": "If you want to go ahead, please write that you accept the offer as stated, and what the pilot should cover." },
+    { "id": "accepted", "when": "The runtime has confirmed their acceptance.", "text": "Thank you, I have noted that you accept. Nothing is ordered yet, because the owner has to approve each order." },
+    { "id": "declined", "when": "They say no.", "text": "Thank you for telling us. We will not write about this again unless you ask." },
+    { "id": "call-booked", "when": "Only for book_call, which fills in the time.", "text": "Your call of 30 minutes with us is booked for {time}. If that does not suit you any more, just write." }
+  ]
+}

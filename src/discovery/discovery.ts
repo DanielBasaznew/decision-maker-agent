@@ -6,6 +6,7 @@ import type { Entry } from "../memory/schema.ts";
 import { openPilots } from "../policy/conditions.ts";
 import type { Agent, DiscoveryStrategy } from "../registry/schema.ts";
 import type { RunState } from "../store/queue.ts";
+import { calls, contactWith } from "../sales/contact.ts";
 import { STAGES, type Stage } from "../store/pipeline.ts";
 import { fingerprint } from "../util.ts";
 import { assess, recommend, type ProductFit } from "./assess.ts";
@@ -34,7 +35,7 @@ export interface ProductPlan { product: string; pilots_still_needed: number; fre
 
 /** What the lead plans with. It names teams by their ID and repeats nothing that anybody wrote. */
 export interface Plan {
-  goal: { teams_found: number; teams_wanted: number; pilots_ordered: number; pilots_wanted: number; calls_wanted: number; calls_booked: string };
+  goal: { teams_found: number; teams_wanted: number; pilots_ordered: number; pilots_wanted: number; calls_wanted: number; calls_booked: number; calls_that_do_not_count: { prospect: string; why: string }[] };
   /** The first one needs qualified teams most. */
   products: ProductPlan[];
   research: { open: number; may_be_given_now: number };
@@ -127,7 +128,7 @@ export class Discovery {
       pipeline.record(prospect, {
         stage: view.stage, product: view.products[0] ?? null,
         detail: {
-          strategy: this.#strategy.version, ...(view.suspicious.length > 0 ? { suspicious: view.suspicious } : {}),
+          strategy: this.#strategy.version, contact: contactWith(this.#memory, prospect).state, ...(view.suspicious.length > 0 ? { suspicious: view.suspicious } : {}),
           fits: known.map((fit) => ({
             product: fit.product, version: this.#registry.product(fit.product).version, verdict: fit.verdict, met: pick(fit, "met"), failed: pick(fit, "failed"), conflict: pick(fit, "conflict"), missing: pick(fit, "missing"),
             evidence: [...new Set(fit.checks.flatMap(({ evidence }) => evidence.map(({ entry }) => entry)))],
@@ -201,12 +202,17 @@ export class Discovery {
     const open = teams.filter(({ research }) => research === "open").length;
     const { shortlist, open_research_tasks } = this.#strategy.limits;
     const queue = this.#toResearch(teams, priority);
+    const booked = calls(this.#memory);
+    const uncounted = booked.flatMap(({ prospect, role }) => {
+      const why = !teams.find((team) => team.prospect === prospect)?.products.length ? "the team does not meet the criteria" : role === null ? "nobody has told us the role of the person" : null;
+      return why ? [{ prospect, why }] : [];
+    });
     const target = (id: string) => goal.measures.find((measure) => measure.id === id)?.target ?? 0;
     return {
       goal: {
         teams_found: teams.filter(({ sameAs }) => sameAs === null).length, teams_wanted: goal.minimum_prospect_teams,
         pilots_ordered: this.#memory.actions("pilot_order").filter(({ state }) => state === "succeeded").length, pilots_wanted: target("signed_pilots"),
-        calls_wanted: target("qualified_calls"), calls_booked: "not recorded yet",
+        calls_wanted: target("qualified_calls"), calls_booked: booked.length - uncounted.length, calls_that_do_not_count: uncounted,
       },
       products,
       research: { open, may_be_given_now: Math.max(0, open_research_tasks - open) },

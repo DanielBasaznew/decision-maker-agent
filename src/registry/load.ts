@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as z from "zod";
 import { errorMessage, fingerprint } from "../util.ts";
-import { AgentSchema, CatalogSchema, DiscoverySchema, ModelsSchema, OwnerSchema, ProductSchema, RulesSchema, type Agent, type Claim, type Product, type RegistryData, type Rule } from "./schema.ts";
+import { AgentSchema, CatalogSchema, DiscoverySchema, MessagesSchema, ModelsSchema, OwnerSchema, ProductSchema, RulesSchema, type Agent, type Claim, type Product, type RegistryData, type Rule } from "./schema.ts";
 import { crossCheck, isSellable, ruleText } from "./validate.ts";
 
 /** The configuration cannot be used. problems lists everything found, so one run shows all of it. */
@@ -26,6 +26,7 @@ export class Registry {
   readonly catalog: RegistryData["catalog"];
   readonly models: RegistryData["models"];
   readonly discovery: RegistryData["discovery"];
+  readonly messages: RegistryData["messages"];
   readonly products: readonly Product[];
   readonly agents: readonly Agent[];
   /** Record name to version, for example "product:delivery-harness" to "1.0.0". Traces will store these. */
@@ -38,6 +39,7 @@ export class Registry {
     this.catalog = data.catalog;
     this.models = data.models;
     this.discovery = data.discovery;
+    this.messages = data.messages;
     this.products = data.products;
     this.agents = data.agents;
     this.versions = Object.freeze(Object.fromEntries(namedRecords(data).map(([name, record]) => [name, record.version])));
@@ -130,11 +132,12 @@ export function readRegistry(directory: string): RegistryData {
   const catalog = read("catalog.json", CatalogSchema);
   const models = read("models.json", ModelsSchema);
   const discovery = read("discovery_strategy.json", DiscoverySchema);
+  const messages = read("messages.json", MessagesSchema);
   const products = readAll("products", ProductSchema);
   const agents = readAll("agents", AgentSchema);
-  if (!owner || !rules || !catalog || !models || !discovery || problems.length > 0) throw new RegistryError(problems);
+  if (!owner || !rules || !catalog || !models || !discovery || !messages || problems.length > 0) throw new RegistryError(problems);
 
-  const data = { owner, rules, catalog, models, discovery, products, agents };
+  const data = { owner, rules, catalog, models, discovery, messages, products, agents };
   problems.push(...namedRecords(data).flatMap(([name, record]) => checkLineage(name, record)), ...crossCheck(data));
   if (problems.length > 0) throw new RegistryError(problems);
   return data;
@@ -171,7 +174,7 @@ type Versioned = Pick<Product, "version" | "lineage">;
 
 function namedRecords(data: RegistryData): [string, Versioned][] {
   return [
-    ["owner", data.owner], ["rules", data.rules], ["catalog", data.catalog], ["models", data.models], ["discovery_strategy", data.discovery],
+    ["owner", data.owner], ["rules", data.rules], ["catalog", data.catalog], ["models", data.models], ["discovery_strategy", data.discovery], ["messages", data.messages],
     ...data.products.map((record): [string, Versioned] => [`product:${record.id}`, record]),
     ...data.agents.map((record): [string, Versioned] => [`agent:${record.id}`, record]),
   ];

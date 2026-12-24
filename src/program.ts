@@ -20,6 +20,7 @@ import { localKey, SecretBox } from "./secrets.ts";
 import { openLocalServices, SERVICE_NAMES, type Services } from "./services/local.ts";
 import { Store } from "./store/store.ts";
 import { coreTools } from "./tools/core.ts";
+import { salesTools } from "./tools/sales.ts";
 
 /** No model request is approved for this program (CLAUDE.md, Models), so there is no way to send one. */
 const NO_MODEL: Transport = {
@@ -37,7 +38,7 @@ export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" 
   log.registerSecret(ownerKey);
   const store = Store.forMarket(join(stateDir, "operator.db"));
   const { services, close } = openLocalServices(stateDir, () => store.sessions.current()?.run_id ?? "");
-  const operator = assembleOperator({ store, registry, tools: coreTools(services), sandbox: SERVICE_NAMES, transport: NO_MODEL, ownerKey, log, readers });
+  const operator = assembleOperator({ store, registry, tools: [...coreTools(services), ...salesTools(services)], sandbox: SERVICE_NAMES, transport: NO_MODEL, ownerKey, log, readers });
   return { store, registry, services, operator, close: () => { store.close(); close(); } };
 }
 

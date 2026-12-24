@@ -379,7 +379,7 @@ describe("the exported trace", () => {
     await bench.worker().runNext();
     const lines = exportTrace(bench.store, runId, "abc123");
     assert.deepEqual(lines.map(({ step }) => step), ["started", "context", "model", "tool", "tool", "context", "model", "review", "finished"]);
-    for (const line of lines) assert.deepEqual([line.run_id, line.git_sha, line["agent_id"], line["trigger"], line["agent_version"], line.sim_day], [runId, "abc123", "outreach", "task_assigned", "1.1.0", bench.scenario.session("lead", null).today]);
+    for (const line of lines) assert.deepEqual([line.run_id, line.git_sha, line["agent_id"], line["trigger"], line["agent_version"], line.sim_day], [runId, "abc123", "outreach", "task_assigned", bench.scenario.registry.agent("outreach").version, bench.scenario.session("lead", null).today]);
     const [, context, model, sent, refused] = lines as any[];
     assert.ok(context.context_summary.sections.length > 3);
     assert.deepEqual([model.model, model.tokens_in, model.tokens_out, model.tokens_total, model.cost_usd, model.attempts], ["gemini-3.5-flash-lite", 100, 20, 130, 0, 1]);

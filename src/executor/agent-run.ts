@@ -98,7 +98,7 @@ export class AgentRun {
     this.#stillOurs();
     if (turn > this.turnLimit) throw new TurnLimitError(`${this.session.agent.id} used all ${this.turnLimit} turns of this task without a result`);
     const mustFinish = turn === this.turnLimit;
-    const context = assembleContext(this.session, { instruction: this.#task.instruction, ...(this.#task.product ? { productId: this.#task.product } : {}) });
+    const context = assembleContext(this.session, { instruction: this.#task.instruction, exceptRun: this.#context.runId, ...(this.#task.product ? { productId: this.#task.product } : {}) });
     this.trace("context", {
       turn, sha256: context.sha256, size: context.size, warnings: context.warnings, compacted: context.compaction.applied,
       sections: context.sections.map(({ source, trust, status, estimatedTokens, included, shortened, excluded }) => ({ source, trust, status, estimatedTokens, included, shortened: shortened.length, excluded: excluded.length })),

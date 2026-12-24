@@ -20,6 +20,7 @@ const TEXT: { [K in Kind]: (value: Entry<K>["value"]) => string } = {
   preference: ({ text }) => `Prefers: ${text}`,
   objection: ({ text, status }) => `Objection (${status}): ${text}`,
   question: ({ text, priority, status }) => `${priority} question (${status}): ${text}`,
+  decision: ({ answer, product, quote }) => `Our offer${product ? ` of ${product.id} ${product.version}` : ""}: ${answer}, because: "${quote}"`,
   commitment: ({ by, text, due, status, product }) =>
     `${by === "us" ? "We" : "They"} promised (${status}${due ? `, due ${due}` : ", no date"}): ${text}${product ? ` (terms of ${product.id} ${product.version})` : ""}`,
   pilot_specification: ({ product, scope, agreed_on, missing }) =>

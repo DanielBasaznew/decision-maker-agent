@@ -19,16 +19,21 @@ const offerOf = (registry: Registry, product: string, kinds: Passage["kind"][]) 
 /** approvals: the service through which the owner is told. The answer never comes back this way (src/owner/). */
 export function coreTools({ approvals }: { approvals: ExternalService }): AgentTool[] {
   return [
-    defineTool({ id: "read_pipeline", description: "Returns the counts of the pipeline and the plan: what each product still needs, how many research tasks may be given now, the shortlist in its order, and what the owner has to look at.", does: "read", input: nothing, read: (_, { session }) => ({ counts: session.pipelineSummary(), plan: session.discoveryPlan() }) }),
+    defineTool({ id: "read_pipeline", description: "Returns the counts of the pipeline and the plan: what each product still needs, how many research tasks may be given now, the shortlist in its order, and what the owner has to look at.", does: "read", input: nothing, read: (_, { session }) => ({ counts: session.pipelineSummary(), plan: session.plan() }) }),
     defineTool({ id: "read_prospect", description: "Returns what we know about the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("prospect", ["fact", "finding", "preference", "objection", "question"])) }),
     defineTool({ id: "read_thread", description: "Returns the conversation with the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => session.thread().map(({ direction, person, text }) => ({ direction, person, text })) }),
     defineTool({ id: "read_product", description: "Returns fit criteria and limitations of the live products.", does: "read", authoritative: true, input: nothing, read: (_, { registry }) => registry.liveProducts().map(({ id, summary, customer_fit, limitations }) => ({ id, summary, customer_fit, limitations })) }),
-    defineTool({ id: "read_offer", description: "Returns what may be said about one product, with its price.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry, session }) => [...offerOf(registry, product, ["claim", "price"]), ...session.heldPrices().filter((passage) => passage.product === product).map(({ ref, text }) => ({ reference: `{{${ref}}}`, says: text, note: "This customer still holds an earlier offer with these terms." }))] }),
-    defineTool({ id: "read_evidence", description: "Returns the claims and limitations of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["claim", "limitation"]) }),
+    defineTool({ id: "read_offer", description: "Returns what may be said about one product, with its price.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry, session }) => [...offerOf(registry, product, ["about", "claim", "price"]), ...session.heldPrices().filter((passage) => passage.product === product).map(({ ref, text }) => ({ reference: `{{${ref}}}`, says: text, note: "This customer still holds an earlier offer with these terms." }))] }),
+    defineTool({ id: "read_evidence", description: "Returns the claims and limitations of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["about", "claim", "limitation"]) }),
     defineTool({
-      id: "save_memory", description: "Saves one fact about the prospect, taken from the message that started this task.", does: "record",
-      input: z.strictObject({ key: slug, text, important: z.boolean() }),
-      record: ({ key, text, important }, { session, event }) => `Saved as ${session.write({ kind: "fact", key, value: { text, important }, source: { event }, confidence: "inferred" }).id}.`,
+      id: "save_memory", description: "Saves what the message of this task says about the team and what no other tool records: a fact, how they prefer to work with us, or an objection. objection_settled: an objection on record under this key is answered to their satisfaction. The same key replaces what was saved before.", does: "record",
+      input: z.strictObject({ kind: z.enum(["fact", "preference", "objection", "objection_settled"]), key: slug, text, important: z.boolean() }),
+      record: ({ kind: name, key, text, important }, { session, event }) => {
+        const kind = name === "objection_settled" ? "objection" : name;
+        const value = kind === "fact" ? { text, important } : kind === "preference" ? { text } : { text, status: name === "objection" ? "open" : "answered" };
+        const old = session.read("prospect", [kind]).find((entry) => entry.key === key && entry.person === null);
+        return `Saved as ${session.write({ kind, key, value, source: { event }, confidence: "inferred", ...(old ? { replaces: old.id } : {}) }).id}.`;
+      },
     }),
     defineTool({
       id: "record_findings", description: "Records what the texts about this team state. fact: an ID from the discovery strategy. answer: yes, no or a whole number. quote: the words that state it, copied exactly. source: the ID of the text they stand in, or null for the message that this task is about. not_stated: the IDs of all other facts, which no text states. Every fact of the strategy belongs in one of the two lists. Call it once.", does: "record",
@@ -42,8 +47,8 @@ export function coreTools({ approvals }: { approvals: ExternalService }): AgentT
       },
     }),
     defineTool({
-      id: "delegate_task", description: "Gives one team of the shortlist to research. Only the ID of the team is needed.", does: "record", input: z.strictObject({ prospect: slug }),
-      record: ({ prospect }, { session }) => session.delegateResearch(prospect),
+      id: "delegate_task", description: "Gives one team of the plan to the agent that works on it next: a team of the shortlist to research, a team listed under outreach to the agent that writes the first message. Only the ID of the team is needed.", does: "record", input: z.strictObject({ prospect: slug }),
+      record: ({ prospect }, { session }) => session.delegate(prospect),
     }),
     defineTool({
       id: "ask_owner", description: "Asks the owner questions of the discovery strategy, by their IDs. Once in a task, with all that are open.", does: "act", kind: "approval_request", input: z.strictObject({ questions: z.array(slug).min(1).max(10) }),
