@@ -178,6 +178,18 @@ describe("reconciliation that gives no clear answer", () => {
     assert.deepEqual([stateOf(), service.effects], ["succeeded", 1]);
   });
 
+  it("measures how long it has waited in real time: a simulation that jumps ahead proves nothing", async () => {
+    use({ settleMs: 60_000 });
+    state.wall = state.now;
+    service.faults = ["lose_request"];
+    await assert.rejects(perform(), ActionUncertainError);
+    state.now += 50 * HOUR;
+    await assert.rejects(perform(), /cannot be reconciled yet/);
+    state.wall += 60_000;
+    await perform();
+    assert.deepEqual([stateOf(), service.effects], ["succeeded", 1]);
+  });
+
   it("asks the owner when 'not found' never proves anything", async () => {
     use({ settleMs: null });
     service.faults = ["lose_request"];

@@ -111,3 +111,39 @@ describe("retries", () => {
     assert.equal(store.queue.claim("w", 1000)?.run.run_id, run.run_id);
   });
 });
+
+describe("work for later and for one prospect at a time", () => {
+  const about = (id: string, prospect: string) => ({ ...event(id), payload: { prospect } });
+
+  it("starts at its business time, however much real time goes by", () => {
+    state.wall = state.now;
+    const { runId } = store.queue.accept(event("later"), { ...work, dueAt: new Date(state.now + 86_400_000) });
+    state.wall += 10 * 86_400_000;
+    assert.deepEqual([store.queue.claim("w", 1000), store.queue.nextDue()], [undefined, undefined]);
+    state.now += 86_400_000;
+    assert.ok(store.queue.nextDue());
+    assert.equal(store.queue.claim("w", 1000)?.run.run_id, runId);
+  });
+
+  it("two workers never work on the same prospect together; others go on, and a waiting run keeps nobody out", () => {
+    for (const [id, prospect] of [["a1", "ash"], ["a2", "ash"], ["b1", "birch"]] as const) store.queue.accept(about(id, prospect), work);
+    const first = store.queue.claim("w1", 1000)!;
+    const second = other.queue.claim("w2", 1000)!;
+    assert.deepEqual([first.event.eventId, second.event.eventId], ["a1", "b1"]);
+    assert.equal(other.queue.claim("w3", 1000), undefined);
+    store.queue.wait(first.lease, "the owner", "a question");
+    const third = other.queue.claim("w3", 1000)!;
+    assert.equal(third.event.eventId, "a2");
+    assert.equal(store.queue.resume("the owner"), 1);
+    assert.equal(store.queue.claim("w1", 1000), undefined, "the resumed run waits for its turn");
+    other.queue.succeed(third.lease);
+    assert.equal(store.queue.claim("w1", 1000)?.event.eventId, "a1");
+  });
+
+  it("a worker that died does not block its prospect for ever", () => {
+    store.queue.accept(about("a1", "ash"), work);
+    store.queue.claim("dead", 1000);
+    state.now += 1001;
+    assert.equal(other.queue.claim("w", 1000)?.event.eventId, "a1");
+  });
+});

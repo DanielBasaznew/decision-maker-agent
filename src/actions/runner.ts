@@ -157,9 +157,9 @@ export class ActionRunner {
    * sent again at once. Throws when the answer is open and a later try may settle it.
    */
   async #reconcile(row: ActionRow, write: (change: () => void) => void, service: ExternalService, signal: AbortSignal): Promise<ActionRow> {
-    const { actions, clock } = this.#store;
+    const { actions, wall } = this.#store;
     const { action_id: id, attempts } = row;
-    const age = (since: string | null) => clock().getTime() - Date.parse(since!);
+    const age = (since: string | null) => wall().getTime() - Date.parse(since!);
     let answer: LookupResult | undefined;
     let problem = "the service does not show it, but it may still arrive";
     if (service.lookup) {
@@ -175,13 +175,13 @@ export class ActionRunner {
       return actions.get(id)!;
     }
     const settleMs = service.lookup?.settleMs ?? null;
-    if (answer && settleMs !== null && age(row.last_dispatched_at) >= settleMs) {
+    if (answer && settleMs !== null && age(row.last_sent_at) >= settleMs) {
       write(() => actions.notApplied(id, attempts, "the service confirms that it was not applied"));
       return actions.get(id)!;
     }
     const windowMs = service.idempotency?.windowMs;
     // The key must still be remembered when a slow request arrives, so the send time counts as well.
-    if (windowMs === null || (windowMs !== undefined && age(row.first_dispatched_at) + this.#sendTimeoutMs < windowMs)) return row;
+    if (windowMs === null || (windowMs !== undefined && age(row.first_sent_at) + this.#sendTimeoutMs < windowMs)) return row;
     if (service.lookup && (!answer || settleMs !== null)) throw new ActionUncertainError(`${label(row)} cannot be reconciled yet: ${problem}`);
     write(() => actions.needsOwner(id, attempts, NO_SAFE_WAY));
     return actions.get(id)!;

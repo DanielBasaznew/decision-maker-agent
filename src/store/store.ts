@@ -8,6 +8,8 @@ import { Db } from "./db.ts";
 import { migrate } from "./migrations.ts";
 import { Offers } from "./offers.ts";
 import { RunQueue } from "./queue.ts";
+import { Inbox } from "./inbox.ts";
+import { marketTime, Sessions } from "./sessions.ts";
 
 /** The durable state of the operator: one database file, brought to the newest version when it is opened. */
 export class Store {
@@ -23,6 +25,8 @@ export class Store {
   readonly approvals: Approvals;
   readonly offers: Offers;
   readonly killSwitch: KillSwitch;
+  readonly sessions: Sessions;
+  readonly inbox: Inbox;
 
   constructor(path: string, clock: Clock = systemClock, wall: Clock = systemClock) {
     this.db = new Db(path);
@@ -36,11 +40,21 @@ export class Store {
     }
     this.killSwitch = new KillSwitch(this.db, wall);
     this.queue = new RunQueue(this.db, clock, wall, this.killSwitch);
-    this.actions = new ActionLedger(this.db, clock, this.killSwitch);
+    this.actions = new ActionLedger(this.db, clock, wall, this.killSwitch);
     this.approvals = new Approvals(this.db, clock);
     this.offers = new Offers(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
     this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
+    this.sessions = new Sessions(this.db, wall);
+    this.inbox = new Inbox(this.db, wall);
+  }
+
+  /** The store of the operator program. Its business time is the time of the current simulation, as last reported to us. */
+  static forMarket(path: string, wall: Clock = systemClock): Store {
+    let db: Db | undefined;
+    const store = new Store(path, () => (db && marketTime(db)) ?? wall(), wall);
+    db = store.db;
+    return store;
   }
 
   close(): void {

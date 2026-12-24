@@ -12,6 +12,8 @@ export type RunState = "queued" | "running" | "waiting" | "succeeded" | "failed"
 export interface RunRow {
   run_id: string;
   event: number;
+  /** Whom the event is about, if it names one. */
+  prospect_id: string | null;
   workflow: string;
   state: RunState;
   waiting_for: string | null;
@@ -32,6 +34,8 @@ export interface JobRow {
   waits: number;
   /** Real time. */
   run_after: string;
+  /** Business time, for work that is planned for later. */
+  due_at: string | null;
   lease_owner: string | null;
   lease_token: string | null;
   lease_expires_at: string | null;
@@ -76,8 +80,9 @@ export class RunQueue {
   /**
    * Stores an event together with the run and the job it starts, so an accepted event cannot lose its work.
    * A repeat returns the first run. The same ID with other content is refused: one of the two would be lost silently.
+   * dueAt: business time before which the work does not start.
    */
-  accept(event: InboundEvent, work: { workflow: string; maxAttempts: number }): { runId: string; duplicate: boolean } {
+  accept(event: InboundEvent, work: { workflow: string; maxAttempts: number; dueAt?: Date }): { runId: string; duplicate: boolean } {
     const hash = fingerprint([event.kind, event.payload]);
     return this.#db.tx(() => {
       const known = this.#db.get<{ id: number; payload_sha256: string; run_id: string }>(
@@ -91,8 +96,8 @@ export class RunQueue {
       const id = this.#db.run("INSERT INTO inbound_events (source, event_id, kind, payload_json, payload_sha256, received_at) VALUES (?, ?, ?, ?, ?, ?)",
         event.source, event.eventId, event.kind, canonicalJson(event.payload), hash, now).lastInsertRowid;
       const runId = `run_${fingerprint([event.source, event.eventId]).slice(0, 24)}`;
-      this.#db.run("INSERT INTO runs (run_id, event, workflow, state, created_at, updated_at) VALUES (?, ?, ?, 'queued', ?, ?)", runId, id, work.workflow, now, now);
-      this.#enqueue(runId, work.maxAttempts);
+      this.#db.run("INSERT INTO runs (run_id, event, workflow, prospect_id, state, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', ?, ?)", runId, id, work.workflow, prospectOf(event.payload), now, now);
+      this.#enqueue(runId, work.maxAttempts, work.dueAt);
       return { runId, duplicate: false };
     });
   }
@@ -113,7 +118,8 @@ export class RunQueue {
 
   /**
    * Takes the next job that is due, after returning jobs of stopped workers to the queue. At most one caller gets each job.
-   * Nobody gets one while the kill switch is on; the jobs stay as they are.
+   * Nobody gets one while the kill switch is on; the jobs stay as they are. A job waits while another run about the same prospect
+   * is being worked on, so two agents never act on the same conversation at once. Other prospects go on meanwhile.
    */
   claim(owner: string, leaseMs: number): Claim | undefined {
     return this.#db.tx(() => {
@@ -122,8 +128,11 @@ export class RunQueue {
       const now = this.#now();
       const job = this.#db.get<JobRow>(
         `UPDATE jobs SET state = 'running', attempts = attempts + 1, lease_owner = ?, lease_token = ?, lease_expires_at = ?, updated_at = ?
-         WHERE id = (SELECT id FROM jobs WHERE state = 'pending' AND run_after <= ? ORDER BY run_after, id LIMIT 1) RETURNING *`,
-        owner, randomUUID(), this.#now(leaseMs), now, now);
+         WHERE id = (
+           SELECT j.id FROM jobs j JOIN runs r USING (run_id) WHERE j.state = 'pending' AND j.run_after <= ? AND (j.due_at IS NULL OR j.due_at <= ?)
+             AND (r.prospect_id IS NULL OR NOT EXISTS (SELECT 1 FROM runs other WHERE other.prospect_id = r.prospect_id AND other.state = 'running'))
+           ORDER BY j.run_after, j.id LIMIT 1) RETURNING *`,
+        owner, randomUUID(), this.#now(leaseMs), now, now, this.#businessNow());
       if (!job) return undefined;
       this.#setRun(job.run_id, "running");
       const run = this.run(job.run_id)!;
@@ -187,9 +196,9 @@ export class RunQueue {
     });
   }
 
-  /** When the next job is due, in real time. A caller sleeps until then instead of asking again and again. */
+  /** When the next job is due, in real time. A caller sleeps until then instead of asking again and again. Jobs planned for a later business time are left out. */
   nextDue(): Date | undefined {
-    const row = this.#db.get<{ at: string | null }>("SELECT MIN(CASE state WHEN 'pending' THEN run_after ELSE lease_expires_at END) AS at FROM jobs WHERE state IN ('pending', 'running')");
+    const row = this.#db.get<{ at: string | null }>("SELECT MIN(CASE state WHEN 'pending' THEN run_after ELSE lease_expires_at END) AS at FROM jobs WHERE state IN ('pending', 'running') AND (due_at IS NULL OR due_at <= ?)", this.#businessNow());
     return row?.at ? new Date(row.at) : undefined;
   }
 
@@ -243,9 +252,9 @@ export class RunQueue {
     this.#enqueue(run.run_id, last.max_attempts);
   }
 
-  #enqueue(runId: string, maxAttempts: number): void {
+  #enqueue(runId: string, maxAttempts: number, dueAt?: Date): void {
     const now = this.#now();
-    this.#db.run("INSERT INTO jobs (run_id, state, max_attempts, run_after, created_at, updated_at) VALUES (?, 'pending', ?, ?, ?, ?)", runId, maxAttempts, now, now, now);
+    this.#db.run("INSERT INTO jobs (run_id, state, max_attempts, run_after, due_at, created_at, updated_at) VALUES (?, 'pending', ?, ?, ?, ?, ?)", runId, maxAttempts, now, dueAt?.toISOString() ?? null, now, now);
   }
 
   /** A job that stops its worker every time would otherwise be claimed for ever. */
@@ -289,4 +298,10 @@ export class RunQueue {
   #businessNow(): string {
     return this.#clock().toISOString();
   }
+}
+
+/** Our own events about a prospect name it like this. */
+function prospectOf(payload: unknown): string | null {
+  const prospect = typeof payload === "object" && payload !== null ? (payload as { prospect?: unknown }).prospect : undefined;
+  return typeof prospect === "string" ? prospect : null;
 }

@@ -17,8 +17,19 @@ export class KillSwitch {
 
   /** The stop in force, or undefined. An unreadable record throws, so nothing goes on. */
   current(): SwitchRow | undefined {
+    return this.ownerStop() ?? this.#sessionStop();
+  }
+
+  /** The stop that only the owner can end, if there is one. */
+  ownerStop(): SwitchRow | undefined {
     const row = this.#db.get<SwitchRow>("SELECT * FROM kill_switch ORDER BY id DESC LIMIT 1");
     return row?.stopped === 1 ? row : undefined;
+  }
+
+  /** A simulation that was stopped stays stopped, also after the owner has resumed the operator for the next one. */
+  #sessionStop(): SwitchRow | undefined {
+    const row = this.#db.get<{ run_id: string; stop_reason: string; ended_at: string }>("SELECT run_id, stop_reason, ended_at FROM sessions WHERE state = 'stopped'");
+    return row && { id: 0, stopped: 1, reason: row.stop_reason, set_by: `the end of session ${row.run_id}`, command_id: null, at: row.ended_at };
   }
 
   assertRunning(): void {
@@ -29,8 +40,8 @@ export class KillSwitch {
   /** Anybody who runs the operator may stop it. A second stop changes nothing. */
   stop(by: string, reason: string, commandId: string | null = null): SwitchRow {
     return this.#db.tx(() => {
-      if (!this.current()) this.#add(1, reason, by, commandId);
-      return this.current()!;
+      if (!this.ownerStop()) this.#add(1, reason, by, commandId);
+      return this.ownerStop()!;
     });
   }
 
@@ -38,7 +49,7 @@ export class KillSwitch {
   resume(proof: OwnerProof): void {
     const { stop, reason } = OwnerProof.read(proof, "resume");
     this.#db.tx(() => {
-      const current = this.current();
+      const current = this.ownerStop();
       if (current?.id !== stop) throw new Error(current ? `stop ${stop} is over; the stop in force is ${current.id}` : "nothing is stopped");
       this.#add(0, reason, proof.owner, proof.commandId);
     });

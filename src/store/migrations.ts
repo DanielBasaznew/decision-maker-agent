@@ -390,6 +390,76 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX offers_by_prospect ON offers(prospect_id, product);
     `,
   },
+  {
+    version: 9,
+    name: "operator endpoint",
+    sql: `
+      -- One row for each simulation that opened a session here. The newest one is current, and its virtual_now is our business time
+      -- (null: it sent none that can be read). The token of the world is sealed, and removed when the session is over.
+      CREATE TABLE sessions (
+        seq           INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id        TEXT NOT NULL UNIQUE,
+        request_json  TEXT NOT NULL,
+        world_url     TEXT NOT NULL,
+        world_token   TEXT,
+        world_problem TEXT,
+        virtual_now   TEXT,
+        state         TEXT NOT NULL CHECK (state IN ('open','stopped','ended')),
+        stop_reason   TEXT,
+        started_at    TEXT NOT NULL,
+        ended_at      TEXT,
+        archive       TEXT,
+        CHECK ((state = 'open') = (ended_at IS NULL)),
+        CHECK (state <> 'ended' OR world_token IS NULL)
+      ) STRICT;
+      CREATE UNIQUE INDEX one_current_session ON sessions((1)) WHERE state <> 'ended';
+
+      -- The first answer to each call that must not act twice. Any repeat gets it again, over either transport.
+      CREATE TABLE contract_answers (
+        session     TEXT NOT NULL,
+        tool        TEXT NOT NULL,
+        key         TEXT NOT NULL,
+        sha256      TEXT NOT NULL,
+        answer_json TEXT NOT NULL,
+        repeats     INTEGER NOT NULL DEFAULT 0,
+        at          TEXT NOT NULL,
+        PRIMARY KEY (session, tool, key)
+      ) STRICT;
+
+      -- What arrived over a transport, stored before it is acknowledged. The item is sealed, because it can hold a token, and
+      -- dropped once it is answered.
+      CREATE TABLE endpoint_messages (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        transport    TEXT NOT NULL CHECK (transport IN ('relay','https')),
+        message_id   TEXT NOT NULL,
+        sha256       TEXT NOT NULL,
+        tool         TEXT,
+        sealed_item  TEXT,
+        answer_json  TEXT,
+        acked        INTEGER NOT NULL DEFAULT 0 CHECK (acked IN (0, 1)),
+        reply_status TEXT,
+        repeats      INTEGER NOT NULL DEFAULT 0,
+        received_at  TEXT NOT NULL,
+        answered_at  TEXT,
+        replied_at   TEXT,
+        UNIQUE (transport, message_id),
+        CHECK ((answer_json IS NULL) = (sealed_item IS NOT NULL) AND (answer_json IS NULL) = (answered_at IS NULL)),
+        CHECK ((reply_status IS NULL) = (replied_at IS NULL))
+      ) STRICT;
+      CREATE INDEX messages_to_do ON endpoint_messages(transport, id) WHERE reply_status IS NULL;
+
+      -- Business time before which a job is not started. Real time is run_after.
+      ALTER TABLE jobs ADD COLUMN due_at TEXT;
+      -- Whom the event is about. Two runs about the same prospect never work at the same time.
+      ALTER TABLE runs ADD COLUMN prospect_id TEXT;
+      -- When it was really sent. How long a service remembers a key is measured in real time, whatever the simulation says.
+      ALTER TABLE action_ledger ADD COLUMN first_sent_at TEXT;
+      ALTER TABLE action_ledger ADD COLUMN last_sent_at TEXT;
+      UPDATE action_ledger SET first_sent_at = first_dispatched_at, last_sent_at = last_dispatched_at;
+      -- Set for the calls of an earlier session. They count against the limits of the provider and not against a new budget.
+      ALTER TABLE model_calls ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

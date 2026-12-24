@@ -60,6 +60,9 @@ export interface ActionRow {
   attempts: number;
   first_dispatched_at: string | null;
   last_dispatched_at: string | null;
+  /** The same two moments in real time. */
+  first_sent_at: string | null;
+  last_sent_at: string | null;
   lease_token: string | null;
   external_id: string | null;
   result_json: string | null;
@@ -96,8 +99,9 @@ export const requestHash = ({ service, payload }: Pick<ActionSpec, "service" | "
 export class ActionLedger {
   #db: Db;
   #clock: Clock;
+  #wall: Clock;
   #switch: KillSwitch;
-  constructor(db: Db, clock: Clock, killSwitch: KillSwitch) { this.#db = db; this.#clock = clock; this.#switch = killSwitch; }
+  constructor(db: Db, clock: Clock, wall: Clock, killSwitch: KillSwitch) { this.#db = db; this.#clock = clock; this.#wall = wall; this.#switch = killSwitch; }
 
   get(id: string): ActionRow | undefined {
     return this.#db.get<ActionRow>("SELECT * FROM action_ledger WHERE action_id = ?", id);
@@ -153,9 +157,11 @@ export class ActionLedger {
     this.#switch.assertRunning();
     if (this.get(id)?.request_sha256 !== request) throw new ActionConflictError(`action ${id} was replaced by other content before it was sent`);
     const now = this.#now();
+    const real = this.#wall().toISOString();
     const { changes } = this.#db.run(
-      `UPDATE action_ledger SET state = 'in_progress', attempts = attempts + 1, lease_token = ?, first_dispatched_at = COALESCE(first_dispatched_at, ?), last_dispatched_at = ?, updated_at = ?
-       WHERE action_id = ? AND state = ?`, leaseToken, now, now, now, id, from);
+      `UPDATE action_ledger SET state = 'in_progress', attempts = attempts + 1, lease_token = ?, first_dispatched_at = COALESCE(first_dispatched_at, ?), last_dispatched_at = ?,
+         first_sent_at = COALESCE(first_sent_at, ?), last_sent_at = ?, updated_at = ?
+       WHERE action_id = ? AND state = ?`, leaseToken, now, now, real, real, now, id, from);
     if (changes !== 1) throw new Error(`action ${id} is no longer ${from}`);
     this.#note(id, from === "pending" ? "sending" : "sending the same key again, which is safe at this service");
     return this.get(id)!;

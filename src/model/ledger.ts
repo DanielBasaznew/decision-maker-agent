@@ -131,7 +131,7 @@ export class ModelCalls {
   used(simulatedDay: string, cycleDays: number, agentId: string): { agentTokens: number; dayTokens: number; cycleTokens: number; dayUsd: number; cycleUsd: number } {
     return this.#db.get(
       `SELECT COALESCE(SUM(today * mine * tokens), 0) AS agentTokens, COALESCE(SUM(today * tokens), 0) AS dayTokens, COALESCE(SUM(tokens), 0) AS cycleTokens, COALESCE(SUM(today * usd), 0) AS dayUsd, COALESCE(SUM(usd), 0) AS cycleUsd
-       FROM (SELECT simulated_day = ?1 AS today, agent_id = ?3 AS mine, ${USED_TOKENS} AS tokens, ${USED_USD} AS usd FROM model_calls WHERE simulated_day > date(?1, ?2) AND simulated_day <= ?1)`,
+       FROM (SELECT simulated_day = ?1 AS today, agent_id = ?3 AS mine, ${USED_TOKENS} AS tokens, ${USED_USD} AS usd FROM model_calls WHERE archived = 0 AND simulated_day > date(?1, ?2) AND simulated_day <= ?1)`,
       simulatedDay, `-${cycleDays} days`, agentId)!;
   }
 

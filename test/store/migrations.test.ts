@@ -19,7 +19,7 @@ describe("database migrations", () => {
     const again = state.open();
     assert.deepEqual(migrate(again.db, state.clock), []);
     assert.deepEqual(again.db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name),
-      ["action_history", "action_ledger", "agent_runs", "approvals", "closed_pilots", "graph_checkpoints", "graph_writes", "inbound_events", "jobs", "kill_switch", "memory_entries", "memory_tombstones", "model_blocks", "model_calls", "offers", "owner_commands", "prospect_controls", "retired_stage_checkpoints", "runs", "schema_migrations", "trace_steps"]);
+      ["action_history", "action_ledger", "agent_runs", "approvals", "closed_pilots", "contract_answers", "endpoint_messages", "graph_checkpoints", "graph_writes", "inbound_events", "jobs", "kill_switch", "memory_entries", "memory_tombstones", "model_blocks", "model_calls", "offers", "owner_commands", "prospect_controls", "retired_stage_checkpoints", "runs", "schema_migrations", "sessions", "trace_steps"]);
     assert.equal(again.queue.run(run.run_id)?.state, "running");
     assert.equal(again.agentRuns.get(run.run_id)?.agent_id, "pilot");
     assert.equal(again.actions.inState("pending").length, 1);
