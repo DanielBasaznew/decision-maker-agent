@@ -39,7 +39,8 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 ## Models
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
-- Do not run `npm run model:check`, or use a subscription, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
+- The only approved model is `gemini-3.5-flash-lite` on the free tier, for all five agents (`DEC-09`). Do not add a fallback, another provider or a subscription.
+- Do not run `npm run model:check`, or send any other real request, without Daniel's approval for that use. Record usage and cost only as the provider reports them.
 - Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
 
 ## Safety

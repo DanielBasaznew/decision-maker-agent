@@ -4,6 +4,21 @@ What we know about the contract our endpoint must meet in Sim Hours, read on 202
 
 **Status: the tools and rules are confirmed. The exact fields of the tools are not accessible to us, so no adapter can be written yet (`BLK-01`).**
 
+**Decision of 2026-12-24: the exact schemas are deferred to Step 12**, where the Sim Hours integration needs them. Daniel looked for them too and found the same: `operator@1.0.0` ("Spec 91"), the five tools below, relay transport available as in Week 2 if the assignment allows it, and no request or response schemas in the documentation open to Daniel. Until then no field is invented, no endpoint is registered, no simulation is started, and we do not claim to meet the contract.
+
+## Does this block Step 10?
+
+**No.** Step 10 builds the executor inside our own process. It starts from a row in `inbound_events` and ends at the policy gate and the action ledger, and all three are ours. The operator contract only decides how an event arrives (`deliver`), how a session starts and stops, and how status is reported. Those are adapters around the executor.
+
+| Step | Needs the schemas? |
+| --- | --- |
+| 10 Executor | No. It works on our own event and run records. |
+| 11 Policy and kill switch | No for the switch itself. How `stop` reaches it is an adapter. |
+| 12 Service adapters and early integration | **Yes, for the operator endpoint.** The local adapters can be built without them. |
+| 19 External market run | **Yes** |
+
+To keep it that way, Step 10 must keep three things out of the executor: field names of Sim Hours, the assumption that an event is always an e-mail, and direct use of session tokens. One risk remains: `start_session` might bring its own model access. The gateway can take another provider or transport, so that would change configuration and not the executor.
+
 ## Confirmed
 
 | Subject | Fact | Source |
@@ -40,7 +55,7 @@ What we know about the contract our endpoint must meet in Sim Hours, read on 202
 | Fields of `start_session`: brief, goal, door tokens, and perhaps a model gateway | Registry goal, service adapters, and perhaps model access |
 | What `stop` expects, and how soon | The kill switch (Step 11) |
 
-## What Daniel has to provide
+## What Daniel has to provide, before Step 12
 
 1. Open **Sim Hours → My agents → Endpoints**, choose to add an endpoint, and pick the contract **`operator@1.0.0`**. Do not save the form.
 2. Copy the whole contract page, with the schemas of all five tools, their time limits, and the health section. If the page links to a specification ("Spec 91") or a file such as `operator.yaml`, that file is the best source.

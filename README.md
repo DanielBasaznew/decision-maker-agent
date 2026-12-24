@@ -8,7 +8,7 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 ## Current Status
 
-**Step 9 of 20: the business configuration, durable execution, memory, context assembly and model gateway work. The five agents are configured, but nothing runs them yet.** The gateway has been tested against a scripted provider only: no real model has been called, and access waits for [Daniel's decision](planning/MODEL_ACCESS.md). The [Sim Hours operator contract](planning/OPERATOR_CONTRACT.md) is known only in part. A readiness audit before Step 9 corrected defects in Steps 5 to 8: [AUDIT.md](evals/unit/pre-step-09/AUDIT.md).
+**Step 9 of 20: the business configuration, durable execution, memory, context assembly and model gateway work. The five agents are configured, but nothing runs them yet.** All five use Gemini 3.5 Flash-Lite on Google's free tier. It has answered five small test requests; everything else is tested against a scripted provider ([what was verified](planning/MODEL_ACCESS.md)). The [Sim Hours operator contract](planning/OPERATOR_CONTRACT.md) is known only in part, and its exact schemas are deferred to Step 12. A readiness audit before Step 9 corrected defects in Steps 5 to 8: [AUDIT.md](evals/unit/pre-step-09/AUDIT.md).
 
 | Implemented (Steps 5 to 9) | Planned |
 | --- | --- |
@@ -20,7 +20,7 @@ A persistent, multi-agent operator system being designed and built to sell owner
 | Recovery after a crash, tested by killing processes, against mock services only | Executor and traces (Step 10) |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | Weekly snapshots of a real run (Step 18) |
 | Each agent's own context, within its budget, that keeps every open promise | Discovery-driven questions (Step 13) |
-| [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, against a scripted provider only | A real model behind it (needs approval) |
+| [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, with one approved free model | Agents that use it (Step 10 onward) |
 | JSON logger that redacts secrets | Real service adapters (Steps 12, 15 and 19) |
 | Sandbox-only configuration and a guard that blocks outbound connections | Policy gate, approvals and kill switch (Step 11) |
 | Entry point that checks the machine and the registry, then exits | The behaviour of the five agents (Steps 13 to 15) |
@@ -40,7 +40,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run registry:check` | Validate the registry and confirm that OFFER.md and RULES.md match it |
 | `npm run registry:update` | Record new versions after an edit and rewrite both documents |
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
-| `npm run model:check` | Send at most six small requests to the model provider. Refused until the owner approves the access. |
+| `npm run model:check` | Send small test requests to the model provider, six at most in all. Needs the owner's approval for each use. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
@@ -72,7 +72,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 ## Framework, Dependencies and Credits
 
 - **Framework:** none installed yet. LangChain and LangGraph (both MIT) will run the agents from Step 10. The decision, the experiment behind it and the earlier choice are `ADR-13` and `ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md).
-- **Models:** none used so far.
+- **Models:** Gemini 3.5 Flash-Lite through the free tier of Google AI Studio, so far for five test requests.
 - **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
 - **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,checkpoints,actions}.ts`, `src/jobs/worker.ts` and `src/model/{gateway,http,ledger,structured,errors}.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
 - **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
@@ -102,8 +102,8 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
 - [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.
 - [planning/SIM_HOURS_DISCOVERY.md](planning/SIM_HOURS_DISCOVERY.md) — Read-only live discovery of Sim Hours MCP capabilities, verified contracts, remaining blockers, and manual actions required.
-- [planning/OPERATOR_CONTRACT.md](planning/OPERATOR_CONTRACT.md) — What is confirmed about `operator@1.0.0`, what is not accessible, and what Daniel has to provide.
-- [planning/MODEL_ACCESS.md](planning/MODEL_ACCESS.md) — The ways to reach a model, Week 2 figures, the recommendation, and how to approve it.
+- [planning/OPERATOR_CONTRACT.md](planning/OPERATOR_CONTRACT.md) — What is confirmed about `operator@1.0.0`, what is not accessible, why Step 10 can start without it, and what Daniel has to provide before Step 12.
+- [planning/MODEL_ACCESS.md](planning/MODEL_ACCESS.md) — The approved model, what was verified and measured, and how the choice was made.
 - [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) — Approved revised roadmap, how the step numbers changed, and what each later step must take over. The [first roadmap](planning/MASTER_ROADMAP_ORIGINAL.md) and its proposed clarifications are kept.
 
 ## Source Materials (External to This Repository, Unmodified)

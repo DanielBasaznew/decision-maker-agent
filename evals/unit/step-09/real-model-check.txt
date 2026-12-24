@@ -1,0 +1,111 @@
+First requests to a real model, 2026-12-24 08:16 East Africa Time. Commit 58f7ecb. Invented data only.
+Approved by Daniel: at most six requests on the free tier (DEC-09). Sent: five, all answered at the first attempt. The sixth was not used.
+
+Before anything was sent
+- Daniel read in AI Studio: billing tier "Free: billing not set up", limits 15 requests and 250,000 input tokens a minute and 500 requests a day for
+  Gemini 3.5 Flash-Lite, and a project separate from Week 2. The API does not tell the tier of a key, so this rests on that reading.
+- Three metadata lookups (the record of two models, and the list of models) confirmed the name. They generate nothing and are not counted as requests:
+  gemini-3.5-flash-lite, version 3.5-flash-lite-07-2026, 1,048,576 input and 65,536 output tokens.
+
+==== 1. npm run model:check (requests 1 to 3)
+A small recorder saved each request body and answer outside the repository, without the key. Nothing else was changed.
+
+answer 1: {"finish_reason":"stop","index":0,"message":{"content":"{\"intent\":\"interested\",\"team_size\":14,\"objection\":\"price\",\"budget_usd\":null,\"questions\":[\"How long is the pilot?\", \"does it work with GitHub?\"]}","extra_content":{"google":{"thought_signature":"(900 characters)"}},"role":"assistant"}}
+
+answer 2: {"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","tool_calls":[{"extra_content":{"google":{"thought_signature":"(224 characters)"}},"function":{"arguments":"{\"team\":\"larch-labs\"}","name":"look_up_team"},"id":"call_6629870001075429389","type":"function"}]}}
+
+answer 3: {"finish_reason":"stop","index":0,"message":{"content":"The team larch-labs has 23 developers.","extra_content":{"google":{"thought_signature":"(224 characters)"}},"role":"assistant"}}
+
+==== 2. LangChain createAgent on the gateway (requests 4 and 5)
+langchain 1.6.14, @langchain/core 1.5.7, @langchain/langgraph 1.8.2, outside this repository. adapter.ts is the one in langchain-trial.txt.
+Rehearsed against the scripted provider first. The run used the same ledger, so the limit of six still held.
+
+run ms 2517
+tools ran ["larch-labs","birch-works"]
+structured {"teams":[{"team":"larch-labs","developers":23,"status":"qualified"},{"team":"birch-works","developers":null,"status":"unknown"}]}
+  human {}
+  ai {"calls":["look_up_team","look_up_team"],"usage":{"input_tokens":280,"output_tokens":42,"total_tokens":322},"signed":true}
+  tool {}
+  tool {}
+  ai {"calls":["Outcome"],"usage":{"input_tokens":369,"output_tokens":50,"total_tokens":419},"signed":true}
+  tool {}
+  ai {"calls":[]}
+PASS
+
+answer 4: {"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","tool_calls":[{"extra_content":{"google":{"thought_signature":"(224 characters)"}},"function":{"arguments":"{\"team\":\"larch-labs\"}","name":"look_up_team"},"id":"call_8858564083877035833","type":"function"},{"function":{"arguments":"{\"team\":\"birch-works\"}","name":"look_up_team"},"id":"call_8858564083877032118","type":"function"}]}}
+
+answer 5: {"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","tool_calls":[{"extra_content":{"google":{"thought_signature":"(224 characters)"}},"function":{"arguments":"{\"teams\":[{\"status\":\"qualified\",\"team\":\"larch-labs\",\"developers\":23},{\"developers\":null,\"status\":\"unknown\",\"team\":\"birch-works\"}]}","name":"Outcome"},"id":"call_3603108417830261525","type":"function"}]}}
+
+==== 3. What the ledger recorded (model_calls)
+id | purpose | agent | HTTP | input | output | not itemised (thinking) | total | ms | our input estimate | cost_usd
+1 | check.structured | outreach | 200 | 252 | 39 | 153 | 444 | 1912 | 336 | 
+2 | check.tool_call | lead | 200 | 76 | 21 | 0 | 97 | 577 | 153 | 
+3 | check.tool_result | lead | 200 | 122 | 11 | 0 | 133 | 451 | 375 | 
+4 | trial.langchain | research | 200 | 280 | 42 | 0 | 322 | 1612 | 415 | 
+5 | trial.langchain | research | 200 | 369 | 50 | 0 | 419 | 819 | 734 | 
+
+5 requests, 1415 tokens, average 1074 ms. Recorded cost: none (free tier). The same tokens at the paid price would be about $0.0011.
+Every row equals the usage in the provider answer: true
+
+What this does not show
+- Five requests are far too few to measure quality, reliability or speed. In Week 2 the same service answered HTTP 503 to 36 of 86 attempts.
+- No long context, no refusal of a wrong proposal, and no prompt injection was tried with the real model. Those are tested with the scripted provider.
+- Retries, rate limits and fallbacks were not triggered here.
+
+---- live.ts
+// One real or scripted run of createAgent on the gateway. "live" uses the project's own check database, so the limit of six requests in all still holds.
+import assert from "node:assert/strict";
+import { createAgent, createMiddleware, modelCallLimitMiddleware, tool, ToolMessage, toolStrategy } from "langchain";
+import { MemorySaver } from "@langchain/langgraph";
+import * as z from "zod";
+import { installOfflineGuard } from "./repo/src/safety/offline-guard.ts";
+import { Logger } from "./repo/src/log.ts";
+import { ModelGateway } from "./repo/src/model/gateway.ts";
+import { OpenAiTransport } from "./repo/src/model/http.ts";
+import { loadRegistry } from "./repo/src/registry/load.ts";
+import { Store } from "./repo/src/store/store.ts";
+import { GatewayChatModel } from "./adapter.ts";
+import { ModelBench } from "./repo/test/support/mock-provider.ts";
+const live = process.argv[2] === "live";
+const R = process.env["REPO"]!;
+const registry = loadRegistry(`${R}/registries`);
+installOfflineGuard(live ? [new URL(registry.models.provider.base_url).hostname] : []);
+const key = process.env["DMA_MODEL_API_KEY"] ?? "";
+let gateway: ModelGateway, store: Store, bench: ModelBench | undefined;
+if (live) {
+  const log = new Logger(); log.registerSecret(key);
+  store = new Store(`${R}/data/runtime/model-check.db`);
+  gateway = new ModelGateway({ registry, store, transport: new OpenAiTransport(registry.models.provider.base_url, key), log }, { maxAttempts: 1, totalRequests: 6 });
+} else {
+  bench = new ModelBench(); await bench.provider.start(); store = bench.store;
+  bench.provider.script = (_: any, i: number) => ([
+    { toolCalls: ["larch-labs", "birch-works"].map((team) => ({ id: team, name: "look_up_team", arguments: JSON.stringify({ team }) })) },
+    { toolCalls: [{ id: "o", name: "Outcome", arguments: JSON.stringify({ teams: [{ team: "larch-labs", developers: 23, status: "qualified" }, { team: "birch-works", developers: null, status: "unknown" }] }) }] },
+  ] as any)[i];
+  gateway = bench.gateway({ maxAttempts: 1, registry });
+}
+const facts: Record<string, string> = { "larch-labs": "23 developers, uses GitHub.", "birch-works": "Uses GitHub. The number of developers is not known." };
+const ran: string[] = [];
+const lookUp = tool(async ({ team }: { team: string }) => { ran.push(team); return facts[team] ?? "no such team"; }, { name: "look_up_team", description: "Returns the known facts about one prospect team.", schema: z.object({ team: z.string() }) });
+const guard = createMiddleware({ name: "Proposals", wrapToolCall: (request, handler) => {
+  const last: any = request.state.messages.findLast((m: any) => m.type === "ai");
+  const reason = last?.additional_kwargs?.rejected?.[request.toolCall.id!];
+  return reason ? new ToolMessage({ tool_call_id: request.toolCall.id!, name: request.toolCall.name, status: "error", content: `refused: ${reason}` }) : handler(request);
+} });
+const Outcome = z.object({ teams: z.array(z.object({ team: z.string(), developers: z.int().nullable(), status: z.enum(["qualified", "not_qualified", "unknown"]) })) }).meta({ title: "Outcome" });
+const model = new GatewayChatModel(gateway, { agentId: "research", runId: null, simulatedDay: new Date().toISOString().slice(0, 10), purpose: "trial.langchain" });
+const agent = createAgent({ model, tools: [lookUp], middleware: [guard, modelCallLimitMiddleware({ runLimit: 3, exitBehavior: "error" })],
+  systemPrompt: "You qualify invented prospect teams. A team qualifies with 5 or more developers. If the number is not known, the status is unknown and developers is null. Look up both teams at the same time.",
+  responseFormat: toolStrategy(Outcome), checkpointer: new MemorySaver() });
+const t = Date.now();
+try {
+  const result: any = await agent.invoke({ messages: [{ role: "user", content: "Qualify larch-labs and birch-works." }] }, { configurable: { thread_id: "1" } });
+  console.log("run ms", Date.now() - t);
+  console.log("tools ran", JSON.stringify(ran));
+  console.log("structured", JSON.stringify(result.structuredResponse));
+  for (const m of result.messages) console.log(" ", m.type, JSON.stringify({ calls: m.tool_calls?.map((c: any) => c.name), usage: m.usage_metadata, signed: m.additional_kwargs?.gateway ? JSON.stringify(m.additional_kwargs.gateway).includes("thought_signature") : undefined }));
+  assert.deepEqual(result.structuredResponse.teams.map((x: any) => [x.team, x.developers, x.status]), [["larch-labs", 23, "qualified"], ["birch-works", null, "unknown"]]);
+  console.log("PASS");
+} catch (e: any) { console.log("FAIL", e.constructor.name, String(e.message).slice(0, 300)); process.exitCode = 1; }
+console.log(JSON.stringify(store.db.all("SELECT id, purpose, attempt, model, state, http_status, input_tokens, output_tokens, total_tokens, duration_ms, cost_usd FROM model_calls ORDER BY id")));
+bench ? bench.close() : store.close();

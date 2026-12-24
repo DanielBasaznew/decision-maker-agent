@@ -1,6 +1,6 @@
 # Architecture — decision-maker-agent
 
-> **Status: approved design, revised on 2026-12-23** (`ADR-13` in [ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)). Built so far: the foundation, the registries ([registries/](registries/README.md)), durable execution ([src/store/](src/store/README.md)), scoped memory with context assembly ([CONTEXT.md](CONTEXT.md)), and the model gateway ([src/model/](src/model/README.md)), so far without a real model. No executor, policy gate or adapter exists yet. Goal, prices and limits are approved; **paid API spend stays `$0.00`** unless Daniel authorizes it. Agents will run on LangChain `createAgent` and LangGraph (Step 10, not installed yet), inside our own TypeScript queue, policy, ledger, memory and context code.
+> **Status: approved design, revised on 2026-12-23** (`ADR-13` in [ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)). Built so far: the foundation, the registries ([registries/](registries/README.md)), durable execution ([src/store/](src/store/README.md)), scoped memory with context assembly ([CONTEXT.md](CONTEXT.md)), and the model gateway ([src/model/](src/model/README.md)), tried with one free model (`DEC-09`). No executor, policy gate or adapter exists yet. Goal, prices and limits are approved; **paid API spend stays `$0.00`** unless Daniel authorizes it. Agents will run on LangChain `createAgent` and LangGraph (Step 10, not installed yet), inside our own TypeScript queue, policy, ledger, memory and context code.
 
 ## 1. System Overview & Control Flow
 
@@ -63,6 +63,6 @@ One executor (LangChain `createAgent`, planned for Step 10) runs every agent rec
 | --- | --- | --- |
 | `MailAdapter`, `PipelineAdapter`, `CalendarAdapter`, `ApprovalAdapter` | Deterministic SQLite sandbox (supports fault/dup/injection scripting) | Bound to Sim Hours `operator@1.0.0` (`describe`, `start_session`, `deliver`, `status`, `stop`); market service schemas **pending `BLK-01`** |
 | `DeliveryAdapter` | Local mock (`manual-owner-review` + `factory@1.0.0` mock) | **Product 1:** *single path* to our own Week 2 harness (`factory@1.0.0`: `submit_order`, `order_status`, `deliver`) — **never dual-submitted** to Sim Hours. **Product 2:** `manual-owner-review` queue |
-| `ModelGateway` (built) | Limits reserved in `model_calls` before each request; scripted provider in tests | Same, once the owner approves the provider. No cost is recorded where none is billed |
+| `ModelGateway` (built) | Limits reserved in `model_calls` before each request; scripted provider in tests | Same, with the approved free model. No cost is recorded where none is billed |
 
 *Tutor clarification:* Sim Hours supplies the **market**; our own Week 2 harness is the **delivery team**. If the market needs a record of a signed pilot, we send a reference to our harness's `order_id` (mechanism pending `BLK-01`), never a second build order.

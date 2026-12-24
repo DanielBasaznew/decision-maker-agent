@@ -97,7 +97,7 @@ Retain existing components where they provide genuine value. Replace redundant c
 
 **Verified implementation status:** 244 passing tests at the end of Step 8. Real-model execution and external service integration remain pending.
 
-- [ ]  **Step 9 — Operator contract, model access and gateway**
+- [x]  **Step 9 — Operator contract, model access and gateway**
     - Obtain and inspect the exact Sim Hours operator contract and service schemas.
     - Verify available model providers, quotas, access and owner-authorized spending limits.
     - Adapt the Week 2 model gateway, structured output, rate limits and cost ledger.
@@ -259,7 +259,9 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | --- | --- |
 | 9 | Read the operator contract and its service schemas (`BLK-01`). Decide the model provider and a spending limit. Verify how many graded attempts there are. |
 | 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
-| 9, open | The operator contract is known only in part, and no real model has been called. What is missing and who provides it: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md), [MODEL_ACCESS.md](MODEL_ACCESS.md). |
+| 9, closed | The model is chosen and was tried with five requests: [MODEL_ACCESS.md](MODEL_ACCESS.md). **Obtaining the exact operator schemas was not possible and moved to Step 12**, by Daniel's decision of 2026-12-24. It does not block Step 10: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). The number of graded attempts was not looked into, as Daniel asked. |
+| 10 | Keep field names of Sim Hours and session tokens out of the executor. Ask Daniel how many real model requests Step 10 may use. Tests stay on the scripted provider. |
+| 10 | Let a job wait until the model's quota opens again (`ModelRateLimitError.until`), without using up its attempts. Today the worker would fail the run long before. This matters more now that there is no fallback model. |
 | 10 | Read "What Step 10 needs to know" in [src/model/README.md](../src/model/README.md): keep the provider's data, refuse rejected proposals in the tool middleware, turn off LangChain's own retries, enforce turns. |
 | 10 | Store graph checkpoints in our own SQLite file, in tables of our own, and write them only under the job's lease. The table name of LangGraph's SQLite saver, `checkpoints`, is already ours. |
 | 10 | Keep only the run's position, messages of the run and references in graph state. Never the assembled context, a price, an approval or an opt-out: read those again after every resume. |
