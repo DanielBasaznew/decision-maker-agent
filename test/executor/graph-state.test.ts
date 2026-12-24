@@ -4,6 +4,10 @@ import { emptyCheckpoint } from "@langchain/langgraph-checkpoint";
 import { keepTracesHere } from "../../src/executor/graph.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { LeasedSaver } from "../../src/executor/saver.ts";
+import { ModelGateway } from "../../src/model/gateway.ts";
+import type { Transport } from "../../src/model/types.ts";
+import type { Registry } from "../../src/registry/load.ts";
+import { silent } from "../support/state.ts";
 import { nextDay } from "../../src/model/ledger.ts";
 import { AgentBench, allowAll, call, finish, lastResults, offered, ownerGate, say, systemOf, turnOf } from "../support/agent-bench.ts";
 import { registryWith, type Reply } from "../support/mock-provider.ts";
@@ -233,11 +237,25 @@ describe("a worker that lost its run", () => {
     assert.deepEqual([decided, bench.service.calls], [1, 0]);
   });
 
+  it("a save by LangGraph itself is refused after the loss of the lease", async () => {
+    script(say(call("read_prospect")), say(finish()));
+    bench.assign("outreach");
+    const { agentRuns, db } = bench.store;
+    const addStep = agentRuns.addStep.bind(agentRuns);
+    let before: unknown;
+    // The other worker takes over between our last record and the next write of the graph.
+    agentRuns.addStep = (runId, kind, detail) => { addStep(runId, kind, detail); if (kind === "model" && !before) { takeOver(); before = [db.all("SELECT * FROM graph_checkpoints"), db.all("SELECT * FROM graph_writes")]; } };
+    assert.equal(await bench.worker().runNext(), "lost");
+    assert.deepEqual([db.all("SELECT * FROM graph_checkpoints"), db.all("SELECT * FROM graph_writes")], before);
+  });
+
   it("nothing of the run is still going on when the worker returns after a shutdown", async () => {
     const shutdown = new AbortController();
-    bench.provider.script = () => { setTimeout(() => shutdown.abort(), 10); return { fault: "never" }; };
     const runId = bench.assign("outreach");
-    assert.equal(await bench.worker().runNext(shutdown.signal), "queued");
+    // A transport that needs a moment to stop.
+    const slow: Transport = { external: false, send: async (_, signal) => { shutdown.abort(); await new Promise((resolve) => setTimeout(resolve, 30)); signal.throwIfAborted(); throw new Error("not reached"); } };
+    const gateway = (registry: Registry) => new ModelGateway({ registry, store: bench.store, transport: slow, log: silent });
+    assert.equal(await bench.worker({ gateway }).runNext(shutdown.signal), "queued");
     assert.equal(bench.store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM model_calls WHERE state = 'open'")!.n, 0);
     script(say(finish()));
     assert.equal(await bench.worker().runNext(), "succeeded");

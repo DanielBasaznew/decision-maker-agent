@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import * as z from "zod";
 import { mockTools } from "../../demo/agents/mock-tools.ts";
 import { closedGate } from "../../src/executor/gate.ts";
-import { defineTool, Toolbox } from "../../src/executor/tools.ts";
+import { defineTool, Toolbox, type ToolScope } from "../../src/executor/tools.ts";
 import { NotAuthorizedError } from "../../src/errors.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { AgentBench, call, finish, lastResults, offered, say, systemOf, turnOf } from "../support/agent-bench.ts";
@@ -134,13 +134,14 @@ describe("the loop of model and tools", () => {
   });
 
   it("the last turn offers only finish; an agent that still does not finish fails after one job attempt", async () => {
-    script(say(call("read_prospect")));
+    bench.provider.script = (body) => say(hello(`turn-${turnOf(body)}`));
     const runId = bench.assign("outreach");
     assert.equal(await bench.worker().runNext(), "failed");
     const limit = loadRegistry("registries").agent("outreach").budget.turns_per_task;
     assert.equal(bench.provider.requests.length, limit);
     assert.deepEqual(offered(body(limit - 1)), ["finish"]);
     assert.match(systemOf(body(limit - 1)), /This is your last turn/);
+    assert.equal(bench.service.calls, limit - 1, "a tool that was not offered in the last turn did not run");
     assert.match(bench.run(runId).last_error!, /outreach/);
     assert.equal(bench.store.queue.jobs(runId)[0]!.attempts, 1);
   });
@@ -153,6 +154,26 @@ describe("a result is compared with what happened", () => {
     assert.equal(await bench.worker().runNext(), "succeeded");
     assert.match(lastResults(body(1)).at(-1)!, /send_message, submit_pilot_order under acts, but our records show/);
     assert.deepEqual([bench.provider.requests.length, bench.result(runId).unconfirmed, bench.service.effects], [2, ["send_message", "submit_pilot_order"], 0]);
+  });
+
+  it("a read among the acts is left out and costs no correction", async () => {
+    script(say(call("read_prospect")), say(finish(["read_prospect"])));
+    const runId = bench.assign("outreach");
+    assert.equal(await bench.worker().runNext(), "succeeded");
+    assert.deepEqual([bench.result(runId).acts, bench.result(runId).unconfirmed, bench.provider.requests.length], [[], [], 2]);
+  });
+
+  // Seen with the real model on 2026-12-24: its hidden thinking used up the limit, twice.
+  it("an answer that was cut off is named as such, to the agent and in the reason of a failed run", async () => {
+    const cut: Reply = { text: "", finish: "length", usage: { prompt_tokens: 3000, completion_tokens: 30, total_tokens: 3796 } };
+    script(cut, say(finish()));
+    bench.assign("outreach");
+    assert.equal(await bench.worker().runNext(), "succeeded");
+    assert.match(lastResults(body(1)).at(-1)!, /cut off at the limit of 800 output tokens, and nothing in it was done/);
+    script(cut);
+    const runId = bench.assign("outreach");
+    assert.equal(await bench.worker().runNext(), "failed");
+    assert.match(bench.run(runId).last_error!, /ended 2 turns without a result; the last answer was cut off at the limit of 800 output tokens/);
   });
 
   it("the agent can repair it", async () => {
@@ -247,6 +268,30 @@ describe("proposals that must not run", () => {
     const runId = bench.assign("outreach", {}, 1);
     assert.equal(await bench.worker().runNext(), "failed");
     assert.deepEqual([asked, bench.service.effects, bench.run(runId).last_error], [2, 1, "stopped after 1 attempts: down"]);
+  });
+});
+
+describe("a tool's own checks", () => {
+  const tool = (change: object) => new Toolbox([defineTool({
+    id: "send_message", description: "d", does: "act", input: z.strictObject({ text: z.string() }),
+    plan: ({ text }: { text: string }, { session }: ToolScope) => ({ service: bench.service, act: { kind: "message", scope: session.prospect!, key: "k", payload: { text } } }), ...change,
+  } as never)]);
+
+  it("a rule that a JSON schema cannot express, and that the gateway therefore cannot check, still holds", async () => {
+    script(say(call("send_message", { text: "no" })), say(finish()));
+    bench.assign("outreach");
+    assert.equal(await bench.worker({ tools: tool({ input: z.strictObject({ text: z.string().refine((text) => text !== "no", "must not be no") }) }) }).runNext(), "succeeded");
+    assert.match(lastResults(body(1))[0]!, /^Refused, it did not happen: invalid input: text: must not be no/);
+    assert.equal(bench.service.calls, 0);
+  });
+
+  it("an act for a prospect other than that of the task is a fault of the tool: the run fails and nothing is sent", async () => {
+    script(say(call("send_message", { text: "t" })), say(finish()));
+    const runId = bench.assign("outreach");
+    const plan = () => ({ service: bench.service, act: { kind: "message", scope: "brine-works", key: "k", payload: {} } });
+    assert.equal(await bench.worker({ tools: tool({ plan }) }).runNext(), "failed");
+    assert.match(bench.run(runId).last_error!, /planned an act for brine-works, but this run is about larch-labs/);
+    assert.equal(bench.service.calls, 0);
   });
 });
 

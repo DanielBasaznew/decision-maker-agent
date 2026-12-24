@@ -159,20 +159,24 @@ export class AgentRun {
   }
 
   /** Compares what the agent says with what happened. Returns the result, or what the agent has to correct. */
-  review(outcome: unknown, happened: ReadonlySet<string>, turns: number, corrections: number): { result: RunResult } | { correct: string } {
+  review(outcome: unknown, { happened, turns, corrections, cutOff }: { happened: ReadonlySet<string>; turns: number; corrections: number; cutOff: boolean }): { result: RunResult } | { correct: string } {
     this.#stillOurs();
     const mayCorrect = corrections < CORRECTIONS && turns < this.turnLimit;
     const parsed = Outcome.safeParse(outcome);
     if (!parsed.success) {
-      this.trace("review", { result: "missing", correct: mayCorrect });
-      if (!mayCorrect) throw new TurnLimitError(`${this.session.agent.id} ended ${turns} turns without a result`);
-      return { correct: `Your work has no result yet. Call ${FINISH}.` };
+      this.trace("review", { result: cutOff ? "cut_off" : "missing", correct: mayCorrect });
+      // The model's hidden thinking counts against this limit too, so an answer can be cut off before its first word.
+      const limit = `cut off at the limit of ${this.session.agent.model.max_output_tokens} output tokens`;
+      if (!mayCorrect) throw new TurnLimitError(`${this.session.agent.id} ended ${turns} turns without a result${cutOff ? `; the last answer was ${limit}` : ""}`);
+      return { correct: cutOff ? `Your last answer was ${limit}, and nothing in it was done. Think briefly and make one short call.` : `Your work has no result yet. Call ${FINISH}.` };
     }
-    const unconfirmed = [...new Set(parsed.data.acts)].filter((act) => !happened.has(act));
+    // Reading is no act. An agent that lists it is not wrong about what happened, so that costs no correction.
+    const acts = [...new Set(parsed.data.acts)].filter((act) => this.#deps.tools.get(act)?.does !== "read");
+    const unconfirmed = acts.filter((act) => !happened.has(act));
     const names = unconfirmed.map((act) => act.slice(0, 64));
     this.trace("review", { result: parsed.data.status, unconfirmed: names, correct: names.length > 0 && mayCorrect });
     if (names.length > 0 && mayCorrect) return { correct: `You listed ${names.join(", ")} under acts, but our records show that it did not happen in this run. Do what is still possible, or call ${FINISH} again and say truthfully what is open.` };
-    return { result: { ...parsed.data, unconfirmed: names, turns } };
+    return { result: { ...parsed.data, acts, unconfirmed: names, turns } };
   }
 
   trace(kind: TraceKind, detail: Record<string, unknown>): void {

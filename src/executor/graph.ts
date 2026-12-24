@@ -14,8 +14,8 @@ import { FINISH, Outcome, type AgentRun, type RunResult, type Waiting } from "./
 // ---- The model ---------------------------------------------------------------------------------
 
 interface CallOptions extends BaseChatModelCallOptions { tools?: BindToolsInput[] }
-/** What we keep with a model's message: the provider's own form of it, and why the gateway refused a proposal. */
-interface Kept { gateway: AssistantMessage; rejected: Record<string, string> }
+/** What we keep with a model's message: the provider's own form of it, why the gateway refused a proposal, and whether it was cut off. */
+interface Kept { gateway: AssistantMessage; rejected: Record<string, string>; cutOff: boolean }
 
 /** What one worker is doing for one run. */
 class Doing {
@@ -120,7 +120,7 @@ function toLangChain(answer: ModelAnswer, turn: number): AIMessage {
   const fields: unknown = {
     content: answer.text,
     tool_calls: others.length > 0 ? others : calls.slice(0, 1),
-    additional_kwargs: { gateway: answer.message, rejected: Object.fromEntries(wire.flatMap(({ id }, place) => (reasons.has(id) ? [[callId(turn, place), reasons.get(id)!]] : []))) } satisfies Kept,
+    additional_kwargs: { gateway: answer.message, rejected: Object.fromEntries(wire.flatMap(({ id }, place) => (reasons.has(id) ? [[callId(turn, place), reasons.get(id)!]] : []))), cutOff: answer.stopReason === "length" } satisfies Kept,
     ...(answer.usage ? { usage_metadata: { input_tokens: answer.usage.inputTokens, output_tokens: answer.usage.outputTokens, total_tokens: answer.usage.totalTokens } } : {}),
   };
   return new AIMessage(fields as AIMessageFields);
@@ -220,7 +220,7 @@ function graphFor(run: AgentRun, runId: string, gateway: ModelGateway, saver: Ba
     const lastCall = messages.findLastIndex((message) => keptIn(message));
     const reported = messages.slice(lastCall).find((message): message is ToolMessage => message instanceof ToolMessage && message.name === FINISH);
     const happened = new Set(messages.flatMap((message) => (message.additional_kwargs["happened"] ? [(message as ToolMessage).name!] : [])));
-    const verdict = run.review(reported ? parse(reported.text) : undefined, happened, turnsIn(messages), corrections);
+    const verdict = run.review(reported ? parse(reported.text) : undefined, { happened, turns: turnsIn(messages), corrections, cutOff: keptIn(messages[lastCall])?.cutOff ?? false });
     if ("result" in verdict) return { result: verdict.result };
     return { corrections: corrections + 1, messages: [new HumanMessage(verdict.correct)] };
   };

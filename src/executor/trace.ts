@@ -34,7 +34,7 @@ export function exportTrace(store: Store, runId: string, gitSha: string): TraceL
       // null where the provider reported nothing: an unknown count is not zero.
       const last = calls.at(-1);
       return {
-        ...line, turn: detail["turn"], model: detail["model"], reported_model: last?.reported_model ?? null, attempts: calls.length, tokens_in: last?.input_tokens ?? null, tokens_out: last?.output_tokens ?? null,
+        ...line, turn: detail["turn"], model: detail["model"], reported_model: last?.reported_model ?? null, stop: detail["stop"], attempts: calls.length, tokens_in: last?.input_tokens ?? null, tokens_out: last?.output_tokens ?? null,
         tokens_total: last?.total_tokens ?? null, latency_ms: sum((call) => call.duration_ms), cost_usd: last?.billing === "paid" ? last.cost_usd : 0, billing: last?.billing ?? null, proposed: detail["proposed"], rejected: detail["rejected"],
       };
     }

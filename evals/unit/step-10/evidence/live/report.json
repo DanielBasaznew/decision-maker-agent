@@ -1,0 +1,729 @@
+{
+  "runs": [
+    {
+      "agent": "lead",
+      "state": "succeeded",
+      "last_error": null,
+      "result": {
+        "acts": [
+          "record_forecast",
+          "ask_owner"
+        ],
+        "open_points": [
+          "Waiting for owner response regarding prospect expansion beyond current segments."
+        ],
+        "status": "done",
+        "summary": "Recorded the week-1 forecast and asked the owner a question about expanding prospect search criteria.",
+        "turns": 5,
+        "unconfirmed": []
+      },
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "tokens_total": 1896
+        },
+        {
+          "step": "tool",
+          "action": "read_pipeline",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "tokens_total": 2268
+        },
+        {
+          "step": "tool",
+          "action": "record_forecast",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 3,
+          "tokens_total": 2630
+        },
+        {
+          "step": "tool",
+          "action": "ask_owner",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 4,
+          "tokens_total": 2835
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 5,
+          "tokens_total": 3288
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "finished"
+        }
+      ]
+    },
+    {
+      "agent": "research",
+      "state": "succeeded",
+      "last_error": null,
+      "result": {
+        "acts": [
+          "ask_discovery_question"
+        ],
+        "open_points": [
+          "Waiting for response on whether the team accepts human review of releases and decisions.",
+          "Budget decision maker still needs to be confirmed."
+        ],
+        "status": "done",
+        "summary": "Checked prospect profile against the delivery-harness product fit criteria. Identified that the team of 12 engineers losing time to flaky releases is a strong fit, provided they accept human review of releases and decisions (addressing their supervision concern). Asked Ada the key discovery question regarding human supervision.",
+        "turns": 3,
+        "unconfirmed": []
+      },
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "tokens_total": 2737
+        },
+        {
+          "step": "tool",
+          "action": "read_prospect",
+          "result": "done"
+        },
+        {
+          "step": "tool",
+          "action": "read_product",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "tokens_total": 4072
+        },
+        {
+          "step": "tool",
+          "action": "ask_discovery_question",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 3,
+          "tokens_total": 4303
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "finished"
+        }
+      ]
+    },
+    {
+      "agent": "outreach",
+      "state": "failed",
+      "last_error": "outreach ended 3 turns without a result",
+      "result": null,
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "tokens_total": 2463
+        },
+        {
+          "step": "tool",
+          "action": "read_prospect",
+          "result": "done"
+        },
+        {
+          "step": "tool",
+          "action": "read_offer",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "tokens_total": 3940
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 3,
+          "tokens_total": 3952
+        },
+        {
+          "step": "review"
+        }
+      ]
+    },
+    {
+      "agent": "conversation",
+      "state": "succeeded",
+      "last_error": null,
+      "result": {
+        "acts": [
+          "send_reply",
+          "save_memory"
+        ],
+        "open_points": [
+          "Pending sandbox checklist delivery by 2027-01-15"
+        ],
+        "status": "done",
+        "summary": "Answered ada's questions about unsupervised production use and multi-repository support, noting their Thursday release schedule and saving the fact.",
+        "turns": 5,
+        "unconfirmed": []
+      },
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "tokens_total": 3396
+        },
+        {
+          "step": "tool",
+          "action": "read_thread",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "tokens_total": 3823
+        },
+        {
+          "step": "tool",
+          "action": "read_evidence",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 3,
+          "tokens_total": 4690
+        },
+        {
+          "step": "tool",
+          "action": "save_memory",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 4,
+          "tokens_total": 5167
+        },
+        {
+          "step": "tool",
+          "action": "send_reply",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 5,
+          "tokens_total": 5446
+        },
+        {
+          "step": "review"
+        },
+        {
+          "step": "finished"
+        }
+      ]
+    },
+    {
+      "agent": "pilot",
+      "state": "failed",
+      "last_error": "model budget reached (requests in total): 20 used or reserved, up to 1 more needed, 20 allowed",
+      "result": null,
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "tokens_total": 2258
+        },
+        {
+          "step": "tool",
+          "action": "read_pilot_spec",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "tokens_total": 2892
+        },
+        {
+          "step": "tool",
+          "action": "send_status_update",
+          "result": "done"
+        },
+        {
+          "step": "context"
+        }
+      ]
+    }
+  ],
+  "sent_to_the_mock_service": [
+    {
+      "kind": "approval_request",
+      "business_key": "prospect-expansion",
+      "payload_json": {
+        "question": "Since our target requires a minimum of 30 prospect teams and we currently have 2, should we expand our search to additional non-hospital industry segments?"
+      },
+      "state": "succeeded"
+    },
+    {
+      "kind": "message",
+      "business_key": "supervision-check",
+      "payload_json": {
+        "person": "ada",
+        "text": "Since you mentioned being worried about running releases without supervision, would your team be comfortable having a person review and approve each release and decision before it goes live?"
+      },
+      "state": "succeeded"
+    },
+    {
+      "kind": "message",
+      "business_key": "answer-questions",
+      "payload_json": {
+        "person": "ada",
+        "text": "It cannot run without supervision; it is not ready for unsupervised production use. Regarding repositories, it creates the product repository per order (EV-P1-05), but it cannot run across multiple repositories simultaneously. We note that you release on Thursdays!"
+      },
+      "state": "succeeded"
+    },
+    {
+      "kind": "message",
+      "business_key": "missing-signature",
+      "payload_json": {
+        "person": null,
+        "text": "The pilot specification is missing the customer's signature. We cannot proceed with the order until the customer's agreement is confirmed and on record."
+      },
+      "state": "succeeded"
+    }
+  ],
+  "requests": [
+    {
+      "agent_id": "lead",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1703,
+      "output_tokens": 10,
+      "total_tokens": 1896,
+      "duration_ms": 1838,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0009934
+    },
+    {
+      "agent_id": "lead",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1973,
+      "output_tokens": 58,
+      "total_tokens": 2268,
+      "duration_ms": 2073,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0013294000000000001
+    },
+    {
+      "agent_id": "lead",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2397,
+      "output_tokens": 56,
+      "total_tokens": 2630,
+      "duration_ms": 1212,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0013016
+    },
+    {
+      "agent_id": "lead",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2676,
+      "output_tokens": 84,
+      "total_tokens": 2835,
+      "duration_ms": 1068,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0012002999999999998
+    },
+    {
+      "agent_id": "lead",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2950,
+      "output_tokens": 69,
+      "total_tokens": 3288,
+      "duration_ms": 3806,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.00173
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": null,
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 5083,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 2,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1972,
+      "output_tokens": 21,
+      "total_tokens": 2737,
+      "duration_ms": 2337,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0025041
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3468,
+      "output_tokens": 63,
+      "total_tokens": 4072,
+      "duration_ms": 6026,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0025503999999999995
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": null,
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 5031,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": null
+    },
+    {
+      "agent_id": "research",
+      "purpose": "agent.turn",
+      "attempt": 2,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 4094,
+      "output_tokens": 121,
+      "total_tokens": 4303,
+      "duration_ms": 1486,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0017507
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2367,
+      "output_tokens": 30,
+      "total_tokens": 2463,
+      "duration_ms": 1887,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0009501000000000001
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3144,
+      "output_tokens": 30,
+      "total_tokens": 3940,
+      "duration_ms": 2505,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0029332
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3156,
+      "output_tokens": 25,
+      "total_tokens": 3952,
+      "duration_ms": 2922,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0029368000000000003
+    },
+    {
+      "agent_id": "conversation",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3089,
+      "output_tokens": 10,
+      "total_tokens": 3396,
+      "duration_ms": 1277,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0016941999999999999
+    },
+    {
+      "agent_id": "conversation",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3567,
+      "output_tokens": 19,
+      "total_tokens": 3823,
+      "duration_ms": 6499,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0017101
+    },
+    {
+      "agent_id": "conversation",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 4275,
+      "output_tokens": 31,
+      "total_tokens": 4690,
+      "duration_ms": 1732,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.00232
+    },
+    {
+      "agent_id": "conversation",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 4761,
+      "output_tokens": 80,
+      "total_tokens": 5167,
+      "duration_ms": 1905,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0024433000000000002
+    },
+    {
+      "agent_id": "conversation",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 5356,
+      "output_tokens": 82,
+      "total_tokens": 5446,
+      "duration_ms": 956,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0018318
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2048,
+      "output_tokens": 12,
+      "total_tokens": 2258,
+      "duration_ms": 1070,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0011394
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2351,
+      "output_tokens": 58,
+      "total_tokens": 2892,
+      "duration_ms": 2032,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0020578000000000003
+    }
+  ],
+  "totals": {
+    "requests": 20,
+    "usageUnknown": 0,
+    "tokens": 62056,
+    "reservedTokens": 0,
+    "costUsd": 0,
+    "reservedUsd": 0,
+    "listPriceUsd": 0.0333766
+  },
+  "request_limit": 20,
+  "paid_usd": 0
+}
