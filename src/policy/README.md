@@ -78,7 +78,7 @@ The strictest finding decides, and all findings are kept. A decision names each 
 | No answer, or a yes that is not used, for `approval_valid_hours` | `expired`. The act needs a new request |
 | Price, rules or another record behind it changes | `superseded`, and asked again if it is still allowed |
 | Opt-out, taken place, withdrawn agreement, paused agent, kill switch | Refused or held, in spite of the yes |
-| The owner says no | The agent is told. The same proposal is not asked again |
+| The owner says no | The agent is told, with the reason and without the owner's name. The same proposal is not asked again |
 | Another run proposes the same act with other content | Refused while the first request is open |
 
 **Clock.** 72 hours of business time (`DEC-11`), which is the market's virtual time while a session runs, and never the time of this computer. The first 72 hours are for the owner's answer, the second for the use of a yes. The clock only moves forward, so a late event cannot make an old yes valid again. Whatever the clock says, every rule is applied again right before the act.
@@ -122,8 +122,8 @@ A working process gave its run back 127 to 159 ms after the command in five meas
 
 - **After the act is marked as being sent, nothing can call it back.** An opt-out or a stop in that moment comes too late for this one send.
 - The text check uses English word patterns. It can refuse a harmless sentence: a discovery question of the real model with the words "without supervision" is denied under RULE-12. It could also miss a claim in unusual words, if the sentence still looked like a plain question or a courtesy.
-- Until there are approved templates (Step 14), almost every message that answers nothing waits for the owner.
-- The owner's reason for a no is stored, but the agent does not get it. A summary that an agent writes is not checked for truth.
+- Of 40 harmless sentences an agent might write itself, 6 passed, 23 would wait for the owner and 11 would be refused. The phrases in [messages.json](../../registries/messages.json) are the way around it, once the owner has approved them ([measured](../../evals/unit/step-14/README.md#how-often-a-harmless-message-waits)).
+- A summary that an agent writes is not checked for truth.
 - `refresh()` runs before each job and each command, and at least once a second while the endpoint runs.
 - The key proves only that somebody could read the owner's key file. A stored event with the source `owner` is trusted too. The endpoint never uses that name.
 - An approval's proposal is deleted when the prospect asks to be forgotten. A hash of its wording stays.

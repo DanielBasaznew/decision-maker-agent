@@ -23,7 +23,7 @@ Three rules explain the rest:
 | Who must not be contacted | `prospect_controls` | Set by `conversation`, lifted only by the owner |
 | What we sent, requested or ordered, and the result | `action_ledger` | The action runner only |
 | What has to be known about a team, and which answer fits | `registries/discovery_strategy.json` | Owner |
-| Message templates | Planned: Step 14 | |
+| Message templates and phrases | `registries/messages.json` | Owner |
 | Model requests, usage and cost | `model_calls` | The model gateway only |
 | Results and traces of agent runs | `agent_runs`, `trace_steps` | The executor only |
 | Approval decisions; kill switch | `approvals`; `kill_switch` | The owner's signed commands |
@@ -77,13 +77,13 @@ Every context starts with the agent's role, the full text of its rules, and its 
 
 | Agent | Sources from its recipe | Reads | Writes | Budget | Measured | Kept out |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| `lead` | Goal, other rules, pipeline counts, approval requests, open risks, owner's answers, questions for the owner | operational, business | operational, business | 6,000 | 1,509 | Conversations and profiles. Prospects appear as counts, and in the plan as IDs with reasons. |
-| `research` | Texts about the team, profile, open questions, product fit, discovery strategy, opt-out | prospect | prospect | 5,000 | 2,305 | Prices, promises, our orders |
-| `outreach` | Profile, offer with evidence, templates*, opt-out, style notes | prospect, business | operational | 4,500 | 2,173 | Prices, the conversation, promises |
-| `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 7,000 | 3,061 | Pipeline counts, orders |
-| `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,697 | Conversation and profile |
+| `lead` | Goal, other rules, pipeline counts, approval requests, open risks, owner's answers, questions for the owner | operational, business | operational, business | 6,000 | 1,426 | Conversations and profiles. Prospects appear as counts, and in the plan as IDs with reasons. |
+| `research` | Texts about the team, profile, open questions, product fit, discovery strategy, opt-out | prospect | prospect | 5,000 | 2,391 | Prices, promises, our orders |
+| `outreach` | Profile, offer with evidence, message options, opt-out, style notes | prospect, business | operational | 4,500 | 2,477 | Prices, the conversation, promises |
+| `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 7,000 | 4,150 | Pipeline counts, orders |
+| `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,711 | Conversation and profile |
 
-\* Planned. The context says "Not available yet", so the agent does not guess. Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-13/contexts/). No agent sees another prospect, internal logs or secrets.
+Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-14/contexts/). No agent sees another prospect, internal logs or secrets.
 
 **Permissions.** An agent reaches memory only through an [`AgentSession`](src/memory/session.ts), which the runtime opens for one agent and one prospect. Both are private fields that no call can change, and the input for a write has no field for author, scope or prospect. What it may read or write comes from its record. The recipe alone gives no access: asking for promises without the scope `operational` fails.
 
@@ -115,14 +115,14 @@ No model is involved and no summary is stored. Each context starts from the orig
 
 | Turns | Bytes before | Bytes after | Estimated tokens before | Estimated tokens after | Open promises kept |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 22 | 14,956 | 14,956 | 4,986 | 4,986 | 2 of 2 |
-| 60 | 26,309 | 17,409 | 8,770 | 5,803 | 4 of 4 |
-| 117 | 43,325 | 20,873 | 14,442 | 6,958 | 7 of 7 |
-| 212 | 71,689 | 20,927 | 23,897 | 6,976 | 12 of 12 |
-| 402 | 128,429 | 20,930 | 42,810 | 6,977 | 22 of 22 |
-| 801 | 247,583 | 20,939 | 82,528 | 6,980 | 43 of 43 |
+| 22 | 18,221 | 15,815 | 6,074 | 5,272 | 2 of 2 |
+| 60 | 29,574 | 20,674 | 9,858 | 6,892 | 4 of 4 |
+| 117 | 46,590 | 20,922 | 15,530 | 6,974 | 7 of 7 |
+| 212 | 74,954 | 20,886 | 24,985 | 6,962 | 12 of 12 |
+| 402 | 131,694 | 20,906 | 43,898 | 6,969 | 22 of 22 |
+| 801 | 250,848 | 20,942 | 83,616 | 6,981 | 43 of 43 |
 
-The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-13/contexts/compaction.json), made with `npm run demo:memory`.
+The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-14/contexts/compaction.json), made with `npm run demo:memory`.
 
 **Limits.** Finding obligations in free text uses English word patterns and can miss one, for example "Please send the invoice to finance". That is why a promise has to be recorded as a commitment when it is made. A turn that may hold an obligation and is left out, or that reads like an opt-out nobody recorded, gives a warning. The text is invented and repetitive, so real conversations will shrink by a different amount.
 
@@ -139,7 +139,7 @@ The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-13
 
 ## 7. Configurable, Versioned Discovery & Questioning Strategy
 
-> **Built in Step 13:** the strategy record with its facts, product criteria and questions for the owner, answers with their source, conflicts between answers, and the decision about the fit. [How it works](src/discovery/README.md). **Not built:** everything below that needs a message to a prospect, which is asking, following up and referrals (Step 14). The table is the approved design. The names of facts and the shape of the record are now those of [the record](registries/discovery_strategy.json).
+> **Built in Step 13:** the strategy record with its facts, product criteria and questions for the owner, answers with their source, conflicts between answers, and the decision about the fit. [How it works](src/discovery/README.md). **Built in Step 14:** asking a prospect, one question at a time and first the ones that could rule the product out, and reminders after silence ([how](src/sales/README.md)). **Not built:** referrals to a colleague as their own hand-over, and the limits of two follow-ups per fact and two clarifications per conflict. The table is the approved design. The names of facts and the shape of the record are now those of [the record](registries/discovery_strategy.json).
 
 Discovery never relies on lucky phrasing or hardcoded question strings. A versioned registry record (`registries/discovery_strategy.json`, referenced by `strategy_version` in every trace) defines **what must be learned, in what order, and when to stop or escalate**, while the LLM turns active open slots into natural, prospect-specific questions:
 

@@ -67,6 +67,13 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 - Follow [src/discovery/README.md](src/discovery/README.md). What has to be known, and which answer fits, is decided in `registries/discovery_strategy.json`. A model only says what a text states, with the quote. Code decides the fit, the product and the priority.
 - Write only to teams that `readyForOutreach()` returns. Never merge two teams on half a match.
 
+## Sales
+
+- Follow [src/sales/README.md](src/sales/README.md). Whom we may write to, whether an offer was accepted and which terms count is decided by code from stored facts. An agent only chooses and quotes.
+- A sentence that is said often belongs in `registries/messages.json`, not in a prompt or in code. Only Daniel approves that record.
+- An acceptance orders nothing. The pilot workflow starts from `accepted()`.
+- Token, turn and context limits of the agents change only on Daniel's decision.
+
 ## Policy and owner
 
 - Follow [src/policy/README.md](src/policy/README.md) and, for everything that Sim Hours calls, [src/endpoint/README.md](src/endpoint/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.
@@ -79,7 +86,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.
 - The only approved model is `gemini-3.5-flash-lite` on the free tier, for all five agents (`DEC-09`). Do not add a fallback, another provider or a subscription.
-- `npm run model:check` and `npm run demo:agents:live` send real requests: only with approval. Record usage and cost only as the provider reports them.
+- `npm run model:check` and every `demo:*:live` command send real requests: only with approval. Record usage and cost only as the provider reports them.
 - Nothing sent to a provider may name Daniel or another real person.
 - Never run a proposal from `rejectedCalls`. A valid proposal still has to pass the policy gate.
 

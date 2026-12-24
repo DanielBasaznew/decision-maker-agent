@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 13/20 steps completed (65%)
+**Current progress:** 14/20 steps completed (70%)
 
 ## Project objective
 
@@ -127,7 +127,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Discover hidden prospect information and owner rules through authorized interactions.
     - Configure distinct agent instructions, tools, context recipes and permissions through the shared executor.
     - Verify multi-agent coordination and prepare a controlled single-agent versus multi-agent comparison.
-- [ ]  **Step 14 — Outreach and conversation agents**
+- [x]  **Step 14 — Outreach and conversation agents**
     - Implement personalized, evidence-backed outreach and approved message templates.
     - Handle replies, objections, changing preferences, silence and opt-outs.
     - Maintain prospect histories, pipeline states and unfulfilled commitments.
@@ -279,12 +279,14 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 13, closed early | **Decide about the output limits** (`DEC-10`). Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |
 | 13, closed early | A live reply quoted an internal evidence ID to the prospect, and stretched a claim. Both are refused since Step 11. |
 | 13, closed | `delegate_task` takes its key from the model, so two names give the same work twice. *Now the runtime names the work after the team, its texts and the facts to find.* |
-| 13, open | The owner confirms the discovery strategy (`DEC-14`). |
-| 14 | Write only to teams that `readyForOutreach()` returns ([src/discovery/README.md](../src/discovery/README.md)). A team that is `insufficient` may need one question first: `ask_discovery_question`, follow-ups and referrals were moved here from Step 13, because each of them is a message to a prospect. |
-| 14 | Before an offer, ask for the facts that the strategy needs by then, first those that would rule the product out. |
-| 14 | Record booked calls, so that the plan can count them toward the goal. |
-| 14 | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. |
-| 14 | Tell the agent why the owner said no. The reason is stored and not passed on. |
+| 13, closed | The owner confirmed the discovery strategy (`DEC-14`). |
+| 14, closed | Write only to teams that `readyForOutreach()` returns ([src/discovery/README.md](../src/discovery/README.md)). A team that is `insufficient` may need one question first: `ask_discovery_question`, follow-ups and referrals were moved here from Step 13, because each of them is a message to a prospect. |
+| 14, closed | Before an offer, ask for the facts that the strategy needs by then, first those that would rule the product out. |
+| 14, closed | Record booked calls, so that the plan can count them toward the goal. |
+| 14, closed | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. *Measured: [evidence](../evals/unit/step-14/README.md#how-often-a-harmless-message-waits).* |
+| 14, open | The owner decides about the message templates (`DEC-15`) and about more room for hidden thinking (`DEC-16`). |
+| 14, closed | Tell the agent why the owner said no. The reason is stored and not passed on. |
+| 15 | Start from `accepted()` in [sales.ts](../src/sales/sales.ts): only an offer that is `ready`, with its recorded version, price and scope. One with `owner_review`, for example accepted too late, needs that review first. |
 | 16 | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
 | 16 | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
 | 18 | Run the comparison of one agent with several, prepared in [src/discovery/README.md](../src/discovery/README.md#the-comparison-of-one-agent-with-several-prepared-not-run). |

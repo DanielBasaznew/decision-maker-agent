@@ -1,6 +1,6 @@
 # Model access
 
-**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 39 of 43 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
+**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 47 of 53 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
 
 ## What was verified
 
@@ -38,6 +38,8 @@
 **Measured for the corrections and Step 11**: all 12 approved requests are used, 25,293 tokens, $0. One got HTTP 503. In the last four, `pilot` read the specification, proposed the order and waited; the database was opened again, the stand-in for the owner approved, and the order went out once with that approval. The run then ended as `failed`, because the limit of 12 came before its closing report ([report](../evals/unit/step-11/live/report.json)).
 
 **Measured in Step 13** ([result](../evals/unit/step-13/live/result.json)): all 6 approved requests are used, 16,805 tokens, $0. One got HTTP 503. `research` read three invented teams, and one of three decisions was right. What went wrong is explained in the [evidence](../evals/unit/step-13/README.md).
+
+**Measured in Step 14** ([results](../evals/unit/step-14/README.md)): all 10 approved requests are used, 42,882 tokens, $0. Two got HTTP 503. Four of the six answers of `research` and `conversation` ended at their 1,000 output tokens, 763 to 957 of them hidden thinking. So the level `low` does not work for them at that limit, other than Step 10 suggested (`DEC-16`).
 
 **Still uncertain**
 

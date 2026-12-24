@@ -1,0 +1,44 @@
+Harmless sentences read by readText() of src/policy/text.ts as part of an answer, at commit 2dc08ee, messages.json not approved.
+passes: no decision needed. waits: needs the owner. refused: a claim in the agent's own words (RULE-06).
+
+passes   | Best regards
+passes   | Could you tell me which system the tool should run on?
+passes   | Do you already have a test environment?
+passes   | Good morning, Ada.
+passes   | Have a nice weekend.
+passes   | Thank you for your quick answer.
+refused claim | I can see why that worries you.
+refused claim | I cannot answer that, so I am asking the owner.
+refused claim | I do not know that yet.
+refused claim | I have noted that the budget is decided in January.
+refused claim | I have passed this on to the owner.
+refused claim | I understand that this is a busy week for you.
+refused claim | No problem, we can talk in January.
+refused claim | Please send me the document when it is ready.
+refused claim | Thanks, that is helpful.
+refused claim | That is a fair question.
+refused claim | You are right, and I have corrected it.
+waits    | Congratulations on the release!
+waits    | Feel free to add your colleague to this conversation.
+waits    | Friday works for me too.
+waits    | How many people work on the backlog?
+waits    | I am glad to hear that.
+waits    | I am sorry for the confusion.
+waits    | I hope the move went well.
+waits    | I will ask the owner and write to you again.
+waits    | I will write again next month.
+waits    | If I understand correctly, you have three open requests.
+waits    | Just to be sure that I understood you correctly: you need the report before March.
+waits    | Let me summarize what you told me.
+waits    | Please take the time you need.
+waits    | See you on Friday.
+waits    | Sorry, I misread your last message.
+waits    | That makes sense.
+waits    | Then I will not write to you again.
+waits    | There is no hurry.
+waits    | What would make this a success for you?
+waits    | When would it suit you to talk?
+waits    | Which of the two problems costs you more time?
+waits    | Who else takes part in the decision?
+waits    | Your message reached me on Monday.
+40 { passes: 6, refused: 11, waits: 23 }

@@ -12,7 +12,7 @@ flowchart TB
   L --> R["Research agent reads the texts<br/>and quotes what they state"]
   R --> C["Quotes are checked<br/>quotes.ts"]
   C --> F["Code compares the facts with the criteria<br/>assess.ts"]
-  F --> Q["Qualified: ready for Step 14"]
+  F --> Q["Qualified: ready for outreach"]
   F --> N["Insufficient or rejected, with the reasons"]
   M["A message of the team<br/>(read by the agent that answers it)"] --> C
 ```
@@ -36,7 +36,7 @@ flowchart TB
 - **Nothing is learned from a text that gives instructions or claims an approval.** The owner is told to look.
 - **An opt-out of the team, or a request to forget it, closes it.** New listings of that record are not stored.
 - The lead sees IDs, counts and reasons, and never what a team wrote. Research sees one team and no other.
-- Step 14 writes only to teams that `readyForOutreach()` returns.
+- [Outreach](../sales/README.md) writes only to teams that `readyForOutreach()` returns, and asks one question of a team that cannot be judged yet.
 
 What only the owner knows is asked with `ask_owner`, in the words of the strategy. The owner sees all of it with `npm run owner -- pipeline` and answers with `answer` and `duplicate`.
 
@@ -58,5 +58,4 @@ For Step 18. Both sides use the invented market, its [score](../../demo/discover
 - A fact that the model misses stays unknown. If it would rule a product out, that product can be recommended until the fact is asked, which has to happen before an offer. The [live check](../../evals/unit/step-13/README.md) shows such a case.
 - The search for instructions uses English patterns. It can miss one, and an innocent sentence can look like one. The policy gate does not depend on it.
 - Two records of one company under different names and domains are not recognised.
-- One planning task a day follows new listings. A heartbeat, and planning again when research is done, come in Step 16. Booked calls are not counted before Step 14.
-- Asking a prospect a discovery question means writing to them, so `ask_discovery_question` belongs to Step 14.
+- One planning task a day follows new listings. A heartbeat, and planning again when research is done, come in Step 16.

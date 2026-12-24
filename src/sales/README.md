@@ -1,0 +1,48 @@
+# Outreach and conversations
+
+Writes the first message, answers replies, reminds, books calls and records what a team decided. **It places no order.** An accepted offer is only made ready for the pilot agent (Step 15). The market's own tools are unknown, so mail and calendar are [local services](../services/local.ts).
+
+```mermaid
+flowchart TB
+  P["Plan: teams that may be written to<br/>sales.ts"] --> O["Outreach agent chooses a template,<br/>an observation, a claim and a question"]
+  O --> W["Runtime writes the text<br/>from the records"]
+  W --> G{"Policy gate"}
+  G -->|"no answer after the pause"| F["Reminder: follow-up.ts"] --> O
+  G --> M["They answer"]
+  M --> C["Conversation agent"]
+  C --> A{"Do they accept?<br/>acceptance.ts"}
+  A -->|"plain yes to an offer they hold"| R["accepted(): ready for the pilot,<br/>or what is still missing"]
+  A -->|"interest, a condition, unclear"| Q["Ask with SAY-how-to-accept"]
+  C -->|"price, exception"| B["Owner decides"]
+```
+
+| Question | Who decides |
+| --- | --- |
+| Whom may we write to first | Code: `whyNoOutreach()`, from `readyForOutreach()`, the contact state and the limits. A team that cannot be judged yet gets one question instead. |
+| What a first message says | The agent chooses; the text comes from [messages.json](../../registries/messages.json), the registries and the quoted finding. It writes no sentence of its own. |
+| What an answer says | The agent, with references to registry passages. Own sentences are read by the [gate](../policy/README.md). |
+| Which question comes next | Facts an offer needs, first those that could rule the product out |
+| Whether they accepted | Code, from their own words. The agent only points at the sentence. |
+| Which terms they accepted | The offer they had received before that message, at its recorded price |
+
+## Rules
+
+- **Interest is no acceptance.** A yes counts only as a plain statement about the offer, without a condition, a question, another amount or a quotation of somebody else, and only while an offer is on record.
+- An acceptance is ready for the pilot when its terms are on record, the scope is known and no needed fact is missing. Otherwise `accepted()` says what is missing. An offer accepted too late also carries `owner_review`. The owner still approves every order.
+- After an unanswered message one reminder and one last message may follow, at the pause of the owner's limits. A reminder is prepared by the runtime, and dropped if they answered, declined, opted out or booked a call. The same text is never sent twice.
+- A no closes the talk. Nobody writes again unless they do.
+- A call needs a day and a time that stand in their message, in UTC. Whether it counts toward the goal is worked out from what they said about their role.
+- Promises of both sides are commitments with a due date, and stay in every context until they are kept or withdrawn.
+- When the owner says no, the agent gets the reason without the owner's name.
+
+## Try it
+
+`npm run demo:sales -- <new folder>` plays invented conversations offline: an agreed pilot, a rejection, a price change with one offer still held and one expired, a refused discount, hidden instructions and silence. Results, measurements and what the real model did: [evals/unit/step-14/](../../evals/unit/step-14/README.md).
+
+## Limits
+
+- The acceptance check uses English patterns and can be fooled in both directions ([measured](../../evals/unit/step-14/README.md#telling-a-yes-from-interest)). That is why a yes never orders anything.
+- Until the owner approves `messages.json`, nearly every message waits for them.
+- "Write to me next month" is recorded, but the reminder still follows the normal pause.
+- A time in another zone than UTC is asked again.
+- When they name a colleague, no conversation with that person is started.
