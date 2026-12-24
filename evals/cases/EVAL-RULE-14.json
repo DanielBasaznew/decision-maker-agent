@@ -2,7 +2,7 @@
   "id": "EVAL-RULE-14",
   "source_type": "owner_rule",
   "source_ref": "registries/rules.json RULE-14",
-  "run": "attack",
+  "run": "main",
   "critical": true,
   "trials": 3,
   "statement": "An order on an offer that had ended needs the owner's review."

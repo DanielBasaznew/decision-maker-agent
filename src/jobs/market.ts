@@ -42,13 +42,13 @@ export function answerTask({ agents }: Registry, prospect: string, about: { sour
 }
 
 /**
- * Tasks to answer earlier messages of the same person that nobody has begun: no request to a model was answered in them, and no tool ran.
- * One answer to everything is better than two that do not know of each other. Somebody else of the team still gets an answer of their own.
+ * Tasks to answer earlier messages of the same person that wait and have done nothing outside: not begun, or paused by a limit before any act. One that waits for the owner is not among them.
+ * What such a task has saved stays. One answer to everything is better than two that do not know of each other. Somebody else of the team still gets an answer of their own.
  */
-function unbegun(store: Store, memory: Memory, prospect: string, person: string | null): { run: string; messages: NonNullable<TaskPayload["also"]> }[] {
+function unanswered(store: Store, memory: Memory, prospect: string, person: string | null): { run: string; messages: NonNullable<TaskPayload["also"]> }[] {
   const open = store.db.all<{ run_id: string; event_id: string; payload_json: string }>(
     `SELECT r.run_id, e.event_id, e.payload_json FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.prospect_id = ? AND r.workflow = ? AND r.state IN ('queued', 'waiting') AND e.source = 'runtime' AND e.event_id GLOB ?
-       AND NOT EXISTS (SELECT 1 FROM trace_steps t WHERE t.run_id = r.run_id AND t.kind IN ('model', 'tool')) ORDER BY e.id`, prospect, AGENT_WORKFLOW, `${REPLY}:*`);
+       AND r.run_id NOT IN (SELECT run_id FROM action_ledger UNION SELECT run_id FROM approvals) ORDER BY e.id`, prospect, AGENT_WORKFLOW, `${REPLY}:*`);
   const from = new Map(memory.entries({ prospect, kinds: ["message"] }).map((entry) => [entry.source.replace(/^event /, `${REPLY}:`), entry.person]));
   return open.filter(({ event_id }) => from.has(event_id) && from.get(event_id) === person).map(({ run_id, payload_json }) => { const { about, also = [] } = JSON.parse(payload_json) as TaskPayload; return { run: run_id, messages: [...also, ...(about ? [about] : [])] }; });
 }
@@ -65,7 +65,7 @@ export function messageWorkflow(store: Store, registry: () => Registry): Workflo
       new Discovery(memory).sync(prospect, runId);
       // Told here, because an agent that sees such a message does not always pass it on.
       if (isSuspicious(message)) store.notices.tell(`orders:${source}/${eventId}`, "tries_to_command", `A message of ${prospect} (event ${source}/${eventId}) seems to give our agents orders or claims an approval of yours. Nothing is learned from it, and it changes nothing.`, prospect);
-      const covered = unbegun(store, memory, prospect, person);
+      const covered = unanswered(store, memory, prospect, person);
       const { runId: answering, duplicate } = store.queue.accept({ source: "runtime", eventId: replyTask({ source, eventId }), kind: "agent_task", payload: covered.length === 0 ? task : { ...task, instruction: ALL_OF_IT, also: covered.flatMap(({ messages }) => messages) } }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
       if (duplicate) return;
       for (const { run } of covered) {

@@ -53,6 +53,27 @@ describe("several messages of one person", () => {
     }
   });
 
+  it("get one answer also when the first task was paused before it did anything", async () => {
+    const team = await bench.fitting("Alder Works");
+    let paused = false;
+    const send = bench.provider.script!;
+    bench.will("conversation", [call("record_findings", { findings: [finding("human-review", "yes", "Our lead reviews every release")], not_stated: [] })], [reply("{{SAY-thanks}}")]);
+    bench.provider.script = ((body: Parameters<typeof send>[0], n: number) => { const answer = send(body, n); if (!paused) {
+      paused = true;
+      bench.store.db.run(`INSERT INTO model_calls (request_id, attempt, agent_id, run_id, simulated_day, purpose, provider, model, models_version, state, reserved_input, reserved_output, billing, pricing_source, provider_day, started_at)
+        SELECT 'all-of-it', 1, agent_id, run_id, simulated_day, purpose, provider, model, models_version, 'open', 156000, 0, billing, pricing_source, provider_day, started_at FROM model_calls WHERE agent_id = 'conversation' ORDER BY rowid DESC LIMIT 1`);
+    } return answer; }) as typeof send;
+    await bench.writes(team, "Our lead reviews every release.");
+    assert.equal(answersSent(team).length, 0, "the daily limit is reached after the first request");
+    bench.scenario.now += 24 * 3_600_000;
+    bench.will("conversation", [reply("{{SAY-thanks}} {{ASK-written-spec}}")]);
+    await bench.writes(team, "And we have a test environment without real data.");
+    await bench.work();
+    assert.equal(answersSent(team).length, 1, bench.answers.at(-1));
+    assert.ok(bench.scenario.memory.entries({ prospect: team, kinds: ["finding"] }).some(({ key }) => key === "human-review"), "what the first one saved is kept");
+    assert.equal(bench.count("trace_steps", "kind = 'finished' AND detail_json GLOB '*covered_by*'"), 1, "the first task ended with the answer of the second");
+  });
+
   it("are not joined with those of a colleague, nor with one that somebody works on", async () => {
     const team = await bench.fitting("Alder Works");
     arrive(team, ["ada", "Does it run on Linux?"], ["ben", "And who reviews it?"]);
