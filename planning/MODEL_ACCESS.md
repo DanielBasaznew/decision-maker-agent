@@ -1,6 +1,6 @@
 # Model access
 
-**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 23 of 25 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
+**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 30 of 33 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
 
 ## What was verified
 
@@ -33,9 +33,11 @@
 - One finding was our own mistake: the lead listed a read under its acts and lost a turn to the correction. Reads are now left out. Neither this nor the clearer message after a cut-off has been tried with the real model.
 - A pause for the owner was not reached with the real model. It is tested with a scripted one.
 
+**Corrected afterwards** (`DEC-10`, [evidence](../evals/unit/step-10-corrections/)): Google documents the thinking levels `minimal`, `low`, `medium` and `high` for this model, with `minimal` as its default. Thinking cannot be switched off and counts against the output limit ([thinking](https://aistudio.google.com/docs/thinking), [OpenAI compatibility](https://aistudio.google.com/docs/openai), read 2026-12-24). The second page does not list this model by name, but it accepted `minimal`. We had asked for `low`, which is more than the default. `outreach` and `pilot` now use `minimal` and 2,000 output tokens; seven answers were complete and reported no thinking tokens. The other three agents keep `low`, which worked for them.
+
 **Still uncertain**
 
-- 25 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
+- 33 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
 - **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. The trial needed 3 to 5 requests a task, so about 100 tasks a day. Measure this from Step 13 on.
 - Nothing warns us if billing is added to the project later. The gateway would still call the model free. Do not add billing to it.
 - Free limits can change. The gateway then obeys the provider's HTTP 429.
