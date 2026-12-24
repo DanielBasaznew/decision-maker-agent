@@ -1,0 +1,106 @@
+{
+  "id": "birchmere-radio",
+  "company": "Birchmere Radio",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, and compares with a competitor first."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-02",
+      "company": "Birchmere Radio",
+      "domain": "birchmere-radio.example",
+      "text": "Birchmere Radio streams local stations. 16 engineers. Our wish list of internal tools is long, and most entries have a proper specification."
+    }
+  ],
+  "person": {
+    "id": "odd",
+    "persona": "Compares everything.",
+    "role": "I am the lead developer, and I decide about tools.",
+    "authority": "decides"
+  },
+  "need": "A schedule editor.",
+  "scope": "the schedule editor",
+  "budget": 2500,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Most entries of our wish list have a proper specification."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, it has been specified since March."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We keep a sandbox with invented stations."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "I read each release myself before it ships."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "That is Node.js 22 on Ubuntu here."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No. We are around whenever it is on air."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "There is no need for real data in a trial."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, please write it for us."
+    },
+    "engineers": {
+      "answer": "16",
+      "says": "We are 16 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "Not this year."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, there is none."
+    },
+    "budget": {
+      "answer": "2500",
+      "says": "We have $2,500 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hi.",
+  "objections": [
+    {
+      "topic": "proof",
+      "says": "Has anybody else bought this from you yet?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What is the price of a pilot?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 8,
+    "call": null,
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We accept the offer as stated. The pilot is for the schedule editor."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

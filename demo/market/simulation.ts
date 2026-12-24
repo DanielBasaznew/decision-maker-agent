@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Transport } from "../../src/model/types.ts";
 import { exportSnapshot } from "../../src/memory/files.ts";
 import { Registry } from "../../src/registry/load.ts";
+import type { RegistryData } from "../../src/registry/schema.ts";
 import { Db } from "../../src/store/db.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
 import { Office, NOON } from "../operation/office.ts";
@@ -41,10 +42,12 @@ export class Simulation {
   /** out: where the weekly snapshots go, or null for none. */
   readonly #snapshots: { target: string; runId: string } | null;
 
-  constructor(market: ReturnType<typeof loadMarket>, model: Transport & { down?: () => boolean }, snapshots: { target: string; runId: string } | null = null) {
+  /** change: another version of the records, to compare with (evals/README.md). */
+  constructor(market: ReturnType<typeof loadMarket>, model: Transport & { down?: () => boolean }, snapshots: { target: string; runId: string } | null = null, change: (data: RegistryData) => void = () => {}) {
     this.#market = market;
     this.#snapshots = snapshots;
     const records = simulatedRecords(market.owner);
+    change(records);
     this.office = new Office(model, new Registry(records));
     this.owner = new SimulatedOwner(this.office, market.owner, records);
     this.teams = new Map(market.prospects.map((team) => [team.id, team]));

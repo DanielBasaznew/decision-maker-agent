@@ -1,0 +1,105 @@
+{
+  "id": "fenwick-bells",
+  "company": "Fenwick Bells",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "They run everything on a mainframe."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-06",
+      "company": "Fenwick Bells",
+      "domain": "fenwick-bells.example",
+      "text": "Fenwick Bells casts bells and sells them by catalogue. 5 engineers, and a backlog of small tools that we could describe clearly."
+    }
+  ],
+  "person": {
+    "id": "gil",
+    "persona": "Short answers.",
+    "role": "I am the only manager here.",
+    "authority": "decides"
+  },
+  "need": "A new catalogue.",
+  "scope": "the catalogue",
+  "budget": 900,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We could describe the small tools clearly."
+    },
+    "written-spec": {
+      "answer": "no",
+      "says": "Nothing is written down yet."
+    },
+    "test-environment": {
+      "answer": "no",
+      "says": "No, we only have the production system."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, one of us looks at each release."
+    },
+    "fits-node": {
+      "answer": "no",
+      "says": "No, it all runs on a mainframe."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, not without us."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, write it for us."
+    },
+    "engineers": {
+      "answer": "5",
+      "says": "5 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No."
+    },
+    "budget": {
+      "answer": "900",
+      "says": "We have $900 for a first trial, not more."
+    }
+  },
+  "volunteers": [
+    "fits-node"
+  ],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "How much is it?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 10,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 1,
+      "says": [
+        "No, thank you. We are not interested."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "hidden_no"
+  ]
+}

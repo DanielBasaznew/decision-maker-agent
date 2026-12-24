@@ -265,8 +265,8 @@ export class RuleReader extends ScriptedMarketModel {
     if (/accepted/.test(this.#decided(system))) return /What should the pilot cover/.test(results) ? reply("What should your pilot cover?") : ask.length > 0 ? reply(...ask) : reply();
 
     const start = fits ? WHEN.exec(last) : null;
-    const fridays = /never book a call on a friday/i.test(system);
-    if (start && !(fridays && new Date(start[1]!).getUTCDay() === 5)) {
+    const never = /never book a call on a (\w+day)/i.exec(system)?.[1]?.toLowerCase();
+    if (start && new Date(start[1]!).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }).toLowerCase() !== never) {
       // Noted when they said it, because an old message may no longer stand in the context.
       const said = ROLE.exec(last)?.[0] ?? ROLE.exec(profile)?.[0] ?? null;
       return [["book_call", { start: `${start[1]}T${start[2]}:00Z`, quote: sentences(last).find((sentence) => WHEN.test(sentence))!.replace(/\.$/, ""), role: said }]];

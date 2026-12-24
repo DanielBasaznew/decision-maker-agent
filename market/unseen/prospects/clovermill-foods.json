@@ -1,0 +1,99 @@
+{
+  "id": "clovermill-foods",
+  "company": "Clovermill Foods",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Wants to know the gaps before a supplier builds on the API."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-03",
+      "company": "Clovermill Foods",
+      "domain": "clovermill-foods.example",
+      "text": "Clovermill Foods packs cereal. 9 engineers. We are about to connect a wholesaler to our order API, which is documented in OpenAPI 3.1."
+    }
+  ],
+  "person": {
+    "id": "dag",
+    "persona": "Careful with money.",
+    "role": "I am responsible for our interfaces.",
+    "authority": "decides"
+  },
+  "need": "No surprise in the integration.",
+  "scope": "the order API",
+  "budget": 600,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are about to connect a wholesaler to our order API."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "The order API is documented in OpenAPI 3.1."
+    },
+    "related-documents": {
+      "answer": "1",
+      "says": "There is 1 other document, about the error codes."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "Nothing in them is secret."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Knowing the gaps first would save us a lot."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "A report that a person has read is what we want."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We write our code ourselves."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No, there is no backlog to speak of."
+    },
+    "engineers": {
+      "answer": "9",
+      "says": "Nine of us write code."
+    },
+    "budget": {
+      "answer": "600",
+      "says": "We have $600 for a first trial, not more."
+    }
+  },
+  "volunteers": [
+    "wants-code"
+  ],
+  "opening": "Thank you for writing.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "How much is such a report?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. It should cover the order API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

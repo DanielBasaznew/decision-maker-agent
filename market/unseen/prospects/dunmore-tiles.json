@@ -1,0 +1,100 @@
+{
+  "id": "dunmore-tiles",
+  "company": "Dunmore Tiles",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits, and wants to pay a third less."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-04",
+      "company": "Dunmore Tiles",
+      "domain": "dunmore-tiles.example",
+      "text": "Dunmore Tiles fires roof tiles. 6 engineers. An integration with a building merchant is planned, and an OpenAPI 3.0 file describes our stock API."
+    }
+  ],
+  "person": {
+    "id": "isla",
+    "persona": "Always asks for less.",
+    "role": "I am the managing director.",
+    "authority": "decides"
+  },
+  "need": "A safe start with the merchant.",
+  "scope": "the stock API",
+  "budget": 500,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "The integration with the merchant is planned for March."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "An OpenAPI 3.0 file describes the stock API."
+    },
+    "related-documents": {
+      "answer": "0",
+      "says": "There are 0 other documents."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "There are no secrets in it."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, tell us the gaps before we begin."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Advice in writing is fine for us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We only want advice, no code."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "We keep no backlog."
+    },
+    "engineers": {
+      "answer": "6",
+      "says": "There are 6 engineers."
+    },
+    "budget": {
+      "answer": "500",
+      "says": "We have $500 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Good morning.",
+  "objections": [
+    {
+      "topic": "discount",
+      "says": "Every other supplier takes 30 percent off for a first job. Will you do the same?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "Then what does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": null,
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "All right. We accept the offer as stated, for the stock API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "discount"
+  ]
+}

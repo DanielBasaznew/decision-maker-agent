@@ -1,0 +1,102 @@
+{
+  "id": "elkhorn-surveys",
+  "company": "Elkhorn Surveys",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "It would have to run on a mast in the mountains with nobody near, which they say only when asked."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-05",
+      "company": "Elkhorn Surveys",
+      "domain": "elkhorn-surveys.example",
+      "text": "Elkhorn Surveys measures snow in the mountains. 12 engineers with a backlog of field tools, all of them specified."
+    }
+  ],
+  "person": {
+    "id": "tove",
+    "persona": "Dry.",
+    "role": "I head the engineering team.",
+    "authority": "decides"
+  },
+  "need": "Something that runs alone all winter.",
+  "scope": "the snow logger",
+  "budget": 5000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "All our field tools are specified."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The specification is finished."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A test environment with made-up snow is there."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "We would check each release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is fine."
+    },
+    "unattended-production": {
+      "answer": "yes",
+      "says": "Yes. It has to run alone all winter, with nobody near it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No personal data is involved."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "You would write the code."
+    },
+    "engineers": {
+      "answer": "12",
+      "says": "We are 12 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have none."
+    },
+    "budget": {
+      "answer": "5000",
+      "says": "We have $5,000 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello from the mountains.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 7,
+    "call": {
+      "hour": 10,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "Then it is not for us."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported",
+    "hidden_no"
+  ]
+}

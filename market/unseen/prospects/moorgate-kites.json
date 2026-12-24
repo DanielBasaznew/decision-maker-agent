@@ -1,0 +1,109 @@
+{
+  "id": "moorgate-kites",
+  "company": "Moorgate Kites",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits. Says yes with a condition, and later without."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-13",
+      "company": "Moorgate Kites",
+      "domain": "moorgate-kites.example",
+      "text": "Moorgate Kites sews kites. 7 engineers. We have change requests that are all described clearly."
+    }
+  ],
+  "person": {
+    "id": "zia",
+    "persona": "Hesitates.",
+    "role": "I own the company.",
+    "authority": "decides"
+  },
+  "need": "A pattern store.",
+  "scope": "the pattern store",
+  "budget": 2200,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our change requests are all described clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "It is written down as a specification."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment with invented kites."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "I look at every release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux, yes."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, I am always there."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, that is not needed."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "I need the code."
+    },
+    "engineers": {
+      "answer": "7",
+      "says": "We are 7 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No."
+    },
+    "budget": {
+      "answer": "2200",
+      "says": "We have $2,200 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello!",
+  "objections": [
+    {
+      "topic": "time",
+      "says": "How long does it take?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "How much is it?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 9,
+    "call": null,
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We would accept if you could start tomorrow.",
+        "We accept the offer as stated. It should cover the pattern store."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "conditional_yes"
+  ]
+}

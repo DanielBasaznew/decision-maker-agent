@@ -1,0 +1,105 @@
+{
+  "id": "pinewood-ferry",
+  "company": "Pinewood Ferry",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits. Away for two weeks and then writes that they want the offer after all."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-16",
+      "company": "Pinewood Ferry",
+      "domain": "pinewood-ferry.example",
+      "text": "Pinewood Ferry crosses a lake four times a day. 10 engineers. The backlog of internal tools is written down clearly."
+    }
+  ],
+  "person": {
+    "id": "lou",
+    "persona": "Slow, but serious.",
+    "role": "I am the head of operations, and I decide.",
+    "authority": "decides"
+  },
+  "need": "A crew plan.",
+  "scope": "the crew plan",
+  "budget": 3200,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "The backlog of internal tools is written down clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The specification for it is ready."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody always watches."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No personal data is needed."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want you to write the code."
+    },
+    "engineers": {
+      "answer": "10",
+      "says": "We are 10 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No."
+    },
+    "budget": {
+      "answer": "3200",
+      "says": "We have $3,200 for a first trial, not more."
+    }
+  },
+  "volunteers": [
+    "written-spec"
+  ],
+  "opening": "Hello, this sounds useful.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 100,
+    "call": null,
+    "decision": {
+      "kind": "accepts",
+      "after_days": 9,
+      "says": [
+        "We accept the offer as stated. It should cover the crew plan."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "returns"
+  ]
+}

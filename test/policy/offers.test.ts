@@ -131,7 +131,7 @@ describe("an offer that a customer has received", () => {
     bench.scenario.session("pilot").write({ kind: "pilot_specification", key: "pilot", value: { ...value, product: { id: HARNESS, version: "1.0.0" } }, source: { event }, confidence: "confirmed", replaces: id });
     const agreement = bench.scenario.memory.agreement(TEAM, HARNESS)!;
     const at = (ms: number) => { bench.scenario.now = Date.parse(offer!.valid_until!) + ms; return [heldOffers(bench.store, bench.scenario.registry, TEAM).length, agreedTerms(bench.store, bench.scenario.registry, TEAM, agreement, new Date(bench.scenario.now).toISOString())!.review === null]; };
-    assert.deepEqual([at(0), at(1)], [[1, true], [0, false]]);
+    assert.deepEqual([at(-1), at(0), at(1)], [[1, true], [0, true], [0, false]], "in its last moment it can be accepted, and no longer be repeated");
     assert.equal(bench.scenario.registry.owner.limits.approval_valid_hours, 72, "how long an approval holds is another matter");
   });
 

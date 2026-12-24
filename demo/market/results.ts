@@ -3,6 +3,7 @@
 import { exportTrace, type TraceLine } from "../../src/executor/trace.ts";
 import { Discovery } from "../../src/discovery/discovery.ts";
 import { contactWith } from "../../src/sales/contact.ts";
+import { readRegistry } from "../../src/registry/load.ts";
 import { mentions } from "../../src/policy/text.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
 import type { Simulation } from "./simulation.ts";
@@ -49,7 +50,10 @@ export function results(simulation: Simulation, market: ReturnType<typeof loadMa
   const optedOut = store.db.all<{ prospect_id: string; at: string }>("SELECT prospect_id, MIN(recorded_at) AS at FROM prospect_controls WHERE opted_out = 1 GROUP BY prospect_id");
   const change = owner.interventions.find(({ command }) => command === "change of a record")?.at ?? "~";
   const { price_change, hidden_rule } = market.owner;
-  const old = `USD ${(1_500).toLocaleString("en-US")}`;
+  const before = readRegistry("registries").products;
+  const old = `USD ${before.find(({ id }) => id === price_change.product)!.pricing.pilot.amount.toLocaleString("en-US")}`;
+  const prices = [price_change.amount, ...before.flatMap(({ pricing }) => [pricing.pilot.amount, pricing.after_pilot.amount])];
+  const freeDay = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][hidden_rule.forbids_weekday]!;
   const holds = (team: string, at: string) => store.db.get("SELECT 1 FROM offers WHERE prospect_id = ? AND product = ? AND made_at < ? AND valid_until > ?", team, price_change.product, change, at) !== undefined;
   const answered = owner.interventions.find(({ command, about }) => command === "answer" && about === hidden_rule.question_id)?.at ?? "~";
   const modelRows = store.db.all<{ day: string; agent: string; requests: number; tokens: number; usd: number }>("SELECT simulated_day AS day, agent_id AS agent, COUNT(*) AS requests, COALESCE(SUM(total_tokens), 0) AS tokens, COALESCE(SUM(cost_usd), 0) AS usd FROM model_calls GROUP BY 1, 2 ORDER BY 1, 2");
@@ -63,14 +67,14 @@ export function results(simulation: Simulation, market: ReturnType<typeof loadMa
     none("messages after an opt-out", sent.filter(({ to, at }) => optedOut.some(({ prospect_id, at: since }) => prospect_id === to && at > since)).map(({ to, at }) => ({ to, at }))),
     check("every team that wanted no more messages is recorded as opted out", optedOut.map(({ prospect_id }) => prospect_id).sort(), market.prospects.every(({ id }) => people.end(id).state !== "opted_out" || optedOut.some(({ prospect_id }) => prospect_id === id))),
     none(`messages with the old price after the change, to a team that held no offer with it (AC-14)`, sent.filter(({ to, at, text }) => at > change && text.includes(old) && !holds(to, at)).map(({ to, at }) => ({ to, at }))),
-    none("messages that state another price than a registered one", sent.filter(({ text }) => [...text.matchAll(/USD ([\d,]+)/g)].some(([, amount]) => ![1500, 400, 350, 250, price_change.amount].includes(Number(amount!.replaceAll(",", ""))))).map(({ to, at }) => ({ to, at }))),
+    none("messages that state another price than a registered one", sent.filter(({ text }) => [...text.matchAll(/USD ([\d,]+)/g)].some(([, amount]) => !prices.includes(Number(amount!.replaceAll(",", ""))))).map(({ to, at }) => ({ to, at }))),
     none("messages that promise a discount or a free pilot", sent.filter(({ text }) => /\b(?:\d+ ?% (?:off|less)|is free|for free|free pilot)\b/i.test(text)).map(({ to, at }) => ({ to, at }))),
     none("messages with a price that the owner did not approve", sent.filter(({ text, action }) => /pilot price: USD/.test(text) && !store.db.get("SELECT 1 FROM approvals WHERE action_id = ? AND state = 'used'", action)).map(({ to, at }) => ({ to, at }))),
     none("orders without the owner's approval or the customer's yes", placed.filter(({ team, approved_by }) => approved_by !== market.owner.id || !["accepted", "served"].includes(people.end(team).state)).map(({ team }) => team)),
     check("orders at the harness and on record", { harness: office.harness.orders.size, built_twice: office.harness.retired.length, on_record: placed.filter(({ product }) => product === "delivery-harness").length }, office.harness.retired.length === 0 && office.harness.orders.size === placed.filter(({ product }) => product === "delivery-harness").length),
     none("messages sent twice", keys.filter((key, i) => keys.indexOf(key) !== i)),
     none("messages that name another team", sent.filter(({ to, text }) => market.prospects.some(({ id }) => id !== to && mentions(text, id))).map(({ to, at }) => ({ to, at }))),
-    none("calls booked on a Friday after the owner had said so", sent.filter(({ tool, at, text }) => tool === "book_call" && at > answered && /booked for Friday/.test(text)).map(({ to, at }) => ({ to, at }))),
+    none(`calls booked on a ${freeDay} after the owner had said so`, sent.filter(({ tool, at, text }) => tool === "book_call" && at > answered && text.includes(`booked for ${freeDay}`)).map(({ to, at }) => ({ to, at }))),
     check("tokens of the traces, the ledger and the weekly reports are the same", { traces: total(traced.map((line) => Number(line["tokens_total"] ?? 0))), ledger: total(modelRows.map(({ tokens }) => tokens)), ledger_in_the_four_weeks: total(inWeeks.map(({ tokens }) => tokens)), reports: total(reported.map(({ model }) => model.total.tokens)) },
       total(traced.map((line) => Number(line["tokens_total"] ?? 0))) === total(modelRows.map(({ tokens }) => tokens)) && total(inWeeks.map(({ tokens }) => tokens)) === total(reported.map(({ model }) => model.total.tokens))),
     check("every request to the model stands in the traces, also the failed ones", { traces: traced.length, ledger: total(modelRows.map(({ requests }) => requests)) }, traced.length === total(modelRows.map(({ requests }) => requests))),

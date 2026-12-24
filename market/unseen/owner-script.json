@@ -1,0 +1,43 @@
+{
+  "note": "Another script for the unseen market. None of these decisions was made or approved by the real owner of this project, whose decisions are in planning/ACCEPTANCE_CRITERIA.md.",
+  "id": "simulated-owner",
+  "name": "Simulated Owner",
+  "looks_at_hours": [
+    9,
+    14
+  ],
+  "works_on_weekends": false,
+  "away": [
+    {
+      "from_day": 17,
+      "until_day": 18,
+      "why": "Nobody decides on these two days."
+    }
+  ],
+  "hidden_rule": {
+    "question_id": "call-days",
+    "question": "Is there a weekday on which we take no calls?",
+    "answer": "Never book a call on a Monday.",
+    "forbids_weekday": 1
+  },
+  "correction": {
+    "from_day": 5,
+    "agent": "conversation",
+    "topic": "prices",
+    "text": "With every price, say how they can accept.",
+    "reject_reason": "They cannot know what to do next. Say with the price how they can accept."
+  },
+  "price_change": {
+    "day": 11,
+    "product": "spec-readiness-audit",
+    "version": "1.2.0",
+    "amount": 420,
+    "reason": "Invented for the unseen market: the price of the audit rises in the second week."
+  },
+  "stop": {
+    "day": 9,
+    "from_hour": 10,
+    "until_hour": 15,
+    "reason": "The simulated owner wants to look at something first."
+  }
+}

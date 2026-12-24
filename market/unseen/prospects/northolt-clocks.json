@@ -1,0 +1,107 @@
+{
+  "id": "northolt-clocks",
+  "company": "Northolt Clocks",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, answers only the second message, and may not decide."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-14",
+      "company": "Northolt Clocks",
+      "domain": "northolt-clocks.example",
+      "text": "Northolt Clocks restores station clocks. 20 engineers. A backlog of service tools, each with a clear specification."
+    }
+  ],
+  "person": {
+    "id": "pim",
+    "persona": "Has to ask.",
+    "role": "I am a developer here and may not sign anything.",
+    "authority": "none"
+  },
+  "need": "A service diary.",
+  "scope": "the service diary",
+  "budget": 2600,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Each service tool has a clear specification."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A sandbox is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Every release is checked by a person."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "We work with Node.js on Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No personal data."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we want it built."
+    },
+    "engineers": {
+      "answer": "20",
+      "says": "We are 20 engineers."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No."
+    },
+    "budget": {
+      "answer": "2600",
+      "says": "We have $2,600 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Sorry, I missed your first message.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 2,
+    "after_hours": 12,
+    "call": {
+      "hour": 10,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 2,
+      "says": [
+        "I have to ask our director first."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "no_authority"
+  ]
+}

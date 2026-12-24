@@ -1,0 +1,123 @@
+{
+  "id": "larkfield-maps",
+  "company": "Larkfield Maps",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "spec-readiness-audit",
+    "why": "Looks like work for the harness, and wants advice only."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-12",
+      "company": "Larkfield Maps",
+      "domain": "larkfield-maps.example",
+      "text": "Larkfield Maps prints walking maps. 13 engineers. A backlog of editor tools is specified, and we plan to open our map API to partners; it has an OpenAPI 3.1 description."
+    }
+  ],
+  "person": {
+    "id": "kit",
+    "persona": "Knows what they want.",
+    "role": "I am the head of engineering.",
+    "authority": "decides"
+  },
+  "need": "A second pair of eyes on the map API.",
+  "scope": "the map API",
+  "budget": 800,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "The editor tools are specified."
+    },
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We plan to open the map API to partners."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "The map API has an OpenAPI 3.1 description."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "2 other documents go with it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, nothing secret is in there."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, a report on the gaps is exactly what we need."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Advisory is fine."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We do not want any code. Our own people write it."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The editor tools have a written specification."
+    },
+    "test-environment": {
+      "answer": "no",
+      "says": "No sandbox, sorry."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes."
+    },
+    "fits-node": {
+      "answer": "no",
+      "says": "The editor is written in Java."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No."
+    },
+    "engineers": {
+      "answer": "13",
+      "says": "We are 13 engineers."
+    },
+    "budget": {
+      "answer": "800",
+      "says": "We have $800 for a first trial, not more."
+    }
+  },
+  "volunteers": [
+    "wants-code"
+  ],
+  "opening": "Hello, and thanks.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does the audit cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 5,
+    "call": {
+      "hour": 12,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. It is for the map API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

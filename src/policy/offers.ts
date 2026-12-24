@@ -41,10 +41,10 @@ export function lastOffers(store: Store, prospect: string): Offer[] {
   return [...new Map(store.offers.communicated(prospect).reverse().map((offer) => [offer.product, offer])).values()];
 }
 
-/** Offers with other terms than today's that this prospect still holds. The newest one for each product counts. */
+/** Offers with other terms than today's that this prospect still holds and can still accept. The newest one for each product counts. */
 export function heldOffers(store: Store, registry: Registry, prospect: string): Offer[] {
   const now = store.clock().toISOString();
-  return lastOffers(store, prospect).filter((offer) => offer.valid_until !== null && !hasEnded(offer, now)).filter(({ product, version }) => registry.products.some(({ id, status, ...record }) => id === product && status === "live" && record.version !== version));
+  return lastOffers(store, prospect).filter((offer) => offer.valid_until !== null && offer.valid_until > now).filter(({ product, version }) => registry.products.some(({ id, status, ...record }) => id === product && status === "live" && record.version !== version));
 }
 
 /** What may still be said about those offers, as passages with references of their own. */

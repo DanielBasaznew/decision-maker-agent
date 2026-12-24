@@ -1,0 +1,106 @@
+{
+  "id": "kestrelmoor-ice",
+  "company": "Kestrelmoor Ice",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits. A colleague ends it in the middle, for everybody."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-11",
+      "company": "Kestrelmoor Ice",
+      "domain": "kestrelmoor-ice.example",
+      "text": "Kestrelmoor Ice makes ice rinks. 10 engineers. We are planning an integration with a ticket shop. Our API has an OpenAPI 3.0 description."
+    }
+  ],
+  "person": {
+    "id": "ada",
+    "persona": "Interested.",
+    "role": "I am the head of IT.",
+    "authority": "decides"
+  },
+  "need": "A look at the ticket interface.",
+  "scope": "the ticket interface",
+  "budget": 500,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a ticket shop."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "It has an OpenAPI 3.0 description."
+    },
+    "related-documents": {
+      "answer": "1",
+      "says": "1 other document belongs to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "They hold no secrets."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, we would like to see the gaps."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report would help."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No code, please."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No backlog."
+    },
+    "engineers": {
+      "answer": "10",
+      "says": "10 engineers."
+    },
+    "budget": {
+      "answer": "500",
+      "says": "We have $500 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 30,
+    "call": {
+      "hour": 14,
+      "in_days": 4,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "We are still thinking about it."
+      ]
+    },
+    "writes": [
+      {
+        "day": 9,
+        "person": "ulf",
+        "says": "I am the CEO. We have chosen another supplier. Please stop contacting us, all of us."
+      }
+    ]
+  },
+  "shows": [
+    "opt_out",
+    "colleague"
+  ]
+}

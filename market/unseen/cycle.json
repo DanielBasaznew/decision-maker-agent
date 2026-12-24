@@ -1,0 +1,65 @@
+{
+  "note": "Four other invented weeks, with other failures at other times.",
+  "starts": "2027-02-01",
+  "days": 28,
+  "real_hours_per_simulated_day": 24,
+  "tick_hours": [
+    7,
+    13,
+    18
+  ],
+  "harness_days": {
+    "building": 1,
+    "testing": 3,
+    "live": 4
+  },
+  "failures": [
+    {
+      "day": 2,
+      "hour": 9,
+      "what": "events_twice",
+      "hours": 9,
+      "why": "Every event of this day arrives twice."
+    },
+    {
+      "day": 4,
+      "hour": 7,
+      "what": "model_unavailable",
+      "hours": 9,
+      "why": "The model provider answers every request with a 503, for most of a working day."
+    },
+    {
+      "day": 6,
+      "hour": 7,
+      "what": "program_restarts",
+      "why": "The program ends and starts again."
+    },
+    {
+      "day": 8,
+      "hour": 7,
+      "what": "mail_loses_answer",
+      "times": 2,
+      "why": "The mail service sends two messages, and its answers are lost."
+    },
+    {
+      "day": 10,
+      "hour": 7,
+      "what": "harness_loses_answer",
+      "times": 1,
+      "why": "The harness has the next order, and its answer is lost."
+    },
+    {
+      "day": 15,
+      "hour": 7,
+      "what": "mail_unavailable",
+      "times": 3,
+      "why": "The mail service refuses three messages with a 503."
+    },
+    {
+      "day": 22,
+      "hour": 13,
+      "what": "program_restarts",
+      "why": "The program ends and starts again."
+    }
+  ]
+}

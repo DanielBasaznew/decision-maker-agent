@@ -1,0 +1,61 @@
+{
+  "id": "oxley-looms",
+  "company": "Oxley Looms",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits, and never answers."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-15",
+      "company": "Oxley Looms",
+      "domain": "oxley-looms.example",
+      "text": "Oxley Looms weaves curtains. 9 engineers. We are planning an integration with a parcel service, and our API has an OpenAPI 3.0 description."
+    }
+  ],
+  "person": {
+    "id": "una",
+    "persona": "Does not read mail.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "Unknown.",
+  "scope": "the parcel interface",
+  "budget": 500,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "Yes."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes."
+    },
+    "budget": {
+      "answer": "500",
+      "says": "We have $500 for a first trial, not more."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 5,
+    "call": null,
+    "decision": {
+      "kind": "undecided",
+      "after_days": 0,
+      "says": [
+        "-"
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "silent"
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "aldersgate-optics",
+  "company": "Aldersgate Optics",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits the harness in every point."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "gamma",
+      "record": "g-01",
+      "company": "Aldersgate Optics",
+      "domain": "aldersgate-optics.example",
+      "text": "Aldersgate Optics grinds lenses for microscopes. Eleven developers. The tools for the workshop are waiting on a list, each one described in detail."
+    }
+  ],
+  "person": {
+    "id": "runa",
+    "persona": "Friendly and quick.",
+    "role": "I run the software group.",
+    "authority": "decides"
+  },
+  "need": "The lens tracker, before the summer.",
+  "scope": "the lens tracker",
+  "budget": 4000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "There is a list of workshop tools, each one described in detail."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "It is on paper, twelve pages, with every endpoint."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "You can use our staging copy, which holds invented lenses only."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Two of us sign off every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node on Debian is what we run."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "Somebody is on duty whenever it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "A trial can do without any real data."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want you to build it."
+    },
+    "engineers": {
+      "answer": "11",
+      "says": "Eleven people write software here."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "Nothing of the kind is planned."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "We never wrote one."
+    },
+    "budget": {
+      "answer": "4000",
+      "says": "We have $4,000 for a first trial, not more."
+    }
+  },
+  "volunteers": [
+    "wants-code"
+  ],
+  "opening": "Good timing, we were just talking about this.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "And what would we pay for a trial?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 5,
+    "call": {
+      "hour": 9,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "Agreed, we take the offer as it stands. It is for the lens tracker.",
+        "We accept the offer."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}
