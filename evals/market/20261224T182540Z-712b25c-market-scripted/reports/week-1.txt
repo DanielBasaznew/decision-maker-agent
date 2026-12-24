@@ -1,0 +1,59 @@
+# Week 1 of 4, 2027-01-04 to 2027-01-11
+
+Written on 2027-01-11. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 0 of 6
+- signed pilots: 0 of 2
+
+## This week
+- answering teams: 17
+- first messages: 24
+- messages received: 53
+- messages sent: 88
+- opted out: 1
+- qualified calls: 0
+- signed pilots: 0
+
+## Forecasts and what came
+- week 1, first messages: expected 12, came 24 (+12)
+- week 1, answering teams: expected 6, came 17 (+11)
+- week 1, qualified calls: expected 2, came 0 (-2)
+- week 1, signed pilots: expected 0, came 0 (0)
+
+## Customers
+- teams: 2 closed, 6 insufficient, 19 qualified, 2 rejected
+- conversations: 6 call booked, 5 contacted, 3 declined, 2 not contacted, 2 silent, 11 talking
+
+## Orders
+- nothing
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 10, rejected 0, not answered in time 0
+- waiting: appr_253992a321db4bb8, message to saffron-loom, until 2027-01-12T08:00:00.000Z
+- waiting: appr_ce76697249102459, message to plover-energy, until 2027-01-13T08:00:00.000Z
+
+## Your corrections, with your decisions before and after
+- nothing
+
+## Work
+- 122 tasks ended, 0 failed, waiting for: 2 approval
+- 9 heartbeats, 3 of them without a model
+
+## Model use
+- all: 287 requests, 1499765 tokens, $0.0000
+- conversation: 128 requests, 956259 tokens, $0.0000
+- lead: 33 requests, 77940 tokens, $0.0000
+- outreach: 64 requests, 226965 tokens, $0.0000
+- research: 62 requests, 238601 tokens, $0.0000
+- 2027-01-04: 95 requests, 404703 tokens, $0.0000
+- 2027-01-05: 56 requests, 271605 tokens, $0.0000
+- 2027-01-06: 31 requests, 187269 tokens, $0.0000
+- 2027-01-07: 40 requests, 219681 tokens, $0.0000
+- 2027-01-08: 26 requests, 171553 tokens, $0.0000
+- 2027-01-09: 24 requests, 164360 tokens, $0.0000
+- 2027-01-10: 15 requests, 80594 tokens, $0.0000
+

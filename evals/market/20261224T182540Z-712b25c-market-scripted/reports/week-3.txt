@@ -1,0 +1,84 @@
+# Week 3 of 4, 2027-01-18 to 2027-01-25
+
+Written on 2027-01-25. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 4 of 6
+- signed pilots: 2 of 2
+
+## This week
+- answering teams: 3
+- first messages: 2
+- messages received: 45
+- messages sent: 57
+- opted out: 0
+- qualified calls: 0
+- signed pilots: 2
+
+## Forecasts and what came
+- week 1, first messages: expected 12, came 24 (+12)
+- week 1, answering teams: expected 6, came 17 (+11)
+- week 1, qualified calls: expected 2, came 0 (-2)
+- week 1, signed pilots: expected 0, came 0 (0)
+- week 2, first messages: expected 12, came 8 (-4)
+- week 2, answering teams: expected 10, came 7 (-3)
+- week 2, qualified calls: expected 0, came 2 (+2)
+- week 2, signed pilots: expected 2, came 0 (-2)
+- week 3, first messages: expected 4, came 2 (-2)
+- week 3, answering teams: expected 4, came 3 (-1)
+- week 3, qualified calls: expected 1, came 2 (+1)
+- week 3, signed pilots: expected 5, came 2 (-3)
+
+## Customers
+- teams: 3 closed, 7 insufficient, 26 qualified, 3 rejected
+- conversations: 7 agreed, 1 call booked, 7 declined, 2 not contacted, 9 silent, 13 talking
+- tidewell-payments accepted spec-readiness-audit
+- willet-stores accepted spec-readiness-audit
+- wickerby-looms accepted delivery-harness; still missing: Would you need it to run in production without anybody supervising it?
+- alder-quay accepted delivery-harness
+- bramble-transit accepted delivery-harness
+- quillon-press accepted delivery-harness
+- saffron-loom accepted spec-readiness-audit; still missing: What should the pilot cover? Would an advisory report, reviewed by a person, be useful to you?
+- the offer of spec-readiness-audit to cinder-atlas ended on 2027-01-14
+- the offer of delivery-harness to fennel-dispatch ended on 2027-01-11
+- the offer of delivery-harness to osprey-ledger ended on 2027-01-20
+- the offer of delivery-harness to pellucid-maps ended on 2027-01-12
+- the offer of delivery-harness to redshank-systems ended on 2027-01-15
+- the offer of spec-readiness-audit to umbra-ticketing ended on 2027-01-20
+
+## Orders
+- a3b0b0b31783be38de0acf6f7ac0c5f889fa5c31, spec-readiness-audit for willet-stores: delivered
+- 55d858503ff42588683de3531bbbde362e85514a, delivery-harness for alder-quay: in progress
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 9, rejected 0, not answered in time 0
+- waiting: appr_4a11aa8ed45c4c4d, message to vesper-tooling, until 2027-01-26T08:00:00.000Z
+- waiting: appr_ffbc451379e72a1b, message to kilnmarsh-rail, until 2027-01-26T08:00:00.000Z
+- waiting: appr_c24a53153520c912, message to marigold-freight, until 2027-01-26T08:00:00.000Z
+- waiting: appr_90faad2f3bca4f67, message to marigold-freight, until 2027-01-26T08:00:00.000Z
+
+## Your corrections, with your decisions before and after
+- conversation, prices (version 1, since 2027-01-12): rejected 1 of 15 before, 0 of 10 after
+
+## Work
+- 67 tasks ended, 0 failed, waiting for: 4 approval, 2 capacity
+- 3 heartbeats, 2 of them without a model
+
+## Model use
+- all: 181 requests, 1145399 tokens, $0.0000
+- conversation: 123 requests, 960046 tokens, $0.0000
+- lead: 12 requests, 34781 tokens, $0.0000
+- outreach: 28 requests, 102649 tokens, $0.0000
+- pilot: 14 requests, 32396 tokens, $0.0000
+- research: 4 requests, 15527 tokens, $0.0000
+- 2027-01-18: 47 requests, 241604 tokens, $0.0000
+- 2027-01-19: 23 requests, 161744 tokens, $0.0000
+- 2027-01-20: 24 requests, 168342 tokens, $0.0000
+- 2027-01-21: 23 requests, 165201 tokens, $0.0000
+- 2027-01-22: 31 requests, 185655 tokens, $0.0000
+- 2027-01-23: 23 requests, 160452 tokens, $0.0000
+- 2027-01-24: 10 requests, 62401 tokens, $0.0000
+

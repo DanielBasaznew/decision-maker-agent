@@ -1,0 +1,74 @@
+# Week 2 of 4, 2027-01-11 to 2027-01-18
+
+Written on 2027-01-18. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 2 of 6
+- signed pilots: 0 of 2
+
+## This week
+- answering teams: 7
+- first messages: 8
+- messages received: 46
+- messages sent: 67
+- opted out: 1
+- qualified calls: 0
+- signed pilots: 0
+
+## Forecasts and what came
+- week 1, first messages: expected 12, came 24 (+12)
+- week 1, answering teams: expected 6, came 17 (+11)
+- week 1, qualified calls: expected 2, came 0 (-2)
+- week 1, signed pilots: expected 0, came 0 (0)
+- week 2, first messages: expected 12, came 8 (-4)
+- week 2, answering teams: expected 10, came 7 (-3)
+- week 2, qualified calls: expected 0, came 2 (+2)
+- week 2, signed pilots: expected 2, came 0 (-2)
+
+## Customers
+- teams: 3 closed, 6 insufficient, 25 qualified, 3 rejected
+- conversations: 5 agreed, 2 call booked, 2 contacted, 4 declined, 2 not contacted, 7 silent, 15 talking
+- tidewell-payments accepted spec-readiness-audit
+- alder-quay accepted delivery-harness; still missing: Could you give us a test environment without real customer data? Would somebody in your team review each release? What could your team spend on a first pilot, in US dollars?
+- quillon-press accepted delivery-harness; still missing: What should the pilot cover? Could you give us a test environment without real customer data? Would somebody in your team review each release? What could your team spend on a first pilot, in US dollars? Would the work fit Node.js on Linux?
+- willet-stores accepted spec-readiness-audit
+- wickerby-looms accepted delivery-harness; still missing: Would you need it to run in production without anybody supervising it?
+- the offer of spec-readiness-audit to cinder-atlas ended on 2027-01-14
+- the offer of delivery-harness to copperline-kilns ended on 2027-01-15
+- the offer of delivery-harness to fennel-dispatch ended on 2027-01-11
+- the offer of delivery-harness to pellucid-maps ended on 2027-01-12
+- the offer of delivery-harness to redshank-systems ended on 2027-01-15
+
+## Orders
+- nothing
+
+## Risks and what you have to look at
+- rookery-labs: their message of 2027-01-12 has no answer, and nobody works on it
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 8, rejected 1, not answered in time 2
+- waiting: appr_35af86eadcc9bb57, pilot order to willet-stores, until 2027-01-19T08:00:00.000Z
+
+## Your corrections, with your decisions before and after
+- conversation, prices (version 1, since 2027-01-12): rejected 1 of 15 before, 0 of 4 after
+
+## Work
+- 85 tasks ended, 0 failed, waiting for: 1 approval
+- 6 heartbeats, 3 of them without a model
+
+## Model use
+- all: 214 requests, 1225453 tokens, $0.0000
+- conversation: 130 requests, 946426 tokens, $0.0000
+- lead: 21 requests, 57872 tokens, $0.0000
+- outreach: 42 requests, 148510 tokens, $0.0000
+- pilot: 5 requests, 11427 tokens, $0.0000
+- research: 16 requests, 61218 tokens, $0.0000
+- 2027-01-11: 51 requests, 257262 tokens, $0.0000
+- 2027-01-12: 42 requests, 226792 tokens, $0.0000
+- 2027-01-13: 29 requests, 184990 tokens, $0.0000
+- 2027-01-14: 26 requests, 172098 tokens, $0.0000
+- 2027-01-15: 29 requests, 161958 tokens, $0.0000
+- 2027-01-16: 22 requests, 159721 tokens, $0.0000
+- 2027-01-17: 15 requests, 62632 tokens, $0.0000
+

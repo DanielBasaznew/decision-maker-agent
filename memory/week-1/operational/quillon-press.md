@@ -1,0 +1,21 @@
+<!-- Written from the memory database. Nothing reads this file back, and an edit is overwritten. -->
+
+# Our work for quillon-press
+
+## Promises, specifications and risks
+
+None.
+
+## Messages, approvals and orders
+
+From the action ledger, which is the only record of what was sent.
+
+- message "send_message runtime/outreach:quillon-press": succeeded, 1 sent, 2027-01-04T08:00:00.000Z [55bd5b8ce1475ab1025a16ac992396e4e32e975a]
+- message "send_reply mail/mail-003": succeeded, 1 sent, 2027-01-04T16:00:00.000Z [71cc5276da4ea505b9b2ec59a4f32ddf77c02f13]
+- message "send_reply mail/mail-016": succeeded, 1 sent, 2027-01-05T09:00:00.000Z [ec9d33e384f24e551fdfe823de6c93f4596625c8]
+- message "send_reply mail/mail-025": succeeded, 2 sent, 2027-01-07T08:00:00.000Z [04291862fea74fefd6484115dc3f6a99177a9f36]
+- message "book_call mail/mail-036": succeeded, 1 sent, 2027-01-08T08:00:00.000Z [0b0da1c6ff483778fdb0e52300faf75c24d80bff]
+
+## Replaced
+
+None.
