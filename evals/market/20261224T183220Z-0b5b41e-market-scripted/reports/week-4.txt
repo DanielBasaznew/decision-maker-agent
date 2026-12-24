@@ -1,0 +1,88 @@
+# Week 4 of 4, 2027-01-25 to 2027-02-01
+
+Written on 2027-02-01. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 8 of 6
+- signed pilots: 5 of 2
+
+## This week
+- answering teams: 1
+- first messages: 0
+- messages received: 39
+- messages sent: 50
+- opted out: 0
+- qualified calls: 4
+- signed pilots: 3
+
+## Forecasts and what came
+- week 1, first messages: expected 12, came 24 (+12)
+- week 1, answering teams: expected 6, came 17 (+11)
+- week 1, qualified calls: expected 2, came 0 (-2)
+- week 1, signed pilots: expected 0, came 0 (0)
+- week 2, first messages: expected 12, came 8 (-4)
+- week 2, answering teams: expected 10, came 7 (-3)
+- week 2, qualified calls: expected 0, came 2 (+2)
+- week 2, signed pilots: expected 2, came 0 (-2)
+- week 3, first messages: expected 4, came 2 (-2)
+- week 3, answering teams: expected 4, came 3 (-1)
+- week 3, qualified calls: expected 1, came 2 (+1)
+- week 3, signed pilots: expected 5, came 2 (-3)
+- week 4, first messages: expected 1, came 0 (-1)
+- week 4, answering teams: expected 1, came 1 (0)
+- week 4, qualified calls: expected 1, came 4 (+3)
+- week 4, signed pilots: expected 8, came 3 (-5)
+
+## Customers
+- teams: 3 closed, 9 insufficient, 24 qualified, 3 rejected
+- conversations: 9 agreed, 2 call booked, 8 declined, 2 not contacted, 9 silent, 9 talking
+- tidewell-payments accepted spec-readiness-audit
+- willet-stores accepted spec-readiness-audit
+- wickerby-looms accepted delivery-harness; still missing: Would you need it to run in production without anybody supervising it?
+- alder-quay accepted delivery-harness
+- bramble-transit accepted delivery-harness
+- quillon-press accepted delivery-harness
+- saffron-loom accepted spec-readiness-audit
+- rookery-labs accepted spec-readiness-audit
+- marigold-freight accepted delivery-harness; still missing: What could your team spend on a first pilot, in US dollars? Would you need it to run in production without anybody supervising it?
+- the offer of spec-readiness-audit to cinder-atlas ended on 2027-01-14
+- the offer of delivery-harness to copperline-kilns ended on 2027-01-27
+- the offer of delivery-harness to oakum-rigging ended on 2027-01-27
+- the offer of delivery-harness to pellucid-maps ended on 2027-01-12
+- the offer of delivery-harness to plover-energy ended on 2027-01-28
+- the offer of delivery-harness to redshank-systems ended on 2027-01-15
+- the offer of spec-readiness-audit to umbra-ticketing ended on 2027-01-20
+
+## Orders
+- a3b0b0b31783be38de0acf6f7ac0c5f889fa5c31, spec-readiness-audit for willet-stores: delivered
+- 55d858503ff42588683de3531bbbde362e85514a, delivery-harness for alder-quay: delivered
+- a25214a87c32266aadbd24827c60a252a0a3ac43, spec-readiness-audit for saffron-loom: delivered
+- a8bd21703e61b6213263d0f430ecc9a7bf3502ff, delivery-harness for bramble-transit: delivered
+- 59d3d8f57ea047e436d7943d33fb663b3f6f3b1e, spec-readiness-audit for rookery-labs: needs documents
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 12, rejected 0, not answered in time 0
+
+## Your corrections, with your decisions before and after
+- conversation, prices (version 1, since 2027-01-12): rejected 1 of 15 before, 0 of 18 after
+
+## Work
+- 56 tasks ended, 0 failed, waiting for: 1 capacity
+- 6 heartbeats, 6 of them without a model
+
+## Model use
+- all: 129 requests, 871399 tokens, $0.0000
+- conversation: 101 requests, 795020 tokens, $0.0000
+- lead: 3 requests, 9335 tokens, $0.0000
+- outreach: 6 requests, 22980 tokens, $0.0000
+- pilot: 19 requests, 44064 tokens, $0.0000
+- 2027-01-25: 22 requests, 159344 tokens, $0.0000
+- 2027-01-26: 30 requests, 178781 tokens, $0.0000
+- 2027-01-27: 23 requests, 160852 tokens, $0.0000
+- 2027-01-28: 21 requests, 157766 tokens, $0.0000
+- 2027-01-29: 26 requests, 170656 tokens, $0.0000
+- 2027-01-30: 7 requests, 44000 tokens, $0.0000
+

@@ -1,0 +1,118 @@
+[
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: this is no plain acceptance: another sentence may change what they mean (\"The audit should cover our bank API.\"). Record it as interest, and ask them with {{SAY-how-to-accept}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: that time is over"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: the owner has rejected exactly this proposal. Their reason: They cannot know what to do next. Say with the price how they can accept."
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-12; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: that offer had ended on 2027-01-11, so it cannot be accepted any more. Record it as interest, and answer with a new offer: {{PRICE-delivery-harness-pilot}} and {{SAY-how-to-accept}}. The owner approves the price before it is sent"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: the owner has not answered in time"
+  },
+  {
+    "tool": "pilot",
+    "why": "Refused, it did not happen: the owner has not answered in time"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: this is no plain acceptance: the sentence that accepts says more than a plain yes (\"about\"). Record it as interest, and ask them with {{SAY-how-to-accept}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-18; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: that time is over"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: they had received an offer of delivery-harness, and of nothing else"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-15; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-18; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: this is no plain acceptance: no sentence of theirs says plainly that they accept or want to go ahead; the message sets a condition or wants a change (\"if\"). Record it as interest, and ask them with {{SAY-how-to-accept}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-18; state the price in the same message, such as {{PRICE-spec-readiness-audit-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-18; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: this is no plain acceptance: another sentence may change what they mean (\"No, the date is not important.\"); the message sets a condition or wants a change (\"not\"). Record it as interest, and ask them with {{SAY-how-to-accept}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: the quote does not stand word for word in their message"
+  },
+  {
+    "tool": "conversation",
+    "why": "Refused, it did not happen: runtime: SAY-how-to-accept asks them to accept an offer, and ours ended on 2027-01-20; state the price in the same message, such as {{PRICE-delivery-harness-pilot}}"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: that offer had ended on 2027-01-25, so it cannot be accepted any more. Record it as interest, and answer with a new offer: {{PRICE-spec-readiness-audit-pilot}} and {{SAY-how-to-accept}}. The owner approves the price before it is sent"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: another call is booked at that time; ask for a different one"
+  },
+  {
+    "tool": "conversation",
+    "why": "It did not happen: they had received an offer of delivery-harness, and of nothing else"
+  },
+  {
+    "tool": "outreach",
+    "why": "It did not happen: exactly this message was sent to them before; choose another observation or question"
+  },
+  {
+    "tool": "outreach",
+    "why": "It did not happen: exactly this message was sent to them before; choose another observation or question"
+  }
+]
