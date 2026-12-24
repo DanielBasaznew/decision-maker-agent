@@ -267,7 +267,7 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 11, closed | Check that `resolve()` and `liftOptOut()` are called by the owner. |
 | 11, closed | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
 | 11, closed | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
-| 12, closed | Built and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). Registered on 2026-12-24; the official contract check has to be repeated after a [fix](OPERATOR_CONTRACT.md#the-official-check-2026-12-24). **Not done, because it needs a practice session: readers for real events, and adapters for the market's tools.** |
+| 12, closed | Built and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). Registered on 2026-12-24, and all 10 rules of the [official check](OPERATOR_CONTRACT.md#the-official-check-2026-12-24) pass. **Not done, because the market scenario cannot be started yet: readers for real events, and adapters for the market's tools.** |
 | 12, closed | Extend the ledger's kinds for calendar, pipeline and other market calls. *Not needed yet:* an invitation is a message through the calendar service, and the pipeline is our own database. Decide again when the market's tools are known. |
 | 12, closed | Add a delayed start for a new job, and at most one active run per prospect. Waiting until a known time exists. |
 | 12, closed | Tell the owner about failed runs. |

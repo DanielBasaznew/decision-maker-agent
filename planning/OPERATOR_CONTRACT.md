@@ -2,7 +2,7 @@
 
 What we know about the contract our endpoint must meet in Sim Hours, read on 2026-12-23 through the read-only tools of the Week 3 connection. Nothing was registered, started or changed. This is not Factory contract v1, which our Week 2 harness serves and which has other tools.
 
-**Status: the endpoint is built from the guide (Step 12) and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). It is registered over the relay, and [the official check](#the-official-check-2026-12-24) has to be repeated after a fix. What the events carry and what the market's own tools are is still unknown.** The sections from "Before the guide" on are earlier records and are not updated.
+**Status: the endpoint is built from the guide (Step 12) and tested on this machine: [src/endpoint/README.md](../src/endpoint/README.md). It is registered over the relay and [passed the official check](#the-official-check-2026-12-24): healthy, and all 10 rules. What the events carry and what the market's own tools are is still unknown.** The sections from "Before the guide" on are earlier records and are not updated.
 
 ## The guide (2026-12-24)
 
@@ -49,9 +49,13 @@ The tools and an example of each event should become visible with the first prac
 
 ## The official check (2026-12-24)
 
-Daniel registered the endpoint and ran both checks against commit `a77abbe`. **Check health passed in 638 ms. Check contract passed 8 of 9 rules**; `answers → start_session → tool_error` failed. Every call and answer: [official-check-1.json](../evals/contracts/operator-v1/official-check-1.json).
+**Passed: the relay is healthy and all 10 contract rules pass**, as Daniel reported from Sim Hours after the operator was restarted with the fix (`a219421`). Every call and answer: [official-check-2.json](../evals/contracts/operator-v1/official-check-2.json).
 
-- **Cause.** The guide lists `operator_token` without the `?` that marks an optional field, so we refused a call without it as text. The check sent a `start_session` in which it was not text, and our answer was the error `world.operator_token: invalid_type`. Whether it was missing, `null` or something else is not known, because the content of a call is deleted once it is answered.
+**The Week 3 market scenario is not in the endpoint's list yet** (Daniel, 2026-12-24). So the market's tools and the payloads of its events stay unknown, and finding them out is deferred until it can be started. Work that does not need them goes on.
+
+The first attempt, before the fix: Daniel registered the endpoint and ran both checks against commit `a77abbe`. Check health passed in 638 ms. Check contract passed 8 of 9 rules; `answers → start_session → tool_error` failed. Every call and answer: [official-check-1.json](../evals/contracts/operator-v1/official-check-1.json).
+
+- **Cause.** The guide lists `operator_token` without the `?` that marks an optional field, so we refused a call without it as text. The check sent a `start_session` in which it was not text, and our answer was the error `world.operator_token: invalid_type`. The repeated check showed that it was missing.
 - **Fix.** Such a session opens, no token is stored, and the reason is recorded, so nothing can be sent to its world. `run_id`, `virtual_now`, `mcp_url` and `expires_at` are still required. From now on the record and a refusal name the form of a wrong value, never the value.
 - **The check calls `stop`**, and that switches the operator off. The owner has to run `npm run owner -- resume` before a real session. A further check also passes while it is off.
 

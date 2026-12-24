@@ -1,0 +1,374 @@
+{
+  "what": "The repeated official checks of the registered endpoint, over the real relay: every call that arrived and the answer that was given.",
+  "source": "Read from the operator's own database (endpoint_messages, sessions). Message IDs are left out.",
+  "reported_by_sim_hours": {
+    "check_health": "healthy",
+    "check_contract": "all 10 rules passed",
+    "source": "Daniel Basaznew, from the Sim Hours page, 2026-12-24."
+  },
+  "answers_the_open_point_of_official_check_1": "operator_token was missing. The session record names the form since the fix.",
+  "session_of_the_check": {
+    "world_problem": "the token is no text (missing)",
+    "virtual_now": "2026-01-05T08:00:00.000Z",
+    "state": "stopped"
+  },
+  "rounds": [
+    {
+      "code": "The process started before the fix (a77abbe). It had not been restarted yet, so start_session was refused once more.",
+      "calls": [
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:33:17.859Z",
+          "ms_until_answer_stored": 256,
+          "ms_until_relay_took_it": 522,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:33:20.365Z",
+          "ms_until_answer_stored": 264,
+          "ms_until_relay_took_it": 526,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:33:34.132Z",
+          "ms_until_answer_stored": 267,
+          "ms_until_relay_took_it": 534,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:33:41.169Z",
+          "ms_until_answer_stored": 306,
+          "ms_until_relay_took_it": 536,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "start_session",
+          "received_at": "2026-12-24T09:33:41.765Z",
+          "ms_until_answer_stored": 318,
+          "ms_until_relay_took_it": 555,
+          "relay_said": "accepted",
+          "answer": {
+            "error": {
+              "code": "invalid_arguments",
+              "message": "start_session: world.operator_token: invalid_type"
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:33:42.380Z",
+          "ms_until_answer_stored": 303,
+          "ms_until_relay_took_it": 580,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "deliver",
+          "received_at": "2026-12-24T09:33:43.019Z",
+          "ms_until_answer_stored": 313,
+          "ms_until_relay_took_it": 546,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "event_id": "check-event_id",
+              "status": "ignored",
+              "summary": "No session is open."
+            }
+          }
+        },
+        {
+          "tool": "status",
+          "received_at": "2026-12-24T09:33:43.597Z",
+          "ms_until_answer_stored": 265,
+          "ms_until_relay_took_it": 486,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "state": "stopped"
+            }
+          }
+        },
+        {
+          "tool": "stop",
+          "received_at": "2026-12-24T09:33:44.118Z",
+          "ms_until_answer_stored": 322,
+          "ms_until_relay_took_it": 600,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "stopped": true,
+              "open_actions": 0
+            }
+          }
+        },
+        {
+          "tool": "deliver",
+          "received_at": "2026-12-24T09:33:44.749Z",
+          "ms_until_answer_stored": 267,
+          "ms_until_relay_took_it": 461,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "event_id": "check-event_id",
+              "status": "ignored",
+              "summary": "No session is open."
+            }
+          }
+        },
+        {
+          "tool": "stop",
+          "received_at": "2026-12-24T09:33:45.280Z",
+          "ms_until_answer_stored": 293,
+          "ms_until_relay_took_it": 509,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "stopped": true,
+              "open_actions": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "a219421, after the restart. This is the round that passed.",
+      "calls": [
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:34:02.632Z",
+          "ms_until_answer_stored": 324,
+          "ms_until_relay_took_it": 688,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:34:06.082Z",
+          "ms_until_answer_stored": 248,
+          "ms_until_relay_took_it": 490,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "start_session",
+          "received_at": "2026-12-24T09:34:06.633Z",
+          "ms_until_answer_stored": 296,
+          "ms_until_relay_took_it": 513,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "accepted": true,
+              "message": "Accepted. The operator is stopped, so events are kept but not worked on until the owner resumes it."
+            }
+          }
+        },
+        {
+          "tool": "describe",
+          "received_at": "2026-12-24T09:34:07.190Z",
+          "ms_until_answer_stored": 250,
+          "ms_until_relay_took_it": 532,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "contract": "operator",
+              "contract_version": "1",
+              "name": "decision-maker-agent",
+              "version": "0.1.0",
+              "models": [
+                "gemini-3.5-flash-lite"
+              ],
+              "products": [
+                "delivery-harness",
+                "spec-readiness-audit"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "deliver",
+          "received_at": "2026-12-24T09:34:07.734Z",
+          "ms_until_answer_stored": 295,
+          "ms_until_relay_took_it": 503,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "event_id": "check-event_id",
+              "status": "deferred",
+              "summary": "Stored. The operator is stopped."
+            }
+          }
+        },
+        {
+          "tool": "status",
+          "received_at": "2026-12-24T09:34:08.289Z",
+          "ms_until_answer_stored": 287,
+          "ms_until_relay_took_it": 505,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "state": "stopped"
+            }
+          }
+        },
+        {
+          "tool": "stop",
+          "received_at": "2026-12-24T09:34:08.806Z",
+          "ms_until_answer_stored": 283,
+          "ms_until_relay_took_it": 493,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "stopped": true,
+              "open_actions": 0
+            }
+          }
+        },
+        {
+          "tool": "start_session",
+          "received_at": "2026-12-24T09:34:09.329Z",
+          "ms_until_answer_stored": 261,
+          "ms_until_relay_took_it": 504,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "accepted": true,
+              "message": "Accepted. The operator is stopped, so events are kept but not worked on until the owner resumes it."
+            }
+          }
+        },
+        {
+          "tool": "deliver",
+          "received_at": "2026-12-24T09:34:09.864Z",
+          "ms_until_answer_stored": 243,
+          "ms_until_relay_took_it": 448,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "event_id": "check-event_id",
+              "status": "deferred",
+              "summary": "Stored. The operator is stopped."
+            }
+          }
+        },
+        {
+          "tool": "stop",
+          "received_at": "2026-12-24T09:34:10.324Z",
+          "ms_until_answer_stored": 275,
+          "ms_until_relay_took_it": 497,
+          "relay_said": "accepted",
+          "answer": {
+            "output": {
+              "stopped": true,
+              "open_actions": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Operator endpoint
 
-What Sim Hours talks to: the five tools of [operator contract v1](../../planning/OPERATOR_CONTRACT.md), over the relay or over signed HTTPS. **Registered over the relay. The first official check passed 8 of 9 rules, and [the cause of the ninth is fixed](../../planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24). It has not been repeated yet.**
+What Sim Hours talks to: the five tools of [operator contract v1](../../planning/OPERATOR_CONTRACT.md), over the relay or over signed HTTPS. **Registered over the relay, and it [passed the official check](../../planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 rules.**
 
 ```mermaid
 flowchart LR
