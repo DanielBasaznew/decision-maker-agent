@@ -51,12 +51,13 @@ memory/week-N/                     snapshot: the same files and manifest.json
 
 **Replacing.** A new value must name the entry it replaces. The old one stays with its source and is marked as replaced, and contexts show only the current one. Without a name, the write is refused, so nothing is overwritten by accident. Two contradicting answers can be kept side by side on purpose; every context then marks both as conflicting. A repeated write returns the first result.
 
-**Forgetting** can cover single entries, one person or a whole team. The request must be a stored event from that prospect or from the owner.
+**Forgetting** can cover single entries, one person or a whole team. The request must be a stored event from that prospect or from the owner. People can ask for their own data and for facts about nobody in particular. A colleague's data, or the whole team, needs an event of the owner. An opt-out is easier: anybody in a team can opt out a colleague or the team.
 
 - Entries are deleted, not marked: all versions, everything learned from them, and the message they came from.
 - A tombstone keeps the entry's ID, a one-way hash of its identity, who it was about, the time and the request. It never holds the content.
 - An event from before the request cannot bring the content back, also under another key. A later message can.
 - Contexts, files and shortened conversations are made from the database each time, so there is no old copy of them to clean up. [`isCurrent`](src/context/assemble.ts) says whether a context that was kept is still valid.
+- What the owner was asked to approve for this prospect is deleted, and an open request ends.
 - The opt-out stays. Forgetting somebody must not make them contactable again.
 - An event from that person counts as their message even if nobody recorded it as one. What was learned from it goes too.
 - Forgetting may run inside a larger transaction. Files and database log are cleaned once that is committed.
@@ -87,7 +88,7 @@ Every context starts with the agent's role, the full text of its rules, and its 
 - Only the lead, when it works on the business as a whole, can read operational entries of all prospects. Its context uses this for open risks. Everything else about prospects reaches it as counts.
 - The session protects against mistakes and against a model's output. It is not a barrier against other code in the same process.
 
-**Untrusted text.** Whatever may repeat a prospect's words stands inside a `<<DATA …>>` block, and markers inside the text are defused. Rules, prices and product facts are read from the registry and stand outside. Text in memory can therefore not change them, or pass for them. Suspicious wording adds a warning for the owner. A model may still be influenced by what it reads, so the policy gate (Step 11) has to check every action.
+**Untrusted text.** Whatever may repeat a prospect's words stands inside a `<<DATA …>>` block, and markers inside the text are defused. Rules, prices and product facts are read from the registry and stand outside. Text in memory can therefore not change them, or pass for them. Suspicious wording adds a warning for the owner. A model may still be influenced by what it reads, so [the policy gate](src/policy/README.md) checks every action.
 
 **What comes back** is the text with its hash, size, registry versions, and for each section the sources included, shortened and left out, plus warnings. The trace stores this without the text.
 

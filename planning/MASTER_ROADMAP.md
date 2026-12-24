@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 8/20 steps completed (40%)
+**Current progress:** 11/20 steps completed (55%)
 
 ## Project objective
 
@@ -109,7 +109,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Replace redundant custom stage orchestration only after migration and recovery tests pass.
     - Enforce tool permissions, context budgets, turn limits and spending limits.
     - Trace model calls, context sources, decisions and costs while preventing forgotten information from resurfacing.
-- [ ]  **Step 11 — Policy engine and human control**
+- [x]  **Step 11 — Policy engine and human control**
     - Implement act, act-and-notify, await-approval and never policy tiers.
     - Build persistent approval records and LangGraph interruption and resumption workflows.
     - Revalidate owner authority, prices, product capacity, evidence and opt-outs before execution.
@@ -230,7 +230,7 @@ Optional dreaming agents, autonomous self-improvement agents and additional fram
 
 # Notes to the roadmap
 
-These notes are not part of the approved text.
+These notes are not part of the approved text. The ticks and the progress line are kept up to date by us; a tick means that the step is built and reported. Daniel's acceptance is separate.
 
 - The roadmap says that the interim interviews are completed. This repository holds no record of them, so other documents make no claim about them.
 - The 244 tests are the count at the end of Step 8. The readiness audit before Step 9 added 7: see [evals/unit/pre-step-09/](../evals/unit/pre-step-09/AUDIT.md).
@@ -261,18 +261,25 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 9 | The Week 2 gateway drops its command-line providers by plan. If the approved model access is one of them, keep that one. |
 | 9, closed | The model is chosen and was tried with five requests: [MODEL_ACCESS.md](MODEL_ACCESS.md). **Obtaining the exact operator schemas was not possible and moved to Step 12**, by Daniel's decision of 2026-12-24. It does not block Step 10: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). The number of graded attempts was not looked into, as Daniel asked. |
 | 10, closed | The requirements for the executor are met: [src/executor/README.md](../src/executor/README.md). One part is open: a run that fails, for example because its context does not fit, is kept with its reason, but nobody tells the owner yet (Step 12). |
-| 11 | Implement `ToolGate.decide` and `ActionRunner`'s `authorize` ([gate.ts](../src/executor/gate.ts)). Until then `closedGate` refuses every outside act. Tie an approval to the exact input of the call, and connect the kill switch to the job's signal. |
-| 11 | Enforce the 13 rules. Today they are only validated. |
-| 11 | Check that `resolve()` and `liftOptOut()` are called by the owner. |
-| 11 | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
-| 11 | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
+| 11, closed | The requirements below are met, with mock services and a stand-in for the owner: [src/policy/README.md](../src/policy/README.md). |
+| 11, closed | Implement `ToolGate.decide` and `ActionRunner`'s `authorize` ([gate.ts](../src/executor/gate.ts)). Until then `closedGate` refuses every outside act. Tie an approval to the exact input of the call, and connect the kill switch to the job's signal. |
+| 11, closed | Enforce the 13 rules. Today they are only validated. |
+| 11, closed | Check that `resolve()` and `liftOptOut()` are called by the owner. |
+| 11, closed | Check who may ask to forget or opt out whom. Today any person of a team can do it for a colleague. |
+| 11, closed | Let the ledger withdraw a refused action. Today it stays `pending` and its content cannot change under the same key. |
 | 12 | Extend the ledger's kinds (now message, approval request, pilot order) for calendar, pipeline and other market calls, with a new migration. |
 | 12 | Add a delayed start for a new job, and at most one active run per prospect. Waiting until a known time exists. |
 | 12 | Tell the owner about failed runs. |
-| 12 | Replace the mock tools of [demo/agents/](../demo/agents/). `book_call` has no mock, because the ledger has no kind for it. A tool must not return approval notes: they name the owner. Build an act's key from the business act, for example the message it answers. The mocks let the model choose a name for it. |
+| 12 | Replace the mock tools of [demo/agents/](../demo/agents/). `book_call` has no mock, because the ledger has no kind for it. A tool must not return approval notes: they name the owner. |
+| 12 | Replace the stand-in for the owner: how they are recognised, how their answers and stops arrive, and how `requests()` and `notices()` reach them. Decide who may store an event with the source `owner`. |
+| 12 | Take over the operator contract from its guide, answer `deliver` before the work is done, and find out what is still unknown: [OPERATOR_CONTRACT.md](OPERATOR_CONTRACT.md). |
+| 12 | Tell the policy gate which services are sandbox (`sandbox` in `assembleOperator`). Everything else is refused. |
 | 12 | Give the waiting times of the action ledger real time (`ActionRunner`). Jobs, leases and model quotas have it since Step 10, so business time may jump. |
-| 13 | **Decide about the output limits.** Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |
-| 13 | A live reply quoted an internal evidence ID to the prospect, and stretched a claim. Check wording against the evidence. |
-| 16 | Poll the queue. Nothing does yet. |
+| 13, closed early | **Decide about the output limits** (`DEC-10`). Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |
+| 13, closed early | A live reply quoted an internal evidence ID to the prospect, and stretched a claim. Both are refused since Step 11. |
+| 13 | `delegate_task` takes its key from the model, so two names give the same work twice. |
+| 14 | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. |
+| 14 | Tell the agent why the owner said no. The reason is stored and not passed on. |
+| 16 | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

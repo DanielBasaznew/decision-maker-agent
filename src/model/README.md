@@ -22,7 +22,7 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 - **Nothing leaves this machine without approval.** `approved` in [models.json](../../registries/models.json) must name the owner. Daniel approved one model on the free tier (`DEC-09`). There is no fallback, so no failure can lead to another model.
 - **The limits come from the registry**: tokens for each agent, for all agents, and for the cycle, and US dollars. They are checked and reserved in one transaction before every attempt, so parallel calls cannot overshoot. A paid model cannot even be registered while the owner allows $0.
 - **Unknown usage is never invented.** A request that may have used tokens, but reported none, keeps its reservation. That includes a request cut short by a crash. Free and subscription models have no cost (`cost_usd` is empty). `list_price_usd` is an estimate of the paid price and is kept apart.
-- **A proposal is checked for form only.** The tool must have been offered and the arguments must match its schema. Everything else is in `rejectedCalls`, with a reason. Whether an action is allowed is for the policy gate (Step 11).
+- **A proposal is checked for form only.** The tool must have been offered and the arguments must match its schema. Everything else is in `rejectedCalls`, with a reason. Whether an action is allowed is for [the policy gate](../policy/README.md).
 - **No prompt, answer or key** is logged or stored, and no words of the provider, because they can repeat a prospect's.
 
 ## When something goes wrong

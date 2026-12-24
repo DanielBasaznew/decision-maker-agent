@@ -2,7 +2,7 @@
 
 Runs all five agents with the same code. Which agent, with which instructions, tools, context and limits, comes from the event and the registry. LangChain runs the loop of model and tools, LangGraph keeps the run's position, and everything that decides, sends or remembers is ours.
 
-**Nothing here reaches a prospect.** The tools exist only as mocks ([demo/agents/](../../demo/agents/)), and the policy gate of Step 11 is missing. Its place is taken by `closedGate`, which lets an agent read and write our own records and refuses everything else.
+**Nothing here reaches a prospect.** The tools exist only as mocks ([demo/agents/](../../demo/agents/)), and an act through a service that is not listed as sandbox is refused by [the policy gate](../policy/README.md).
 
 ```mermaid
 flowchart TB
@@ -31,10 +31,11 @@ flowchart TB
   CTX -->|built again for each turn| M
   M <--> GW
   GW <--> G["Gemini 3.5 Flash-Lite"]
-  T --> GATE{"Tool gate<br/>closed until Step 11"}
+  T --> GATE{"Policy gate<br/>policy/gate.ts"}
   GATE -->|allow: read or record| CTX
   GATE -->|allow: act| AL
   GATE -.->|wait: interrupt| Q
+  AL -->|asks again before each send| GATE
   AL --> SV["Service adapters<br/>mocks until Step 12"]
   LG <-->|only under the lease| CP
   E --> Q
@@ -55,7 +56,7 @@ Green is LangChain, blue is LangGraph, yellow is ours.
 | [agent-run.ts](agent-run.ts) | One agent at work: context, tools, limits, review, trace. Knows nothing about LangChain or LangGraph |
 | [graph.ts](graph.ts) | All LangChain and LangGraph wiring, with the type casts it needs |
 | [saver.ts](saver.ts) | LangGraph's checkpoints in our database, written only under the job's lease |
-| [gate.ts](gate.ts) | Where the policy of Step 11 decides. `closedGate` until then |
+| [gate.ts](gate.ts) | What the executor asks before each tool. [The policy gate](../policy/README.md) answers |
 | [tools.ts](tools.ts) | The three kinds of tool, and the check against the catalog |
 | [trace.ts](trace.ts) | Exports a run's trace, joined with the model ledger |
 
@@ -83,6 +84,7 @@ Green is LangChain, blue is LangGraph, yellow is ours.
 | Result of an act unknown and nothing to look up | `waiting` for the owner |
 | Turn, token or context limit reached | `failed` at once, with the reason. Not tried again by itself |
 | Provider down, or another passing error | Tried again with growing pauses, from the saved position. Then `failed` |
+| The kill switch is on | The run is given back unfinished, without using an attempt. It continues after the owner resumes |
 | Lease lost | The worker stops and writes nothing |
 | Saved graph state damaged or forgotten | Discarded, and the run starts again from its event. If it has already sent something it is `failed` instead: the model might name the same act differently, and the ledger would not recognise it |
 
@@ -98,13 +100,6 @@ A failed run keeps its graph state, and `queue.redrive()` continues it.
 
 The messages of the run: what the model wrote, which tools it called, and short results. Never the instructions, the context, a price, an approval, or the text of a read. It is deleted when the run succeeds, and when somebody whose data the run may have used asks to be forgotten.
 
-## For Step 11
-
-- Implement [`ToolGate.decide`](gate.ts). It is asked before every execution, also after a pause or crash. Only an explicit `allow` runs a tool.
-- Put the last check into `ActionRunner`'s `authorize`. It runs in the transaction that marks the act as in progress. Throw `NotAuthorizedError` to refuse.
-- Tie an approval to the exact input of the call. The gate gets the same input again after the pause.
-- Connect the kill switch to the job's signal. An aborted run stops before the next model call, tool or send.
-
 ## Two framework behaviours to know
 
 - **`maxConcurrency: 1` loses tool calls** in LangGraph 1.8.2: only the first call of an answer runs, without an error. We do not set it and keep the order ourselves. A test covers this.
@@ -118,8 +113,8 @@ Tracing to LangSmith is switched off in code, whatever the environment says.
 
 ## Limits of this version
 
-- Tested with mock tools and services. No real service, no real approval.
+- Tested with mock tools and services, and with a stand-in for the owner.
 - With the real model, three of five agents finished their task. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
-- The mock tools take an act's key from the model (`purpose`). Two runs, or two calls of one run, that choose different names send twice. The real tools have to build the key from the business act (Step 12).
+- `delegate_task` still takes its key from the model, so two calls with different names give the same work twice. It reaches nobody outside (Step 13).
 - One tool call at a time and one run per worker. Two runs about the same prospect can still overlap (Step 12).
 - Traces hold names, counts and reasons, no text. To see what a model wrote, look at the ledger or at memory.

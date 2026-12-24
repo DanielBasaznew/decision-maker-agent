@@ -1,6 +1,6 @@
 # Durable state
 
-One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. The policy gate and real service adapters are not built yet.
+One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. Real service adapters are not built yet.
 
 | Table | Holds |
 | --- | --- |
@@ -16,6 +16,10 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `memory_entries`, `memory_tombstones` | What we remember, and that something was forgotten. [CONTEXT.md](../../CONTEXT.md) explains both. |
 | `prospect_controls` | Opt-outs and the owner's decisions to lift them. Append-only |
 | `model_calls`, `model_blocks` | Every request to a model with its reservation, usage and cost, and models that are closed for now. [The gateway](../model/README.md) explains both. |
+| `approvals` | Each proposal the owner was asked about, its hash, the answer and its use |
+| `owner_commands` | Every command that claimed to come from the owner, also refused ones. Append-only |
+| `kill_switch` | Every stop and every resume. Append-only |
+| `closed_pilots` | Pilots whose place the owner has freed |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
 [queue.ts](queue.ts) owns the first three, [agent-runs.ts](agent-runs.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, [ledger.ts](../model/ledger.ts) owns the model tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.
@@ -69,7 +73,7 @@ stateDiagram-v2
 
 The action ID comes from its kind, scope and business key, and is also the idempotency key sent to the service. The same ID with other content, or through another service, is refused.
 
-`ActionRunner` needs an `authorize` function and has no default. It runs before every send, in the transaction that marks the action as in progress. The policy gate (Step 11) goes there.
+`ActionRunner` needs an `authorize` function and has no default. It runs before every send, in the transaction that marks the action as in progress. That is [`PolicyGate.authorize`](../policy/gate.ts). If a rule forbids repeating an act whose result is unknown, the act goes to the owner and is not called undone.
 
 ## What happens after a crash
 
@@ -100,8 +104,8 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 - The waiting times of the action ledger ("not found counts after …", how long a key is remembered) still use business time. That must change before a real service is connected (Step 12).
 - Leases use this machine's clock, and the file must be on a local disk. Several machines are not supported.
 - SIGKILL was tested. Power loss was not; there we rely on SQLite's `synchronous = FULL`.
-- A caller that gives one business act two different keys gets two actions.
-- Anyone who can call `resolve()` can settle an action. Checking that it is the owner is part of Step 11.
+- `resolve()` needs a proof that only [the owner boundary](../owner/boundary.ts) can make.
+- A caller that gives one business act two different keys gets two actions. The runtime builds the keys, and the gate refuses any other.
 - Forgetting deletes memory entries only. Events and actions keep their payloads, so a tool must read what a prospect said from memory and not from the event. The graph state of runs that may have used it is deleted too.
 - Payloads are not encrypted. Only invented data belongs here.
 - Nothing polls the queue yet. `Worker.runNext()` handles one job; the scheduler is Step 16.

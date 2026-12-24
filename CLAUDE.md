@@ -44,6 +44,14 @@ Instructions for any coding agent working in this repository. Read [README.md](R
 - Every tool call goes through `AgentRun.useTool` and the gate. Never give LangChain a tool function that does something.
 - Do not set LangGraph's `maxConcurrency`: it loses tool calls. Do not switch LangSmith tracing on.
 
+## Policy and owner
+
+- Follow [src/policy/README.md](src/policy/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.
+- What a condition leads to is decided in `rules.json`, not in code. A new condition needs its detector in [conditions.ts](src/policy/conditions.ts) in the same change.
+- What only the owner may do takes an `OwnerProof`. Only [the owner boundary](src/owner/boundary.ts) makes one. No agent, tool or message may reach the owner's key or approve anything.
+- An approval never lifts a rule that says `never` or a taken place. Do not pass an answer through a LangGraph interrupt: wake the run, and the gate asks again.
+- Everything that starts work, writes for a run or sends has to stop while the kill switch is on. Reading must still work.
+
 ## Models
 
 - Follow [src/model/README.md](src/model/README.md). Call a model only through `ModelGateway`. Models, limits and approval live in `registries/models.json`.

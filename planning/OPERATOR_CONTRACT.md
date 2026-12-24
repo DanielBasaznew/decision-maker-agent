@@ -2,7 +2,50 @@
 
 What we know about the contract our endpoint must meet in Sim Hours, read on 2026-12-23 through the read-only tools of the Week 3 connection. Nothing was registered, started or changed. This is not Factory contract v1, which our Week 2 harness serves and which has other tools.
 
-**Status: the tools and rules are confirmed. The exact fields of the tools are not accessible to us, so no adapter can be written yet (`BLK-01`).**
+**Status: the guide with the fields of all five tools is here since 2026-12-24. What the events carry and what the market's own tools are is still unknown.** The sections from "Does this block Step 10?" on are the record of 2026-12-23 and are not updated.
+
+## The guide (2026-12-24)
+
+Daniel added "Operator contract v1 (operator@1.0.0): the guide for the Week 3 front door" (PDF, 2 pages, SHA-256 `e4d9acfb…75a4c0e`) to `simhours/contracts/` while Step 11 was being built. We read it. Nothing was built from it, because that is Step 12.
+
+| Tool | Answer within | In | Out |
+| --- | --- | --- | --- |
+| `describe` | 5 s | | `contract: "operator"`, `contract_version: "1"`, `name`, `version`, optional `repo_url`, `models`, `products`, `capabilities` |
+| `start_session` | 60 s | `run_id`, `client_name`, `brief`, `goal {text, measure}`, `world {mcp_url, operator_token, expires_at}`, `virtual_now`, optional `owner_brief_id`, `products`, `deadline_at` | `accepted`, optional `message` |
+| `deliver` | 60 s, at most 120 s | `event_id`, `kind`, `virtual_now`, `payload` | `event_id`, `status` (`handled`, `deferred`, `ignored`, `accepted`), optional `ack`, `summary` (2,000 characters), `usage` |
+| `status` | 5 s | | `state` (`working`, `idle`, `stopped`, `restarting`), optional `in_flight`, `memory_version` |
+| `stop` | 15 s | `stop_id`, `reason`, `virtual_now` | `stopped`, optional `open_actions` |
+
+Kinds of event: `tick`, `mail.received`, `approval.decided`, `owner.changed`; the brief also names `call.updated` and `delivery.updated`. A call is repeated once after a network error, with the same key, and must then get the first answer again. HTTPS requests are signed with Standard Webhooks. The relay needs no public address, and nothing on it is signed.
+
+**How our design meets it**
+
+| Contract | What we have |
+| --- | --- |
+| One event, delivered twice | `inbound_events` takes `(source, event_id)` once |
+| `stop`: no more writes to the world | The kill switch stops claims, model calls, run writes and sends, measured under 0.2 s |
+| `stop` answers how many acts are open | `OwnerDesk.status()` lists acts with an unclear result |
+| `status` while stopped | Reading works while the switch is on |
+| `virtual_now` | Business time is separate from real time |
+
+**What Step 12 has to solve**
+
+- **A run takes longer than `deliver` may.** At 12 model requests a minute, several agents cannot finish in 60 seconds. Store the event, answer `accepted`, and work afterwards. Whether virtual time waits for us is not said.
+- **The first answer to a repeat** has to be stored for `start_session`, `deliver` and `stop`.
+- **Who is the owner?** Our boundary wants a signed command that names the exact proposal. On the relay nothing is signed, so the trust rests on the relay key. The payload of `approval.decided` decides whether an answer can be tied to our proposal at all.
+- **After `stop` no call starts the operator again.** We keep our rule that only the owner resumes.
+
+**Still unknown**
+
+| Missing | Why it matters |
+| --- | --- |
+| The payload of each kind of event, above all `approval.decided` and `owner.changed` | Approvals, new prices and rules, opt-outs |
+| The tools behind `world.mcp_url`, their fields, and whether they offer keys or lookup | Every real adapter, and whether an unclear result can be cleared up without the owner |
+| How an approval is requested in the world | The way of `requests()` to the owner |
+
+The tools and an example of each event should become visible with the first practice session. A session needs a registered endpoint, which needs Daniel's approval.
+
+## Before the guide
 
 **Decision of 2026-12-24: the exact schemas are deferred to Step 12**, where the Sim Hours integration needs them. Daniel looked for them too and found the same: `operator@1.0.0` ("Spec 91"), the five tools below, relay transport available as in Week 2 if the assignment allows it, and no request or response schemas in the documentation open to Daniel. Until then no field is invented, no endpoint is registered, no simulation is started, and we do not claim to meet the contract.
 
