@@ -1,6 +1,7 @@
 import { ActionRunner } from "./actions/runner.ts";
 import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
 import { Toolbox, type AgentTool } from "./executor/tools.ts";
+import { MARKET_WORKFLOW, marketWorkflow, MESSAGE_WORKFLOW, messageWorkflow, type EventReader } from "./jobs/market.ts";
 import { Worker } from "./jobs/worker.ts";
 import type { Logger } from "./log.ts";
 import { ModelGateway, type GatewayOptions } from "./model/gateway.ts";
@@ -23,6 +24,8 @@ export interface OperatorParts {
   /** The key of the adapter that recognises the owner. */
   ownerKey: string;
   log: Logger;
+  /** Which kinds of market events we can read, and how. Events of any other kind are kept until there is a reader. Default: none. */
+  readers?: Readonly<Record<string, EventReader>>;
   gateway?: GatewayOptions;
   worker?: { leaseMs?: number; retryBaseMs?: number; stopCheckMs?: number };
   sendTimeoutMs?: number;
@@ -38,7 +41,7 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
@@ -46,7 +49,9 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     store, registry, gate, actions, log, tools: new Toolbox(tools),
     gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
   });
-  const worker = new Worker({ store, log, workflows: { [AGENT_WORKFLOW]: executor.workflow }, ...options });
+  const worker = new Worker({ store, log, workflows: {
+    [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
+  }, ...options });
   return {
     runNext(shutdown) {
       gate.refresh();

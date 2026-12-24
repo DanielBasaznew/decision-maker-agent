@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
-import { ConfigError, loadConfig } from "../src/config.ts";
+import { ConfigError, loadConfig, loadEndpointConfig } from "../src/config.ts";
 
 describe("loadConfig", () => {
   it("defaults to the sandbox and the ignored state directory, also for empty values", () => {
@@ -18,5 +18,27 @@ describe("loadConfig", () => {
     for (const mode of ["live", "external", "SANDBOX"]) {
       assert.throws(() => loadConfig({ DMA_MODE: mode }), ConfigError);
     }
+  });
+});
+
+describe("loadEndpointConfig", () => {
+  const key = "swrelay.v1.invented";
+
+  it("uses the relay of Sim Hours by default, and needs its key", () => {
+    assert.deepEqual(loadEndpointConfig({ SIMHOURS_RELAY_KEY: ` ${key} ` }), { transport: "relay", url: "https://simhours.10academy.org/api/mcp/relay", key });
+    for (const wrong of [undefined, "", "whsec_abc"]) assert.throws(() => loadEndpointConfig({ SIMHOURS_RELAY_KEY: wrong }), ConfigError);
+  });
+
+  it("sends the key to no other address, except on this machine", () => {
+    const url = (value: string) => loadEndpointConfig({ SIMHOURS_RELAY_KEY: key, SIMHOURS_RELAY_URL: value });
+    assert.equal(url("http://127.0.0.1:4000/api/mcp/relay").transport, "relay");
+    for (const other of ["https://example.org/api/mcp/relay", "http://simhours.10academy.org/api/mcp/relay", "http://127.0.0.1:1@example.org/", "http://127.0.0.1.example.org:1/"]) assert.throws(() => url(other), ConfigError);
+  });
+
+  it("needs a signing secret for https, and never repeats a wrong one", () => {
+    const settings = loadEndpointConfig({ DMA_OPERATOR_TRANSPORT: "https", SIMHOURS_SIGNING_SECRET: `whsec_${Buffer.alloc(24, 1).toString("base64")}` });
+    assert.ok(settings.transport === "https" && settings.port === 8787);
+    assert.throws(() => loadEndpointConfig({ DMA_OPERATOR_TRANSPORT: "https", SIMHOURS_SIGNING_SECRET: "whsec_oops" }), (error: Error) => error instanceof ConfigError && !error.message.includes("oops"));
+    for (const transport of ["http", "RELAY"]) assert.throws(() => loadEndpointConfig({ DMA_OPERATOR_TRANSPORT: transport, SIMHOURS_RELAY_KEY: key }), ConfigError);
   });
 });

@@ -1,0 +1,179 @@
+import { MARKET_SOURCE, MARKET_WORKFLOW } from "../jobs/market.ts";
+import type { WorkLoop } from "../jobs/loop.ts";
+import type { Logger } from "../log.ts";
+import type { Registry } from "../registry/load.ts";
+import type { SecretBox } from "../secrets.ts";
+import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
+import type { Store } from "../store/store.ts";
+import { worldProblem } from "../world/destination.ts";
+import { CallRefusedError, isTool, TOOLS, type InputOf, type OutputOf, type ToolName } from "./contract.ts";
+
+export interface EndpointOptions {
+  store: Store;
+  registry: () => Registry;
+  loop: Pick<WorkLoop, "hold" | "wake">;
+  box: SecretBox;
+  log: Logger;
+  identity: { name: string; version: string };
+  /** The kinds of events that can be worked on. The others are kept. */
+  readable: readonly string[];
+}
+
+/** What the transport knows about a call. runId: the run its envelope names. deadline: real time in milliseconds. */
+export interface CallInfo { runId?: string | null; deadline?: number | undefined }
+
+/** How long a call waits for the current job to end. A job stops within about 0.2 s, unless a service does not answer. */
+const HOLD_MS = 5_000;
+
+/**
+ * The five tools of the operator contract, for any transport. Each one only writes to our own database and answers; the work
+ * itself is done by the loop afterwards. What a call did and its answer are saved in one transaction.
+ */
+export class Endpoint {
+  #options: EndpointOptions;
+  /** Calls that change something run one after the other, in the order in which they arrived. */
+  #last: Promise<unknown> = Promise.resolve();
+
+  constructor(options: EndpointOptions) { this.#options = options; }
+
+  async call(tool: string, args: unknown = {}, info: CallInfo = {}): Promise<Record<string, unknown>> {
+    if (!isTool(tool)) throw new CallRefusedError("unknown_tool", `this operator has no tool ${tool.slice(0, 60)}`);
+    const input = TOOLS[tool].input.safeParse(args);
+    if (!input.success) {
+      const issues = input.error.issues.map((issue) => `${issue.path.join(".") || "arguments"}: ${issue.code}`);
+      throw new CallRefusedError("invalid_arguments", `${tool}: ${issues.join("; ")}`.slice(0, 500));
+    }
+    return TOOLS[tool].output.parse(await this.#answer(tool, input.data, info));
+  }
+
+  #answer(tool: ToolName, input: unknown, info: CallInfo): unknown {
+    if (tool === "describe") return this.#describe();
+    if (tool === "status") return this.#status();
+    // A stop takes effect at once, also while an earlier call is still being answered.
+    if (tool === "stop") this.#engage(input as InputOf<"stop">, info);
+    const next = this.#last.then((): Promise<unknown> => {
+      if (tool === "start_session") return this.#start(input as InputOf<"start_session">, info);
+      if (tool === "deliver") return this.#deliver(input as InputOf<"deliver">, info);
+      return this.#stop(input as InputOf<"stop">, info);
+    });
+    this.#last = next.catch(() => undefined);
+    return next;
+  }
+
+  #describe(): OutputOf<"describe"> {
+    const registry = this.#options.registry();
+    return { contract: "operator", contract_version: "1", ...this.#options.identity, models: registry.models.models.map(({ id }) => id), products: registry.liveProducts().map(({ id }) => id) };
+  }
+
+  #status(): OutputOf<"status"> {
+    const { queue, killSwitch, wall } = this.#options.store;
+    if (killSwitch.current()) return { state: "stopped" };
+    const due = queue.nextDue();
+    return { state: queue.runsIn("running").length > 0 || (due && due <= wall()) ? "working" : "idle" };
+  }
+
+  async #start(input: InputOf<"start_session">, info: CallInfo): Promise<OutputOf<"start_session">> {
+    const { store, loop, box, log } = this.#options;
+    const { sessions, killSwitch } = store;
+    const { run_id: runId, world, ...rest } = input;
+    // The token is left out, so no copy of it, not even a hash, stays with the answer.
+    const request = { ...rest, run_id: runId, world: { ...world, operator_token: undefined } };
+    const earlier = this.#repeat(runId, "start_session", runId, request);
+    if (earlier) return earlier as OutputOf<"start_session">;
+    // The simulation has given this start up. Opening it now would end the session that may have replaced it.
+    if (info.deadline !== undefined && store.wall().getTime() >= info.deadline) throw new CallRefusedError("deadline_exceeded", "start_session arrived after its deadline; nothing was started");
+
+    log.registerSecret(world.operator_token);
+    const problem = worldProblem(world.mcp_url, world.expires_at, store.wall());
+    const virtualNow = this.#time(input.virtual_now, "start_session");
+    const stop = killSwitch.ownerStop();
+    const answer = { accepted: true, ...(stop ? { message: "Accepted. The operator is stopped, so events are kept but not worked on until the owner resumes it." } : {}) };
+    await loop.hold(HOLD_MS, () => {
+      sessions.open({ runId, request, worldUrl: world.mcp_url, worldToken: box.seal(world.operator_token), worldProblem: problem, virtualNow },
+        () => sessions.remember(runId, "start_session", runId, request, answer));
+    });
+    log.info("session opened", { session: runId, virtual_now: virtualNow?.toISOString() ?? null, world: problem ?? "usable" });
+    if (stop) log.warn("the session is open, but the kill switch is on; the owner has to resume", { stop: stop.id });
+    return answer;
+  }
+
+  async #deliver(input: InputOf<"deliver">, info: CallInfo): Promise<OutputOf<"deliver">> {
+    const { store, loop, log, readable } = this.#options;
+    const { event_id: eventId, kind, payload } = input;
+    const session = this.#sessionOf(info);
+    if (!session) {
+      log.warn("event without a session; it was not kept", { event: eventId, kind });
+      return { event_id: eventId, status: "ignored", summary: "No session is open." };
+    }
+    const earlier = this.#repeat(session.run_id, "deliver", eventId, input);
+    if (earlier) return earlier as OutputOf<"deliver">;
+    if (session.state === "ended") return { event_id: eventId, status: "ignored", summary: "This session is over." };
+
+    const virtualNow = this.#time(input.virtual_now, "deliver");
+    const answer = this.#receipt(eventId, kind, readable.includes(kind));
+    store.db.tx(() => {
+      store.sessions.advance(virtualNow);
+      // A tick only says what time it is. Work that is planned for that time becomes due by itself.
+      if (kind !== "tick") store.queue.accept({ source: MARKET_SOURCE, eventId, kind, payload: { payload } }, { workflow: MARKET_WORKFLOW, maxAttempts: 5 });
+      store.sessions.remember(session.run_id, "deliver", eventId, input, answer);
+    });
+    loop.wake();
+    log.info("event stored", { event: eventId, kind, status: answer.status });
+    return answer;
+  }
+
+  #receipt(eventId: string, kind: string, readable: boolean): OutputOf<"deliver"> {
+    if (kind === "tick") return { event_id: eventId, status: "handled" };
+    if (this.#options.store.killSwitch.current()) return { event_id: eventId, status: "deferred", summary: "Stored. The operator is stopped." };
+    if (!readable) return { event_id: eventId, status: "deferred", summary: `Stored. This operator does not work on ${kind.slice(0, 60)} events yet.` };
+    return { event_id: eventId, status: "accepted", summary: "Stored. The work on it has been queued." };
+  }
+
+  /** Applied however late the call arrives, and also without a session. */
+  #engage(input: InputOf<"stop">, info: CallInfo): void {
+    const { sessions, killSwitch, db } = this.#options.store;
+    const session = this.#sessionOf(info);
+    // A stop of an earlier run, which has nothing left that could write, must not end the current one.
+    if (session?.state === "ended" || sessions.answered(session?.run_id ?? "", "stop", input.stop_id, input)) return;
+    db.tx(() => {
+      sessions.stop(input.reason);
+      killSwitch.stop(session ? `the simulation of session ${session.run_id}` : "the simulation", input.reason);
+    });
+    this.#options.log.warn("stopped by the simulation", { session: session?.run_id ?? null, stop: input.stop_id });
+  }
+
+  async #stop(input: InputOf<"stop">, info: CallInfo): Promise<OutputOf<"stop">> {
+    const { loop, store: { sessions, db, actions } } = this.#options;
+    const session = this.#sessionOf(info);
+    const scope = session?.run_id ?? "";
+    const earlier = this.#repeat(scope, "stop", input.stop_id, input);
+    if (earlier) return earlier as OutputOf<"stop">;
+    if (session?.state === "ended") return { stopped: true };
+    // Whatever was being sent gets a moment to end, so that the count is right.
+    return loop.hold(HOLD_MS, () => db.tx(() => {
+      sessions.advance(this.#time(input.virtual_now, "stop"));
+      const answer = { stopped: true, open_actions: actions.inState("in_progress", "uncertain", "needs_owner").length };
+      sessions.remember(scope, "stop", input.stop_id, input, answer);
+      return answer;
+    }));
+  }
+
+  /** The session a call is for. An unknown run in the envelope means the current one: nobody says that it repeats run_id. */
+  #sessionOf({ runId }: CallInfo): SessionRow | undefined {
+    const { sessions } = this.#options.store;
+    return (runId ? sessions.byRun(runId) : undefined) ?? sessions.current();
+  }
+
+  #repeat(session: string, tool: AnsweredTool, key: string, request: unknown): Record<string, unknown> | undefined {
+    const known = this.#options.store.sessions.answered(session, tool, key, request);
+    if (known) this.#options.log[known.same ? "info" : "warn"](known.same ? "repeated call; first answer returned" : "repeated call with other content; first answer returned", { tool, key });
+    return known?.answer;
+  }
+
+  #time(value: string, tool: string): Date | null {
+    const at = Date.parse(value);
+    if (Number.isFinite(at)) return new Date(at);
+    this.#options.log.warn("virtual_now cannot be read; business time stays as it is", { tool });
+    return null;
+  }
+}
