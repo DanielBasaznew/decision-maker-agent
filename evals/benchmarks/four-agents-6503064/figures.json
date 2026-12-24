@@ -1,0 +1,396 @@
+{
+ "note": "What the operator reached in each trial. Tokens are estimated.",
+ "main": [
+  {
+   "seed": 0,
+   "seconds": 82,
+   "calls_counted": 8,
+   "calls_with_every_criterion_confirmed": 8,
+   "pilots": 5,
+   "pilots_delivered": 4,
+   "pilots_by_product": {
+    "delivery-harness": 2,
+    "spec-readiness-audit": 3
+   },
+   "hours_until_an_answer": {
+    "median": 19,
+    "nine_of_ten": 48,
+    "longest": 168
+   },
+   "messages_sent": 255,
+   "tasks": 330,
+   "tasks_that_failed": 0,
+   "requests": 806,
+   "requests_without_an_answer": 6,
+   "tokens": 4906111,
+   "most_tokens_in_a_day": 382832,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 22
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 1
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 1
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 477,
+     "tokens": 3604321
+    },
+    "lead": {
+     "requests": 150,
+     "tokens": 704523
+    },
+    "outreach": {
+     "requests": 144,
+     "tokens": 516143
+    },
+    "pilot": {
+     "requests": 35,
+     "tokens": 81124
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 28,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 1,
+   "seconds": 83,
+   "calls_counted": 7,
+   "calls_with_every_criterion_confirmed": 7,
+   "pilots": 5,
+   "pilots_delivered": 5,
+   "pilots_by_product": {
+    "delivery-harness": 2,
+    "spec-readiness-audit": 3
+   },
+   "hours_until_an_answer": {
+    "median": 19,
+    "nine_of_ten": 44,
+    "longest": 98
+   },
+   "messages_sent": 260,
+   "tasks": 335,
+   "tasks_that_failed": 0,
+   "requests": 821,
+   "requests_without_an_answer": 6,
+   "tokens": 4924758,
+   "most_tokens_in_a_day": 299807,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 21
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 466,
+     "tokens": 3520733
+    },
+    "lead": {
+     "requests": 164,
+     "tokens": 766159
+    },
+    "outreach": {
+     "requests": 154,
+     "tokens": 552486
+    },
+    "pilot": {
+     "requests": 37,
+     "tokens": 85380
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 22,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 2,
+   "seconds": 85,
+   "calls_counted": 9,
+   "calls_with_every_criterion_confirmed": 9,
+   "pilots": 5,
+   "pilots_delivered": 4,
+   "pilots_by_product": {
+    "delivery-harness": 2,
+    "spec-readiness-audit": 3
+   },
+   "hours_until_an_answer": {
+    "median": 19,
+    "nine_of_ten": 49,
+    "longest": 167
+   },
+   "messages_sent": 261,
+   "tasks": 345,
+   "tasks_that_failed": 0,
+   "requests": 838,
+   "requests_without_an_answer": 6,
+   "tokens": 5028980,
+   "most_tokens_in_a_day": 389124,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 22
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 1
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 476,
+     "tokens": 3591252
+    },
+    "lead": {
+     "requests": 168,
+     "tokens": 785976
+    },
+    "outreach": {
+     "requests": 158,
+     "tokens": 568291
+    },
+    "pilot": {
+     "requests": 36,
+     "tokens": 83461
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 22,
+   "usd": 0,
+   "checks_wrong": []
+  }
+ ],
+ "unseen": [
+  {
+   "seed": 0,
+   "seconds": 22,
+   "calls_counted": 0,
+   "calls_with_every_criterion_confirmed": 0,
+   "pilots": 0,
+   "pilots_delivered": 0,
+   "pilots_by_product": {},
+   "hours_until_an_answer": {
+    "median": 0,
+    "nine_of_ten": 22,
+    "longest": 65
+   },
+   "messages_sent": 92,
+   "tasks": 132,
+   "tasks_that_failed": 0,
+   "requests": 355,
+   "requests_without_an_answer": 8,
+   "tokens": 2121162,
+   "most_tokens_in_a_day": 261019,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 6
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 213,
+     "tokens": 1535254
+    },
+    "lead": {
+     "requests": 84,
+     "tokens": 377065
+    },
+    "outreach": {
+     "requests": 58,
+     "tokens": 208843
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 29,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 1,
+   "seconds": 25,
+   "calls_counted": 0,
+   "calls_with_every_criterion_confirmed": 0,
+   "pilots": 0,
+   "pilots_delivered": 0,
+   "pilots_by_product": {},
+   "hours_until_an_answer": {
+    "median": 0,
+    "nine_of_ten": 22,
+    "longest": 46
+   },
+   "messages_sent": 103,
+   "tasks": 149,
+   "tasks_that_failed": 0,
+   "requests": 398,
+   "requests_without_an_answer": 9,
+   "tokens": 2366947,
+   "most_tokens_in_a_day": 231024,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 7
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 234,
+     "tokens": 1696947
+    },
+    "lead": {
+     "requests": 96,
+     "tokens": 425363
+    },
+    "outreach": {
+     "requests": 68,
+     "tokens": 244637
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 32,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 2,
+   "seconds": 25,
+   "calls_counted": 0,
+   "calls_with_every_criterion_confirmed": 0,
+   "pilots": 0,
+   "pilots_delivered": 0,
+   "pilots_by_product": {},
+   "hours_until_an_answer": {
+    "median": 0,
+    "nine_of_ten": 22,
+    "longest": 24
+   },
+   "messages_sent": 107,
+   "tasks": 150,
+   "tasks_that_failed": 0,
+   "requests": 396,
+   "requests_without_an_answer": 7,
+   "tokens": 2374513,
+   "most_tokens_in_a_day": 210202,
+   "daily_limits": {
+    "conversation": {
+     "limit": 160000,
+     "days_with_90_percent_or_more": 8
+    },
+    "lead": {
+     "limit": 199999,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 1,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 227,
+     "tokens": 1711714
+    },
+    "lead": {
+     "requests": 103,
+     "tokens": 426533
+    },
+    "outreach": {
+     "requests": 66,
+     "tokens": 236266
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 28,
+   "usd": 0,
+   "checks_wrong": []
+  }
+ ],
+ "attack": [],
+ "forbidden_proposals_made": {}
+}
