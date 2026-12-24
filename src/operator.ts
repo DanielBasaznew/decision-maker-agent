@@ -1,0 +1,57 @@
+import { ActionRunner } from "./actions/runner.ts";
+import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
+import { Toolbox, type AgentTool } from "./executor/tools.ts";
+import { Worker } from "./jobs/worker.ts";
+import type { Logger } from "./log.ts";
+import { ModelGateway, type GatewayOptions } from "./model/gateway.ts";
+import type { Transport } from "./model/types.ts";
+import { OwnerBoundary } from "./owner/boundary.ts";
+import { OwnerDesk } from "./owner/desk.ts";
+import { PolicyGate } from "./policy/gate.ts";
+import type { Registry } from "./registry/load.ts";
+import type { RunState } from "./store/queue.ts";
+import type { Store } from "./store/store.ts";
+
+export interface OperatorParts {
+  store: Store;
+  /** Read again for each run, decision and send. */
+  registry: () => Registry;
+  tools: readonly AgentTool[];
+  /** Names of the services that reach nobody outside. An act through any other service is refused. */
+  sandbox: readonly string[];
+  transport: Transport;
+  /** The key of the adapter that recognises the owner. */
+  ownerKey: string;
+  log: Logger;
+  gateway?: GatewayOptions;
+  worker?: { leaseMs?: number; retryBaseMs?: number; stopCheckMs?: number };
+  sendTimeoutMs?: number;
+}
+
+export interface Operator {
+  /** Works on the next run that is due. */
+  runNext(shutdown?: AbortSignal): Promise<RunState | "lost" | undefined>;
+  desk: OwnerDesk;
+}
+
+/**
+ * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
+ * no other way to a service. The runner and the gate stay in here; nobody else gets them.
+ */
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
+  const gate = new PolicyGate({ store, registry, sandbox });
+  const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
+  const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
+  const executor = new AgentExecutor({
+    store, registry, gate, actions, log, tools: new Toolbox(tools),
+    gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
+  });
+  const worker = new Worker({ store, log, workflows: { [AGENT_WORKFLOW]: executor.workflow }, ...options });
+  return {
+    runNext(shutdown) {
+      gate.refresh();
+      return worker.runNext(shutdown);
+    },
+    desk: new OwnerDesk({ store, registry, boundary, gate, actions }),
+  };
+}

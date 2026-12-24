@@ -3,7 +3,7 @@ import { TIERS, type Agent, type Claim, type Owner, type Product, type RegistryD
 /**
  * Situations that some business-wide rule must cover, and the loosest outcome that rule may give. The registry chooses the
  * actual outcome and may be stricter. Everything else is the owner's to change in the registry: wording, limits, prices,
- * discount authority, extra rules. This proves that the configuration states the policy; the policy gate (Step 11) must enforce it.
+ * discount authority, extra rules. This proves that the configuration states the policy; src/policy/ enforces it.
  */
 export const MANDATORY_POLICIES: Record<string, { loosest: Tier; appliesTo: Rule["applies_to"][number] }> = {
   // Safety limits. The assignment or the approved safety design fixes these outcomes, so no owner setting can lift them.

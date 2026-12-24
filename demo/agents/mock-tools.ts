@@ -1,4 +1,4 @@
-// Stand-ins for the tools of Steps 11 to 15, for the tests and the demonstration. They work on invented data only. What they
+// Stand-ins for the tools of Steps 12 to 15, for the tests and the demonstration. They work on invented data only. What they
 // send goes to a mock service on this machine.
 import * as z from "zod";
 import type { ExternalService } from "../../src/actions/service.ts";
@@ -8,6 +8,7 @@ import type { Agreement } from "../../src/memory/memory.ts";
 import type { Entry } from "../../src/memory/schema.ts";
 import { passagesOf, renderMessage, type Passage } from "../../src/messages/wording.ts";
 import type { Registry } from "../../src/registry/load.ts";
+import { setOptOut } from "../../src/tools/opt-out.ts";
 import { fingerprint } from "../../src/util.ts";
 
 const nothing = z.strictObject({});
@@ -64,10 +65,7 @@ export function mockTools(service: ExternalService): AgentTool[] {
       id: "draft_message", description: "Notes a draft. It is not sent.", does: "record", input: z.strictObject({ text }),
       record: ({ text }, scope) => `Noted as ${scope.session.write({ kind: "risk", key: `draft-${fingerprint(scope.event).slice(0, 12)}`, value: { text, status: "open" }, ...learned(scope), keepBoth: true }).id}.`,
     }),
-    defineTool({
-      id: "set_opt_out", description: "Records that the person of the message, or with null the whole team, wants no more messages.", does: "record", input: z.strictObject({ person: slug.nullable() }),
-      record: ({ person }, { session, event }) => { session.optOut(person, { event }); return "The opt-out is recorded."; },
-    }),
+    setOptOut,
     // Outside
     message("ask_discovery_question", "Asks the prospect one question."),
     message("send_message", "Sends a first message or a follow-up to the prospect."),

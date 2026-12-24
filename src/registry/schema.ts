@@ -56,6 +56,8 @@ export const OwnerSchema = z.strictObject({
   /** The only place these numbers live. Rule texts refer to them as {limits.…}. */
   limits: z.strictObject({
     pre_approved_discount_percent: z.number().min(0).max(100),
+    /** Business time. How long a request waits for the owner, and then again how long a yes may be used. */
+    approval_valid_hours: count,
     contact: z.strictObject({ first_messages: count, follow_ups: z.int().nonnegative(), minimum_days_between: count }),
     model: z.strictObject({
       tokens_per_day: count,

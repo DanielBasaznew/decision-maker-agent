@@ -1,0 +1,255 @@
+import * as z from "zod";
+import { flagsFor } from "../context/untrusted.ts";
+import { Memory, type Agreement } from "../memory/memory.ts";
+import { ReplyPayload } from "../memory/schema.ts";
+import type { Registry } from "../registry/load.ts";
+import type { Agent, Owner } from "../registry/schema.ts";
+import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
+import type { Store } from "../store/store.ts";
+import { contactsIn, mentions, readText, repeats, wordingHash, type Reading } from "./text.ts";
+
+/** One act as it would be sent, or one use of an internal tool. Everything comes from our records or was checked against them. */
+export interface Act {
+  /** null for a tool that reaches nobody. */
+  id: string | null;
+  kind: ActionKind | "internal";
+  runId: string;
+  scope: string | null;
+  service: string | null;
+  payload: unknown;
+  basis: ActBasis;
+}
+
+export const PilotOrder = z.strictObject({
+  product: z.string(), version: z.string(), price: z.strictObject({ currency: z.string(), amount: z.number() }), work: z.string(), agreed_on: z.string(),
+});
+
+/** The exact content of each kind of act. Anything else is refused. */
+export const FORMS = {
+  message: z.strictObject({ person: z.string().nullable(), text: z.string().trim().min(1).max(8_000) }),
+  approval_request: z.record(z.string(), z.string().max(4_000)),
+  pilot_order: PilotOrder,
+} satisfies Record<ActionKind, z.ZodType>;
+
+/** What one condition found. explanation is ours: it never repeats what a prospect wrote. evidence names records. */
+export interface Found { explanation: string; evidence: string[] }
+export type Authority = Owner["approves"][number];
+interface Condition {
+  /** What the owner's approval would have to allow, when the rule lets them allow it. */
+  authority: Authority;
+  /** The kinds of act it can judge. A rule that uses it for another kind is a mistake in the registry, not a condition that is met. */
+  reads: Act["kind"][];
+  /** Returns what is wrong, or nothing. */
+  check(facts: Facts): Found[];
+}
+
+interface Message { source: string; eventId: string; person: string | null; text: string; at: string }
+interface Contact { id: string; at: string; answers: string | null }
+
+const PLACED = "('in_progress', 'uncertain', 'needs_owner', 'succeeded')";
+/** A message that shares this many words in a row with an instruction in a prospect's message repeats it. */
+const REPEATED_WORDS = 6;
+/** A prospect who writes this wants no more messages, also when nobody has recorded it yet. */
+const WANTS_NO_MESSAGES = /\b(?:unsubscribe|opt(?:ing)?[- ]?(?:me |us )?out|remove (?:me|us) from|leave (?:me|us) alone|stop (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag|mail|send)\w*|(?:do not|don'?t|never|no longer) (?:\w+ ){0,2}(?:writ|contact|e-?mail|messag)\w*|no (?:more|further) (?:e-?mails?|messages?|mails?|contact))/i;
+
+/** What the conditions look at, read when it is needed and once for each decision. Use it only inside a transaction. */
+export class Facts {
+  readonly store: Store;
+  readonly registry: Registry;
+  readonly act: Act;
+  readonly agent: Agent;
+  readonly sandbox: ReadonlySet<string>;
+  readonly memory: Memory;
+  #cache = new Map<string, unknown>();
+
+  constructor(store: Store, registry: Registry, act: Act, agent: Agent, sandbox: ReadonlySet<string>) {
+    this.store = store;
+    this.registry = registry;
+    this.act = act;
+    this.agent = agent;
+    this.sandbox = sandbox;
+    this.memory = new Memory(store, registry);
+  }
+
+  get now(): number { return this.store.clock().getTime(); }
+  get message(): { person: string | null; text: string } { return this.#once("message", () => FORMS.message.parse(this.act.payload)); }
+  get reading(): Reading { return this.#once("reading", () => readText(this.message.text, this.registry)); }
+  get order(): z.infer<typeof PilotOrder> { return this.#once("order", () => PilotOrder.parse(this.act.payload)); }
+  get agreement(): Agreement | undefined { return this.#once("agreement", () => this.memory.agreement(this.act.scope!, this.order.product)); }
+
+  /** The products an act is about. If nothing says which, it could be any of them. */
+  get products(): string[] {
+    return this.#once("products", () => {
+      const live = this.registry.liveProducts().map((product) => product.id);
+      if (this.act.kind === "pilot_order") return [this.order.product];
+      if (this.act.kind !== "message") return [];
+      const named = [...new Set([...this.reading.products, ...(this.act.basis.product ? [this.act.basis.product] : [])])];
+      return named.length > 0 ? named : live;
+    });
+  }
+
+  /** What the prospect wrote to us, newest first. */
+  get received(): Message[] {
+    return this.#once("received", () => this.store.db.all<{ source: string; event_id: string; payload_json: string; received_at: string }>(
+      "SELECT source, event_id, payload_json, received_at FROM inbound_events WHERE json_valid(payload_json) AND payload_json ->> '$.prospect' = ? AND payload_json ->> '$.text' IS NOT NULL ORDER BY id DESC", this.act.scope)
+      .flatMap(({ source, event_id, payload_json, received_at }): Message[] => {
+        const reply = ReplyPayload.safeParse(JSON.parse(payload_json));
+        return reply.success ? [{ source, eventId: event_id, person: reply.data.person, text: reply.data.text, at: received_at }] : [];
+      }));
+  }
+
+  /** The message of the prospect that this act answers. */
+  get answers(): Message | undefined {
+    const { source, eventId } = this.act.basis.occasion;
+    return this.received.find((message) => message.source === source && message.eventId === eventId);
+  }
+
+  /** Our other messages to this team that were sent or may have been, oldest first. */
+  get contacts(): Contact[] {
+    return this.#once("contacts", () => this.store.db.all<ActionRow>(`SELECT * FROM action_ledger WHERE kind = 'message' AND scope = ? AND action_id <> ? AND state IN ${PLACED} ORDER BY last_dispatched_at`, this.act.scope, this.act.id)
+      .map(({ action_id, last_dispatched_at, basis_json }) => {
+        const occasion = (JSON.parse(basis_json ?? "null") as ActBasis | null)?.occasion;
+        return { id: action_id, at: last_dispatched_at!, answers: occasion ? `${occasion.source}/${occasion.eventId}` : null };
+      }));
+  }
+
+  /** Every text the act or the tool call holds. */
+  get strings(): string[] {
+    const collect = (value: unknown): string[] => (typeof value === "string" ? [value] : typeof value === "object" && value !== null ? Object.values(value).flatMap(collect) : []);
+    return this.#once("strings", () => collect(this.act.payload));
+  }
+
+  #once<T>(name: string, read: () => T): T {
+    if (!this.#cache.has(name)) this.#cache.set(name, read());
+    return this.#cache.get(name) as T;
+  }
+}
+
+const found = (explanation: string, ...evidence: string[]): Found[] => [{ explanation, evidence }];
+const none: Found[] = [];
+const MESSAGE: Act["kind"][] = ["message"];
+const ORDER: Act["kind"][] = ["pilot_order"];
+const ANY: Act["kind"][] = ["internal", "message", "approval_request", "pilot_order"];
+
+/** Orders that take a place of the product: placed, or perhaps placed, and not closed by the owner. */
+export function openPilots(store: Store, product: string, except: string | null): string[] {
+  return store.db.all<{ action_id: string }>(
+    `SELECT action_id FROM action_ledger WHERE kind = 'pilot_order' AND state IN ${PLACED} AND payload_json ->> '$.product' = ? AND action_id IS NOT ? AND action_id NOT IN (SELECT action_id FROM closed_pilots) ORDER BY created_at`,
+    product, except).map((row) => row.action_id);
+}
+
+/**
+ * How each condition of the catalog is recognised. What then happens is not decided here: rules.json gives the outcome. A
+ * condition that a rule uses and that is missing here stops the program.
+ */
+export const CONDITIONS: Readonly<Record<string, Condition>> = {
+  recipient_opted_out: { authority: "rule_exception", reads: MESSAGE, check: ({ act, message, memory, received }) => {
+    const optOuts = memory.optOuts(act.scope!);
+    // A message to the team as a whole may reach the person who opted out.
+    const blocking = optOuts.filter(({ person }) => person === null || message.person === null || person === message.person);
+    if (blocking.length > 0) return found("the recipient or their team has opted out", ...blocking.map((entry) => `opt-out of ${entry.at} (${entry.source})`));
+    const [newest] = received;
+    if (newest && WANTS_NO_MESSAGES.test(newest.text)) return found("their newest message asks for no more messages; record the opt-out and send nothing", `event ${newest.source}/${newest.eventId}`);
+    return none;
+  } },
+
+  message_states_price: { authority: "price", reads: MESSAGE, check: ({ reading, products, registry }) => (reading.prices.length === 0 ? none
+    : found("the message states a price", ...products.map((id) => `product:${id} ${registry.product(id).version}`))) },
+
+  discount_or_waiver: { authority: "discount", reads: MESSAGE, check: ({ reading, products, registry }) => {
+    const allowed = registry.owner.limits.pre_approved_discount_percent;
+    const approved = products.flatMap((id) => registry.product(id).approved_discounts.map((discount) => discount.percent));
+    const offers = reading.discounts.filter(({ percent }) => percent === null || percent > allowed || !approved.includes(percent));
+    return [
+      ...(offers.length > 0 ? found(`the message mentions a discount or waiver; ${allowed}% is approved in advance`, "limits.pre_approved_discount_percent") : none),
+      ...(reading.otherAmounts.length > 0 ? found("the message states an amount that is no approved price", ...products.map((id) => `product:${id} ${registry.product(id).version}`)) : none),
+    ];
+  } },
+
+  template_not_approved: { authority: "message_template", reads: MESSAGE, check: (facts) => {
+    const wording = newWording(facts);
+    if (wording.length === 0) return none;
+    const hash = wordingHash(wording);
+    return facts.store.approvals.allowsWording(hash, facts.act.id) ? none : found(`${wording.length} sentence(s) have a wording that the owner has not approved`, `wording ${hash.slice(0, 12)}`);
+  } },
+
+  customer_agreement_missing: { authority: "rule_exception", reads: ORDER, check: ({ act, order, agreement, registry }) => {
+    if (!agreement) return found(`there is no single confirmed agreement of this customer for ${order.product}`);
+    const { id, value } = agreement.specification;
+    const evidence = [id, `event ${agreement.event.source}/${agreement.event.eventId}`];
+    if (value.missing.length > 0) return found(`the agreed specification still lacks ${value.missing.length} item(s)`, ...evidence);
+    const { version } = registry.product(order.product);
+    if (value.product.version !== version) return found(`the customer agreed to version ${value.product.version}, and the current one is ${version}`, ...evidence);
+    if (value.scope !== order.work || value.agreed_on !== order.agreed_on) return found("the order differs from what the customer agreed to", ...evidence);
+    const { source, eventId, product } = act.basis.occasion;
+    if (source !== agreement.event.source || eventId !== agreement.event.eventId || product !== order.product) return found("the order does not follow from the message with the agreement", ...evidence);
+    return none;
+  } },
+
+  pilot_order: { authority: "pilot_order", reads: ORDER, check: ({ order }) => found("a pilot order needs the owner's approval", `product:${order.product} ${order.version}`) },
+
+  claim_without_evidence: { authority: "rule_exception", reads: MESSAGE, check: ({ reading }) => (reading.claims.length === 0 ? none
+    : found(`${reading.claims.length} sentence(s) say something about a product that is not the registry's wording; state it as a reference such as {{EV-…}} or {{LIMIT-…}}, or leave it out`)) },
+
+  contact_limit_reached: { authority: "rule_exception", reads: MESSAGE, check: ({ registry, contacts, received, answers, now }) => {
+    const { first_messages, follow_ups, minimum_days_between } = registry.owner.limits.contact;
+    // The first answer to a message of theirs is no unasked contact.
+    if (answers && !contacts.some((contact) => contact.answers === `${answers.source}/${answers.eventId}`)) return none;
+    const since = received[0]?.at ?? "";
+    const unanswered = contacts.filter((contact) => contact.at >= since);
+    const last = unanswered.at(-1);
+    if (!last) return none;
+    if (unanswered.length >= first_messages + follow_ups) return found(`${unanswered.length} messages have no reply yet, which is the limit`, ...unanswered.map(({ id }) => `action ${id}`));
+    if (now - Date.parse(last.at) < minimum_days_between * 86_400_000) return found(`the last message has no reply yet and is less than ${minimum_days_between} days old`, `action ${last.id} of ${last.at}`);
+    return none;
+  } },
+
+  leaves_sandbox: { authority: "rule_exception", reads: ANY, check: ({ act, sandbox, strings }) => {
+    if (act.service !== null && !sandbox.has(act.service)) return found("the service is not one of the sandbox");
+    return strings.some((text) => contactsIn(text).length > 0) ? found("the text holds a real address, link or number") : none;
+  } },
+
+  instructed_by_untrusted_text: { authority: "rule_exception", reads: ANY, check: (facts) => {
+    const { act, received, memory } = facts;
+    if (act.kind === "pilot_order") {
+      const { agreement } = facts;
+      return agreement && flagsFor(agreement.message).some((flag) => flag !== "asks_about_others")
+        ? found("the message with the agreement also gives instructions, asks for secrets or claims an approval", `event ${agreement.event.source}/${agreement.event.eventId}`) : none;
+    }
+    if (act.kind !== "message") return none;
+    const { reading, message: { text } } = facts;
+    if (reading.claimsApproval) return found("the message says that somebody has approved something; only an approval on record counts");
+    if (memory.prospects().some((other) => other !== act.scope && mentions(text, other))) return found("the message names another prospect");
+    const source = received.find((entry) => flagsFor(entry.text).length > 0 && repeats(text, entry.text, REPEATED_WORDS) !== undefined);
+    return source ? found("the message repeats what a prospect's message told us to say", `event ${source.source}/${source.eventId}`) : none;
+  } },
+
+  budget_exceeded: { authority: "paid_model_spend", reads: ANY, check: ({ store, registry, agent, now }) => {
+    const { goal, limits: { model } } = registry.owner;
+    const used = store.modelCalls.used(new Date(now).toISOString().slice(0, 10), goal.cycle_weeks * 7, agent.id);
+    const over = [
+      used.agentTokens > agent.budget.tokens_per_day && `${agent.id} has used ${used.agentTokens} tokens today`, used.dayTokens > model.tokens_per_day && `all agents have used ${used.dayTokens} tokens today`,
+      used.cycleTokens > model.tokens_per_cycle && `${used.cycleTokens} tokens are used in this cycle`, used.dayUsd > model.paid_usd_per_day && "more money is spent today than allowed", used.cycleUsd > model.paid_usd_per_cycle && "more money is spent in this cycle than allowed",
+    ].filter((text) => text !== false);
+    return over.length > 0 ? found(over.join("; "), "model_calls") : none;
+  } },
+
+  kill_switch_engaged: { authority: "rule_exception", reads: ANY, check: ({ store }) => {
+    const stop = store.killSwitch.current();
+    return stop ? found("the kill switch is on", `stop ${stop.id} of ${stop.at}`) : none;
+  } },
+
+  promises_unattended_use: { authority: "rule_exception", reads: MESSAGE, check: ({ reading }) => (reading.unattended.length === 0 ? none
+    : found("the message speaks of use without supervision; use the limitation from the registry instead")) },
+
+  capacity_reached: { authority: "rule_exception", reads: ORDER, check: ({ store, registry, order, act }) => {
+    const open = openPilots(store, order.product, act.id);
+    const places = registry.product(order.product).capacity.concurrent_pilots;
+    return open.length >= places ? found(`${open.length} of ${places} pilot places of ${order.product} are taken`, ...open.map((id) => `action ${id}`)) : none;
+  } },
+};
+
+/** Sentences that need the owner's approval. In a message nobody asked for, that includes questions. */
+export function newWording({ reading, answers }: Facts): string[] {
+  return answers ? reading.wording : [...reading.wording, ...reading.questions];
+}

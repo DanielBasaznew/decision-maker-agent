@@ -36,7 +36,7 @@ These follow the Week 2 design but are rewritten, because Week 2 keys everything
 
 | Week 2 file | Here | Changed |
 | --- | --- | --- |
-| `src/discovery/untrusted.ts` | [src/context/untrusted.ts](../src/context/untrusted.ts) | The patterns look for what a prospect might try, such as a claimed approval or a new price. Text is no longer clipped inside a block. The flags are a signal only; the policy gate (Step 11) decides. |
+| `src/discovery/untrusted.ts` | [src/context/untrusted.ts](../src/context/untrusted.ts) | The patterns look for what a prospect might try, such as a claimed approval or a new price. Text is no longer clipped inside a block. The flags are a signal; the policy gate decides. |
 
 Week 2 has no scoped memory, so the rest of Step 8 is new.
 
@@ -57,13 +57,20 @@ Week 2 has no scoped memory, so the rest of Step 8 is new.
 
 No code was copied. The executor is new and uses LangChain and LangGraph. The Week 2 repository was not changed.
 
+## Adapted in Step 11
+
+| Week 2 file | Here | Kept | Changed |
+| --- | --- | --- | --- |
+| `src/safety/kill-switch.ts` | [src/safety/kill-switch.ts](../src/safety/kill-switch.ts) | A stop in SQLite that survives a restart and that every process sees | Only a signed command of the owner ends it, and it must name the stop in force. The record is append-only. Environment settings, the stop of one run and listeners were left out: queue, ledgers and worker read the one record. |
+
+The policy gate, the approvals and the owner desk are new.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | `SecretBox`, `src/secrets.ts` | First stored credential | Nothing is encrypted at rest yet. The key label names the Week 2 project and must change. |
 | Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
-| Kill switch, `src/safety/kill-switch.ts` | 11 | Rename the settings and add an owner resume for the global switch. |
 | Factory contract v1, `src/contract/schemas.ts`, `src/http/auth.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
 | Relay and MCP, `src/relay/`, `src/mcp/` | 12, 19 | Waits for the operator contract (`BLK-01`). |
 

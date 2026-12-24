@@ -8,6 +8,7 @@ import { Toolbox } from "../../src/executor/tools.ts";
 import { Worker } from "../../src/jobs/worker.ts";
 import { ModelGateway } from "../../src/model/gateway.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
+import { assembleOperator } from "../../src/operator.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
 import type { Receipt } from "../../src/store/actions.ts";
@@ -25,7 +26,7 @@ export type AgentCrash =
   | number;
 /** Long enough for a busy computer: a process that cannot renew in time loses its run, and the counts below change. */
 export const LEASE_MS = 1500;
-export interface AgentTask { path: string; service: string; provider: string; options: MockOptions; crash?: AgentCrash | undefined; owner?: "asked" | "approved" }
+export interface AgentTask { path: string; service: string; provider: string; options: MockOptions; crash?: AgentCrash | undefined; owner?: "asked" | "approved"; /** With it, the real operator runs: policy gate, approvals and kill switch. */ ownerKey?: string }
 
 const print = (value: unknown) => process.stdout.write(JSON.stringify(value) + "\n");
 /** SIGKILL cannot be caught: no cleanup, no rollback code and no finally block runs. */
@@ -71,16 +72,22 @@ db.run = (sql, ...values) => {
   return run(sql, ...values);
 };
 
+const tools = mockTools(remote(task));
+const options = { leaseMs: LEASE_MS, retryBaseMs: 50 };
+const transport = new OpenAiTransport(task.provider, "test-key");
 const executor = new AgentExecutor({
-  store, registry: () => loadRegistry("registries"), log: silent, tools: new Toolbox(mockTools(remote(task))),
-  gateway: (registry) => new ModelGateway({ registry, store, transport: new OpenAiTransport(task.provider, "test-key"), log: silent }),
+  store, registry: () => loadRegistry("registries"), log: silent, tools: new Toolbox(tools),
+  gateway: (registry) => new ModelGateway({ registry, store, transport, log: silent }),
   gate: { decide: ({ tool }) => (tool.id === "submit_pilot_order" && task.owner === "asked" ? { verdict: "wait", waitFor: "owner:order", reason: "the owner decides", stillWaiting: () => true } : { verdict: "allow" }) },
   actions: new ActionRunner(store, { authorize: () => { if (crash === "before_dispatch") die(); }, sendTimeoutMs: 5000 }),
 });
-const worker = new Worker({ store, workflows: { [AGENT_WORKFLOW]: executor.workflow }, log: silent, leaseMs: LEASE_MS, retryBaseMs: 50 });
+const worker = task.ownerKey
+  ? assembleOperator({ store, registry: () => loadRegistry("registries"), tools, sandbox: ["delivery"], transport, ownerKey: task.ownerKey, log: silent, worker: options })
+  : new Worker({ store, workflows: { [AGENT_WORKFLOW]: executor.workflow }, log: silent, ...options });
 for (const deadline = Date.now() + 15_000; Date.now() < deadline;) {
   const ended = await worker.runNext();
   if (ended) print({ ended });
+  if (store.killSwitch.current()) break;
   if (ended !== "queued" && store.queue.runsIn("queued").length + store.queue.runsIn("running").length === 0) break;
   await delay(20);
 }

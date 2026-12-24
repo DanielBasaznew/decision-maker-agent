@@ -23,7 +23,7 @@ export interface ExecutorOptions {
   gateway: (registry: Registry) => ModelGateway;
   memory?: (registry: Registry) => Memory;
   tools: Toolbox;
-  /** No default: nothing runs without a decision. Until Step 11 this is closedGate. */
+  /** No default: nothing runs without a decision. */
   gate: ToolGate;
   actions: ActionRunner;
   log: Logger;

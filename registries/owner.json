@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "First entry, from the approved business design (DEC-02, DEC-03, DEC-07)."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Approvals need an end (Step 11). 72 hours of business time is proposed by the implementation and still waits for the owner's confirmation. No other limit changed."
     }
   ],
   "id": "daniel-basaznew",
@@ -61,6 +67,7 @@
   ],
   "limits": {
     "pre_approved_discount_percent": 0,
+    "approval_valid_hours": 72,
     "contact": {
       "first_messages": 1,
       "follow_ups": 2,

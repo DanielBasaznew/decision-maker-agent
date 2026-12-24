@@ -1,0 +1,136 @@
+import type { ActionRunner } from "../actions/runner.ts";
+import type { ExternalService } from "../actions/service.ts";
+import { Memory } from "../memory/memory.ts";
+import type { Finding } from "../policy/decision.ts";
+import { capacityKey, type PolicyGate } from "../policy/gate.ts";
+import type { Registry } from "../registry/load.ts";
+import type { ActionRow, ActionState } from "../store/actions.ts";
+import { approvalKey, type ApprovalState, type Proposal } from "../store/approvals.ts";
+import type { RunState } from "../store/queue.ts";
+import type { Store } from "../store/store.ts";
+import type { SwitchRow } from "../safety/kill-switch.ts";
+import { errorMessage, fingerprint } from "../util.ts";
+import { NotOwnerError, OwnerProof, type OwnerBoundary, type OwnerCommand } from "./boundary.ts";
+
+export interface Answer { result: "done" | "repeated" | "refused"; note: string }
+
+/** A question for the owner, with everything they decide about. approve and reject have to name approval and proposal_sha256. */
+export interface OpenRequest { approval: string; proposal_sha256: string; proposal: Proposal; reasons: Finding[]; requested_at: string; expires_at: string }
+
+export interface Status {
+  stop: SwitchRow | null;
+  runs: Partial<Record<RunState, number>>;
+  waiting_for: Record<string, number>;
+  acts: Partial<Record<ActionState, number>>;
+  approvals: Partial<Record<ApprovalState, number>>;
+  /** Acts whose result is unknown. They are looked up or settled, and never sent again blindly. */
+  unclear: { action: string; kind: string; scope: string; state: ActionState; why: string | null }[];
+}
+
+/**
+ * Where the owner's commands arrive and where they see what is going on. A command takes effect once, in one transaction with
+ * its entry in the log. Everything it can do is listed in boundary.ts, and nothing else in the program can do it.
+ */
+export class OwnerDesk {
+  #store: Store;
+  #registry: () => Registry;
+  #boundary: OwnerBoundary;
+  #gate: PolicyGate;
+  #actions: ActionRunner;
+
+  constructor(parts: { store: Store; registry: () => Registry; boundary: OwnerBoundary; gate: PolicyGate; actions: ActionRunner }) {
+    this.#store = parts.store;
+    this.#registry = parts.registry;
+    this.#boundary = parts.boundary;
+    this.#gate = parts.gate;
+    this.#actions = parts.actions;
+  }
+
+  /** Never throws for a wrong command: the sender gets the reason, and the log keeps the attempt. */
+  receive(input: unknown): Answer {
+    const { db } = this.#store;
+    let hash = "unreadable";
+    let command: OwnerCommand | undefined;
+    try {
+      hash = fingerprint(input);
+      const verified = this.#boundary.verify(input);
+      command = verified.command;
+      this.#gate.refresh();
+      return db.tx((): Answer => {
+        const earlier = db.get<{ sha256: string }>("SELECT sha256 FROM owner_commands WHERE command_id = ? AND result = 'done'", command!.id);
+        if (earlier && earlier.sha256 !== hash) throw new Error("this command ID was already used for another command");
+        if (earlier) return this.#log(command, hash, { result: "repeated", note: "it already took effect; nothing was done again" });
+        // Logged first, so that two processes cannot both carry it out.
+        const answer = this.#log(command, hash, { result: "done", note: command!.name });
+        this.#carryOut(verified.proof, command!);
+        return answer;
+      });
+    } catch (error) {
+      if (error instanceof NotOwnerError || command) return db.tx(() => this.#log(command, hash, { result: "refused", note: errorMessage(error).slice(0, 300) }));
+      throw error;
+    }
+  }
+
+  #carryOut(proof: OwnerProof, { name }: OwnerCommand): void {
+    const { db, approvals, queue, killSwitch, actions } = this.#store;
+    if (name === "approve" || name === "reject") {
+      const { approval, proposal, reason } = OwnerProof.read(proof, name);
+      const row = approvals.get(approval);
+      if (row?.proposal_sha256 !== proposal) throw new Error("the request does not exist, or it is about another proposal");
+      const by = { owner: proof.owner, commandId: proof.commandId, note: reason };
+      if (!approvals.decide(approval, name === "approve" ? "approved" : "rejected", by, this.#registry().owner.limits.approval_valid_hours)) throw new Error(`the request is ${row.state}; it can no longer be decided this way`);
+      queue.resume(approvalKey(approval));
+    } else if (name === "stop") killSwitch.stop(proof.owner, OwnerProof.read(proof, name).reason, proof.commandId);
+    else if (name === "resume") killSwitch.resume(proof);
+    else if (name === "settle") this.#actions.resolve(proof);
+    else if (name === "lift_opt_out") new Memory(this.#store, this.#registry()).liftOptOut(proof);
+    else {
+      const { action, reason } = OwnerProof.read(proof, name);
+      const order = actions.get(action);
+      if (order?.kind !== "pilot_order" || order.state === "pending" || order.state === "failed") throw new Error("this is not a pilot that takes a place");
+      const { changes } = db.run("INSERT OR IGNORE INTO closed_pilots (action_id, reason, closed_by, command_id, at) VALUES (?, ?, ?, ?, ?)", action, reason, proof.owner, proof.commandId, this.#store.clock().toISOString());
+      if (changes === 0) throw new Error("this pilot is already closed");
+      queue.resume(capacityKey((JSON.parse(order.payload_json) as { product: string }).product));
+    }
+  }
+
+  #log(command: OwnerCommand | undefined, hash: string, answer: Answer): Answer {
+    this.#store.db.run("INSERT INTO owner_commands (command_id, sha256, name, result, note, at) VALUES (?, ?, ?, ?, ?, ?)",
+      command?.id ?? null, hash, command?.name ?? null, answer.result, answer.note, this.#store.wall().toISOString());
+    return answer;
+  }
+
+  // ---- Reading. All of it works while the kill switch is on. --------------------------------------
+
+  /** What waits for a decision, oldest first. */
+  requests(): OpenRequest[] {
+    return this.#store.approvals.inState("pending").filter((row) => row.proposal_json !== null && !this.#store.approvals.isExpired(row)).map((row) => ({
+      approval: row.approval_id, proposal_sha256: row.proposal_sha256, proposal: JSON.parse(row.proposal_json!) as Proposal, reasons: JSON.parse(row.reasons_json) as Finding[],
+      requested_at: row.requested_at, expires_at: row.expires_at,
+    }));
+  }
+
+  /** What the owner is told without being asked: acts at the level "act and notify", and requests that wait for a free place. */
+  notices(): { run: string; at: string; detail: Record<string, unknown> }[] {
+    return this.#store.db.all<{ run_id: string; business_at: string; detail_json: string }>("SELECT run_id, business_at, detail_json FROM trace_steps WHERE detail_json ->> '$.notify' = 1 ORDER BY id")
+      .map(({ run_id, business_at, detail_json }) => ({ run: run_id, at: business_at, detail: JSON.parse(detail_json) as Record<string, unknown> }));
+  }
+
+  status(): Status {
+    const { db, killSwitch, actions } = this.#store;
+    const count = <K extends string>(sql: string) => Object.fromEntries(db.all<{ name: K; n: number }>(sql).map(({ name, n }) => [name, n])) as Record<K, number>;
+    return {
+      stop: killSwitch.current() ?? null,
+      runs: count<RunState>("SELECT state AS name, COUNT(*) AS n FROM runs GROUP BY state"),
+      waiting_for: count("SELECT waiting_for AS name, COUNT(*) AS n FROM runs WHERE state = 'waiting' GROUP BY waiting_for"),
+      acts: count<ActionState>("SELECT state AS name, COUNT(*) AS n FROM action_ledger GROUP BY state"),
+      approvals: count<ApprovalState>("SELECT state AS name, COUNT(*) AS n FROM approvals GROUP BY state"),
+      unclear: actions.inState("in_progress", "uncertain", "needs_owner").map(({ action_id, kind, scope, state, last_error }) => ({ action: action_id, kind, scope, state, why: last_error })),
+    };
+  }
+
+  /** Asks the service what became of an unclear act. It sends nothing. */
+  lookUp(action: string, service: ExternalService): Promise<ActionRow> {
+    return this.#actions.lookUp(action, service);
+  }
+}

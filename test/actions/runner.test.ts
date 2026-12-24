@@ -10,6 +10,7 @@ import type { Store } from "../../src/store/store.ts";
 import { delay } from "../../src/util.ts";
 import { MockService, type MockOptions } from "../support/mock-service.ts";
 import { claimOne, order, State } from "../support/state.ts";
+import { proofOf } from "../support/owner.ts";
 
 const HOUR = 3_600_000;
 let state: State;
@@ -234,6 +235,7 @@ describe("workers that overlap", () => {
 });
 
 describe("the owner settles what cannot be found out", () => {
+  const settle = (action: string, result: "happened" | "did_not_happen" | "give_up", external_id?: string) => proofOf("settle", { action, result, ...(external_id ? { external_id } : {}) });
   const stuck = async () => {
     service.faults = ["lose_answer"];
     const error = await perform().catch((e: unknown) => e) as WaitError;
@@ -243,7 +245,7 @@ describe("the owner settles what cannot be found out", () => {
 
   it("happened: the run continues and nothing is sent", async () => {
     await stuck();
-    runner.resolve(id, { result: "happened", externalId: "ext-1" }, "owner");
+    runner.resolve(settle(id, "happened", "ext-1"));
     resumed();
     assert.deepEqual([(await perform()).externalId, service.calls], ["ext-1", 1]);
     assert.match(store.actions.history(id).at(-1)!.note, /owner decided: happened/);
@@ -251,14 +253,14 @@ describe("the owner settles what cannot be found out", () => {
 
   it("did not happen: it is sent once more. Give up: it is not", async () => {
     await stuck();
-    runner.resolve(id, { result: "did_not_happen" }, "owner");
+    runner.resolve(settle(id, "did_not_happen"));
     resumed();
     await perform();
     assert.deepEqual([stateOf(), service.calls], ["succeeded", 2]);
-    assert.throws(() => runner.resolve(id, { result: "give_up" }, "owner"), /not waiting for a decision/);
+    assert.throws(() => runner.resolve(settle(id, "give_up")), /not waiting for a decision/);
     service.faults = ["lose_answer"];
     await assert.rejects(perform(order({ key: "second" })), WaitError);
-    runner.resolve(actionId("pilot_order", "prospect-7", "second"), { result: "give_up" }, "owner");
+    runner.resolve(settle(actionId("pilot_order", "prospect-7", "second"), "give_up"));
     await assert.rejects(perform(order({ key: "second" })), ActionFailedError);
   });
 });

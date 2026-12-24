@@ -1,6 +1,7 @@
 // Adapted from Week 2 verified-delivery-harness, src/model/ledger.ts and ratelimit.ts @ 4d20e97.
 // Changed here: agent, run and simulated day replace order and stage. The provider's rate limits are counted from the same
 // rows as tokens and money, so one transaction checks everything and there is no second database to keep in step.
+import type { KillSwitch } from "../safety/kill-switch.ts";
 import type { Db } from "../store/db.ts";
 import type { Clock } from "../util.ts";
 import { ModelBudgetError, ModelInvalidRequestError, ModelRateLimitError } from "./errors.ts";
@@ -74,10 +75,12 @@ const USED_USD = "CASE WHEN state = 'failed' THEN 0 ELSE COALESCE(cost_usd, cost
 export class ModelCalls {
   #db: Db;
   #clock: Clock;
+  #switch: KillSwitch;
 
-  constructor(db: Db, clock: Clock) {
+  constructor(db: Db, clock: Clock, killSwitch: KillSwitch) {
     this.#db = db;
     this.#clock = clock;
+    this.#switch = killSwitch;
   }
 
   /**
@@ -86,6 +89,7 @@ export class ModelCalls {
    */
   reserve(call: CallSpec, limits: CallLimits): { id: number } | { waitMs: number; why: string } {
     return this.#db.tx(() => {
+      this.#switch.assertRunning();
       this.#checkOwnerLimits(call, limits);
       const now = this.#clock();
       const wait = this.#checkProviderLimits(call, limits.provider, now.getTime());
@@ -121,6 +125,14 @@ export class ModelCalls {
          COALESCE(SUM(cost_usd), 0) AS costUsd, COALESCE(SUM(unmeasured * cost_bound_usd), 0) AS reservedUsd, COALESCE(SUM(list_price_usd), 0) AS listPriceUsd
        FROM (SELECT *, (state <> 'failed' AND total_tokens IS NULL) AS unmeasured FROM model_calls WHERE (?1 IS NULL OR run_id = ?1) AND (?2 IS NULL OR agent_id = ?2) AND (?3 IS NULL OR simulated_day = ?3))`,
       runId, agentId, day)!;
+  }
+
+  /** Tokens and billed US dollars that count against the limits: measured, or reserved where nothing was reported. */
+  used(simulatedDay: string, cycleDays: number, agentId: string): { agentTokens: number; dayTokens: number; cycleTokens: number; dayUsd: number; cycleUsd: number } {
+    return this.#db.get(
+      `SELECT COALESCE(SUM(today * mine * tokens), 0) AS agentTokens, COALESCE(SUM(today * tokens), 0) AS dayTokens, COALESCE(SUM(tokens), 0) AS cycleTokens, COALESCE(SUM(today * usd), 0) AS dayUsd, COALESCE(SUM(usd), 0) AS cycleUsd
+       FROM (SELECT simulated_day = ?1 AS today, agent_id = ?3 AS mine, ${USED_TOKENS} AS tokens, ${USED_USD} AS usd FROM model_calls WHERE simulated_day > date(?1, ?2) AND simulated_day <= ?1)`,
+      simulatedDay, `-${cycleDays} days`, agentId)!;
   }
 
   list(requestId: string): ModelCallRow[] {

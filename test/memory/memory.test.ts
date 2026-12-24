@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { ForgottenError, MemoryConflictError, MemoryError } from "../../src/memory/memory.ts";
 import type { MemoryWrite } from "../../src/memory/schema.ts";
 import { Scenario } from "../../demo/memory/scenario.ts";
+import { proofOf } from "../support/owner.ts";
 
 let s: Scenario;
 beforeEach(() => { s = new Scenario(); });
@@ -219,8 +220,10 @@ describe("opt-out", () => {
     s.reopen();
     assert.deepEqual(s.memory.optOuts("larch-labs").map((entry) => entry.person), ["bo"]);
     assert.equal(s.store.db.all("SELECT * FROM prospect_controls").length, 1);
-    assert.throws(() => s.memory.liftOptOut("larch-labs", "bo", "x", "conversation"), /only the owner/);
-    s.memory.liftOptOut("larch-labs", "bo", "owner/e1", "daniel-basaznew");
+    const wish = { prospect: "larch-labs", person: "bo", reason: "asked again" };
+    assert.throws(() => s.memory.liftOptOut(proofOf("stop", { reason: "x" })), /the owner's command is stop/);
+    assert.throws(() => s.memory.liftOptOut({ owner: s.registry.owner.id, commandId: "c", command: () => wish } as never), /not a proof of the owner/);
+    s.memory.liftOptOut(proofOf("lift_opt_out", wish));
     assert.deepEqual(s.memory.optOuts("larch-labs"), []);
   });
 });

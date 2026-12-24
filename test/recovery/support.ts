@@ -61,19 +61,22 @@ export async function setUpAgent(t: TestContext, options: MockOptions) {
   await provider.start();
   provider.script = (body) => (turnOf(body) === 1 ? say(call("read_pilot_spec"), call("submit_pilot_order", { product: "delivery-harness" })) : say(finishTurn(["submit_pilot_order"])));
   const store = new Store(state.path);
-  // The customer's agreement, which the order carries out.
   const memory = new Memory(store, loadRegistry("registries"));
-  store.queue.accept({ source: "mail", eventId: "agreed", kind: "message", payload: { prospect: "larch-labs", person: "ada", text: "We agree to the pilot." } }, { workflow: "test", maxAttempts: 1 });
-  store.db.run("UPDATE jobs SET state = 'done'");
-  store.db.run("UPDATE runs SET state = 'succeeded'");
-  const value = { product: { id: "delivery-harness", version: "1.0.0" }, scope: "Release checks for one repository", agreed_on: "2027-01-04", missing: [] };
-  memory.write({ kind: "pilot_specification", key: "pilot", value, source: { event: { source: "mail", eventId: "agreed" } }, confidence: "confirmed" }, { by: "test", prospect: "larch-labs" });
-  const payload = { agent: "pilot", trigger: "pilot_agreed", prospect: "larch-labs", instruction: "Order the agreed pilot." };
-  const { runId } = store.queue.accept({ source: "runtime", eventId: "task-1", kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
+  /** The customer's agreement, and the task to order what it says. */
+  const agreedOrder = (prospect: string, eventId: string): string => {
+    const history = store.queue.accept({ source: "mail", eventId, kind: "message", payload: { prospect, person: "ada", text: "We agree to the pilot." } }, { workflow: "test", maxAttempts: 1 });
+    store.db.run("UPDATE jobs SET state = 'done' WHERE run_id = ?", history.runId);
+    store.db.run("UPDATE runs SET state = 'succeeded' WHERE run_id = ?", history.runId);
+    const value = { product: { id: "delivery-harness", version: "1.0.0" }, scope: "Release checks for one repository", agreed_on: "2027-01-04", missing: [] };
+    memory.write({ kind: "pilot_specification", key: "pilot", value, source: { event: { source: "mail", eventId } }, confidence: "confirmed" }, { by: "test", prospect });
+    const payload = { agent: "pilot", trigger: "pilot_agreed", prospect, instruction: "Order the agreed pilot." };
+    return store.queue.accept({ source: "runtime", eventId: `task-${eventId}`, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 }).runId;
+  };
+  const runId = agreedOrder("larch-labs", "agreed");
   t.after(() => { store.close(); provider.stop(); served.close(); state.remove(); });
   const task = { path: state.path, service: served.url, provider: provider.url, options };
   return {
-    ...served, provider, store, runId,
+    ...served, provider, store, runId, agreedOrder, task,
     launch: (more: Partial<AgentTask> = {}): Child => start("agent-process", { ...task, ...more }),
     steps: (kind: string) => store.agentRuns.steps(runId).filter((step) => step.kind === kind).map((step) => step.detail),
     result: () => JSON.parse(store.agentRuns.get(runId)?.result_json ?? "null"),

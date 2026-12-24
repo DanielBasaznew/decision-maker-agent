@@ -10,12 +10,12 @@ import { ProspectId } from "../memory/schema.ts";
 import { AccessError, type AgentSession } from "../memory/session.ts";
 import { WordingError } from "../messages/wording.ts";
 import type { ModelAnswer } from "../model/types.ts";
-import { ActionConflictError } from "../store/actions.ts";
+import { ActionConflictError, type ActBasis, type ActionSpec } from "../store/actions.ts";
 import { LeaseLostError } from "../store/queue.ts";
 import type { TraceKind } from "../store/agent-runs.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
-import type { ToolGate } from "./gate.ts";
+import type { ToolGate, Verdict } from "./gate.ts";
 import type { ActTool, AgentTool, Toolbox, ToolScope } from "./tools.ts";
 
 /** Payload of an event that gives one agent one task. */
@@ -117,8 +117,8 @@ export class AgentRun {
   async useTool(call: { name: string; input: unknown; rejected?: string | undefined; position: number }): Promise<ToolResult | Waiting> {
     this.#stillOurs();
     const { agent, prospect, registry } = this.session;
-    const refuse = (reason: string): ToolResult => {
-      this.trace("tool", { tool: call.name.slice(0, 64), status: "refused", reason });
+    const refuse = (reason: string, policy?: Record<string, unknown>): ToolResult => {
+      this.trace("tool", { tool: call.name.slice(0, 64), status: "refused", reason, policy });
       return { status: "refused", content: `Refused, it did not happen: ${reason}` };
     };
     if (call.position >= MAX_CALLS_PER_TURN) return refuse(`only ${MAX_CALLS_PER_TURN} calls are allowed at a time`);
@@ -131,17 +131,25 @@ export class AgentRun {
     const input = parsed.data as Record<string, unknown>;
 
     const entry = registry.catalog.tools.find((candidate) => candidate.id === tool.id)!;
-    const decision = this.#deps.gate.decide({ runId: this.#context.runId, agent, prospect, tool: entry, tier: allowed.tier, input, registry });
-    if (decision.verdict === "wait") {
-      this.waits.set(decision.waitFor, decision.stillWaiting);
-      this.trace("waiting", { tool: tool.id, tier: allowed.tier, wait_for: decision.waitFor, reason: decision.reason });
-      return { waitFor: decision.waitFor, reason: decision.reason };
-    }
-    if (decision.verdict !== "allow") return refuse(decision.reason ?? "the policy gave no clear answer");
+    const ask = (act?: ActionSpec): Record<string, unknown> | undefined => {
+      const { store, gate } = this.#deps;
+      const verdict = store.queue.fenced(this.#context.lease, () => gate.decide({
+        runId: this.#context.runId, agent, prospect, tool: entry, tier: allowed.tier, input, product: this.#task.product ?? null, ...(act ? { act } : {}), registry,
+      }));
+      if (verdict.verdict !== "allow") throw new NotNow(verdict);
+      return verdict.policy;
+    };
 
     try {
-      return await this.#run(tool, input, allowed.tier);
+      return await this.#run(tool, input, allowed.tier, ask);
     } catch (error) {
+      if (error instanceof NotNow) {
+        const { verdict } = error;
+        if (verdict.verdict !== "wait") return refuse(verdict.verdict === "refuse" ? verdict.reason : "the policy gave no clear answer", verdict.policy);
+        this.waits.set(verdict.waitFor, verdict.stillWaiting);
+        this.trace("waiting", { tool: tool.id, tier: allowed.tier, wait_for: verdict.waitFor, reason: verdict.reason, policy: verdict.policy, notify: verdict.policy?.["notify"] ?? false });
+        return { waitFor: verdict.waitFor, reason: verdict.reason };
+      }
       if (!canReact(error)) throw error;
       this.trace("tool", { tool: tool.id, status: "failed", reason: error.constructor.name });
       return { status: "failed", content: `It did not happen: ${errorMessage(error)}` };
@@ -185,25 +193,28 @@ export class AgentRun {
     this.#deps.store.queue.fenced(this.#context.lease, () => this.#deps.store.agentRuns.addStep(this.#context.runId, kind, detail));
   }
 
-  async #run(tool: AgentTool, input: Record<string, unknown>, tier: string): Promise<ToolResult> {
+  /** ask: the policy's answer for the trace. It throws NotNow unless the answer is yes. */
+  async #run(tool: AgentTool, input: Record<string, unknown>, tier: string, ask: (act?: ActionSpec) => Record<string, unknown> | undefined): Promise<ToolResult> {
     const { store, actions } = this.#deps;
     const { runId, lease, signal } = this.#context;
     if (tool.does === "read") {
+      const policy = ask();
       // Read once now, so that an error is seen. The content is not kept.
       this.#read(tool, input);
-      this.trace("tool", { tool: tool.id, tier, status: "done", does: "read" });
+      this.trace("tool", { tool: tool.id, tier, status: "done", does: "read", policy });
       return { status: "done", content: "", reading: { tool: tool.id, input } };
     }
     if (tool.does === "record") {
+      const policy = ask();
       const note = store.queue.fenced(lease, () => {
         const text = tool.record(input, this.#scope);
-        this.trace("tool", { tool: tool.id, tier, status: "done", does: "record" });
+        this.trace("tool", { tool: tool.id, tier, status: "done", does: "record", policy, notify: policy?.["notify"] ?? false });
         return text;
       });
       return { status: "done", content: `Done. ${note}` };
     }
     const { spec, service, evidence } = this.#planned(tool, input);
-    const { actionId, externalId, replayed } = await actions.perform(runId, lease, spec, service, signal);
+    const { actionId, externalId, replayed } = await actions.perform(runId, lease, spec, service, signal, () => ask(spec));
     this.trace("tool", { tool: tool.id, tier, status: "done", does: "act", action: actionId, occasion: spec.key, evidence, external_id: externalId, replayed });
     return { status: "done", content: `${replayed ? "Already done earlier, not repeated" : "Done"}. Reference: ${neutralise(externalId ?? actionId)}` };
   }
@@ -213,8 +224,10 @@ export class AgentRun {
     const { prospect, registry } = this.session;
     if (prospect === null && tool.kind !== "approval_request") throw new PermanentError(`${tool.id} needs a prospect, but this run is about none`);
     const { payload, evidence = [], service } = tool.plan(input, this.#scope);
-    const key = businessKey(this.#deps.store.db, tool.id, tool.occasion?.(input, this.#scope) ?? this.#scope.event);
-    return { spec: { kind: tool.kind, scope: prospect ?? "owner", key, service: service.name, payload, registryVersions: registry.versions }, service, evidence };
+    const occasion = tool.occasion?.(input, this.#scope) ?? this.#scope.event;
+    const key = businessKey(this.#deps.store.db, tool.id, occasion);
+    const basis: ActBasis = { agent: this.session.agent.id, tool: tool.id, occasion, product: this.#task.product ?? null, evidence };
+    return { spec: { kind: tool.kind, scope: prospect ?? "owner", key, service: service.name, payload, registryVersions: registry.versions, basis }, service, evidence };
   }
 
   #read(tool: Extract<AgentTool, { does: "read" }>, input: Record<string, unknown>): string {
@@ -226,11 +239,18 @@ export class AgentRun {
     return tool.authoritative ? text : fence(tool.id, neutralise(text));
   }
 
-  /** A worker that lost its job stops before it asks a model or runs a tool. */
+  /** A worker that lost its job, or was stopped, stops before it asks a model or runs a tool. */
   #stillOurs(): void {
     this.#context.signal.throwIfAborted();
+    this.#deps.store.killSwitch.assertRunning();
     if (!this.#deps.store.queue.isLive(this.#context.lease.token)) throw new LeaseLostError(`job ${this.#context.lease.jobId} is no longer held by this worker`);
   }
+}
+
+/** Carries the policy's no, or its "wait", out of ActionRunner. */
+class NotNow extends Error {
+  readonly verdict: Verdict;
+  constructor(verdict: Verdict) { super("the policy did not allow it now"); this.verdict = verdict; }
 }
 
 /** Refusals that say what was wrong with this one call. Everything else stops the run, and the worker decides what happens. */

@@ -1,5 +1,7 @@
 import type { Registry } from "../registry/load.ts";
+import { OwnerProof } from "../owner/boundary.ts";
 import type { ActionRow } from "../store/actions.ts";
+import { approvalKey } from "../store/approvals.ts";
 import type { Store } from "../store/store.ts";
 import { canonicalJson, errorMessage, fingerprint } from "../util.ts";
 import { KINDS, OutgoingPayload, ProspectId, ReplyPayload, WriteSchema, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
@@ -187,10 +189,10 @@ export class Memory {
     this.#control(prospect, person, true, source, by);
   }
 
-  /** Only the owner can lift an opt-out (RULE-01). That the caller really is the owner is checked in Step 11. */
-  liftOptOut(prospect: string, person: string | null, source: string, by: string): void {
-    if (by !== this.registry.owner.id) throw new MemoryError("only the owner can lift an opt-out");
-    this.#control(prospect, person, false, source, by);
+  /** Only the owner can lift an opt-out (RULE-01). Whom it concerns comes from their command. */
+  liftOptOut(proof: OwnerProof): void {
+    const { prospect, person } = OwnerProof.read(proof, "lift_opt_out");
+    this.#control(prospect, person, false, `command/${proof.commandId}`, proof.owner);
   }
 
   /** Current opt-outs of a team and its people. */
@@ -248,6 +250,7 @@ export class Memory {
       if (!entries) mark(null, null, person ?? null);
       // What a run has read or concluded about this prospect may repeat the content too.
       this.store.agentRuns.forget(prospect);
+      for (const { approval_id } of this.store.approvals.forget(prospect)) this.store.queue.resume(approvalKey(approval_id));
       let openCommitments = 0;
       for (const row of all) {
         if (!chosen.has(row.entry_id)) continue;

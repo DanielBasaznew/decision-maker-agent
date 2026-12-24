@@ -3,11 +3,10 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import * as z from "zod";
 import { mockTools } from "../../demo/agents/mock-tools.ts";
-import { closedGate } from "../../src/executor/gate.ts";
 import { defineTool, Toolbox } from "../../src/executor/tools.ts";
 import { NotAuthorizedError } from "../../src/errors.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
-import { AgentBench, call, finish, lastResults, offered, say, systemOf, turnOf } from "../support/agent-bench.ts";
+import { AgentBench, closedGate, call, finish, lastResults, offered, say, systemOf, turnOf } from "../support/agent-bench.ts";
 import { registryWith, type Reply } from "../support/mock-provider.ts";
 
 let bench: AgentBench;

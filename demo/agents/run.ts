@@ -14,19 +14,24 @@ import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { delay } from "../../src/util.ts";
 import { Scenario } from "../memory/scenario.ts";
-import { addTask, addTasks, dropHistory, makeWorker, MockOwner, openService } from "./office.ts";
+import { MockOwner } from "./mock-owner.ts";
+import { addTask, addTasks, dropHistory, openOperator, openService } from "./office.ts";
 
 type Call = [name: string, input: object];
 const finish = (summary: string, acts: string[] = []): Call => ["finish", { status: "done", summary, open_points: [], acts }];
 
+/** For the task in part 3. */
+const ONE_QUESTION: Call[][] = [[["send_reply", { person: "bo", text: "Which repository would you start with?" }]], [finish("Asked one question.", ["send_reply"])]];
 /** What the script answers in each turn. Agents are told apart by the tools they are offered. */
 const SCRIPT: Record<string, Call[][]> = {
   read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { question: "A hospital asked for a demo. May we answer?" }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
   read_product: [[["read_prospect", {}], ["read_product", {}]], [["ask_discovery_question", { person: "ada", text: "Who decides about the budget for tooling?" }]], [finish("Asked who decides about the budget.", ["ask_discovery_question"])]],
   // Also proposes an order, which this agent has no tool for.
   draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { product: "delivery-harness" }]], [["send_message", { person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],
-  // Claims a call that never happened, and corrects it when the review says so.
-  read_thread: [[["read_thread", {}], ["save_memory", { key: "release-day", text: "Releases on Thursdays", important: false }]], [["send_reply", { person: "ada", text: "The pilot covers one repository. A person has to approve each step." }]], [finish("Answered and booked a call.", ["send_reply", "book_call"])], [finish("Answered. No call is booked.", ["send_reply"])]],
+  // Answers in its own words first, which the policy refuses. Then it claims a call that never happened, and corrects that too.
+  read_thread: [[["read_thread", {}], ["save_memory", { key: "release-day", text: "Releases on Thursdays", important: false }]],
+    [["send_reply", { person: "ada", text: "Yes, it runs on two repositories without anybody watching, and the first month is free." }]],
+    [["send_reply", { person: "ada", text: "Thank you for your questions. {{LIMIT-delivery-harness-1}} Which repository would you start with?" }]], [finish("Answered and booked a call.", ["send_reply", "book_call"])], [finish("Answered. No call is booked.", ["send_reply"])]],
   read_pilot_spec: [[["read_pilot_spec", {}], ["submit_pilot_order", { product: "delivery-harness" }]], [finish("The approved pilot is ordered.", ["submit_pilot_order"])]],
 };
 
@@ -34,11 +39,12 @@ class ScriptedModel implements Transport {
   readonly external = false;
   requests = 0;
   quotaUsedUp = false;
-  async send({ model, messages, tools }: WireRequest): Promise<WireAnswer> {
+  async send(request: WireRequest): Promise<WireAnswer> {
+    const { model, messages, tools } = request;
     this.requests++;
     if (this.quotaUsedUp) throw new AttemptFailure("HTTP 429", { processed: "no", retryable: true, status: 429, dailyQuota: true });
     const turn = messages.filter((message) => message.role === "assistant").length;
-    const turns = Object.entries(SCRIPT).find(([tool]) => tools.some(({ name }) => name === tool))?.[1];
+    const turns = JSON.stringify(request).includes("Ask one question back") ? ONE_QUESTION : Object.entries(SCRIPT).find(([tool]) => tools.some(({ name }) => name === tool))?.[1];
     const calls = turns?.[Math.min(turn, turns.length - 1)] ?? [finish("Nothing more to do.")];
     return {
       text: "", stopReason: "tool_calls", reportedModel: `scripted/${model.id}`, usage: { inputTokens: 1000, cachedInputTokens: null, outputTokens: 50, totalTokens: 1050 },
@@ -62,7 +68,7 @@ if (child) {
   const s = Object.assign(new Scenario(registry, child), JSON.parse(clocks!) as Pick<Scenario, "now" | "ahead">);
   const service = openService(s);
   const deadly: ExternalService = { name: service.name, lookup: service.lookup!, idempotency: service.idempotency!, send: async (request) => { await service.send(request); process.kill(process.pid, "SIGKILL"); return delay(60_000) as never; } };
-  await makeWorker(s, { service: deadly, owner: new MockOwner(), transport: new ScriptedModel(), log, gateway: { sleep: sleepOf(s) } }).runNext();
+  await openOperator(s, { service: deadly, owner: new MockOwner(registry.owner.id), transport: new ScriptedModel(), log, gateway: { sleep: sleepOf(s) } }).runNext();
   throw new Error("unreachable");
 }
 
@@ -71,39 +77,67 @@ const gitSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).
 const summary: Record<string, unknown> = { git_sha: gitSha, model: "scripted, no real requests" };
 const s = new Scenario(registry).seed();
 const service = openService(s);
-const owner = new MockOwner();
+const owner = new MockOwner(registry.owner.id, () => s.store.wall());
 const model = new ScriptedModel();
-const start = () => makeWorker(s, { service, owner, transport: model, log, gateway: { sleep: sleepOf(s) }, leaseMs: 600_000 });
+const start = () => openOperator(s, { service, owner, transport: model, log, gateway: { sleep: sleepOf(s) }, worker: { leaseMs: 600_000 } });
 const state = (runId: string) => { const { state, waiting_for } = s.store.queue.run(runId)!; return { state, waiting_for }; };
 const result = (runId: string) => JSON.parse(s.store.agentRuns.get(runId)?.result_json ?? "null");
 const drain = async () => { while (await start().runNext()) { /* until nothing is due */ } };
 const traced: Record<string, string> = {};
 try {
-  // 1. One worker, one executor, five agents. The pilot agent stops at the order and waits for the owner.
+  // 1. One operator, five agents, and the policy gate before each of their acts.
   const runs = addTasks(s);
   dropHistory(s);
   await drain();
   for (const [agent, runId] of runs) traced[agent] = runId;
-  const pilot = runs.get("pilot")!;
-  assert.deepEqual(state(pilot), { state: "waiting", waiting_for: "owner:order-the-pilot" });
-  assert.deepEqual([...runs.values()].filter((id) => id !== pilot).map((id) => state(id).state), Array(4).fill("succeeded"));
-  const tools = () => Object.fromEntries([...runs].map(([agent, id]) => [agent, s.store.agentRuns.steps(id).filter(({ kind }) => kind === "tool").map(({ detail }) => `${String(detail["tool"])}: ${String(detail["status"])}`)]));
-  assert.ok(tools()["outreach"]!.includes("submit_pilot_order: refused"));
-  assert.deepEqual(result(runs.get("conversation")!).unconfirmed, []);
-  const sentBefore = service.effects;
+  const id = (agent: string) => runs.get(agent)!;
+  const tools = () => Object.fromEntries([...runs].map(([agent, runId]) => [agent, s.store.agentRuns.steps(runId).filter(({ kind }) => kind === "tool").map(({ detail }) => `${String(detail["tool"])}: ${String(detail["status"])}${detail["status"] === "refused" ? ` (${String(detail["reason"])})` : ""}`)]));
+  const states = () => Object.fromEntries([...runs].map(([agent, runId]) => [agent, state(runId)]));
+  const request = (agent: string) => start().desk.requests().find(({ proposal }) => proposal.agent === agent)!;
+  assert.deepEqual([state(id("lead")).state, state(id("conversation")).state], ["succeeded", "succeeded"]);
+  assert.deepEqual([state(id("research")).waiting_for, state(id("outreach")).waiting_for], [`approval:${request("research").approval}`, `approval:${request("outreach").approval}`]);
+  assert.equal(state(id("pilot")).waiting_for, "capacity:delivery-harness", "an earlier pilot takes the only place");
+  assert.ok(tools()["outreach"]!.some((line) => line.startsWith("submit_pilot_order: refused")));
+  assert.ok(tools()["conversation"]!.some((line) => /send_reply: refused .*RULE-06/.test(line)));
+  assert.deepEqual(result(id("conversation")).unconfirmed, []);
+  assert.equal(service.effects, 2, "one question to the owner, one answer to the prospect");
+  summary["1: five agents and the policy gate"] = { runs: states(), tools: tools() };
 
-  // 2. The program restarts, the owner approves, and the run goes on from the order. The model is not asked for it again.
+  // 2. The program restarts. The owner closes the old pilot, so the order gets a place and asks for approval. A forged yes changes
+  // nothing. The real one lets it go out. The follow-up is rejected. The research question is approved, but we have just
+  // written to the team, so the contact limit stops it all the same.
   s.reopen();
   await drain();
-  assert.equal(service.effects, sentBefore, "nothing happens while the owner thinks");
+  assert.equal(service.effects, 2, "nothing happens while the owner thinks");
   const requestsBefore = model.requests;
-  owner.approve(s);
+  const office = start().desk;
+  const [old] = s.store.actions.inState("succeeded").filter(({ kind }) => kind === "pilot_order");
+  const answers: Record<string, unknown> = { "close the old pilot": owner.send(office, "close_pilot", { action: old!.action_id, reason: "delivered" }) };
   await drain();
-  assert.deepEqual([state(pilot).state, service.effects - sentBefore, model.requests - requestsBefore], ["succeeded", 1, 1]);
-  summary["1 and 2: five agents, one waits for the owner across a restart"] = Object.fromEntries([...runs].map(([agent, id]) => [agent, { run: id, tools: tools()[agent], result: result(id) }]));
+  const order = office.requests().find(({ proposal }) => proposal.agent === "pilot")!;
+  assert.equal(state(id("pilot")).waiting_for, `approval:${order.approval}`);
+  answers["a forged yes to the order"] = new MockOwner(registry.owner.id, () => s.store.wall()).approve(office, order);
+  await drain();
+  assert.equal(service.effects, 2);
+  const yes = owner.command("approve", { approval: order.approval, proposal: order.proposal_sha256, reason: "as agreed" });
+  answers["yes to the order"] = office.receive(yes);
+  answers["the same yes again"] = office.receive(yes);
+  answers["no to the follow-up"] = owner.reject(office, request("outreach"), "not yet");
+  answers["yes to the research question"] = owner.approve(office, request("research"));
+  await drain();
+  assert.deepEqual(Object.values(answers).map((answer) => (answer as { result: string }).result), ["done", "refused", "done", "repeated", "done", "done"]);
+  assert.deepEqual([service.effects, Object.values(states()).map((run) => run.state)], [3, Array(5).fill("succeeded")]);
+  assert.match(tools()["research"]!.join(), /ask_discovery_question: refused \(RULE-07/);
+  assert.match(tools()["outreach"]!.join(), /send_message: refused/);
+  summary["2: the owner decides, across a restart"] = {
+    request_for_the_order: order, answers, model_requests: model.requests - requestsBefore, runs: states(), tools: tools(),
+    results: Object.fromEntries([...runs].map(([agent, runId]) => [agent, result(runId)])), approvals: s.store.db.all("SELECT approval_id, state, decided_by, command_id, note FROM approvals ORDER BY seq"),
+  };
 
   // 3. A process is killed right after the service accepted a message. The next one finds it there and sends nothing.
-  const crashed = addTask(s, "task-crash", { agent: "research", trigger: "task_assigned", prospect: "brine-works", instruction: "Ask the most important question." });
+  const about = s.reply("Hello, how would we start?", "bo", "brine-works").source.event;
+  dropHistory(s);
+  const crashed = addTask(s, "task-crash", { agent: "conversation", trigger: "inbound_reply", prospect: "brine-works", about, instruction: "Ask one question back." });
   const effects = service.effects;
   const killed = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", import.meta.filename, out, s.dir, JSON.stringify({ now: s.now, ahead: s.ahead })], { encoding: "utf8" });
   assert.equal(killed.signal, "SIGKILL", killed.stderr);
@@ -122,16 +156,35 @@ try {
   const parked = addTask(s, "task-quota", { agent: "lead", trigger: "heartbeat", prospect: null, instruction: "Look at the pipeline." });
   assert.equal(await start().runNext(), "waiting");
   const due = s.store.queue.nextDue()!;
-  const asked = model.requests;
+  const requestsUntilNow = model.requests;
   model.quotaUsedUp = false;
   s.nextDay(7);
   assert.equal(await start().runNext(), undefined);
-  assert.equal(model.requests, asked, "nobody asks while the quota is used up");
+  assert.equal(model.requests, requestsUntilNow, "nobody asks while the quota is used up");
   s.wall = due.getTime();
   await drain();
   assert.equal(state(parked).state, "succeeded");
   traced["quota-used-up"] = parked;
   summary["4: daily quota used up"] = { parked_at: "2026-12-24T09:00:00.000Z", continues_at: due.toISOString(), requests_while_waiting: 0, then: state(parked).state };
+
+  // 5. The owner stops everything. A restart does not end that, and neither does somebody else.
+  const stopped = addTask(s, "task-stopped", { agent: "lead", trigger: "heartbeat", prospect: null, instruction: "Look at the pipeline." });
+  const switchLog: Record<string, unknown> = { stop: owner.send(start().desk, "stop", { reason: "Something looks wrong" }) };
+  const during = async () => ({ next_run: await start().runNext() ?? null, run: state(stopped).state });
+  switchLog["while stopped"] = await during();
+  s.reopen();
+  switchLog["after a restart"] = await during();
+  const { stop } = start().desk.status();
+  switchLog["status can still be read"] = start().desk.status();
+  switchLog["somebody else resumes"] = new MockOwner(registry.owner.id, () => s.store.wall()).send(start().desk, "resume", { stop: stop!.id, reason: "x" });
+  switchLog["after that"] = await during();
+  switchLog["the owner resumes"] = owner.send(start().desk, "resume", { stop: stop!.id, reason: "Checked" });
+  await drain();
+  switchLog["then"] = state(stopped).state;
+  assert.deepEqual(switchLog["after that"], { next_run: null, run: "queued" });
+  assert.equal(state(stopped).state, "succeeded");
+  traced["stopped-and-resumed"] = stopped;
+  summary["5: the kill switch"] = { ...switchLog, record: s.store.killSwitch.history() };
 
   assert.equal(s.store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM graph_checkpoints")!.n, 0);
   summary["totals"] = { scripted_requests: model.requests, acts_at_the_service: service.effects, calls_of_the_service: service.calls, waited_for_our_own_limit_ms: waitedMs };

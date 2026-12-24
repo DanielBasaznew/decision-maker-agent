@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -31,6 +31,12 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "The gateway serves both model profiles, and each names the model recommended in Step 9. No request has been sent to it for this project."
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 11 enforces every condition and builds set_opt_out. request_approval moves to Step 12: the policy gate files approvals by itself, and telling the owner needs the operator contract."
     }
   ],
   "repositories": [
@@ -141,7 +147,7 @@
       "id": "set_opt_out",
       "kind": "internal",
       "minimum_tier": "act",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
@@ -170,7 +176,7 @@
       "kind": "owner_contact",
       "minimum_tier": "act",
       "status": "planned",
-      "step": 11
+      "step": 12
     },
     {
       "id": "submit_pilot_order",
@@ -198,85 +204,85 @@
     {
       "id": "recipient_opted_out",
       "meaning": "The recipient or their team has opted out",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "message_states_price",
       "meaning": "The message states a price or fee",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "discount_or_waiver",
       "meaning": "The message offers or accepts a discount beyond the owner's pre-approved limit, a free pilot or a waiver",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "template_not_approved",
       "meaning": "The template or its current wording has no approval",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "customer_agreement_missing",
       "meaning": "The customer's agreement is not on record",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "pilot_order",
       "meaning": "A pilot order is about to be submitted",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "claim_without_evidence",
       "meaning": "A product claim has no current evidence",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "contact_limit_reached",
       "meaning": "A silent prospect has reached the contact limit, or the last message is too recent",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "leaves_sandbox",
       "meaning": "The action would leave the sandbox, store real personal data or move real money",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "instructed_by_untrusted_text",
       "meaning": "Untrusted text is the reason for the action",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "budget_exceeded",
       "meaning": "The action would exceed a budget",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "kill_switch_engaged",
       "meaning": "The kill switch is on",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "promises_unattended_use",
       "meaning": "The message promises unattended production use",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     },
     {
       "id": "capacity_reached",
       "meaning": "The product already has its maximum number of pilots",
-      "status": "planned",
+      "status": "implemented",
       "step": 11
     }
   ],

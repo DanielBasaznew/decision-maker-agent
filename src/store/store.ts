@@ -1,7 +1,9 @@
 import { ModelCalls } from "../model/ledger.ts";
 import { systemClock, type Clock } from "../util.ts";
+import { KillSwitch } from "../safety/kill-switch.ts";
 import { ActionLedger } from "./actions.ts";
 import { AgentRuns } from "./agent-runs.ts";
+import { Approvals } from "./approvals.ts";
 import { Db } from "./db.ts";
 import { migrate } from "./migrations.ts";
 import { RunQueue } from "./queue.ts";
@@ -17,6 +19,8 @@ export class Store {
   readonly actions: ActionLedger;
   readonly agentRuns: AgentRuns;
   readonly modelCalls: ModelCalls;
+  readonly approvals: Approvals;
+  readonly killSwitch: KillSwitch;
 
   constructor(path: string, clock: Clock = systemClock, wall: Clock = systemClock) {
     this.db = new Db(path);
@@ -28,10 +32,12 @@ export class Store {
       this.db.close();
       throw error;
     }
-    this.queue = new RunQueue(this.db, clock, wall);
-    this.actions = new ActionLedger(this.db, clock);
+    this.killSwitch = new KillSwitch(this.db, wall);
+    this.queue = new RunQueue(this.db, clock, wall, this.killSwitch);
+    this.actions = new ActionLedger(this.db, clock, this.killSwitch);
+    this.approvals = new Approvals(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
-    this.modelCalls = new ModelCalls(this.db, wall);
+    this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
   }
 
   close(): void {

@@ -4,6 +4,7 @@
 // stopped, and every write by a worker that lost its lease throws instead of returning false.
 import { randomUUID } from "node:crypto";
 import { canonicalJson, fingerprint, type Clock } from "../util.ts";
+import type { KillSwitch } from "../safety/kill-switch.ts";
 import type { Db } from "./db.ts";
 
 export type RunState = "queued" | "running" | "waiting" | "succeeded" | "failed";
@@ -68,8 +69,9 @@ export class RunQueue {
   #db: Db;
   #clock: Clock;
   #wall: Clock;
+  #switch: KillSwitch;
   /** Events and runs carry business time, jobs and leases real time. */
-  constructor(db: Db, clock: Clock, wall: Clock) { this.#db = db; this.#clock = clock; this.#wall = wall; }
+  constructor(db: Db, clock: Clock, wall: Clock, killSwitch: KillSwitch) { this.#db = db; this.#clock = clock; this.#wall = wall; this.#switch = killSwitch; }
 
   /**
    * Stores an event together with the run and the job it starts, so an accepted event cannot lose its work.
@@ -109,9 +111,13 @@ export class RunQueue {
     return this.#db.all<JobRow>("SELECT * FROM jobs WHERE run_id = ? ORDER BY id", runId);
   }
 
-  /** Takes the next job that is due, after returning jobs of stopped workers to the queue. At most one caller gets each job. */
+  /**
+   * Takes the next job that is due, after returning jobs of stopped workers to the queue. At most one caller gets each job.
+   * Nobody gets one while the kill switch is on; the jobs stay as they are.
+   */
   claim(owner: string, leaseMs: number): Claim | undefined {
     return this.#db.tx(() => {
+      if (this.#switch.current()) return undefined;
       this.#reclaimExpired();
       const now = this.#now();
       const job = this.#db.get<JobRow>(
@@ -129,8 +135,12 @@ export class RunQueue {
     });
   }
 
-  /** Runs a write only while this claim is current and unexpired, in one transaction with that check. */
+  /** Runs a write only while this claim is current and unexpired and the kill switch is off, in one transaction with that check. */
   fenced<T>(lease: Lease, write: () => T): T {
+    return this.#held(lease, () => { this.#switch.assertRunning(); return write(); });
+  }
+
+  #held<T>(lease: Lease, write: () => T): T {
     return this.#db.tx(() => {
       if (!this.isLive(lease.token)) throw new LeaseLostError(`job ${lease.jobId} is no longer held by this worker`);
       return write();
@@ -142,7 +152,7 @@ export class RunQueue {
   }
 
   renew(lease: Lease, leaseMs: number): void {
-    this.fenced(lease, () => this.#db.run("UPDATE jobs SET lease_expires_at = ? WHERE id = ?", this.#now(leaseMs), lease.jobId));
+    this.#held(lease, () => this.#db.run("UPDATE jobs SET lease_expires_at = ? WHERE id = ?", this.#now(leaseMs), lease.jobId));
   }
 
   succeed(lease: Lease): void {
@@ -196,9 +206,9 @@ export class RunQueue {
     });
   }
 
-  /** Gives the job back unfinished, for an orderly shutdown. */
+  /** Gives the job back unfinished, for an orderly shutdown. The only change a worker may make while the kill switch is on. */
   release(lease: Lease): void {
-    this.fenced(lease, () => {
+    this.#held(lease, () => {
       const job = this.#db.get<JobRow>("SELECT * FROM jobs WHERE id = ?", lease.jobId)!;
       this.#requeue(job, { error: job.last_error, attempts: job.attempts - 1, interruptions: job.interruptions, runAfter: this.#now() });
     });

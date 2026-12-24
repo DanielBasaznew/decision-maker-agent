@@ -1,6 +1,9 @@
 /** Trying again cannot help: the input or the decision has to change first. The worker fails the run at once and keeps it. */
 export class PermanentError extends Error {}
 
+/** The kill switch is on. The work is given back unfinished and goes on after the owner has resumed. */
+export class StoppedError extends Error {}
+
 /** Thrown by ActionRunner's authorize when a rule forbids the act. Nothing was sent, and the agent is told why. */
 export class NotAuthorizedError extends Error {}
 

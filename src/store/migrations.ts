@@ -305,6 +305,72 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE checkpoints RENAME TO retired_stage_checkpoints;
     `,
   },
+  {
+    version: 7,
+    name: "policy, approvals and kill switch",
+    sql: `
+      -- Who proposed an act, with which tool, and which stored event it answers. Never sent to a service. The policy checks it
+      -- against the run before every send, and refuses an act without it.
+      ALTER TABLE action_ledger ADD COLUMN basis_json TEXT;
+
+      -- What the owner was asked, word for word, and the answer. The fingerprint covers the proposal and the versions of the
+      -- records behind it, so an answer never covers anything else.
+      CREATE TABLE approvals (
+        seq             INTEGER PRIMARY KEY AUTOINCREMENT,
+        approval_id     TEXT NOT NULL UNIQUE,
+        action_id       TEXT NOT NULL,
+        run_id          TEXT NOT NULL REFERENCES runs(run_id),
+        prospect_id     TEXT,
+        proposal_sha256 TEXT NOT NULL,
+        proposal_json   TEXT,
+        reasons_json    TEXT NOT NULL,
+        wording_sha256  TEXT,
+        state           TEXT NOT NULL CHECK (state IN ('pending','approved','used','rejected','expired','superseded')),
+        requested_at    TEXT NOT NULL,
+        expires_at      TEXT NOT NULL,
+        decided_at      TEXT,
+        decided_by      TEXT,
+        command_id      TEXT,
+        note            TEXT,
+        CHECK ((decided_at IS NULL) = (decided_by IS NULL) AND (decided_at IS NULL) = (command_id IS NULL)),
+        CHECK (state NOT IN ('approved','used','rejected') OR decided_at IS NOT NULL)
+      ) STRICT;
+      CREATE UNIQUE INDEX one_open_approval ON approvals(action_id) WHERE state IN ('pending','approved');
+      CREATE INDEX approvals_by_wording ON approvals(wording_sha256);
+
+      -- Append-only. The newest row counts. Only a verified command of the owner adds a row with stopped = 0.
+      CREATE TABLE kill_switch (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        stopped    INTEGER NOT NULL CHECK (stopped IN (0, 1)),
+        reason     TEXT NOT NULL,
+        set_by     TEXT NOT NULL,
+        command_id TEXT,
+        at         TEXT NOT NULL,
+        CHECK (stopped = 1 OR command_id IS NOT NULL)
+      ) STRICT;
+
+      -- Every command that claimed to come from the owner, also the refused ones. Append-only. A command takes effect once.
+      CREATE TABLE owner_commands (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        command_id TEXT,
+        sha256     TEXT NOT NULL,
+        name       TEXT,
+        result     TEXT NOT NULL CHECK (result IN ('done','repeated','refused')),
+        note       TEXT NOT NULL,
+        at         TEXT NOT NULL
+      ) STRICT;
+      CREATE UNIQUE INDEX one_effect_per_command ON owner_commands(command_id) WHERE result = 'done';
+
+      -- Pilots that no longer take a place. An order without a row here takes one, unless it certainly was not placed.
+      CREATE TABLE closed_pilots (
+        action_id  TEXT PRIMARY KEY REFERENCES action_ledger(action_id),
+        reason     TEXT NOT NULL,
+        closed_by  TEXT NOT NULL,
+        command_id TEXT NOT NULL,
+        at         TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

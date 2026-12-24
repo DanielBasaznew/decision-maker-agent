@@ -1,8 +1,10 @@
 // Adapted from Week 2 verified-delivery-harness, src/store/actions.ts @ 4d20e97: stable keys, a fingerprint for each request,
 // one row for each intended effect. Changed here: Week 2 performed an interrupted or failed action again and relied on the
 // remote service to notice. Here such an action becomes "uncertain" and is reconciled first (DEC-06).
+import type { Occasion } from "../actions/identity.ts";
 import { PermanentError } from "../errors.ts";
 import { canonicalJson, fingerprint, type Clock } from "../util.ts";
+import type { KillSwitch } from "../safety/kill-switch.ts";
 import type { Db } from "./db.ts";
 
 export const ACTION_KINDS = ["message", "approval_request", "pilot_order"] as const;
@@ -29,6 +31,18 @@ export interface ActionSpec {
   payload: unknown;
   /** The registry versions the decision was based on, from Registry.versions. */
   registryVersions: Readonly<Record<string, string>>;
+  /** Who proposed it and why. Kept in our records and never sent. PolicyGate refuses an act without it. */
+  basis?: ActBasis;
+}
+
+export interface ActBasis {
+  agent: string;
+  tool: string;
+  occasion: Occasion;
+  /** The product of the task, if it names one. */
+  product: string | null;
+  /** Evidence IDs and other references whose words the content uses. */
+  evidence: string[];
 }
 
 export interface ActionRow {
@@ -40,6 +54,7 @@ export interface ActionRow {
   payload_json: string;
   request_sha256: string;
   registry_versions_json: string;
+  basis_json: string | null;
   run_id: string;
   state: ActionState;
   attempts: number;
@@ -74,11 +89,15 @@ export function actionId(kind: ActionKind, scope: string, key: string): string {
   return fingerprint([kind, scope, key]).slice(0, 40);
 }
 
+/** What one request to a service consists of, apart from its key. */
+export const requestHash = ({ service, payload }: Pick<ActionSpec, "service" | "payload">): string => fingerprint([service, payload]);
+
 /** Rows and transitions only. ActionRunner decides which transition is right. Callers provide the transaction. */
 export class ActionLedger {
   #db: Db;
   #clock: Clock;
-  constructor(db: Db, clock: Clock) { this.#db = db; this.#clock = clock; }
+  #switch: KillSwitch;
+  constructor(db: Db, clock: Clock, killSwitch: KillSwitch) { this.#db = db; this.#clock = clock; this.#switch = killSwitch; }
 
   get(id: string): ActionRow | undefined {
     return this.#db.get<ActionRow>("SELECT * FROM action_ledger WHERE action_id = ?", id);
@@ -99,31 +118,34 @@ export class ActionLedger {
   record(runId: string, spec: ActionSpec): ActionRow {
     if (Object.keys(spec.registryVersions).length === 0) throw new PermanentError("an action must name the registry versions it is based on");
     const id = actionId(spec.kind, spec.scope, spec.key);
-    const hash = fingerprint([spec.service, spec.payload]);
+    const hash = requestHash(spec);
+    const basis = spec.basis ? canonicalJson(spec.basis) : null;
     const known = this.get(id);
     if (known) {
       const same = known.request_sha256 === hash;
       if (!same && known.state !== "pending") throw new ActionConflictError(`${spec.kind} "${spec.key}" for ${spec.scope} is already recorded as ${known.state.replace("_", " ")}, with a different service or content; it is not sent again`);
       if (known.state !== "pending") return known;
-      this.#db.run("UPDATE action_ledger SET service = ?, payload_json = ?, request_sha256 = ?, registry_versions_json = ?, run_id = ?, updated_at = ? WHERE action_id = ? AND state = 'pending'",
-        spec.service, canonicalJson(spec.payload), hash, canonicalJson(spec.registryVersions), runId, this.#now(), id);
+      this.#db.run("UPDATE action_ledger SET service = ?, payload_json = ?, request_sha256 = ?, registry_versions_json = ?, basis_json = ?, run_id = ?, updated_at = ? WHERE action_id = ? AND state = 'pending'",
+        spec.service, canonicalJson(spec.payload), hash, canonicalJson(spec.registryVersions), basis, runId, this.#now(), id);
       if (!same) this.#note(id, "replaced by other content; the earlier one was not sent");
       return this.get(id)!;
     }
     const now = this.#now();
     this.#db.run(
-      `INSERT INTO action_ledger (action_id, kind, scope, business_key, service, payload_json, request_sha256, registry_versions_json, run_id, state, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
-      id, spec.kind, spec.scope, spec.key, spec.service, canonicalJson(spec.payload), hash, canonicalJson(spec.registryVersions), runId, now, now);
+      `INSERT INTO action_ledger (action_id, kind, scope, business_key, service, payload_json, request_sha256, registry_versions_json, basis_json, run_id, state, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+      id, spec.kind, spec.scope, spec.key, spec.service, canonicalJson(spec.payload), hash, canonicalJson(spec.registryVersions), basis, runId, now, now);
     this.#note(id, "recorded before any call");
     return this.get(id)!;
   }
 
   /**
    * pending -> in_progress, or uncertain -> in_progress where the service recognises the key. attempts identifies this send.
-   * request: what the caller is about to send. Refused when another worker has replaced the content meanwhile.
+   * request: what the caller is about to send. Refused when another worker has replaced the content meanwhile, and while the
+   * kill switch is on. Every send starts here.
    */
   begin(id: string, from: "pending" | "uncertain", leaseToken: string, request: string): ActionRow {
+    this.#switch.assertRunning();
     if (this.get(id)?.request_sha256 !== request) throw new ActionConflictError(`action ${id} was replaced by other content before it was sent`);
     const now = this.#now();
     const { changes } = this.#db.run(

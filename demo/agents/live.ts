@@ -12,7 +12,8 @@ import type { Transport } from "../../src/model/types.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
 import { Scenario } from "../memory/scenario.ts";
-import { addTasks, dropHistory, makeWorker, MockOwner, openService } from "./office.ts";
+import { MockOwner } from "./mock-owner.ts";
+import { addTasks, dropHistory, openOperator, openService } from "./office.ts";
 
 /** Approved for the Step 10 corrections and Step 11 together, repeats included. The 20 requests of Step 10 itself are used up. */
 const APPROVED = 12;
@@ -46,18 +47,24 @@ if (first) s.seed();
 const runs = addTasks(s, agents, `live-${REQUESTS}-`);
 dropHistory(s);
 const service = openService(s);
-const owner = new MockOwner();
-const work = async () => { while (await makeWorker(s, { service, owner, transport, log, gateway: { maxAttempts: 2, totalRequests: REQUESTS } }).runNext()) { /* until nothing is due */ } };
+const owner = new MockOwner(registry.owner.id);
+const operator = () => openOperator(s, { service, owner, transport, log, gateway: { maxAttempts: 2, totalRequests: REQUESTS } });
+const work = async () => { while (await operator().runNext()) { /* until nothing is due */ } };
+const answers: unknown[] = [];
 try {
+  // Earlier pilots of the invented history are over, so that a place is free.
+  for (const { action_id } of s.store.actions.inState("succeeded").filter(({ kind }) => kind === "pilot_order")) answers.push(owner.send(operator().desk, "close_pilot", { action: action_id, reason: "history" }));
   await work();
-  // The database is opened again and the stand-in for the owner says yes, so the waiting run continues from its saved state.
+  // The database is opened again and the stand-in for the owner says yes to everything, so waiting runs continue from their saved state.
   s.reopen();
-  owner.approve(s);
+  const { desk } = operator();
+  for (const request of desk.requests()) answers.push({ request, answer: owner.approve(desk, request) });
   await work();
   const rows = s.store.db.all<{ run_id: string; agent_id: string; result_json: string | null; state: string; last_error: string | null }>(
     "SELECT a.run_id, a.agent_id, a.result_json, r.state, r.last_error FROM agent_runs a JOIN runs r USING (run_id) ORDER BY a.rowid").filter((run) => [...runs.values()].includes(run.run_id));
   const report = {
-    runs: rows.map(({ run_id, agent_id, result_json, state, last_error }) => ({ agent: agent_id, state, last_error, result: JSON.parse(result_json ?? "null") as unknown, trace: exportTrace(s.store, run_id, "").map(({ step, turn, stop, action, result, reason, occasion, evidence, tokens_out, tokens_total }) => ({ step, turn, stop, action, result, reason, occasion, evidence, tokens_out, tokens_total })) })),
+    runs: rows.map(({ run_id, agent_id, result_json, state, last_error }) => ({ agent: agent_id, state, last_error, result: JSON.parse(result_json ?? "null") as unknown, trace: exportTrace(s.store, run_id, "").map(({ step, turn, stop, action, result, reason, occasion, evidence, policy, detail, tokens_out, tokens_total }) => ({ step, turn, stop, action, result, reason, occasion, evidence, policy, ...(step === "waiting" || step === "authorized" ? { detail } : {}), tokens_out, tokens_total })) })),
+    owner: answers,
     sent_to_the_mock_service: s.store.db.all<{ kind: string; business_key: string; payload_json: string; state: string }>("SELECT kind, business_key, payload_json, state FROM action_ledger WHERE service = 'delivery' AND run_id IN (SELECT run_id FROM agent_runs) ORDER BY rowid").map((row) => ({ ...row, payload_json: JSON.parse(row.payload_json) as unknown })),
     requests: s.store.db.all("SELECT agent_id, purpose, attempt, model, reported_model, state, http_status, error, input_tokens, output_tokens, total_tokens, duration_ms, billing, cost_usd, list_price_usd FROM model_calls ORDER BY id"),
     totals: s.store.modelCalls.totals(), request_limit: REQUESTS, paid_usd: 0,

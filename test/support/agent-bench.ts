@@ -18,6 +18,10 @@ import { MockService, type MockOptions } from "./mock-service.ts";
 import { silent } from "./state.ts";
 
 export const allowAll: ToolGate = { decide: () => ({ verdict: "allow" }) };
+/** Reading and our own records only. */
+export const closedGate: ToolGate = {
+  decide: ({ tool, tier }) => (tier === "act" && tool.kind === "internal" ? { verdict: "allow" } : { verdict: "refuse", reason: `${tool.id} is closed in this test` }),
+};
 
 /** One tool call of a scripted model. */
 export const call = (name: string, input: unknown = {}, id?: string) => ({ name, arguments: typeof input === "string" ? input : JSON.stringify(input), ...(id ? { id } : {}) });
@@ -103,7 +107,7 @@ export class AgentBench {
   }
 }
 
-/** A gate with a list of answers of the owner, as a stand-in for Step 11. */
+/** A gate with a list of answers of the owner, for tests of the executor alone. test/policy/ has those of the real gate. */
 export function ownerGate(needsOwner: readonly string[], decisions: Map<string, "approved" | "rejected">): ToolGate {
   return {
     decide: ({ runId, tool }): Verdict => {

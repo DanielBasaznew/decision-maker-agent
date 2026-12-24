@@ -2,7 +2,7 @@
 // work. Changed here: a workflow keeps its own progress (agents: LangGraph), a run can wait, and polling is left to the scheduler
 // (Step 16).
 import { randomUUID } from "node:crypto";
-import { PermanentError, TimedWaitError, WaitError } from "../errors.ts";
+import { PermanentError, StoppedError, TimedWaitError, WaitError } from "../errors.ts";
 import type { Logger } from "../log.ts";
 import { LeaseLostError, type Claim, type InboundEvent, type Lease, type RunState } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
@@ -12,7 +12,7 @@ export interface RunContext {
   runId: string;
   event: InboundEvent;
   lease: Lease;
-  /** Aborted when the claim is lost or the worker shuts down. */
+  /** Aborted when the claim is lost, the kill switch is set or the worker shuts down. */
   signal: AbortSignal;
 }
 
@@ -28,6 +28,8 @@ export interface WorkerOptions {
   log: Logger;
   leaseMs?: number;
   retryBaseMs?: number;
+  /** How often running work looks at the kill switch. Another process may have set it. */
+  stopCheckMs?: number;
 }
 
 const MAX_PAUSE_MS = 300_000;
@@ -39,6 +41,7 @@ export class Worker {
   #log: Logger;
   #leaseMs: number;
   #retryBaseMs: number;
+  #stopCheckMs: number;
 
   constructor(options: WorkerOptions) {
     this.#store = options.store;
@@ -46,6 +49,7 @@ export class Worker {
     this.#log = options.log;
     this.#leaseMs = options.leaseMs ?? 60_000;
     this.#retryBaseMs = options.retryBaseMs ?? 2_000;
+    this.#stopCheckMs = options.stopCheckMs ?? 200;
   }
 
   /** Takes one job that is due and works on it. Returns the state its run ended in, "lost" if another worker took it over, or undefined when nothing was due. */
@@ -65,11 +69,21 @@ export class Worker {
         else log.warn("lease renewal failed", { error });
       }
     }, Math.max(20, Math.floor(this.#leaseMs / 3)));
+    // An unreadable switch counts as a stop.
+    const watch = setInterval(() => {
+      try {
+        this.#store.killSwitch.assertRunning();
+      } catch (error) {
+        clearInterval(watch);
+        lost.abort(error instanceof StoppedError ? error : new StoppedError("the kill switch cannot be read"));
+      }
+    }, this.#stopCheckMs);
     try {
       await this.#work(claim, signal);
     } catch (error) {
       try {
-        this.#store.queue.fenced(lease, () => this.#stopped(claim, error, shutdown?.aborted ?? false));
+        if (this.#store.killSwitch.current()) queue.release(lease);
+        else queue.fenced(lease, () => this.#stopped(claim, error, shutdown?.aborted ?? false));
         log.warn("run stopped before the end", { state: queue.run(run.run_id)!.state, error });
       } catch (writeError) {
         if (!(writeError instanceof LeaseLostError)) throw writeError;
@@ -79,6 +93,7 @@ export class Worker {
       }
     } finally {
       clearInterval(renewal);
+      clearInterval(watch);
     }
     return queue.run(run.run_id)!.state;
   }
@@ -98,7 +113,8 @@ export class Worker {
       else queue.release(lease);
     } else if (error instanceof TimedWaitError) queue.waitUntil(lease, error.waitingFor, message, error.until);
     else if (error instanceof PermanentError) queue.fail(lease, message);
-    else if (shuttingDown) queue.release(lease);
+    // Stopped and resumed again before we got here.
+    else if (shuttingDown || error instanceof StoppedError) queue.release(lease);
     else queue.retry(lease, message, Math.min(MAX_PAUSE_MS, this.#retryBaseMs * 2 ** (job.attempts - 1)));
   }
 }

@@ -118,5 +118,15 @@
     "record": "agent:pilot",
     "version": "1.3.0",
     "sha256": "fe42c63bc4e22bf0cf63a43a2127d4177d3489cf439333be51796cf3947e2341"
+  },
+  {
+    "record": "owner",
+    "version": "1.1.0",
+    "sha256": "2e14615c649d9c4e4fe16e72c0d43570f410f4fe051df0eb7ef5db7bbd3c61cd"
+  },
+  {
+    "record": "catalog",
+    "version": "1.5.0",
+    "sha256": "40bfba78b9a57742dfb2a9aa9014e5617c290eecdaf3a0eb9779e9c06cde0d94"
   }
 ]

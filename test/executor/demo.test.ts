@@ -13,7 +13,7 @@ describe("the demonstration of the five agents", () => {
     try {
       const { status, stderr } = node("demo/agents/run.ts", [join(dir, "out")]);
       assert.deepEqual([status, stderr], [0, ""]);
-      assert.deepEqual(readdirSync(join(dir, "out", "traces")).sort(), ["conversation", "killed-and-continued", "lead", "outreach", "pilot", "quota-used-up", "research"]);
+      assert.deepEqual(readdirSync(join(dir, "out", "traces")).sort(), ["conversation", "killed-and-continued", "lead", "outreach", "pilot", "quota-used-up", "research", "stopped-and-resumed"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

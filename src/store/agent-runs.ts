@@ -12,7 +12,7 @@ export interface AgentRunRow {
   finished_at: string | null;
 }
 
-export type TraceKind = "started" | "resumed" | "state_discarded" | "context" | "model" | "tool" | "waiting" | "review" | "finished";
+export type TraceKind = "started" | "resumed" | "state_discarded" | "context" | "model" | "tool" | "waiting" | "authorized" | "review" | "finished";
 export interface TraceStep { kind: TraceKind; detail: Record<string, unknown>; business_at: string; at: string }
 
 /** The graph state was discarded while a worker still used it. The run starts again from its event. */

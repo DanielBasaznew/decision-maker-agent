@@ -2,6 +2,7 @@ import { PermanentError } from "../errors.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActionRow } from "../store/actions.ts";
+import type { ApprovalRow } from "../store/approvals.ts";
 import { errorMessage } from "../util.ts";
 import type { Agreement, ForgetResult, Memory, OptOut } from "./memory.ts";
 import { KINDS, ProspectId, type Entry, type Kind, type MemoryScope, type MemoryWrite, type Source, type Turn } from "./schema.ts";
@@ -100,6 +101,14 @@ export class AgentSession {
     this.#allowSource(kind === "pilot_order" ? "order_status" : "approval_status");
     if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
     return this.#memory.actions(kind, this.#prospect ?? undefined).map(({ action_id, business_key, service, state, external_id, updated_at }) => ({ action_id, business_key, service, state, external_id, updated_at }));
+  }
+
+  /** What the owner was asked and what became of it, without the content. An answer here allows nothing: the policy gate reads its own records. */
+  approvals(): Pick<ApprovalRow, "approval_id" | "state" | "expires_at">[] {
+    this.#allowSource("approval_status");
+    if (this.#prospect === null && this.#agent.kind !== "lead") this.#needProspect();
+    return this.#memory.store.approvals.inState("pending", "approved", "used", "rejected", "expired")
+      .filter((row) => this.#prospect === null || row.prospect_id === this.#prospect).map(({ approval_id, state, expires_at }) => ({ approval_id, state, expires_at }));
   }
 
   /** What the customer of this task agreed to for one product. */
