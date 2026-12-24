@@ -2,7 +2,7 @@ import * as z from "zod";
 import { flagsFor } from "../context/untrusted.ts";
 import { Memory, type Agreement } from "../memory/memory.ts";
 import { ReplyPayload, type Entry } from "../memory/schema.ts";
-import { saidPassages, type Passage } from "../messages/wording.ts";
+import { saidPassages, WordingError, type Passage } from "../messages/wording.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent, Owner } from "../registry/schema.ts";
 import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
@@ -10,6 +10,8 @@ import type { Store } from "../store/store.ts";
 import { canonicalJson } from "../util.ts";
 import { agreedTerms, heldOffers, heldPassages, type Terms } from "./offers.ts";
 import { orderFor } from "./order.ts";
+import { failureNotice, orderNews, statusUpdate } from "../delivery/status.ts";
+import { standingOf } from "../sales/acceptance.ts";
 import { contactsIn, mentions, readText, repeats, wordingHash, type Reading } from "./text.ts";
 
 /** One act as it would be sent, or one use of an internal tool. Everything comes from our records or was checked against them. */
@@ -51,8 +53,8 @@ interface Condition {
 }
 
 interface Message { source: string; eventId: string; person: string | null; text: string; at: string }
-/** reply: the first genuine answer to a message of theirs. The contact limit does not count it. */
-interface Contact { id: string; at: string; reply: boolean }
+/** reply: the first genuine answer to a message of theirs. news: about an event of their order. The contact limit counts neither. */
+interface Contact { id: string; at: string; reply: boolean; news: boolean }
 
 const PLACED = "('in_progress', 'uncertain', 'needs_owner', 'succeeded')";
 /** A message that shares this many words in a row with an instruction in a prospect's message repeats it. */
@@ -126,9 +128,24 @@ export class Facts {
         const message = this.#answeredBy(JSON.parse(basis_json ?? "null") as ActBasis | null, (JSON.parse(payload_json) as { person: string | null }).person);
         const reply = message !== undefined && !this.#answered.has(message);
         if (reply) this.#answered.add(message);
-        return { id: action_id, at: last_dispatched_at!, reply };
+        return { id: action_id, at: last_dispatched_at!, reply, news: this.#transactional(JSON.parse(basis_json ?? "null") as ActBasis | null) };
       }));
   }
+
+  /**
+   * True for a message that only states an event of an order of theirs, in our fixed words: the order is on record as placed, the event has
+   * happened, and nothing was added. The tool sends one for each event, because the act is named after it.
+   */
+  get isOrderNews(): boolean {
+    if (!this.#transactional(this.act.basis) || !orderNews(this.store, this.act.scope!, this.act.basis.occasion)) return false;
+    try {
+      return statusUpdate(this.store, this.registry, this.act.scope!, this.act.basis.occasion).text === this.message.text;
+    } catch (error) {
+      if (error instanceof WordingError) return false;
+      throw error;
+    }
+  }
+  #transactional(basis: ActBasis | null): boolean { return this.registry.catalog.tools.some(({ id, transactional }) => transactional === true && id === basis?.tool); }
 
   /** True when this act is the first genuine answer to a message of theirs. */
   get isReply(): boolean {
@@ -233,15 +250,16 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
   claim_without_evidence: { authority: "rule_exception", reads: MESSAGE, check: ({ reading }) => (reading.claims.length === 0 ? none
     : found(`${reading.claims.length} sentence(s) say something about a product that is not the registry's wording; state it as a reference such as {{EV-…}} or {{LIMIT-…}}, or leave it out`)) },
 
-  contact_limit_reached: { authority: "rule_exception", reads: MESSAGE, check: ({ registry, contacts, received, isReply, now }) => {
+  contact_limit_reached: { authority: "rule_exception", reads: MESSAGE, check: ({ registry, contacts, received, isReply, isOrderNews, now }) => {
     const { first_messages, follow_ups, minimum_days_between } = registry.owner.limits.contact;
     // They asked, so the first answer is free. Everything else is a contact of ours: a second answer, a follow-up, marketing, a status message.
-    if (isReply) return none;
+    // The same for news about their order. It does not use up the limit, and a reminder still keeps its distance to it.
+    if (isReply || isOrderNews) return none;
     const since = received[0]?.at ?? "";
     const sent = contacts.filter((contact) => contact.at >= since);
     const last = sent.at(-1);
     if (!last) return none;
-    const unanswered = sent.filter((contact) => !contact.reply);
+    const unanswered = sent.filter((contact) => !contact.reply && !contact.news);
     if (unanswered.length >= first_messages + follow_ups) return found(`${unanswered.length} messages have no reply yet, which is the limit`, ...unanswered.map(({ id }) => `action ${id}`));
     if (now - Date.parse(last.at) < minimum_days_between * 86_400_000) return found(`the last message has no reply yet and is less than ${minimum_days_between} days old`, `action ${last.id} of ${last.at}`);
     return none;
@@ -292,8 +310,28 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
   } },
 };
 
+/** Phrases that state something about our records, while the records do not show it. */
+export function untruePhrases({ store, registry, memory, act, message }: Facts): string | undefined {
+  for (const { id, text, only_after } of registry.messages.phrases) {
+    if (only_after === undefined || !message.text.includes(text)) continue;
+    if (only_after === "acceptance" && !hasAccepted(memory, act.scope!)) return `SAY-${id} confirms an acceptance, and no plain one is on record; ask them with {{SAY-how-to-accept}}`;
+    if (only_after === "owner_notice" && !store.notices.has(failureNotice(orderNews(store, act.scope!, act.basis.occasion)?.order ?? ""))) return `SAY-${id} says that the owner has our report, and there is none`;
+  }
+  return undefined;
+}
+
+/** Their newest decision is a plain yes, and nothing they wrote since puts it in doubt. */
+function hasAccepted(memory: Memory, prospect: string): boolean {
+  const said = (memory.entries({ prospect, kinds: ["decision"] }) as Entry<"decision">[]).find(({ key }) => key === "our-offer");
+  if (said?.value.answer !== "accepted" || !said.value.product) return false;
+  const agreement = memory.agreement(prospect, said.value.product.id);
+  const terms = agreement && agreedTerms(memory.store, memory.registry, prospect, agreement, agreement.acceptedAt);
+  return agreement !== undefined && standingOf(memory.messagesSince(prospect, agreement.event), terms?.price.amount ?? NaN).doubt === null;
+}
+
 /** Sentences that need the owner's approval. In a message nobody asked for, that includes questions. */
 export function newWording({ reading, answers, registry }: Facts): string[] {
-  const phrases = registry.messages.approved ? [] : reading.phrases;
+  const { approved, phrases: known } = registry.messages;
+  const phrases = approved ? reading.phrases.filter((said) => known.some(({ text, proposed }) => proposed && text === said)) : reading.phrases;
   return [...reading.wording, ...phrases, ...(answers ? [] : reading.questions)];
 }

@@ -5,13 +5,12 @@ import { AGENT_WORKFLOW, type Workflow } from "../jobs/worker.ts";
 import { Memory } from "../memory/memory.ts";
 import { orderFor } from "../policy/order.ts";
 import type { Registry } from "../registry/load.ts";
-import { mayWriteAt } from "../sales/contact.ts";
 import { Sales, writerFor } from "../sales/sales.ts";
-import { isOver, type DeliveryState } from "../store/deliveries.ts";
+import { isOver } from "../store/deliveries.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage, fingerprint } from "../util.ts";
 import type { Channels } from "./channel.ts";
-import { STATUS_PHRASES } from "./status.ts";
+import { failureNotice, newsEvent, newsIn, type News } from "./status.ts";
 
 const CHECK_WORKFLOW = "delivery_check";
 const STATUS_WORKFLOW = "delivery_status";
@@ -24,7 +23,7 @@ const ORDER_TOOL = "submit_pilot_order";
 const STATUS_TOOL = "send_status_update";
 
 interface Check { order: string; once: boolean }
-interface Change { order: string; prospect: string; state: DeliveryState }
+interface Change { order: string; prospect: string; news: News }
 
 /** Asks the channel now, for example after the owner has done something there. */
 export function checkSoon(store: Store, order: string, reason: string): void {
@@ -131,9 +130,13 @@ export class DeliveryTracking {
       return { problem: errorMessage(error) };
     });
     return () => {
-      const changed = deliveries.record(order, answer);
+      const heard = !("problem" in answer);
+      deliveries.record(order, answer);
       const now = deliveries.get(order)!;
-      if (changed && STATUS_PHRASES[now.state]) this.#tellAt({ order, prospect: now.prospect_id, state: now.state }, null);
+      // The owner first, because the customer is told that they know.
+      if (now.state === "failed") this.#store.notices.tell(failureNotice(order), "delivery_failed", `The delivery of order ${order} (${now.product}) failed. The customer is told that there is a problem and that you know.`, now.prospect_id);
+      const news = heard ? newsIn(now.state) : null;
+      if (news && !this.#known(newsTask(order, news))) this.#store.queue.accept({ source: "runtime", eventId: newsTask(order, news), kind: "delivery_status", payload: { order, prospect: now.prospect_id, news } satisfies Change }, { workflow: STATUS_WORKFLOW, maxAttempts: 3 });
       if (!once && !isOver(now.state)) this.#checkAt(order, CHECK_HOURS);
     };
   };
@@ -144,24 +147,21 @@ export class DeliveryTracking {
       { workflow: CHECK_WORKFLOW, maxAttempts: 5, dueAt: new Date(clock().getTime() + hours * 3_600_000) });
   }
 
-  /** Looks first, without a model, whether the news is still news and when the contact limit lets us write. */
+  /** Looks first, without a model, whether the news is still news and may be told. The contact limit does not hold it back (RULE-07); an opt-out does. */
   #status: Workflow = async ({ event }) => {
-    const change = event.payload as Change;
-    const { order, prospect, state } = change;
+    const { order, prospect, news } = event.payload as Change;
     return () => {
-      if (this.#store.deliveries.get(order)?.state !== state) return;
+      const row = this.#store.deliveries.get(order);
+      if (!row || newsIn(row.state) !== news) return;
       const registry = this.#registry();
-      const at = mayWriteAt(new Memory(this.#store, registry), prospect);
-      if (at === null) return;
-      if (at > this.#store.clock()) return this.#tellAt(change, at);
+      if (new Memory(this.#store, registry).optOuts(prospect).length > 0) return;
       const task: TaskPayload = { agent: writerFor(registry, "order_status_changed", STATUS_TOOL).id, trigger: "order_status_changed", prospect, instruction: "The state of this customer's order has changed. Tell them once, with send_status_update." };
-      this.#store.queue.accept({ source: "runtime", eventId: `order_status:${order}:${state}`, kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
+      this.#store.queue.accept({ source: "runtime", eventId: newsEvent(order, news), kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
     };
   };
 
-  #tellAt(change: Change, at: Date | null): void {
-    this.#store.queue.accept({ source: "runtime", eventId: `status:${change.order}:${change.state}:${at?.toISOString() ?? "now"}`, kind: "delivery_status", payload: change }, { workflow: STATUS_WORKFLOW, maxAttempts: 3, ...(at ? { dueAt: at } : {}) });
-  }
-
   #known(eventId: string): boolean { return this.#store.db.get("SELECT 1 FROM inbound_events WHERE source = 'runtime' AND event_id = ?", eventId) !== undefined; }
 }
+
+/** One look for each piece of news, however often the channel repeats it. */
+const newsTask = (order: string, news: News): string => `status:${order}:${news}`;

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,11 +19,17 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner sets no business limits beyond the written ones (DEC-17), so the question about them is answered and removed."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner approves the words of all 16 questions, to be used selectively (DEC-15). No question changed. Code now lets an answer ask for at most two facts, and only for facts that are still open."
     }
   ],
   "approved": {
     "by": "daniel-basaznew",
-    "reference": "DEC-14",
+    "reference": "DEC-14, DEC-15",
     "on": "2026-12-24"
   },
   "limits": {

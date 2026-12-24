@@ -60,7 +60,7 @@ async function run([command, ...rest]: string[]): Promise<void> {
   try {
     if (command === "status") show(desk.status());
     else if (command === "requests") show(desk.requests());
-    else if (command === "notices") show(desk.notices());
+    else if (command === "notices") show({ reported: desk.reported(), acts: desk.notices() });
     else if (command === "pipeline") show(desk.pipeline());
     else if (command === "answer") {
       if (others.length === 0) throw new Error("say the question and your answer");

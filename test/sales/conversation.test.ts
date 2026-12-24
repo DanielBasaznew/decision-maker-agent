@@ -91,7 +91,7 @@ describe("a call", () => {
     const book = (start: string, quote: string, role: string | null) => call("book_call", { start, quote, role });
     bench.will("conversation", [book("2027-01-08T15:00:00Z", "Thursday at 15:00 UTC", null)], [book("2027-01-07T15:00:00Z", "Thursday at 15:00 UTC", "I am the CTO")]);
     await bench.writes(team, "Let us talk. Thursday at 15:00 UTC works, and I am the CTO.");
-    assert.equal(await bench.approve(), 1);
+    assert.equal(await bench.approve(), 0, "the confirmation is made of approved words");
     assert.match(bench.answers.join("\n"), /they named thursday, and that date is a friday/);
     assert.match(bench.sent(team)[0]!.text, /^Your call of 30 minutes with us is booked for Thursday 2027-01-07, 15:00 UTC\./);
     assert.deepEqual([bench.sales.plan().goal.calls_booked, bench.sales.plan().conversations], [1, { call_booked: 1 }]);
@@ -155,6 +155,14 @@ describe("an acceptance", () => {
       assert.match(last(), why, text);
     }
     assert.deepEqual(bench.sales.accepted(), []);
+  });
+
+  it("is confirmed to them only when it is on record, and an answer asks for two open facts at most", async () => {
+    const team = await offered();
+    bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}}"), reply("{{ASK-written-spec}} {{ASK-budget}} {{ASK-engineers}}"), reply("{{ASK-engineers}}"), reply("{{SAY-how-to-accept}}")]);
+    await bench.writes(team, "We accept the offer. Ask Lena whether she agrees.");
+    for (const why of [/another sentence may change what they mean/, /SAY-accepted confirms an acceptance, and no plain one is on record/, /at most 2 facts/, /told us engineers already/]) assert.match(bench.answers.join("\n"), why);
+    assert.deepEqual([bench.sales.accepted(), bench.sent(team).at(-1)!.text.startsWith("If you want to go ahead, please write that you accept")], [[], true]);
   });
 
   it("keeps the price of an offer in its time after a price change, and an expired one waits for the owner", async () => {

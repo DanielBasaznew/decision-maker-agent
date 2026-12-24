@@ -87,6 +87,10 @@ The strictest finding decides, and all findings are kept. A decision names each 
 
 **RULE-07.** A reply is free when it is the first answer to one stored message of theirs, goes to whoever wrote it or to the team, and comes from a tool that the catalog marks with `replies`. `send_message`, the tool for outreach, is not marked, so marketing cannot pass as an answer. Everything else counts. The pause between two messages runs from our last one, a free reply included.
 
+**News about an order** is exempt too (`DEC-18`), only for the tool that the catalog marks with `transactional`. The gate checks that the order is on record as placed by this customer, that its present state is the news, and that the text is exactly our phrase for it. The act is named after order and news, so each goes out once. An opt-out still stops it. It does not use up the limit, and a reminder keeps its distance to it.
+
+**Phrases with a condition.** `only_after` in [messages.json](../../registries/messages.json) names what has to be on record first: a plain acceptance that nothing has put in doubt since, or our report to the owner. Without it the message is refused, whoever approves it.
+
 **RULE-14.** When a message with a price is sent, its terms are stored as an offer. A customer's agreement names a product version:
 
 | The customer agreed to | The order states |
@@ -122,7 +126,7 @@ A working process gave its run back 127 to 159 ms after the command in five meas
 
 - **After the act is marked as being sent, nothing can call it back.** An opt-out or a stop in that moment comes too late for this one send.
 - The text check uses English word patterns. It can refuse a harmless sentence: a discovery question of the real model with the words "without supervision" is denied under RULE-12. It could also miss a claim in unusual words, if the sentence still looked like a plain question or a courtesy.
-- Of 40 harmless sentences an agent might write itself, 6 passed, 23 would wait for the owner and 11 would be refused. The phrases in [messages.json](../../registries/messages.json) are the way around it, once the owner has approved them ([measured](../../evals/unit/step-14/README.md#how-often-a-harmless-message-waits)).
+- Of 40 harmless sentences an agent might write itself, 6 passed, 23 would wait for the owner and 11 would be refused. The phrases in [messages.json](../../registries/messages.json) are the way around it ([measured](../../evals/unit/step-14/README.md#how-often-a-harmless-message-waits)).
 - A summary that an agent writes is not checked for truth.
 - `refresh()` runs before each job and each command, and at least once a second while the endpoint runs.
 - The key proves only that somebody could read the owner's key file. A stored event with the source `owner` is trusted too. The endpoint never uses that name.

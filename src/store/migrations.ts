@@ -549,6 +549,20 @@ export const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 12,
+    name: "what the runtime tells the owner",
+    sql: `
+      CREATE TABLE owner_notices (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        ref         TEXT NOT NULL UNIQUE,
+        kind        TEXT NOT NULL,
+        prospect_id TEXT,
+        text        TEXT NOT NULL,
+        at          TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

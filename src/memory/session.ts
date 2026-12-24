@@ -134,11 +134,11 @@ export class AgentSession {
   }
 
   /** What the customer of this task is told about the change that the task is about, and who gets it: whoever wrote to us last. */
-  statusUpdate({ eventId }: { source: string; eventId: string }): { text: string; person: string | null; evidence: string[] } {
+  statusUpdate(event: { source: string; eventId: string }): { text: string; person: string | null; evidence: string[] } {
     this.#needTool("send_status_update");
     const prospect = this.#needProspect();
     const last = this.#memory.entries({ prospect, kinds: ["message"] }).at(-1);
-    return { ...statusUpdate(this.#memory.store, this.registry, prospect, eventId), person: last?.person ?? null };
+    return { ...statusUpdate(this.#memory.store, this.registry, prospect, event), person: last?.person ?? null };
   }
 
   /** What the owner was asked and what became of it, without the content. An answer here allows nothing: the policy gate reads its own records. */

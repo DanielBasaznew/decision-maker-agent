@@ -28,7 +28,7 @@ describe("changes made only in configuration", () => {
     assert.match(problemsOf(load), /discovery strategy: live product test-plan-review is missing/);
     fixture.discover("test-plan-review", "spec-readiness-audit");
     assert.match(problemsOf(load), /product:test-plan-review 1\.0\.0 is not in versions\.json/);
-    assert.match(run("update"), /new versions: discovery_strategy 1\.3\.0, product:test-plan-review 1\.0\.0\./);
+    assert.match(run("update"), /new versions: discovery_strategy 1\.4\.0, product:test-plan-review 1\.0\.0\./);
 
     const registry = load();
     assert.equal(registry.product("test-plan-review").pricing.pilot.amount, 199.5);

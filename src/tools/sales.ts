@@ -20,6 +20,15 @@ const sender = ({ session, event }: ToolScope): string | null => {
   return message.person;
 };
 
+/** An answer is no questionnaire: what is known is not asked, and two facts at most. */
+const MOST_QUESTIONS = 2;
+function askSelectively(draft: string, session: ToolScope["session"]): void {
+  const asked = [...new Set([...draft.matchAll(/\{\{\s*ASK-([a-z0-9-]+)\s*\}\}/gi)].map(([, id]) => id!.toLowerCase()))];
+  if (asked.length > MOST_QUESTIONS) throw new WordingError(`ask for at most ${MOST_QUESTIONS} facts in one answer, first for one that could rule the product out`);
+  const known = asked.length === 0 ? undefined : session.factsToFind().find(({ id, state }) => state === "known" && asked.includes(id));
+  if (known) throw new WordingError(`they have told us ${known.id} already; do not ask it again`);
+}
+
 export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" | "calendar" | "approvals">): AgentTool[] {
   const message = (service: ExternalService, { text, person, evidence }: { text: string; person: string | null; evidence: string[] }) => ({ service, payload: { person, text }, evidence });
   return [
@@ -45,6 +54,7 @@ export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" 
       input: z.strictObject({ text: z.string().min(1).max(2_000) }),
       plan: ({ text: draft }, scope) => {
         const { registry, session } = scope;
+        askSelectively(draft, session);
         const { text, evidence } = renderMessage(draft, registry, [...session.heldPrices(), ...saidPassages(session.read("prospect", ["finding"]))]);
         return message(mail, { text, person: sender(scope), evidence });
       },

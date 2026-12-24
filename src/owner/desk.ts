@@ -12,6 +12,7 @@ import type { Registry } from "../registry/load.ts";
 import { Sales, type AcceptedOffer, type SalesPlan } from "../sales/sales.ts";
 import type { ActionRow, ActionState } from "../store/actions.ts";
 import { approvalKey, type ApprovalState, type Proposal } from "../store/approvals.ts";
+import type { Notice } from "../store/notices.ts";
 import type { RunState } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
 import type { SwitchRow } from "../safety/kill-switch.ts";
@@ -170,7 +171,10 @@ export class OwnerDesk {
     };
   }
 
-  /** What the owner is told without being asked: acts at the level "act and notify", and requests that wait for a free place. */
+  /** What the runtime reports without being asked, such as a delivery that failed. */
+  reported(): Notice[] { return this.#store.notices.all(); }
+
+  /** Acts at the level "act and notify", and requests that wait for a free place. */
   notices(): { run: string; at: string; detail: Record<string, unknown> }[] {
     return this.#store.db.all<{ run_id: string; business_at: string; detail_json: string }>("SELECT run_id, business_at, detail_json FROM trace_steps WHERE detail_json ->> '$.notify' = 1 ORDER BY id")
       .map(({ run_id, business_at, detail_json }) => ({ run: run_id, at: business_at, detail: JSON.parse(detail_json) as Record<string, unknown> }));

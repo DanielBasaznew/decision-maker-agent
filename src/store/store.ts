@@ -7,6 +7,7 @@ import { Approvals } from "./approvals.ts";
 import { Db } from "./db.ts";
 import { Deliveries, Reviews } from "./deliveries.ts";
 import { migrate } from "./migrations.ts";
+import { Notices } from "./notices.ts";
 import { Offers } from "./offers.ts";
 import { Pipeline } from "./pipeline.ts";
 import { RunQueue } from "./queue.ts";
@@ -29,6 +30,7 @@ export class Store {
   readonly pipeline: Pipeline;
   readonly deliveries: Deliveries;
   readonly reviews: Reviews;
+  readonly notices: Notices;
   readonly killSwitch: KillSwitch;
   readonly sessions: Sessions;
   readonly inbox: Inbox;
@@ -51,6 +53,7 @@ export class Store {
     this.pipeline = new Pipeline(this.db, clock);
     this.deliveries = new Deliveries(this.db, clock);
     this.reviews = new Reviews(this.db, clock);
+    this.notices = new Notices(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
     this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
     this.sessions = new Sessions(this.db, wall);

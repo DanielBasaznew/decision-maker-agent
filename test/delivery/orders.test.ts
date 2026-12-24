@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Act } from "../../src/policy/conditions.ts";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { AUDIT, DeliveryBench, DOCUMENT, HARNESS } from "../support/delivery-bench.ts";
 import { call } from "../support/agent-bench.ts";
@@ -58,8 +59,8 @@ describe("an accepted offer for the first product", () => {
     await bench.approve();
     bench.accepts(OTHER);
     await bench.work();
-    assert.deepEqual(desk().requests(), [], "the owner is not asked for something that cannot happen");
-    assert.deepEqual(desk().status().waiting_for, { [`capacity:${HARNESS}`]: 1 });
+    assert.deepEqual(desk().requests().filter(({ proposal }) => proposal.kind === "pilot_order"), [], "the owner is not asked for something that cannot happen");
+    assert.equal(desk().status().waiting_for[`capacity:${HARNESS}`], 1);
     assert.equal(desk().notices().length > 0, true);
     bench.owner.send(desk(), "close_pilot", { action: bench.orders()[0]!.action_id, reason: "finished" });
     await bench.work();
@@ -234,7 +235,7 @@ describe("no order is placed twice", () => {
     bench.willOrder();
     await bench.work();
     assert.match(bench.answers.join(), /has an open pilot of delivery-harness already/);
-    assert.deepEqual([desk().requests(), bench.harness.submissions], [[], 1]);
+    assert.deepEqual([desk().requests().filter(({ proposal }) => proposal.kind === "pilot_order"), bench.harness.submissions], [[], 1]);
   });
 });
 
@@ -302,7 +303,7 @@ describe("following an order", () => {
     const order = bench.orders()[0]!.action_id;
     await bench.harness.stop();
     await bench.later(7);
-    assert.match(bench.store.deliveries.get(order)!.problem!, /cannot be reached/);
+    assert.match(bench.store.deliveries.get(order)!.problem!, /cannot be reached|no answer from the harness/);
     assert.equal(bench.state(order), "accepted");
     await bench.harness.start();
     bench.harness.move(order, "building");
@@ -317,21 +318,59 @@ describe("following an order", () => {
 });
 
 describe("what a customer hears about their order", () => {
-  it("is never old news, nor sent by an agent that has no such task, nor while the contact limit forbids it", async () => {
-    bench.accepts(TEAM);
-    await bench.work();
-    await bench.approve();
-    const order = bench.orders()[0]!.action_id;
+  const news = () => bench.sent(TEAM).filter(({ tool }) => tool === "send_status_update").map(({ text }) => text);
+  const ordered = async () => { bench.accepts(TEAM); await bench.work(); await bench.approve(); await bench.approve(); return bench.orders()[0]!.action_id; };
+
+  it("is its confirmation and its delivery, each once and at once, although we have just written to them", async () => {
+    const order = await ordered();
+    assert.deepEqual(news(), ["Your pilot is ordered. We will write to you when it is delivered, or if there is a problem."]);
     bench.scenario.send("Thank you, noted.", "ada", TEAM);
+    for (const state of ["building", "testing", "live"] as const) { bench.harness.move(order, state); await bench.later(7); }
+    await bench.later(24);
+    bench.scenario.reopen();
+    await bench.later(24);
+    assert.deepEqual(news().slice(1), ["Your order is delivered. Please tell us whether it is what you expected."]);
+  });
+
+  it("names a problem only after the owner was told about it", async () => {
+    const order = await ordered();
     bench.harness.move(order, "failed");
     await bench.later(7);
-    assert.deepEqual([bench.state(order), bench.count("agent_runs", "run_id IN (SELECT run_id FROM runs JOIN inbound_events e ON e.id = event WHERE event_id LIKE 'order_status:%')")], ["failed", 0], "we have just written to them");
-    await bench.later(24 * 3);
-    await bench.approve();
-    assert.match(bench.sent(TEAM).at(-1)!.text, /^There is a problem with your order/);
+    assert.match(news().at(-1)!, /^There is a problem with your order, and I have reported it to the owner\./);
+    assert.deepEqual(desk().reported().map(({ kind, prospect }) => [kind, prospect]), [["delivery_failed", TEAM]]);
+    // The same words without our report to the owner.
+    bench.store.db.run("DELETE FROM owner_notices");
+    const row = bench.store.db.get<{ run_id: string; payload_json: string; basis_json: string; action_id: string }>("SELECT * FROM action_ledger WHERE basis_json LIKE '%:failed%'")!;
+    const { outcome, findings } = bench.judge({ id: row.action_id, kind: "message", runId: row.run_id, scope: TEAM, service: "delivery", payload: JSON.parse(row.payload_json), basis: JSON.parse(row.basis_json) });
+    assert.deepEqual([outcome, findings[0]!.explanation], ["deny", "SAY-order-problem says that the owner has our report, and there is none"]);
+  });
+
+  it("is nothing after an opt-out, and nothing that an agent makes up", async () => {
+    const order = await ordered();
+    bench.scenario.memory.optOut(TEAM, null, "mail/stop", "conversation");
+    bench.harness.move(order, "live");
+    await bench.later(7);
+    assert.deepEqual([bench.state(order), news().length, bench.count("agent_runs", "run_id IN (SELECT run_id FROM runs JOIN inbound_events e ON e.id = event WHERE event_id LIKE 'order_status:%:delivered')")], ["delivered", 1, 0]);
     bench.will("pilot", [call("send_status_update")]);
     bench.assign("pilot", { prospect: TEAM });
     await bench.work();
     assert.match(bench.answers.join(), /not about the state of an order/);
+  });
+
+  it("does not open the contact limit for anything else: other words, another order, a repeat, or a reminder", async () => {
+    const order = await ordered();
+    bench.harness.move(order, "live");
+    await bench.later(7);
+    const row = bench.store.db.get<{ run_id: string; payload_json: string; basis_json: string; action_id: string }>("SELECT * FROM action_ledger WHERE basis_json LIKE '%:delivered%'")!;
+    const [payload, basis] = [JSON.parse(row.payload_json) as { person: string; text: string }, JSON.parse(row.basis_json) as Act["basis"]];
+    const act = (change: Partial<Act>): Act => ({ id: row.action_id, kind: "message", runId: row.run_id, scope: TEAM, service: "delivery", payload, basis, ...change });
+    const limited = (judged: Act) => bench.judge(judged).findings.some(({ rule }) => rule === "RULE-07" || rule === "runtime");
+    bench.scenario.send("An answer", "ada", TEAM);
+    assert.equal(limited(act({})), false);
+    assert.equal(limited(act({ payload: { ...payload, text: `${payload.text} Our audit is also worth a look.` } })), true, "a promotion beside it");
+    assert.equal(limited(act({ basis: { ...basis, occasion: { source: "runtime", eventId: "order_status:none:delivered" } } })), true, "no such order");
+    assert.equal(limited(bench.message("Is there more that you need?", { prospect: TEAM })), true, "a message that nobody asked for");
+    bench.store.db.run("UPDATE action_ledger SET state = 'failed' WHERE action_id = ?", order);
+    assert.equal(limited(act({})), true, "the order was never placed");
   });
 });

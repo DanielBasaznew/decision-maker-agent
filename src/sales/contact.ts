@@ -39,16 +39,7 @@ export function calls(memory: Memory, prospect?: string): Call[] {
   });
 }
 
-/** When the contact limit lets us write to them unasked (RULE-07), or null when it does not until they answer. The gate still judges the message. */
-export function mayWriteAt(memory: Memory, prospect: string): Date | null {
-  const { first_messages, follow_ups, minimum_days_between } = memory.registry.owner.limits.contact;
-  const now = memory.store.clock();
-  const last = memory.entries({ prospect, kinds: ["message"] }).map(({ sourceAt }) => sourceAt).sort().at(-1);
-  const since = memory.actions("message", prospect).filter(({ state, last_dispatched_at }) => SENT.includes(state) && (last === undefined || last_dispatched_at! >= last)).map(({ last_dispatched_at }) => last_dispatched_at!).sort();
-  if (since.length === 0) return now;
-  if (since.length - (last === undefined ? 0 : 1) >= first_messages + follow_ups) return null;
-  return new Date(Math.max(now.getTime(), Date.parse(since.at(-1)!) + minimum_days_between * 86_400_000));
-}
+const isOrderNews = ({ registry }: Memory, row: ActionRow): boolean => registry.catalog.tools.some(({ id, transactional }) => transactional === true && id === basisOf(row)?.tool);
 
 /** Where the conversation stands, worked out from the records. exceptRun: a run that continues does not count its own messages. */
 export function contactWith(memory: Memory, prospect: string, exceptRun?: string): Contact {
@@ -56,7 +47,8 @@ export function contactWith(memory: Memory, prospect: string, exceptRun?: string
   const received = memory.entries({ prospect, kinds: ["message"] }).map(({ sourceAt }) => sourceAt).sort();
   const last = received.at(-1);
   const sent = memory.actions("message", prospect).filter(({ state, run_id }) => SENT.includes(state) && run_id !== exceptRun);
-  const since = sent.filter(({ last_dispatched_at }) => last === undefined || last_dispatched_at! >= last).length;
+  // News about an order is neither an answer nor a contact that uses up the limit (RULE-07).
+  const since = sent.filter((row) => !isOrderNews(memory, row)).filter(({ last_dispatched_at }) => last === undefined || last_dispatched_at! >= last).length;
   const unanswered = Math.max(0, last === undefined ? since : since - 1);
   const left = Math.max(0, (last === undefined ? first_messages : 0) + follow_ups - unanswered);
   const decision = (memory.entries({ prospect, kinds: ["decision"] }) as Entry<"decision">[]).at(-1)?.value.answer;

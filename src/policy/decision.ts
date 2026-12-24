@@ -6,7 +6,7 @@ import type { Rule, Tier } from "../registry/schema.ts";
 import { actionId } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
-import { CONDITIONS, Facts, FORMS, openPilots, type Act, type Authority } from "./conditions.ts";
+import { CONDITIONS, Facts, FORMS, openPilots, untruePhrases, type Act, type Authority } from "./conditions.ts";
 
 /**
  * deny       it may never happen like this, whoever approves it
@@ -69,6 +69,8 @@ export function evaluate(store: Store, registry: Registry, act: Act, sandbox: Re
 
   const agent = registry.agent(act.basis.agent);
   const facts = new Facts(store, registry, act, agent, sandbox);
+  const untrue = act.kind === "message" ? untruePhrases(facts) : undefined;
+  if (untrue !== undefined) return stop(untrue);
   for (const product of facts.products) versions[`product:${product}`] = registry.product(product).version;
   const findings: Finding[] = [];
   const authority = new Set<Authority>();

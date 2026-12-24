@@ -54,14 +54,13 @@ const refusals = (id: string) => model.refusals.filter(({ message }) => message 
 const day = async (days = 1) => { s.nextDay(days); await house.work(); await ownerDecides(); };
 
 try {
-  // 1. Find the teams, read about them, and write to those that fit. The owner sees the first message.
+  // 1. Find the teams, read about them, and write to those that fit, in words that the owner has approved.
   house.optOut();
   house.receive();
   await house.work();
   for (const round of ["round-2", "round-3", "round-4"]) { wakeLead(s.store, s.registry, "heartbeat", round); await house.work(); }
   const plan = sales().plan();
-  assert.equal(house.count("action_ledger WHERE kind = 'message' AND state = 'succeeded'"), 0, "nothing goes out before the owner has seen the template");
-  await ownerDecides();
+  assert.equal(house.operator().desk.requests().length, 0, "the owner has approved these words, and no price is in them");
   summary["1: first messages"] = { teams: talk("kestrel-works"), teams_written_to: house.count("action_ledger WHERE kind = 'message' AND state = 'succeeded'"), left_to_write_to: plan.outreach, owner_decisions: decisions.length };
   assert.equal(house.count("action_ledger WHERE kind = 'message' AND state = 'succeeded'"), 6);
 

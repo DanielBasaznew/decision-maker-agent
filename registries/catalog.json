@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.10.0",
+  "version": "1.11.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -73,6 +73,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 15: the four tools of the pilot agent and both delivery channels exist."
+    },
+    {
+      "version": "1.11.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 16: send_status_update is marked as the only tool whose messages about an order are exempt from the contact limit (RULE-07, DEC-18)."
     }
   ],
   "repositories": [
@@ -263,7 +269,7 @@
       "id": "send_status_update",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
-      "replies": true,
+      "transactional": true,
       "status": "implemented",
       "step": 15
     }

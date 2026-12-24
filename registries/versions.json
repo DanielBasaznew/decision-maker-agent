@@ -303,5 +303,25 @@
     "record": "agent:pilot",
     "version": "1.5.0",
     "sha256": "ddec88b228b727010575df576f06784d4377d669e73967ae1a8dc2590cb1ae04"
+  },
+  {
+    "record": "rules",
+    "version": "1.3.0",
+    "sha256": "e9ea92f82f54a1e97355fd18903f1f0963477dcd08a2b3c1cec40f7311855d13"
+  },
+  {
+    "record": "catalog",
+    "version": "1.11.0",
+    "sha256": "a3578ec1cbe5af1ccaf7e146e2c724d9db0dd336d9b4136311d24aacd225d03e"
+  },
+  {
+    "record": "discovery_strategy",
+    "version": "1.3.0",
+    "sha256": "7ce8d88a0cc617f04f85078f2887c2e026b32f4ac76867bec1622b72987f4667"
+  },
+  {
+    "record": "messages",
+    "version": "1.2.0",
+    "sha256": "876ef4f347d85eeb0ebf115c3d0330a1c822982c509f4c8c606f075690b98a44"
   }
 ]

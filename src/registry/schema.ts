@@ -182,7 +182,13 @@ export const MessagesSchema = z.strictObject({
   /** parts: SAY-<phrase>, or one of the slots. */
   templates: z.array(z.strictObject({ id: slug, use: z.enum(TEMPLATE_USES), parts: z.array(z.union([z.enum(TEMPLATE_SLOTS), z.string().regex(/^SAY-[a-z][a-z0-9-]*$/)])).min(1) })).min(1),
   /** An agent writes {{SAY-<id>}} where `when` applies. {time} is filled in by the runtime. tool: only this tool says it, and no agent can write it. */
-  phrases: z.array(z.strictObject({ id: slug, when: text, text, tool: slug.optional() })).min(1),
+  phrases: z.array(z.strictObject({
+    id: slug, when: text, text, tool: slug.optional(),
+    /** What has to be on record first: their plain acceptance, or our report to the owner. The policy refuses the phrase without it. */
+    only_after: z.enum(["acceptance", "owner_notice"]).optional(),
+    /** Added after the approval of this record. Its first use waits for the owner. */
+    proposed: z.literal(true).optional(),
+  })).min(1),
 });
 
 // ---- Agents ----------------------------------------------------------------------------------
@@ -267,7 +273,7 @@ export const CatalogSchema = z.strictObject({
     /** Where a local copy is expected, relative to this repository. Used only to verify evidence. */
     local_path: text,
   })),
-  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, /** Its message may be a genuine reply to a prospect (RULE-07). Without it, the message always counts as a contact of ours. */ replies: z.literal(true).optional(), ...runtime })),
+  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, /** Its message may be a genuine reply to a prospect (RULE-07). Without it, the message always counts as a contact of ours. */ replies: z.literal(true).optional(), /** It tells customers about events of their orders and nothing else, so the contact limit does not hold it back (RULE-07). */ transactional: z.literal(true).optional(), ...runtime })),
   conditions: z.array(z.strictObject({ id: slug, meaning: text, ...runtime })),
   context_sources: z.array(z.strictObject({
     id: slug, source_of_truth: text, memory_scope: z.enum(MEMORY_SCOPES).nullable(), untrusted: z.boolean(), ...runtime,

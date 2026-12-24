@@ -57,7 +57,7 @@ The owner's commands are `deliveries`, `report`, `document`, `release`, `decline
 
 - **The harness cannot be ordered from yet.** Each order needs access to a world of Sim Hours, which only Sim Hours issues with a Factory run. Until then [program.ts](../program.ts) connects no access, no order is started, and the owner sees why.
 - What the harness builds was not tested here. The check with Week 2 covers its door, its order service and its answers.
-- News about an order counts as a message of ours. The pause between two messages (RULE-07) can delay it, and after the last allowed message it is not sent at all. The owner sees every state.
+- A customer hears three things about an order: that it is placed, delivered, or has a problem. The last one is sent after the owner has the report under `notices`. That says nothing about whether the owner has read it.
 - The customer's document reaches the owner by hand. Files in a message have no known form yet.
 - The report covers the eight checks of the [demonstration](../../demo/openapi-audit/README.md), JSON only. It is the owner who judges what matters.
 - A pilot's place stays taken until the owner closes it, also after delivery.

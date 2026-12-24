@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -19,11 +19,17 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The first genuine reply is exempt from the contact limit, and follow-ups and marketing count (RULE-07, DEC-12). Earlier offers keep their terms while they are valid (RULE-14, DEC-13)."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The confirmation of an order, its delivery and a critical problem with it are exempt from the contact limit (RULE-07, DEC-18). Marketing and follow-ups are limited as before."
     }
   ],
   "approved": {
     "by": "daniel-basaznew",
-    "reference": "DEC-07, DEC-08, DEC-12, DEC-13",
+    "reference": "DEC-07, DEC-08, DEC-12, DEC-13, DEC-18",
     "on": "2026-12-24"
   },
   "rules": [
@@ -132,7 +138,7 @@
       "title": "Contact frequency",
       "owner": "daniel-basaznew",
       "scope": "business",
-      "statement": "Send a silent prospect at most {limits.contact.first_messages} first message and {limits.contact.follow_ups} follow-ups, at least {limits.contact.minimum_days_between} simulated days apart. The first genuine reply to a message of theirs is exempt. Every other message counts, such as an unsolicited follow-up or marketing. When they write again, the count starts anew.",
+      "statement": "Send a silent prospect at most {limits.contact.first_messages} first message and {limits.contact.follow_ups} follow-ups, at least {limits.contact.minimum_days_between} simulated days apart. The first genuine reply to a message of theirs is exempt. So are three messages about an order of theirs: its confirmation, its delivery and a critical problem with it. Each of them goes out once, only when that event is on record, in our fixed words without promotion, and never after an opt-out. Every other message counts, such as an unsolicited follow-up or marketing. When they write again, the count starts anew.",
       "applies_to": [
         "prospect_contact"
       ],

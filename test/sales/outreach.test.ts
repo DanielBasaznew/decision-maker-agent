@@ -16,7 +16,8 @@ const given = async (company = "Alder Works"): Promise<string> => {
 };
 
 describe("the first message", () => {
-  it("is a template filled with their own words, a claim with its limit and a question, and waits for the owner once", async () => {
+  it("is a template filled with their own words, a claim with its limit and a question, and waits for the owner once while they have not approved the wording", async () => {
+    bench.change((data) => { data.messages.approved = null; });
     const team = await given();
     bench.will("outreach", [first()]);
     await bench.work();
@@ -30,6 +31,18 @@ describe("the first message", () => {
     bench.will("outreach", [first({ observation: "engineers", claim: "LIMIT-delivery-harness-1", question: "budget" })]);
     await bench.work();
     assert.equal(bench.sent(other).length, 1);
+  });
+
+  it("goes out by itself with the wording that the owner has approved, but not with a phrase added since", async () => {
+    const team = await given();
+    bench.will("outreach", [first()]);
+    await bench.work();
+    assert.deepEqual([bench.sent(team).length, bench.operator().desk.requests()], [1, []]);
+    bench.change((data) => { data.messages.phrases.find(({ id }) => id === "hello")!.proposed = true; });
+    await given("Birch Hut");
+    bench.will("outreach", [first()]);
+    await bench.work();
+    assert.deepEqual(bench.operator().desk.requests().map(({ proposal }) => proposal.authority), [["message_template"]]);
   });
 
   it("is not made with anything that the records do not hold", async () => {
@@ -63,6 +76,7 @@ describe("the first message", () => {
   });
 
   it("is not sent any more when they wrote to us while the owner was thinking", async () => {
+    bench.change((data) => { data.messages.approved = null; });
     const team = await given();
     bench.will("outreach", [first()]);
     await bench.work();
@@ -142,6 +156,7 @@ describe("silence", () => {
 });
 
 it("the owner's reason for a no reaches the agent without the owner's name", async () => {
+  bench.change((data) => { data.messages.approved = null; });
   await given();
   bench.will("outreach", [first()]);
   await bench.work();
