@@ -14,7 +14,7 @@ The revised 20-step roadmap that Daniel Basaznew approved on 2026-12-23, copied 
 
 **Project owner:** Daniel Basaznew
 
-**Current progress:** 11/20 steps completed (55%)
+**Current progress:** 13/20 steps completed (65%)
 
 ## Project objective
 
@@ -121,7 +121,7 @@ Retain existing components where they provide genuine value. Replace redundant c
     - Implement delayed jobs, prospect-level concurrency protection and policy-gated service access.
     - Complete an end-to-end vertical slice from one prospect event to one authorized action.
     - Establish early operator endpoint integration, health checks, contract checks and practice access where available.
-- [ ]  **Step 13 — Lead and research agents**
+- [x]  **Step 13 — Lead and research agents**
     - Implement lead-agent planning, task delegation and goal monitoring.
     - Implement prospect research, qualification and discovery through relevant questions.
     - Discover hidden prospect information and owner rules through authorized interactions.
@@ -278,9 +278,16 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 12 | Give the waiting times of the action ledger real time (`ActionRunner`). Jobs, leases and model quotas have it since Step 10, so business time may jump. |
 | 13, closed early | **Decide about the output limits** (`DEC-10`). Hidden thinking counts against them, and 800 tokens cut off two answers of `outreach` (`pilot` has the same limit). Raise them, or ask the model to think less. Either needs Daniel's approval and a few real requests. |
 | 13, closed early | A live reply quoted an internal evidence ID to the prospect, and stretched a claim. Both are refused since Step 11. |
-| 13 | `delegate_task` takes its key from the model, so two names give the same work twice. |
+| 13, closed | `delegate_task` takes its key from the model, so two names give the same work twice. *Now the runtime names the work after the team, its texts and the facts to find.* |
+| 13, open | The owner confirms the discovery strategy (`DEC-14`). |
+| 14 | Write only to teams that `readyForOutreach()` returns ([src/discovery/README.md](../src/discovery/README.md)). A team that is `insufficient` may need one question first: `ask_discovery_question`, follow-ups and referrals were moved here from Step 13, because each of them is a message to a prospect. |
+| 14 | Before an offer, ask for the facts that the strategy needs by then, first those that would rule the product out. |
+| 14 | Record booked calls, so that the plan can count them toward the goal. |
 | 14 | Until templates are approved, almost every message that answers nothing waits for the owner. The text check also refuses some harmless sentences: measure how often. |
 | 14 | Tell the agent why the owner said no. The reason is stored and not passed on. |
+| 16 | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
 | 16 | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
+| 18 | Run the comparison of one agent with several, prepared in [src/discovery/README.md](../src/discovery/README.md#the-comparison-of-one-agent-with-several-prepared-not-run). |
+| 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

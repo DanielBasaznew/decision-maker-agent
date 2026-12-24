@@ -24,6 +24,8 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `contract_answers` | The first answer to each `start_session`, `deliver` and `stop` |
 | `endpoint_messages` | What arrived over a transport, stored before it was acknowledged, and our answer |
 | `offers` | Prices that a message stated, as they were sent |
+| `sightings` | Which directory record belongs to which team, with one-way hashes of its name and domain |
+| `pipeline`, `pipeline_history` | Where each team stands and why, and every change of it. [Discovery](../discovery/README.md) explains the stages. |
 | `schema_migrations` | Which migrations were applied, and their hashes |
 
 [queue.ts](queue.ts) owns the first three, [agent-runs.ts](agent-runs.ts) and [actions.ts](actions.ts) own theirs, [memory.ts](../memory/memory.ts) owns the memory tables, [ledger.ts](../model/ledger.ts) owns the model tables, and [worker.ts](../jobs/worker.ts) and [runner.ts](../actions/runner.ts) use them. Migrations are append-only: a changed one, or a database from newer code, is refused.

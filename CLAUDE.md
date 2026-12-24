@@ -62,6 +62,11 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 - Every tool call goes through `AgentRun.useTool` and the gate. Never give LangChain a tool function that does something.
 - Do not set LangGraph's `maxConcurrency`: it loses tool calls. Do not switch LangSmith tracing on.
 
+## Discovery
+
+- Follow [src/discovery/README.md](src/discovery/README.md). What has to be known, and which answer fits, is decided in `registries/discovery_strategy.json`. A model only says what a text states, with the quote. Code decides the fit, the product and the priority.
+- Write only to teams that `readyForOutreach()` returns. Never merge two teams on half a match.
+
 ## Policy and owner
 
 - Follow [src/policy/README.md](src/policy/README.md) and, for everything that Sim Hours calls, [src/endpoint/README.md](src/endpoint/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.

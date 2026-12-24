@@ -1,6 +1,6 @@
 # Model access
 
-**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 34 of 37 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
+**Decided on 2026-12-24 (`DEC-09`): Gemini 3.5 Flash-Lite on the free tier of Google AI Studio, for all five agents.** No other model, no subscription and no paid use. It has answered 39 of 43 requests, and nothing was spent. Week 2 keeps its own models and is not affected.
 
 ## What was verified
 
@@ -37,10 +37,12 @@
 
 **Measured for the corrections and Step 11**: all 12 approved requests are used, 25,293 tokens, $0. One got HTTP 503. In the last four, `pilot` read the specification, proposed the order and waited; the database was opened again, the stand-in for the owner approved, and the order went out once with that approval. The run then ended as `failed`, because the limit of 12 came before its closing report ([report](../evals/unit/step-11/live/report.json)).
 
+**Measured in Step 13** ([result](../evals/unit/step-13/live/result.json)): all 6 approved requests are used, 16,805 tokens, $0. One got HTTP 503. `research` read three invented teams, and one of three decisions was right. What went wrong is explained in the [evidence](../evals/unit/step-13/README.md).
+
 **Still uncertain**
 
-- 37 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
-- **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. The trial needed 3 to 5 requests a task, so about 100 tasks a day. Measure this from Step 13 on.
+- 43 requests say little about reliability, and nothing about quality in long conversations. In Week 2 this service answered HTTP 503 to 36 of 86 attempts, and there is now no second model. The gateway tries four times, then the job is tried again later.
+- **The daily quota may be tight in Steps 17 to 19.** If every task used all its turns, 450 requests would be 56 tasks of the lead (8 turns) or 112 of outreach (4 turns). Four simulated weeks may need several real days, or fewer turns. The trial needed 3 to 5 requests a task, so about 100 tasks a day. In Step 13 a finished research task took two requests.
 - Nothing warns us if billing is added to the project later. The gateway would still call the model free. Do not add billing to it.
 - Free limits can change. The gateway then obeys the provider's HTTP 429.
 

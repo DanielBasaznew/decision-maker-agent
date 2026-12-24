@@ -114,8 +114,7 @@ Tracing to LangSmith is switched off in code, whatever the environment says.
 
 ## Limits of this version
 
-- Tested with local services and a scripted model. The tools of Steps 13 to 15 are still mocks.
+- Tested with local services and a scripted model. The tools of Steps 14 and 15 are still mocks.
 - With the real model, three of five agents finished their task. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
-- `delegate_task` still takes its key from the model, so two calls with different names give the same work twice. It reaches nobody outside (Step 13).
 - One tool call at a time and one run per worker. Two runs about the same prospect wait for each other.
 - Traces hold names, counts and reasons, no text. To see what a model wrote, look at the ledger or at memory.
