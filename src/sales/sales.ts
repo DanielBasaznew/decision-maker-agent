@@ -107,8 +107,10 @@ export class Sales {
     if (stage === "possible_duplicate") return `${prospect} may be the same team as ${sameAs}; the owner decides that first`;
     if (stage === "new") return `nobody has read what we have about ${prospect} yet`;
     if (stage === "rejected") return `${prospect} fits none of our products`;
-    if (contact.state === "agreed" || contact.state === "declined" || contact.state === "call_booked") return `${prospect} has ${{ agreed: "accepted an offer", declined: "said no", call_booked: "a call booked" }[contact.state]}, so there is no reason to write unasked`;
-    if (contact.state === "silent") return `${prospect} has not answered ${contact.unanswered} messages, which is the limit`;
+    // Whoever accepted and still owes us an answer may be reminded of it.
+    if (contact.state === "agreed" && this.accepted(prospect).every(({ missing }) => missing.length === 0)) return `${prospect} has accepted an offer, and nothing is missing from them`;
+    if (contact.state === "declined" || contact.state === "call_booked") return `${prospect} has ${contact.state === "declined" ? "said no" : "a call booked"}, so there is no reason to write unasked`;
+    if (contact.left === 0) return `${prospect} has not answered ${contact.unanswered} messages, which is the limit`;
     if (contact.theirTurn) return `${prospect} has written to us and waits for an answer, not for a reminder`;
     const open = this.#discovery.ownerQuestions().filter(({ needed_before, state }) => needed_before === "first_message" && state !== "answered");
     if (open.length > 0) return `the owner has not answered ${open.map(({ id }) => id).join(", ")} yet, which is needed before the first message to anybody`;
@@ -121,12 +123,11 @@ export class Sales {
     const contact = contactWith(this.#memory, prospect, exceptRun);
     const why = this.whyNoOutreach(prospect, view, contact);
     if (why) throw new SalesError(why);
-    const { first_messages, follow_ups } = this.#registry.owner.limits.contact;
-    const use = contact.state === "not_contacted" ? (view.stage === "qualified" ? "first_message" : "question") : contact.unanswered + 1 >= first_messages + follow_ups ? "last_follow_up" : "follow_up";
+    const use = contact.state === "not_contacted" ? (view.stage === "qualified" ? "first_message" : "question") : contact.left === 1 ? "last_follow_up" : "follow_up";
     const product = view.products[0] === undefined ? null : this.#registry.product(view.products[0]);
     return {
       use, product, templates: this.#registry.messages.templates.filter((template) => template.use === use),
-      observations: [...new Set(saidPassages(this.#findings(prospect)).map(({ ref }) => ref.replace("SAID-", "")))],
+      observations: saidPassages(this.#sure(prospect)).map(({ ref }) => ref.replace("SAID-", "")),
       claims: product ? claimsOf(this.#registry, product).map(({ ref }) => ref) : [],
       questions: this.#discovery.facts(prospect, product?.id).filter(({ state }) => state !== "known").map(({ id }) => id),
     };
@@ -136,7 +137,10 @@ export class Sales {
   compose(prospect: string, choices: Choices, exceptRun: string): { text: string; evidence: string[]; person: string | null; use: MessageOptions["use"] } {
     const options = this.messageOptions(prospect, exceptRun);
     const last = (this.#memory.entries({ prospect, kinds: ["message"] })).at(-1);
-    return { ...composeMessage(this.#registry, options, choices, this.#findings(prospect)), person: last?.person ?? null, use: options.use };
+    const message = composeMessage(this.#registry, options, choices, this.#sure(prospect));
+    const sent = this.#memory.actions("message", prospect).some(({ run_id, state, payload_json }) => run_id !== exceptRun && state !== "failed" && (JSON.parse(payload_json) as { text?: string }).text === message.text);
+    if (sent) throw new SalesError("exactly this message was sent to them before; choose another observation or question");
+    return { ...message, person: last?.person ?? null, use: options.use };
   }
 
   // ---- What they said ----------------------------------------------------------------------------
@@ -237,7 +241,11 @@ export class Sales {
 
   // ---- Inside ------------------------------------------------------------------------------------
 
-  #findings(prospect: string): Entry<"finding">[] { return this.#memory.entries({ prospect, kinds: ["finding"] }) as Entry<"finding">[]; }
+  /** One finding for each fact. Where two answers stand side by side, neither is good enough to tell them. */
+  #sure(prospect: string): Entry<"finding">[] {
+    const all = this.#memory.entries({ prospect, kinds: ["finding"] }) as Entry<"finding">[];
+    return all.filter(({ key }) => all.filter((entry) => entry.key === key).length === 1);
+  }
   #specifications(prospect: string): Entry<"pilot_specification">[] { return this.#memory.entries({ prospect, kinds: ["pilot_specification"] }) as Entry<"pilot_specification">[]; }
 
   #message(prospect: string, { source, eventId }: EventRef): { text: string; person: string | null; at: string } {

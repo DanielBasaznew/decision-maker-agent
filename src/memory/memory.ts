@@ -155,7 +155,7 @@ export class Memory {
     return this.#rows(where.join(" AND "), ...params).map(toEntry);
   }
 
-  /** The conversation, oldest first. What we sent is read from the action ledger, which is the only record of it. */
+  /** The conversation, oldest first, and at the same moment their message before our answer. What we sent is read from the action ledger, which is the only record of it. */
   thread(prospect: string): Turn[] {
     const received = this.entries({ scope: "prospect", prospect, kinds: ["message"] })
       .map((entry): Turn => ({ id: entry.id, direction: "received", person: entry.person, text: (entry as Entry<"message">).value.text, at: entry.sourceAt }));
@@ -166,7 +166,7 @@ export class Memory {
       if (this.#isForgotten(prospect, payload.data.person, action.created_at)) return [];
       return [{ id: action.action_id, direction: action.state === "succeeded" ? "sent" : "sent, not confirmed", person: payload.data.person, text: payload.data.text, at: action.last_dispatched_at! }];
     });
-    return [...received, ...sent].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+    return [...received, ...sent].sort((a, b) => a.at.localeCompare(b.at) || a.direction.localeCompare(b.direction) || a.id.localeCompare(b.id));
   }
 
   /** What we did or tried to do, from the action ledger. */

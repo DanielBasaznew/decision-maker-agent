@@ -118,12 +118,27 @@ describe("an acceptance", () => {
     assert.deepEqual(bench.sales.accepted().map(({ missing, ready, owner_review }) => [missing, ready, owner_review]), [[[], true, null]]);
     assert.equal(bench.scenario.memory.agreement(team, HARNESS)!.message, "We accept the offer as stated. Please build the importer for supplier invoices.");
     assert.deepEqual([bench.count("action_ledger", "kind = 'pilot_order'"), bench.sales.plan().conversations], [0, { agreed: 1 }]);
-    assert.match(bench.sales.whyNoOutreach(team)!, /accepted an offer/);
+    assert.match(bench.sales.whyNoOutreach(team)!, /accepted an offer, and nothing is missing/);
     // They think again.
     bench.will("conversation", [decide("declined", "we do not want the pilot any more")]);
     await bench.writes(team, "Sorry, we do not want the pilot any more.");
     assert.deepEqual([bench.sales.accepted(), bench.sales.plan().conversations], [[], { declined: 1 }]);
     assert.ok(bench.scenario.memory.agreement(team, HARNESS)!.specification.value.missing.length > 0, "an order is refused for as long as something is missing");
+  });
+
+  it("that still lacks something is followed by two different reminders, and by no more", async () => {
+    const team = await offered();
+    bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}} {{ASK-written-spec}}")]);
+    await bench.writes(team, "We accept the offer.");
+    await bench.approve();
+    for (const template of ["reminder", "last-reminder", "last-reminder"]) {
+      bench.scenario.nextDay(4);
+      bench.will("outreach", [call("send_message", { template, observation: null, claim: null, question: "written-spec" })]);
+      await bench.work();
+      await bench.approve();
+    }
+    const texts = bench.sent(team).filter(({ tool }) => tool === "send_message").map(({ text }) => text);
+    assert.deepEqual([texts.length, new Set(texts).size], [2, 2], bench.answers.join("\n"));
   });
 
   it("is not made of interest, whatever the agent says, nor without an offer or for another product", async () => {

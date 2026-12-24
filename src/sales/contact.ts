@@ -19,6 +19,8 @@ export interface Contact {
   theirTurn: boolean;
   /** Our messages since then that nobody asked for. The answer to their last message is not one of them. */
   unanswered: number;
+  /** How many more of them may follow. After an answer of ours only reminders are left, because it was the first message. */
+  left: number;
 }
 
 export interface Call { prospect: string; start: string; /** What they said about who will be there, or null. */ role: string | null; action: string }
@@ -45,13 +47,14 @@ export function contactWith(memory: Memory, prospect: string, exceptRun?: string
   const sent = memory.actions("message", prospect).filter(({ state, run_id }) => SENT.includes(state) && run_id !== exceptRun);
   const since = sent.filter(({ last_dispatched_at }) => last === undefined || last_dispatched_at! >= last).length;
   const unanswered = Math.max(0, last === undefined ? since : since - 1);
+  const left = Math.max(0, (last === undefined ? first_messages : 0) + follow_ups - unanswered);
   const decision = (memory.entries({ prospect, kinds: ["decision"] }) as Entry<"decision">[]).at(-1)?.value.answer;
   const state = ((): ContactState => {
     if (decision === "accepted") return "agreed";
     if (decision === "declined") return "declined";
     if (calls(memory, prospect).some(({ start }) => start > memory.store.clock().toISOString())) return "call_booked";
-    if (unanswered >= first_messages + follow_ups) return "silent";
+    if (left === 0) return "silent";
     return last !== undefined ? "talking" : sent.length > 0 ? "contacted" : "not_contacted";
   })();
-  return { state, theirTurn: last !== undefined && since === 0, unanswered };
+  return { state, theirTurn: last !== undefined && since === 0, unanswered, left };
 }
