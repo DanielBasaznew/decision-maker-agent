@@ -7,6 +7,7 @@ How it works and its limits: [src/schedule/README.md](../../../src/schedule/READ
 | [offline-demo/](offline-demo/) | `npm run demo:operation`: four weeks of operation, with the reports [week 1](offline-demo/week-1.md), [2](offline-demo/week-2.md), [3](offline-demo/week-3.md), [4](offline-demo/week-4.md) and the trace of every agent task |
 | [acceptance.txt](acceptance.txt) | 70 invented messages and the verdict on each |
 | [week2-compatibility.json](week2-compatibility.json) | `demo/delivery/compatibility.ts`: sending the same order again, against the real code of Week 2 on a temporary database |
+| [verification-caa0f01.txt](verification-caa0f01.txt) | The full check in a fresh clone: 729 tests |
 
 ## Four weeks without anybody starting the agents
 

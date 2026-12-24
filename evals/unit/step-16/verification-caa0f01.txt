@@ -1,0 +1,24 @@
+Full check of Step 16 in a fresh clone
+commit: caa0f01a6fe13e3f0b33d5c7cdd8dfe993f484aa
+date: 2026-12-24T14:20:45Z   node: v22.20.0
+npm ci: exit 0
+tests, all 60 files in five parallel parts:
+# tests 90 # pass 90 # fail 0 
+# tests 296 # pass 296 # fail 0 
+# tests 103 # pass 103 # fail 0 
+# tests 224 # pass 224 # fail 0 
+# tests 16 # pass 16 # fail 0 
+build-start: exit 0
+demo:agents: exit 0
+demo:audit: exit 0
+demo:delivery: exit 0
+demo:discovery: exit 0
+demo:endpoint: exit 0
+demo:memory: exit 0
+demo:operation: exit 0
+demo:sales: exit 0
+registry:check: exit 0
+typecheck: exit 0
+total: 729 tests, 729 passed
+the four weekly reports of demo:operation: identical to the recorded ones
+real model requests in this check: 0
