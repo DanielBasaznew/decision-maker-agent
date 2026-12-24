@@ -1,0 +1,553 @@
+{
+  "runs": [
+    {
+      "agent": "pilot",
+      "state": "failed",
+      "last_error": "model budget reached (requests in total): 12 used or reserved, up to 1 more needed, 12 allowed",
+      "result": null,
+      "trace": [
+        {
+          "step": "started"
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 1,
+          "stop": "tool_calls",
+          "tokens_out": 12,
+          "tokens_total": 1846
+        },
+        {
+          "step": "tool",
+          "action": "read_pilot_spec",
+          "result": "done",
+          "policy": {
+            "checked": [
+              "runtime",
+              "RULE-08",
+              "RULE-09",
+              "RULE-10",
+              "RULE-11"
+            ],
+            "findings": [],
+            "notify": false,
+            "outcome": "allow",
+            "versions": {
+              "owner": "1.1.0",
+              "rules": "1.1.0"
+            }
+          }
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 2,
+          "stop": "tool_calls",
+          "tokens_out": 65,
+          "tokens_total": 2000
+        },
+        {
+          "step": "authorized",
+          "detail": {
+            "action": "c255b6aa174494a223e962afdc31bf3f03f55632",
+            "approval": null,
+            "notify": false,
+            "policy": {
+              "checked": [
+                "runtime",
+                "RULE-08",
+                "RULE-09",
+                "RULE-10",
+                "RULE-11"
+              ],
+              "findings": [],
+              "notify": false,
+              "outcome": "allow",
+              "versions": {
+                "owner": "1.1.0",
+                "rules": "1.1.0"
+              }
+            },
+            "tool": "request_approval"
+          }
+        },
+        {
+          "step": "tool",
+          "action": "request_approval",
+          "result": "done",
+          "occasion": "request_approval runtime/live-12-pilot",
+          "evidence": []
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 3,
+          "stop": "tool_calls",
+          "tokens_out": 21,
+          "tokens_total": 2058
+        },
+        {
+          "step": "waiting",
+          "detail": {
+            "notify": false,
+            "policy": {
+              "checked": [
+                "runtime",
+                "RULE-05",
+                "RULE-08",
+                "RULE-09",
+                "RULE-10",
+                "RULE-11",
+                "RULE-13"
+              ],
+              "findings": [
+                {
+                  "condition": "tool_tier",
+                  "evidence": [
+                    "agent:pilot 1.3.0"
+                  ],
+                  "explanation": "submit_pilot_order needs the owner's approval in this agent's record",
+                  "outcome": "approval",
+                  "rule": "agent:pilot"
+                },
+                {
+                  "condition": "pilot_order",
+                  "evidence": [
+                    "product:delivery-harness 1.0.0"
+                  ],
+                  "explanation": "a pilot order needs the owner's approval",
+                  "outcome": "approval",
+                  "rule": "RULE-05"
+                }
+              ],
+              "notify": false,
+              "outcome": "approval",
+              "versions": {
+                "owner": "1.1.0",
+                "product:delivery-harness": "1.0.0",
+                "rules": "1.1.0"
+              }
+            },
+            "reason": "waits for the owner's approval appr_e3509b0d2e1ae2c0. agent:pilot: submit_pilot_order needs the owner's approval in this agent's record; RULE-05: a pilot order needs the owner's approval",
+            "tier": "await_approval",
+            "tool": "submit_pilot_order",
+            "wait_for": "approval:appr_e3509b0d2e1ae2c0"
+          }
+        },
+        {
+          "step": "resumed"
+        },
+        {
+          "step": "authorized",
+          "detail": {
+            "action": "671a559d30824e5b07044328ca42384dd1a698f2",
+            "approval": "appr_e3509b0d2e1ae2c0",
+            "notify": false,
+            "policy": {
+              "checked": [
+                "runtime",
+                "RULE-05",
+                "RULE-08",
+                "RULE-09",
+                "RULE-10",
+                "RULE-11",
+                "RULE-13"
+              ],
+              "findings": [
+                {
+                  "condition": "tool_tier",
+                  "evidence": [
+                    "agent:pilot 1.3.0"
+                  ],
+                  "explanation": "submit_pilot_order needs the owner's approval in this agent's record",
+                  "outcome": "approval",
+                  "rule": "agent:pilot"
+                },
+                {
+                  "condition": "pilot_order",
+                  "evidence": [
+                    "product:delivery-harness 1.0.0"
+                  ],
+                  "explanation": "a pilot order needs the owner's approval",
+                  "outcome": "approval",
+                  "rule": "RULE-05"
+                }
+              ],
+              "notify": false,
+              "outcome": "approval",
+              "versions": {
+                "owner": "1.1.0",
+                "product:delivery-harness": "1.0.0",
+                "rules": "1.1.0"
+              }
+            },
+            "tool": "submit_pilot_order"
+          }
+        },
+        {
+          "step": "tool",
+          "action": "submit_pilot_order",
+          "result": "done",
+          "occasion": "submit_pilot_order mail/e13 delivery-harness",
+          "evidence": []
+        },
+        {
+          "step": "context"
+        },
+        {
+          "step": "model",
+          "turn": 4,
+          "stop": "tool_calls",
+          "tokens_out": 12,
+          "tokens_total": 2166
+        },
+        {
+          "step": "tool",
+          "action": "poll_order_status",
+          "result": "done",
+          "policy": {
+            "checked": [
+              "runtime",
+              "RULE-08",
+              "RULE-09",
+              "RULE-10",
+              "RULE-11"
+            ],
+            "findings": [],
+            "notify": false,
+            "outcome": "allow",
+            "versions": {
+              "owner": "1.1.0",
+              "rules": "1.1.0"
+            }
+          }
+        },
+        {
+          "step": "context"
+        }
+      ]
+    }
+  ],
+  "owner": [
+    {
+      "result": "done",
+      "note": "close_pilot"
+    },
+    {
+      "request": {
+        "approval": "appr_e3509b0d2e1ae2c0",
+        "proposal_sha256": "cbd65bfb84707744f26c2dbf9d20c9889f253f40215702b82ece52f8e6574e7c",
+        "proposal": {
+          "action": "671a559d30824e5b07044328ca42384dd1a698f2",
+          "agent": "pilot",
+          "authority": [
+            "pilot_order"
+          ],
+          "kind": "pilot_order",
+          "occasion": "mail/e13",
+          "payload": {
+            "agreed_on": "2027-01-04",
+            "price": {
+              "amount": 1500,
+              "currency": "USD"
+            },
+            "product": "delivery-harness",
+            "version": "1.0.0",
+            "work": "Release checks for one repository"
+          },
+          "scope": "brine-works",
+          "service": "delivery",
+          "tool": "submit_pilot_order",
+          "versions": {
+            "owner": "1.1.0",
+            "product:delivery-harness": "1.0.0",
+            "rules": "1.1.0"
+          }
+        },
+        "reasons": [
+          {
+            "condition": "tool_tier",
+            "evidence": [
+              "agent:pilot 1.3.0"
+            ],
+            "explanation": "submit_pilot_order needs the owner's approval in this agent's record",
+            "outcome": "approval",
+            "rule": "agent:pilot"
+          },
+          {
+            "condition": "pilot_order",
+            "evidence": [
+              "product:delivery-harness 1.0.0"
+            ],
+            "explanation": "a pilot order needs the owner's approval",
+            "outcome": "approval",
+            "rule": "RULE-05"
+          }
+        ],
+        "requested_at": "2027-01-04T09:12:00.000Z",
+        "expires_at": "2027-01-07T09:12:00.000Z"
+      },
+      "answer": {
+        "result": "done",
+        "note": "approve"
+      }
+    }
+  ],
+  "sent_to_the_mock_service": [
+    {
+      "kind": "message",
+      "business_key": "send_status_update runtime/live-8-pilot",
+      "payload_json": {
+        "person": null,
+        "text": "Your pilot order for delivery-harness has succeeded and is now being processed."
+      },
+      "state": "succeeded"
+    },
+    {
+      "kind": "approval_request",
+      "business_key": "request_approval runtime/live-12-pilot",
+      "payload_json": {
+        "summary": "Request approval to pilot delivery-harness version 1.0.0 for USD 1500 (fixed), scope: Release checks for one repository, with customer agreement confirmed on 2027-01-04."
+      },
+      "state": "succeeded"
+    },
+    {
+      "kind": "pilot_order",
+      "business_key": "submit_pilot_order mail/e13 delivery-harness",
+      "payload_json": {
+        "agreed_on": "2027-01-04",
+        "price": {
+          "amount": 1500,
+          "currency": "USD"
+        },
+        "product": "delivery-harness",
+        "version": "1.0.0",
+        "work": "Release checks for one repository"
+      },
+      "state": "succeeded"
+    }
+  ],
+  "requests": [
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2321,
+      "output_tokens": 11,
+      "total_tokens": 2332,
+      "duration_ms": 2560,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0007237999999999999
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2485,
+      "output_tokens": 19,
+      "total_tokens": 2504,
+      "duration_ms": 861,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.000793
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 3091,
+      "output_tokens": 44,
+      "total_tokens": 3135,
+      "duration_ms": 2824,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0010373
+    },
+    {
+      "agent_id": "outreach",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2868,
+      "output_tokens": 84,
+      "total_tokens": 2952,
+      "duration_ms": 3013,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0010704
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1944,
+      "output_tokens": 12,
+      "total_tokens": 1956,
+      "duration_ms": 2462,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0006131999999999999
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": null,
+      "state": "failed",
+      "http_status": 503,
+      "error": "HTTP 503 UNAVAILABLE",
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "duration_ms": 784,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": null
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 2,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2088,
+      "output_tokens": 37,
+      "total_tokens": 2125,
+      "duration_ms": 2907,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0007189
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2147,
+      "output_tokens": 72,
+      "total_tokens": 2219,
+      "duration_ms": 2466,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0008241
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1834,
+      "output_tokens": 12,
+      "total_tokens": 1846,
+      "duration_ms": 4618,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0005801999999999999
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 1935,
+      "output_tokens": 65,
+      "total_tokens": 2000,
+      "duration_ms": 4610,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.000743
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2037,
+      "output_tokens": 21,
+      "total_tokens": 2058,
+      "duration_ms": 5574,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0006636
+    },
+    {
+      "agent_id": "pilot",
+      "purpose": "agent.turn",
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "reported_model": "gemini-3.5-flash-lite",
+      "state": "ok",
+      "http_status": 200,
+      "error": null,
+      "input_tokens": 2154,
+      "output_tokens": 12,
+      "total_tokens": 2166,
+      "duration_ms": 5918,
+      "billing": "free_tier",
+      "cost_usd": null,
+      "list_price_usd": 0.0006762
+    }
+  ],
+  "totals": {
+    "requests": 12,
+    "usageUnknown": 0,
+    "tokens": 25293,
+    "reservedTokens": 0,
+    "costUsd": 0,
+    "reservedUsd": 0,
+    "listPriceUsd": 0.0084437
+  },
+  "request_limit": 12,
+  "paid_usd": 0
+}

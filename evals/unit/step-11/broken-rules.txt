@@ -1,0 +1,53 @@
+Deliberate breaks of the Step 11 code: does a test notice?
+commit: 20857c8, date: 2026-12-24
+Each line is one change in a copy, tested with test/policy/ and test/memory/memory.test.ts.
+In the first run, on an earlier state, 4 of 44 were not noticed. Three are covered by new tests, and one was a redundant line that
+was removed. This is the run after that, with three more breaks for the rule about forgetting.
+
+gate: deny ignored in decide               caught 6: a new price while it waits for the owner makes the request void
+authorize: deny ignored                    caught 4: the agreement is gone: nothing is sent
+authorize: approval not needed             caught 8: the run pauses, the owner sees everything, and only their yes lets exactly that order go o
+authorize: no basis needed                 caught 3: the recorded origin is gone: nothing is sent
+stale registry accepted                    caught 3: a new price: nothing is sent
+expired yes accepted (decide)              caught 2: that never arrived is found out too, and needs a valid permission to be sent again
+expired yes accepted (use)                 caught 2: the approval runs out: nothing is sent
+rejection forgotten                        caught 3: a rejection is told to the agent, and the same proposal is not asked again
+second run replaces a proposal             caught 2: a second run cannot push the first proposal aside
+versions not in proposal                   caught 5: the run pauses, the owner sees everything, and only their yes lets exactly that order go o
+hold treated as approval                   caught 6: one goes out, the other waits for the place and then needs no new yes
+identity not checked                       caught 3: a direct call of the runner with a real lease is refused as well
+price of order not checked                 caught 3: the content is changed in the database: nothing is sent
+run not checked                            caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+foreign event accepted                     caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+stranger as recipient                      caught 3: an injected agent gets nothing out: unknown tools, foreign tools, other prospects, hidden 
+unknown condition ignored                  caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+team opt-out ignored                       caught 4: cannot lift a rule that says never: an opt-out after the yes
+contact limit off by one                   caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+contact days off by one                    caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+second answer is free                      caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+capacity off by one                        caught 6: one goes out, the other waits for the place and then needs no new yes
+unknown orders take no place               caught 5: the owner gives up an order with an unknown result, and the next one in line gets its plac
+sandbox list ignored                       caught 3: a service that is not one of the sandbox gets nothing
+budget at the limit                        caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+unknown sentence passes                    caught 9: cannot lift a rule that says never: an opt-out after the yes
+foreign letters pass                       caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+invisible letters stay                     caught 2: nothing of it would reach a prospect today without the owner, and stretched claims not at 
+old wording always allowed                 caught 13: an approved wording may be used again, and a rejected one asks again
+stop: claim goes on                        caught 4: queued work stays queued, also after a restart, and goes on after the owner's word
+stop: begin goes on                        caught 2: every way to start something is closed, and reading stays open
+stop: fenced goes on                       caught 4: a stop between the policy's yes and the send prevents the send
+stop: worker does not look                 caught 2: running work is cut off during a model call, given back unfinished, and loses no attempt
+stop: any proof resumes                    caught 2: and only by naming the stop in force
+signature not checked                      caught 3: refuses a forged, altered, foreign, old or incomplete command and keeps a record of each
+owner id not checked                       caught 2: refuses a forged, altered, foreign, old or incomplete command and keeps a record of each
+old command accepted                       caught 2: refuses a forged, altered, foreign, old or incomplete command and keeps a record of each
+look-alike proof accepted                  caught 3: is kept per person or team, and only the owner can lift it
+replay takes effect                        caught 3: a repeated command has one effect, and its ID cannot carry another command
+other proposal approved                    caught 2: refuses a forged, altered, foreign, old or incomplete command and keeps a record of each
+uncertain and forbidden: plain refusal     caught 2: with an unknown result and a rule that now forbids a repeat, the owner is asked what is tr
+gate not asked before a new act            caught 31: the run pauses, the owner sees everything, and only their yes lets exactly that order go o
+free place not noticed                     caught 3: the owner gives up an order with an unknown result, and the next one in line gets its plac
+forget keeps the request                   caught 2: deletes what the owner was asked and voids it
+anyone may forget a colleague              caught 2: people decide about their own data, and only the owner about a colleague or the whole team
+entries of a colleague not checked         caught 2: people decide about their own data, and only the owner about a colleague or the whole team
+whole team forgotten by a person           caught 2: people decide about their own data, and only the owner about a colleague or the whole team

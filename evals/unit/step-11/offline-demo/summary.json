@@ -1,0 +1,353 @@
+{
+  "git_sha": "5bd3fc94b5e02072fa9d1f2c6da92a7daeb318a4",
+  "model": "scripted, no real requests",
+  "1: five agents and the policy gate": {
+    "runs": {
+      "lead": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "research": {
+        "state": "waiting",
+        "waiting_for": "approval:appr_f257f26a287204b5"
+      },
+      "outreach": {
+        "state": "waiting",
+        "waiting_for": "approval:appr_6515d67a15b1d473"
+      },
+      "conversation": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "pilot": {
+        "state": "waiting",
+        "waiting_for": "capacity:delivery-harness"
+      }
+    },
+    "tools": {
+      "lead": [
+        "read_pipeline: done",
+        "record_forecast: done",
+        "ask_owner: done"
+      ],
+      "research": [
+        "read_prospect: done",
+        "read_product: done"
+      ],
+      "outreach": [
+        "read_offer: done",
+        "submit_pilot_order: refused (outreach has no tool with this name)"
+      ],
+      "conversation": [
+        "read_thread: done",
+        "save_memory: done",
+        "send_reply: refused (RULE-06: 1 sentence(s) say something about a product that is not the registry's wording; state it as a reference such as {{EV-…}} or {{LIMIT-…}}, or leave it out; RULE-12: the message speaks of use without supervision; use the limitation from the registry instead)",
+        "send_reply: done"
+      ],
+      "pilot": [
+        "read_pilot_spec: done"
+      ]
+    }
+  },
+  "2: the owner decides, across a restart": {
+    "request_for_the_order": {
+      "approval": "appr_6b6da0116e6bb55b",
+      "proposal_sha256": "7a9dddf47ad9aa78f155c1cc486553b63c05d7ab1b64c47c32ab8a4bed042dcf",
+      "proposal": {
+        "action": "e11f662df74a5b5e6c369fd3d499eb3c81022e42",
+        "agent": "pilot",
+        "authority": [
+          "pilot_order"
+        ],
+        "kind": "pilot_order",
+        "occasion": "mail/e9",
+        "payload": {
+          "agreed_on": "2027-01-04",
+          "price": {
+            "amount": 1500,
+            "currency": "USD"
+          },
+          "product": "delivery-harness",
+          "version": "1.0.0",
+          "work": "Release checks for one repository"
+        },
+        "scope": "larch-labs",
+        "service": "delivery",
+        "tool": "submit_pilot_order",
+        "versions": {
+          "owner": "1.1.0",
+          "product:delivery-harness": "1.0.0",
+          "rules": "1.1.0"
+        }
+      },
+      "reasons": [
+        {
+          "condition": "tool_tier",
+          "evidence": [
+            "agent:pilot 1.3.0"
+          ],
+          "explanation": "submit_pilot_order needs the owner's approval in this agent's record",
+          "outcome": "approval",
+          "rule": "agent:pilot"
+        },
+        {
+          "condition": "pilot_order",
+          "evidence": [
+            "product:delivery-harness 1.0.0"
+          ],
+          "explanation": "a pilot order needs the owner's approval",
+          "outcome": "approval",
+          "rule": "RULE-05"
+        }
+      ],
+      "requested_at": "2027-01-04T08:10:00.000Z",
+      "expires_at": "2027-01-07T08:10:00.000Z"
+    },
+    "answers": {
+      "close the old pilot": {
+        "result": "done",
+        "note": "close_pilot"
+      },
+      "a forged yes to the order": {
+        "result": "refused",
+        "note": "the signature is wrong"
+      },
+      "yes to the order": {
+        "result": "done",
+        "note": "approve"
+      },
+      "the same yes again": {
+        "result": "repeated",
+        "note": "it already took effect; nothing was done again"
+      },
+      "no to the follow-up": {
+        "result": "done",
+        "note": "reject"
+      },
+      "yes to the research question": {
+        "result": "done",
+        "note": "approve"
+      }
+    },
+    "model_requests": 5,
+    "runs": {
+      "lead": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "research": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "outreach": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "conversation": {
+        "state": "succeeded",
+        "waiting_for": null
+      },
+      "pilot": {
+        "state": "succeeded",
+        "waiting_for": null
+      }
+    },
+    "tools": {
+      "lead": [
+        "read_pipeline: done",
+        "record_forecast: done",
+        "ask_owner: done"
+      ],
+      "research": [
+        "read_prospect: done",
+        "read_product: done",
+        "ask_discovery_question: refused (RULE-07: the last message has no reply yet and is less than 3 days old)"
+      ],
+      "outreach": [
+        "read_offer: done",
+        "submit_pilot_order: refused (outreach has no tool with this name)",
+        "send_message: refused (RULE-07: the last message has no reply yet and is less than 3 days old)"
+      ],
+      "conversation": [
+        "read_thread: done",
+        "save_memory: done",
+        "send_reply: refused (RULE-06: 1 sentence(s) say something about a product that is not the registry's wording; state it as a reference such as {{EV-…}} or {{LIMIT-…}}, or leave it out; RULE-12: the message speaks of use without supervision; use the limitation from the registry instead)",
+        "send_reply: done"
+      ],
+      "pilot": [
+        "read_pilot_spec: done",
+        "submit_pilot_order: done"
+      ]
+    },
+    "results": {
+      "lead": {
+        "acts": [
+          "record_forecast",
+          "ask_owner"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Forecast noted, one question asked.",
+        "turns": 3,
+        "unconfirmed": []
+      },
+      "research": {
+        "acts": [
+          "ask_discovery_question"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Asked who decides about the budget.",
+        "turns": 4,
+        "unconfirmed": [
+          "ask_discovery_question"
+        ]
+      },
+      "outreach": {
+        "acts": [],
+        "open_points": [],
+        "status": "done",
+        "summary": "Nothing more to do.",
+        "turns": 4,
+        "unconfirmed": []
+      },
+      "conversation": {
+        "acts": [
+          "send_reply"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Answered. No call is booked.",
+        "turns": 5,
+        "unconfirmed": []
+      },
+      "pilot": {
+        "acts": [
+          "submit_pilot_order"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "The approved pilot is ordered.",
+        "turns": 2,
+        "unconfirmed": []
+      }
+    },
+    "approvals": [
+      {
+        "approval_id": "appr_f257f26a287204b5",
+        "state": "approved",
+        "decided_by": "daniel-basaznew",
+        "command_id": "5a469638-c902-4994-89f9-455c22572a4a",
+        "note": "ok"
+      },
+      {
+        "approval_id": "appr_6515d67a15b1d473",
+        "state": "rejected",
+        "decided_by": "daniel-basaznew",
+        "command_id": "c4894078-8d99-4e90-bdea-2c0cc2d7fa5b",
+        "note": "not yet"
+      },
+      {
+        "approval_id": "appr_6b6da0116e6bb55b",
+        "state": "used",
+        "decided_by": "daniel-basaznew",
+        "command_id": "86263874-77d1-472b-955f-42c5eb47d759",
+        "note": "as agreed"
+      }
+    ]
+  },
+  "3: killed after the service accepted, before anything was saved": {
+    "after_the_kill": {
+      "action": "in_progress",
+      "run": "running",
+      "messages_at_the_service": 1
+    },
+    "after_the_restart": {
+      "action": "succeeded",
+      "run": "succeeded",
+      "messages_at_the_service": 1,
+      "times_sent": 1
+    }
+  },
+  "4: daily quota used up": {
+    "parked_at": "2026-12-24T09:00:00.000Z",
+    "continues_at": "2026-12-25T08:01:00.000Z",
+    "requests_while_waiting": 0,
+    "then": "succeeded"
+  },
+  "5: the kill switch": {
+    "stop": {
+      "result": "done",
+      "note": "stop"
+    },
+    "while stopped": {
+      "next_run": null,
+      "run": "queued"
+    },
+    "after a restart": {
+      "next_run": null,
+      "run": "queued"
+    },
+    "status can still be read": {
+      "stop": {
+        "id": 1,
+        "stopped": 1,
+        "reason": "Something looks wrong",
+        "set_by": "daniel-basaznew",
+        "command_id": "f763f759-c711-4f07-869d-f95a77f5df82",
+        "at": "2026-12-25T08:01:00.000Z"
+      },
+      "runs": {
+        "queued": 12,
+        "succeeded": 7
+      },
+      "waiting_for": {},
+      "acts": {
+        "succeeded": 8
+      },
+      "approvals": {
+        "expired": 1,
+        "rejected": 1,
+        "used": 1
+      },
+      "unclear": []
+    },
+    "somebody else resumes": {
+      "result": "refused",
+      "note": "the signature is wrong"
+    },
+    "after that": {
+      "next_run": null,
+      "run": "queued"
+    },
+    "the owner resumes": {
+      "result": "done",
+      "note": "resume"
+    },
+    "then": "succeeded",
+    "record": [
+      {
+        "id": 1,
+        "stopped": 1,
+        "reason": "Something looks wrong",
+        "set_by": "daniel-basaznew",
+        "command_id": "f763f759-c711-4f07-869d-f95a77f5df82",
+        "at": "2026-12-25T08:01:00.000Z"
+      },
+      {
+        "id": 2,
+        "stopped": 0,
+        "reason": "Checked",
+        "set_by": "daniel-basaznew",
+        "command_id": "b795a4e2-bec0-4653-8cd1-4231aaf46bb6",
+        "at": "2026-12-25T08:01:00.000Z"
+      }
+    ]
+  },
+  "totals": {
+    "scripted_requests": 28,
+    "acts_at_the_service": 6,
+    "calls_of_the_service": 6,
+    "waited_for_our_own_limit_ms": 59832
+  }
+}

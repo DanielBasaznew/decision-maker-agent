@@ -1,0 +1,56 @@
+The kill switch, measured between processes
+commit: 20857c8 (the same src/ as 5bd3fc9, apart from README files)
+date:   2026-12-24
+test/recovery/policy-processes.test.ts, five times, nothing else running. A worker process waits for a model that never
+answers. The owner's signed stop arrives in another process. Measured until the run is given back. Limit: 2,000 ms.
+
+  ✔ killed at before_checkpoint: the order goes out once, with one approval (3618.249632ms)
+  ✔ killed at marked_but_not_sent: the order goes out once, with one approval (3237.608428ms)
+  ✔ killed at after_checkpoint: the order goes out once, with one approval (2819.321911ms)
+  ✔ two processes, two approved orders and one place: one order, and the other run waits (2221.017965ms)
+✔ an approval across processes (11897.213302ms)
+  ✔ reaches a working process within the owner's limit, survives a kill and a restart, and ends only by the owner's word (1908.261651ms)
+  ℹ given back after 159 ms
+  ✔ a stop while an order is in flight: the process is killed, and what happened is found out without sending (3766.406233ms)
+✔ the kill switch across processes (5675.094362ms)
+ℹ fail 0
+  ✔ killed at before_checkpoint: the order goes out once, with one approval (2876.68919ms)
+  ✔ killed at marked_but_not_sent: the order goes out once, with one approval (2806.36344ms)
+  ✔ killed at after_checkpoint: the order goes out once, with one approval (2748.723837ms)
+  ✔ two processes, two approved orders and one place: one order, and the other run waits (2102.628795ms)
+✔ an approval across processes (10535.748461ms)
+  ✔ reaches a working process within the owner's limit, survives a kill and a restart, and ends only by the owner's word (1834.956134ms)
+  ℹ given back after 127 ms
+  ✔ a stop while an order is in flight: the process is killed, and what happened is found out without sending (3786.56968ms)
+✔ the kill switch across processes (5621.885063ms)
+ℹ fail 0
+  ✔ killed at before_checkpoint: the order goes out once, with one approval (2821.786028ms)
+  ✔ killed at marked_but_not_sent: the order goes out once, with one approval (2816.360394ms)
+  ✔ killed at after_checkpoint: the order goes out once, with one approval (2835.618421ms)
+  ✔ two processes, two approved orders and one place: one order, and the other run waits (2160.681713ms)
+✔ an approval across processes (10635.338973ms)
+  ✔ reaches a working process within the owner's limit, survives a kill and a restart, and ends only by the owner's word (1986.154112ms)
+  ℹ given back after 146 ms
+  ✔ a stop while an order is in flight: the process is killed, and what happened is found out without sending (5338.389029ms)
+✔ the kill switch across processes (7325.865048ms)
+ℹ fail 0
+  ✔ killed at before_checkpoint: the order goes out once, with one approval (3322.406432ms)
+  ✔ killed at marked_but_not_sent: the order goes out once, with one approval (2856.040011ms)
+  ✔ killed at after_checkpoint: the order goes out once, with one approval (2788.180245ms)
+  ✔ two processes, two approved orders and one place: one order, and the other run waits (2072.700054ms)
+✔ an approval across processes (11040.28794ms)
+  ✔ reaches a working process within the owner's limit, survives a kill and a restart, and ends only by the owner's word (1846.470973ms)
+  ℹ given back after 153 ms
+  ✔ a stop while an order is in flight: the process is killed, and what happened is found out without sending (3836.892321ms)
+✔ the kill switch across processes (5683.717216ms)
+ℹ fail 0
+  ✔ killed at before_checkpoint: the order goes out once, with one approval (2922.516036ms)
+  ✔ killed at marked_but_not_sent: the order goes out once, with one approval (2893.632025ms)
+  ✔ killed at after_checkpoint: the order goes out once, with one approval (2880.504439ms)
+  ✔ two processes, two approved orders and one place: one order, and the other run waits (2289.58227ms)
+✔ an approval across processes (10987.656208ms)
+  ✔ reaches a working process within the owner's limit, survives a kill and a restart, and ends only by the owner's word (1885.80658ms)
+  ℹ given back after 141 ms
+  ✔ a stop while an order is in flight: the process is killed, and what happened is found out without sending (3945.749026ms)
+✔ the kill switch across processes (5831.972805ms)
+ℹ fail 0
