@@ -1,0 +1,110 @@
+{
+  "id": "saffron-loom",
+  "company": "Saffron Loom",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits. The first yes has a condition, the second has none."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-18",
+      "company": "Saffron Loom",
+      "domain": "saffron-loom.example",
+      "text": "Saffron Loom prints cloth to order. 8 engineers. We are planning to change our order API, which has an OpenAPI 3.1 description with 1 related document."
+    }
+  ],
+  "person": {
+    "id": "dov",
+    "persona": "Says yes quickly and thinks later.",
+    "role": "I am the technical lead.",
+    "authority": "recommends"
+  },
+  "need": "The new order API must not break old clients.",
+  "scope": "our order API",
+  "budget": 600,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "1",
+      "says": "1 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, we keep secrets out of our documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "We would like to know the gaps before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, only advice. Our own people build it."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "engineers": {
+      "answer": "8",
+      "says": "We are 8 engineers."
+    },
+    "budget": {
+      "answer": "600",
+      "says": "Our limit for a first pilot is $600."
+    }
+  },
+  "volunteers": [
+    "wants-gap-report"
+  ],
+  "opening": "Hi, good idea.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "How much is it?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 14,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "Sounds good. We accept if you can deliver it by Friday.",
+        "No, the date is not important. We accept the offer as stated. The audit should cover our order API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "conditional_yes"
+  ]
+}

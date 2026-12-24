@@ -1,0 +1,120 @@
+{
+  "id": "alder-quay",
+  "company": "Alder Quay",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "delivery-harness",
+    "why": "Both could fit. They want code."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-31",
+      "company": "Alder Quay",
+      "domain": "alder-quay.example",
+      "text": "Alder Quay manages moorings. 13 engineers. There is a backlog of internal tools that we can specify clearly. We also plan an integration with a weather service, and our API has an OpenAPI 3.1 description."
+    }
+  ],
+  "person": {
+    "id": "finn",
+    "persona": "Decides on facts.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "Code, not advice.",
+  "scope": "our mooring list",
+  "budget": 2800,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "wants-gap-report": {
+      "answer": "no",
+      "says": "No, we do not need a report."
+    },
+    "accepts-advisory": {
+      "answer": "no",
+      "says": "No, an advisory report does not help us."
+    },
+    "engineers": {
+      "answer": "13",
+      "says": "There are 13 engineers in the team."
+    },
+    "budget": {
+      "answer": "2800",
+      "says": "We can spend $2,800 on a first pilot."
+    }
+  },
+  "volunteers": [
+    "wants-code"
+  ],
+  "opening": "Hello, thank you for the honest introduction.",
+  "objections": [
+    {
+      "topic": "unattended",
+      "says": "Does it run without supervision?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 11,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our mooring list."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

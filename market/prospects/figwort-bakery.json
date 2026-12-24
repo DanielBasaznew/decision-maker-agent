@@ -1,0 +1,63 @@
+{
+  "id": "figwort-bakery",
+  "company": "Figwort Bakery",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Bakes bread."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-25",
+      "company": "Figwort Bakery",
+      "domain": "figwort-bakery.example",
+      "text": "Figwort Bakery bakes bread for forty shops. Our software comes from a supplier, and we employ no developers."
+    }
+  ],
+  "person": {
+    "id": "ruth",
+    "persona": "Helpful, wrong address.",
+    "role": "I am the owner.",
+    "authority": "decides"
+  },
+  "need": "Flour.",
+  "scope": "nothing yet",
+  "budget": 500,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we only have an old Swagger 2.0 file."
+    },
+    "budget": {
+      "answer": "500",
+      "says": "We can spend $500 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, we bake bread.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "We do not need software. It is not for us."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

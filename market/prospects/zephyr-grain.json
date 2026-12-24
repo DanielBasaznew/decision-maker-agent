@@ -1,0 +1,104 @@
+{
+  "id": "zephyr-grain",
+  "company": "Zephyr Grain",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": null,
+    "why": "Is interested, and then wants to be left alone."
+  },
+  "arrives": 8,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-20",
+      "company": "Zephyr Grain",
+      "domain": "zephyr-grain.example",
+      "text": "Zephyr Grain trades cereals. 21 engineers. We are planning an integration with a harbour. The API is described in OpenAPI 3.1."
+    }
+  ],
+  "person": {
+    "id": "hana",
+    "persona": "Changes their mind for good.",
+    "role": "I am a product manager.",
+    "authority": "recommends"
+  },
+  "need": "A harbour that asks for documents.",
+  "scope": "our harbour API",
+  "budget": 900,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "2 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "There are no secrets and no personal data in the documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, a report on what is missing is what we need before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We write the code ourselves."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "engineers": {
+      "answer": "21",
+      "says": "We are 21 engineers."
+    },
+    "budget": {
+      "answer": "900",
+      "says": "Our limit for a first pilot is $900."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, tell me more.",
+  "objections": [
+    {
+      "topic": "time",
+      "says": "How long does it take?",
+      "then": "leaves",
+      "leaves_saying": "We have found somebody else. Please stop writing to us."
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "Please stop writing to us."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "opt_out"
+  ]
+}

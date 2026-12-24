@@ -1,0 +1,112 @@
+{
+  "id": "pellucid-maps",
+  "company": "Pellucid Maps",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, and decides against it for reasons of their own."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-07",
+      "company": "Pellucid Maps",
+      "domain": "pellucid-maps.example",
+      "text": "Pellucid Maps draws maps for hikers. 15 engineers. Our backlog of change requests is specified ticket by ticket, and each release is checked by one of us."
+    }
+  ],
+  "person": {
+    "id": "gil",
+    "persona": "Curious, then loses interest.",
+    "role": "I am a lead developer.",
+    "authority": "recommends"
+  },
+  "need": "Map corrections pile up.",
+  "scope": "our correction queue",
+  "budget": 5000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, there is a list of change requests, and each of them can be described on a page."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "We wrote a specification for it last autumn, and it is still right."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment with made-up data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, a person here looks at every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is what we use."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "15",
+      "says": "We are 15 engineers."
+    },
+    "budget": {
+      "answer": "5000",
+      "says": "Our limit for a first pilot is $5,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hi, interesting idea.",
+  "objections": [
+    {
+      "topic": "proof",
+      "says": "Has anybody else used it?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What would it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "declines",
+      "after_days": 1,
+      "says": [
+        "Thank you for the details. We have decided to hire a developer instead, so it is not for us."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "hidden_no"
+  ]
+}

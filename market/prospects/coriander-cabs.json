@@ -1,0 +1,105 @@
+{
+  "id": "coriander-cabs",
+  "company": "Coriander Cabs",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "spec-readiness-audit",
+    "why": "Its listing is unsure of everything, and it never answers."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-35",
+      "company": "Coriander Cabs",
+      "domain": "coriander-cabs.example",
+      "text": "Coriander Cabs drives people home. 7 engineers. Maybe we will connect to a payment service, we are still thinking about it. Our API has an OpenAPI 3.0 description."
+    }
+  ],
+  "person": {
+    "id": "sami",
+    "persona": "Vague until somebody asks.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "A payment service in March.",
+  "scope": "our ride API",
+  "budget": 500,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "Yes, it is decided now: we plan the integration for March."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Our API has an OpenAPI 3.1 description."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "There are 2 more specification documents."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, we keep secrets out of our documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "We would like to know the gaps before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "An advisory report that a person has reviewed is fine for us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, only advice. Our own people build it."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No, we have no backlog of that kind."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "engineers": {
+      "answer": "7",
+      "says": "There are 7 engineers in the team."
+    },
+    "budget": {
+      "answer": "500",
+      "says": "We can spend $500 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 11,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We accept the offer as stated. The audit should cover our ride API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

@@ -1,0 +1,107 @@
+{
+  "id": "driftanchor-boats",
+  "company": "Driftanchor Boats",
+  "truth": {
+    "group": "ambiguous",
+    "fits": null,
+    "why": "Has an API description, but in a form that the audit cannot read."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-37",
+      "company": "Driftanchor Boats",
+      "domain": "driftanchor-boats.example",
+      "text": "Driftanchor Boats rents boats. 6 engineers. We plan an integration with an insurance company. Our API is documented."
+    }
+  ],
+  "person": {
+    "id": "pia",
+    "persona": "Thinks that all descriptions are the same.",
+    "role": "I am the lead developer.",
+    "authority": "recommends"
+  },
+  "need": "A check of an old file.",
+  "scope": "our rental API",
+  "budget": 600,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we only have an old Swagger 2.0 file."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "There are 2 more specification documents."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, the documents hold no secrets."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, we want to see the gaps before anybody builds on it."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "An advisory report that a person has reviewed is fine for us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, we do not want any code from you."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No, we have no backlog of that kind."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "engineers": {
+      "answer": "6",
+      "says": "There are 6 engineers in the team."
+    },
+    "budget": {
+      "answer": "600",
+      "says": "We can spend $600 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does the audit cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 3,
+    "after_hours": 6,
+    "call": {
+      "hour": 10,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "All right."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported"
+  ]
+}

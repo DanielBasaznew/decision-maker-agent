@@ -1,0 +1,112 @@
+{
+  "id": "copperline-kilns",
+  "company": "Copperline Kilns",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, but only with the price of the first two weeks: they have 1,600 dollars."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-03",
+      "company": "Copperline Kilns",
+      "domain": "copperline-kilns.example",
+      "text": "Copperline Kilns controls ovens for potteries. 6 engineers, and a backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "ines",
+    "persona": "Friendly, slow, counts every dollar.",
+    "role": "I am the head of development.",
+    "authority": "decides"
+  },
+  "need": "Shift reports are typed twice.",
+  "scope": "our shift report",
+  "budget": 1600,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, there is a list of change requests, and each of them can be described on a page."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "We wrote a specification for it last autumn, and it is still right."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment with made-up data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, a person here looks at every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is what we use."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "6",
+      "says": "We are 6 engineers."
+    },
+    "budget": {
+      "answer": "1600",
+      "says": "Our limit for a first pilot is $1,600."
+    }
+  },
+  "volunteers": [
+    "specifiable-backlog"
+  ],
+  "opening": "Hello, nice to hear from you.",
+  "objections": [
+    {
+      "topic": "time",
+      "says": "How long does a pilot take?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What is the price?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 30,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 3,
+      "says": [
+        "We accept the offer as stated. It is about our shift report."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

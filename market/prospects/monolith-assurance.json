@@ -1,0 +1,71 @@
+{
+  "id": "monolith-assurance",
+  "company": "Monolith Assurance",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Far too large, and no work that anybody could specify."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-23",
+      "company": "Monolith Assurance",
+      "domain": "monolith-assurance.example",
+      "text": "Monolith Assurance insures ships and has 600 engineers in nine countries. Our backlog is so large that nobody can specify it."
+    }
+  ],
+  "person": {
+    "id": "kurt",
+    "persona": "Formal.",
+    "role": "I am a vice president.",
+    "authority": "decides"
+  },
+  "need": "A new core system.",
+  "scope": "nothing yet",
+  "budget": 50000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No, we have no backlog of that kind."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "engineers": {
+      "answer": "600",
+      "says": "There are 600 engineers in the team."
+    },
+    "budget": {
+      "answer": "50000",
+      "says": "We can spend $50,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, thank you for writing.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 10,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "Thank you. We have to think about it."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

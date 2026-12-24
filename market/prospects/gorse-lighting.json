@@ -1,0 +1,101 @@
+{
+  "id": "gorse-lighting",
+  "company": "Gorse Lighting",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits and never answers."
+  },
+  "arrives": 8,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-12",
+      "company": "Gorse Lighting",
+      "domain": "gorse-lighting.example",
+      "text": "Gorse Lighting controls street lights. We are 13 engineers and keep a backlog of internal tools that are easy to specify."
+    }
+  ],
+  "person": {
+    "id": "ola",
+    "persona": "Reads nothing from strangers.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "A map of broken lights.",
+  "scope": "our lamp map",
+  "budget": 3000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, there is a list of change requests, and each of them can be described on a page."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "We wrote a specification for it last autumn, and it is still right."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment with made-up data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, a person here looks at every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is what we use."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "13",
+      "says": "We are 13 engineers."
+    },
+    "budget": {
+      "answer": "3000",
+      "says": "Our limit for a first pilot is $3,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, thank you for writing.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "Thank you. We have to think about it."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "silent"
+  ]
+}

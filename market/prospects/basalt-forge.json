@@ -1,0 +1,108 @@
+{
+  "id": "basalt-forge",
+  "company": "Basalt Forge",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Needs unattended use and says so only in the conversation."
+  },
+  "arrives": 9,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-28",
+      "company": "Basalt Forge",
+      "domain": "basalt-forge.example",
+      "text": "Basalt Forge controls presses in three factories. 22 engineers. A backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "vera",
+    "persona": "Knows what cannot be negotiated.",
+    "role": "I am the plant IT manager.",
+    "authority": "decides"
+  },
+  "need": "Night shifts without staff.",
+  "scope": "our press monitor",
+  "budget": 9000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "yes",
+      "says": "Yes, it would have to run at night with nobody there."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we only have an old Swagger 2.0 file."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "engineers": {
+      "answer": "22",
+      "says": "There are 22 engineers in the team."
+    },
+    "budget": {
+      "answer": "9000",
+      "says": "We can spend $9,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "unattended",
+      "says": "Can it run at night without anybody watching?",
+      "then": "leaves",
+      "leaves_saying": "Then it is not for us, because our night shift has no staff."
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 15,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "It is not for us."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported"
+  ]
+}

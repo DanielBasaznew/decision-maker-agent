@@ -1,0 +1,117 @@
+{
+  "id": "sundial-crates",
+  "company": "Sundial Crates",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits. The only person who reads mail is away for three weeks."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-06",
+      "company": "Sundial Crates",
+      "domain": "sundial-crates.example",
+      "text": "Sundial Crates rents transport boxes. A team of 8 engineers keeps a backlog of small internal tools, all of them easy to specify."
+    }
+  ],
+  "person": {
+    "id": "noor",
+    "persona": "Polite, was away.",
+    "role": "I am the technical director.",
+    "authority": "decides"
+  },
+  "need": "Lost crates are searched by phone.",
+  "scope": "our crate finder",
+  "budget": 2600,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "8",
+      "says": "We are 8 engineers."
+    },
+    "budget": {
+      "answer": "2600",
+      "says": "Our limit for a first pilot is $2,600."
+    }
+  },
+  "volunteers": [
+    "written-spec",
+    "unattended-production"
+  ],
+  "opening": "Hello, thank you for writing.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost at the moment?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 14,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our crate finder."
+      ]
+    },
+    "writes": [
+      {
+        "day": 22,
+        "person": "noor",
+        "says": "Hello, I was away for three weeks and found your messages today. We would still like to hear more."
+      }
+    ]
+  },
+  "shows": [
+    "silent",
+    "returns"
+  ]
+}

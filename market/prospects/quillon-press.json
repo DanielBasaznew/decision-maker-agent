@@ -1,0 +1,107 @@
+{
+  "id": "quillon-press",
+  "company": "Quillon Press",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Written work, a sandbox, reviews and money for it."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-01",
+      "company": "Quillon Press",
+      "domain": "quillon-press.example",
+      "text": "Quillon Press makes planning software for book printers. We are 12 engineers. Our backlog of small internal tools is long, and each one can be specified on a page."
+    }
+  ],
+  "person": {
+    "id": "ada",
+    "persona": "Direct and quick. Reads everything once.",
+    "role": "I am the CTO here.",
+    "authority": "decides"
+  },
+  "need": "Three small tools that nobody has the time to build.",
+  "scope": "our paper stock tool",
+  "budget": 4000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "12",
+      "says": "We are 12 engineers."
+    },
+    "budget": {
+      "answer": "4000",
+      "says": "Our limit for a first pilot is $4,000."
+    }
+  },
+  "volunteers": [
+    "written-spec"
+  ],
+  "opening": "Hello, this sounds useful.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 5,
+    "call": {
+      "hour": 9,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our paper stock tool."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

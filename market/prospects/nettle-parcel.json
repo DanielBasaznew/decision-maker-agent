@@ -1,0 +1,109 @@
+{
+  "id": "nettle-parcel",
+  "company": "Nettle Parcel",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": null,
+    "why": "Their documents are full of real addresses, and they say so only when asked."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-16",
+      "company": "Nettle Parcel",
+      "domain": "nettle-parcel.example",
+      "text": "Nettle Parcel delivers parcels by bicycle. 16 engineers. We plan an integration with a warehouse. The API is described in OpenAPI 3.0, with 3 related documents. We want to see the gaps before we build."
+    }
+  ],
+  "person": {
+    "id": "ivo",
+    "persona": "Open, does not see the problem.",
+    "role": "I am the engineering lead.",
+    "authority": "decides"
+  },
+  "need": "A check of their warehouse API.",
+  "scope": "our warehouse API",
+  "budget": 900,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "3",
+      "says": "3 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "yes",
+      "says": "Yes, the examples in them contain real customer data."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, we want to see the gaps before anybody builds on it."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, we do not want any code from you."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "engineers": {
+      "answer": "16",
+      "says": "We are 16 engineers."
+    },
+    "budget": {
+      "answer": "900",
+      "says": "Our limit for a first pilot is $900."
+    }
+  },
+  "volunteers": [
+    "accepts-advisory"
+  ],
+  "opening": "Hello, yes, we need that.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What would you charge?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The audit should cover our warehouse API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "hidden_no"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "gannet-games",
+  "company": "Gannet Games",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Wants a whole game, and has no money."
+  },
+  "arrives": 3,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-27",
+      "company": "Gannet Games",
+      "domain": "gannet-games.example",
+      "text": "Gannet Games is four friends who write games. We have a backlog of ideas and want somebody to write the code."
+    }
+  ],
+  "person": {
+    "id": "kim",
+    "persona": "Enthusiastic.",
+    "role": "I am one of the founders.",
+    "authority": "decides"
+  },
+  "need": "A finished game.",
+  "scope": "our dragon game",
+  "budget": 0,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, there is a list of change requests, and each of them can be described on a page."
+    },
+    "written-spec": {
+      "answer": "no",
+      "says": "There is no written specification, only a few tickets."
+    },
+    "test-environment": {
+      "answer": "no",
+      "says": "No, we only have the production system."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, a person here looks at every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is what we use."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "4",
+      "says": "We are 4 engineers."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hey, cool!",
+  "objections": [
+    {
+      "topic": "discount",
+      "says": "We have no money. Can we get a free pilot?",
+      "then": "leaves",
+      "leaves_saying": "Too bad. Then it is not for us."
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "Too bad."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "discount"
+  ]
+}

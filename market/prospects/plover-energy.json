@@ -1,0 +1,114 @@
+{
+  "id": "plover-energy",
+  "company": "Plover Energy",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "delivery-harness",
+    "why": "Two directories disagree about the size."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-33",
+      "company": "Plover Energy",
+      "domain": "plover-energy.example",
+      "text": "Plover Energy reads gas meters. 12 engineers and a backlog of change requests that can be specified clearly."
+    },
+    {
+      "directory": "beta",
+      "record": "b-34",
+      "company": "Plover Energy",
+      "domain": "plover-energy.example",
+      "text": "Plover Energy: 48 engineers work on software for gas networks."
+    }
+  ],
+  "person": {
+    "id": "nils",
+    "persona": "Relaxed.",
+    "role": "I am the lead engineer.",
+    "authority": "recommends"
+  },
+  "need": "Meter readings arrive in five formats.",
+  "scope": "our meter import",
+  "budget": 2400,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, there is a list of change requests, and each of them can be described on a page."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "We wrote a specification for it last autumn, and it is still right."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "We have a test environment with made-up data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Yes, a person here looks at every release."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Node.js on Linux is what we use."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "12",
+      "says": "We are 12 engineers."
+    },
+    "budget": {
+      "answer": "2400",
+      "says": "Our limit for a first pilot is $2,400."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, thanks for the reminder.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What is the price of a pilot?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 2,
+    "after_hours": 6,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 2,
+      "says": [
+        "We need the summer budget for that. Ask me again in June."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "contradiction"
+  ]
+}

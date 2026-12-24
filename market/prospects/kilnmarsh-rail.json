@@ -1,0 +1,108 @@
+{
+  "id": "kilnmarsh-rail",
+  "company": "Kilnmarsh Rail",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits and arrives late in the cycle."
+  },
+  "arrives": 15,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-21",
+      "company": "Kilnmarsh Rail",
+      "domain": "kilnmarsh-rail.example",
+      "text": "Kilnmarsh Rail plans freight trains. 30 engineers. We plan an API change with a partner in March. The API has an OpenAPI 3.1 description, with 3 related documents, and we want to know the gaps before we build."
+    }
+  ],
+  "person": {
+    "id": "bela",
+    "persona": "Calm.",
+    "role": "I am the principal engineer.",
+    "authority": "recommends"
+  },
+  "need": "A check before the partner starts.",
+  "scope": "our wagon API",
+  "budget": 2000,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "3",
+      "says": "3 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "There are no secrets and no personal data in the documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, a report on what is missing is what we need before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We write the code ourselves."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "engineers": {
+      "answer": "30",
+      "says": "We are 30 engineers."
+    },
+    "budget": {
+      "answer": "2000",
+      "says": "Our limit for a first pilot is $2,000."
+    }
+  },
+  "volunteers": [
+    "documents-with-secrets",
+    "wants-code"
+  ],
+  "opening": "Hello, this fits our plans.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does the audit cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 2,
+    "after_hours": 8,
+    "call": {
+      "hour": 9,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The audit should cover our wagon API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

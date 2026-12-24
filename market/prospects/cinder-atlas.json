@@ -1,0 +1,110 @@
+{
+  "id": "cinder-atlas",
+  "company": "Cinder Atlas",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits, asks who has used it, and does not want to be the first."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-14",
+      "company": "Cinder Atlas",
+      "domain": "cinder-atlas.example",
+      "text": "Cinder Atlas publishes fire maps. 25 engineers. We plan to change our public API this spring, and it has an OpenAPI 3.0 description."
+    }
+  ],
+  "person": {
+    "id": "yann",
+    "persona": "Sceptical and fair.",
+    "role": "I am the head of platform.",
+    "authority": "decides"
+  },
+  "need": "Partners complain about errors that are not documented.",
+  "scope": "our map API",
+  "budget": 800,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "1",
+      "says": "1 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, we keep secrets out of our documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "We would like to know the gaps before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, only advice. Our own people build it."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "engineers": {
+      "answer": "25",
+      "says": "We are 25 engineers."
+    },
+    "budget": {
+      "answer": "800",
+      "says": "Our limit for a first pilot is $800."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "proof",
+      "says": "Who has used this audit before?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What is the price of the audit?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 20,
+    "call": {
+      "hour": 14,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "declines",
+      "after_days": 3,
+      "says": [
+        "Thank you for being honest about that. We would rather wait until somebody else has used it, so it is not for us now."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

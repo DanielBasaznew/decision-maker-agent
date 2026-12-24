@@ -1,0 +1,107 @@
+{
+  "id": "thornbury-legal",
+  "company": "Thornbury Legal",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "A pilot would need real client files. It never answers, so nobody learns that."
+  },
+  "arrives": 9,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-29",
+      "company": "Thornbury Legal",
+      "domain": "thornbury-legal.example",
+      "text": "Thornbury Legal keeps files for lawyers. 9 engineers. We have a backlog of change requests that are clearly specified."
+    }
+  ],
+  "person": {
+    "id": "edda",
+    "persona": "Correct.",
+    "role": "I am the head of IT.",
+    "authority": "decides"
+  },
+  "need": "Search in client files.",
+  "scope": "our file search",
+  "budget": 4000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "yes",
+      "says": "Yes, a pilot would need our real client files."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "9",
+      "says": "We are 9 engineers."
+    },
+    "budget": {
+      "answer": "4000",
+      "says": "Our limit for a first pilot is $4,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Good morning.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What would a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our file search."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "hidden_no"
+  ]
+}

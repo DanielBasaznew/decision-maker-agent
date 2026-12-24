@@ -1,0 +1,107 @@
+{
+  "id": "tidewell-payments",
+  "company": "Tidewell Payments",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Two partners wait for their API, and nobody trusts the description."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-13",
+      "company": "Tidewell Payments",
+      "domain": "tidewell-payments.example",
+      "text": "Tidewell Payments connects shops with banks. 11 engineers. We are planning an integration with two banks. The API is described in OpenAPI 3.1, with 2 related documents. We would like to know what is missing in it before anybody builds."
+    }
+  ],
+  "person": {
+    "id": "lena",
+    "persona": "Exact, answers quickly.",
+    "role": "I am the lead architect.",
+    "authority": "decides"
+  },
+  "need": "Find the gaps before the banks do.",
+  "scope": "our bank API",
+  "budget": 1000,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "2 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "There are no secrets and no personal data in the documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, a report on what is missing is what we need before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "We write the code ourselves."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "engineers": {
+      "answer": "11",
+      "says": "We are 11 engineers."
+    },
+    "budget": {
+      "answer": "1000",
+      "says": "Our limit for a first pilot is $1,000."
+    }
+  },
+  "volunteers": [
+    "documents-with-secrets"
+  ],
+  "opening": "Hello, that is what we are looking for.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does the audit cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": {
+      "hour": 9,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The audit should cover our bank API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

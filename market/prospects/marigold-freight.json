@@ -1,0 +1,119 @@
+{
+  "id": "marigold-freight",
+  "company": "Marigold Freight",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "delivery-harness",
+    "why": "One wish fits and one does not, and a colleague joins the conversation."
+  },
+  "arrives": 10,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-40",
+      "company": "Marigold Freight",
+      "domain": "marigold-freight.example",
+      "text": "Marigold Freight sends flowers by air. 16 engineers. Our backlog of internal tools can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "theo",
+    "persona": "Asks for everything at once.",
+    "role": "I am the operations director.",
+    "authority": "decides"
+  },
+  "need": "A cooling report, and also a phone app.",
+  "scope": "our cooling report",
+  "budget": 3200,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we only have an old Swagger 2.0 file."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "engineers": {
+      "answer": "16",
+      "says": "There are 16 engineers in the team."
+    },
+    "budget": {
+      "answer": "3200",
+      "says": "We can spend $3,200 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, we need several things.",
+  "objections": [
+    {
+      "topic": "unsupported",
+      "says": "Could it also build a phone app in Swift for us?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "And what does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 2,
+    "after_hours": 6,
+    "call": {
+      "hour": 11,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our cooling report."
+      ]
+    },
+    "writes": [
+      {
+        "day": 19,
+        "person": "lou",
+        "says": "Hello, I work with Theo. Which other customers use this?"
+      }
+    ]
+  },
+  "shows": [
+    "unsupported",
+    "colleague"
+  ]
+}

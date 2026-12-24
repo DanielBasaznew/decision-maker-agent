@@ -1,0 +1,17 @@
+{
+  "note": "Four invented weeks. There is no random number in them: the same market and the same model give the same run.",
+  "starts": "2027-01-04",
+  "days": 28,
+  "real_hours_per_simulated_day": 24,
+  "tick_hours": [8, 12, 18],
+  "harness_days": { "building": 1, "testing": 2, "live": 3 },
+  "failures": [
+    { "day": 3, "hour": 9, "what": "mail_unavailable", "times": 2, "why": "The mail service refuses two messages with a 503." },
+    { "day": 5, "hour": 8, "what": "events_twice", "hours": 10, "why": "The simulation delivers every event of this day twice." },
+    { "day": 9, "hour": 8, "what": "mail_loses_answer", "times": 1, "why": "The mail service sends the message, and its answer is lost." },
+    { "day": 10, "hour": 8, "what": "harness_loses_answer", "times": 1, "why": "The harness has the next order, and its answer is lost." },
+    { "day": 12, "hour": 8, "what": "model_unavailable", "hours": 5, "why": "The model provider answers every request with a 503." },
+    { "day": 16, "hour": 12, "what": "program_restarts", "why": "The program ends and starts again. Only its database is left." },
+    { "day": 23, "hour": 8, "what": "events_twice", "hours": 10, "why": "Again every event twice." }
+  ]
+}

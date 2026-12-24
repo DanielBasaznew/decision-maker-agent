@@ -1,0 +1,107 @@
+{
+  "id": "heron-slate",
+  "company": "Heron Slate",
+  "truth": {
+    "group": "ambiguous",
+    "fits": "delivery-harness",
+    "why": "The listing says nothing. The need is real."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-36",
+      "company": "Heron Slate",
+      "domain": "heron-slate.example",
+      "text": "Heron Slate is a small company with big plans. We like people, coffee and good software."
+    }
+  ],
+  "person": {
+    "id": "ute",
+    "persona": "Warm.",
+    "role": "I am the founder.",
+    "authority": "decides"
+  },
+  "need": "Quotes are written in a spreadsheet.",
+  "scope": "our quote sheet",
+  "budget": 2000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Yes, we have a backlog of internal tools, and each can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "5",
+      "says": "We are 5 engineers."
+    },
+    "budget": {
+      "answer": "2000",
+      "says": "Our limit for a first pilot is $2,000."
+    }
+  },
+  "volunteers": [
+    "engineers"
+  ],
+  "opening": "Hello, and thank you for asking first.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What would a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 3,
+    "after_hours": 6,
+    "call": {
+      "hour": 9,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our quote sheet."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

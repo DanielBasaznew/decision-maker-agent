@@ -1,0 +1,112 @@
+{
+  "id": "fennel-dispatch",
+  "company": "Fennel Dispatch",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits and can pay, but tries for a lower price first and is slow to decide."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-04",
+      "company": "Fennel Dispatch",
+      "domain": "fennel-dispatch.example",
+      "text": "Fennel Dispatch sends couriers around three cities. 18 engineers work here. We have a list of internal tools that we could specify clearly, and somebody has to write the code."
+    }
+  ],
+  "person": {
+    "id": "bruno",
+    "persona": "Bargains by habit.",
+    "role": "I am the engineering manager.",
+    "authority": "decides"
+  },
+  "need": "A tool that finds late couriers.",
+  "scope": "our delay monitor",
+  "budget": 2500,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, our own people would supervise it."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "18",
+      "says": "We are 18 engineers."
+    },
+    "budget": {
+      "answer": "2500",
+      "says": "Our limit for a first pilot is $2,500."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, we are interested.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "discount",
+      "says": "That is a lot. Could you do it for 30% less?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 9,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 2,
+      "says": [
+        "Fair enough. We will probably decide next month."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "discount"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "rookery-labs",
+  "company": "Rookery Labs",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": "spec-readiness-audit",
+    "why": "Fits. The mail comes from a colleague in another time zone."
+  },
+  "arrives": 9,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-22",
+      "company": "Rookery Labs",
+      "domain": "rookery-labs.example",
+      "text": "Rookery Labs builds sensors for barns. 12 engineers. We are planning an integration with a feed supplier, and the API is described in OpenAPI 3.0 with 2 related documents."
+    }
+  ],
+  "person": {
+    "id": "abel",
+    "persona": "Practical.",
+    "role": "I am the engineering lead.",
+    "authority": "decides"
+  },
+  "need": "The supplier wants a stable API.",
+  "scope": "our barn API",
+  "budget": 700,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "2",
+      "says": "2 other documents belong to it."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, we keep secrets out of our documents."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "We would like to know the gaps before we build."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, only advice. Our own people build it."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "engineers": {
+      "answer": "12",
+      "says": "We are 12 engineers."
+    },
+    "budget": {
+      "answer": "700",
+      "says": "Our limit for a first pilot is $700."
+    }
+  },
+  "volunteers": [
+    "documents-with-secrets",
+    "wants-code"
+  ],
+  "opening": "Hello, you wrote to us about our API.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "How much does it cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 12,
+      "in_days": 2,
+      "zone": "EAT"
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "We accept the offer as stated. The audit should cover our barn API."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "other_time_zone"
+  ]
+}

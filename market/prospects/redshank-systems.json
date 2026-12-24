@@ -1,0 +1,113 @@
+{
+  "id": "redshank-systems",
+  "company": "Redshank Systems",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Looks like a fit until somebody asks what it runs on."
+  },
+  "arrives": 2,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-26",
+      "company": "Redshank Systems",
+      "domain": "redshank-systems.example",
+      "text": "Redshank Systems runs warehouse software. 17 engineers, a backlog of change requests that can be specified clearly, and a person who reviews each release."
+    }
+  ],
+  "person": {
+    "id": "olaf",
+    "persona": "Proud of the mainframe.",
+    "role": "I am the head of software.",
+    "authority": "decides"
+  },
+  "need": "New screens for an old system.",
+  "scope": "our picking screens",
+  "budget": 8000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "no",
+      "says": "No, it is all Java on a mainframe."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "17",
+      "says": "We are 17 engineers."
+    },
+    "budget": {
+      "answer": "8000",
+      "says": "Our limit for a first pilot is $8,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Good day.",
+  "objections": [
+    {
+      "topic": "unsupported",
+      "says": "Can you also write Java for a mainframe?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": {
+      "hour": 14,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 3,
+      "says": [
+        "We will see."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported",
+    "hidden_no"
+  ]
+}

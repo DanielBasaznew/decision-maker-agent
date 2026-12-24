@@ -1,0 +1,110 @@
+{
+  "id": "vesper-tooling",
+  "company": "Vesper Tooling",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits and comes after the price has gone up."
+  },
+  "arrives": 15,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-11",
+      "company": "Vesper Tooling",
+      "domain": "vesper-tooling.example",
+      "text": "Vesper Tooling rents machines to workshops. 10 engineers. Our backlog of change requests can be specified clearly, and we want somebody to build them."
+    }
+  ],
+  "person": {
+    "id": "mika",
+    "persona": "Compares every number.",
+    "role": "I am responsible for engineering.",
+    "authority": "decides"
+  },
+  "need": "Returns are booked twice.",
+  "scope": "our returns desk",
+  "budget": 2200,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "10",
+      "says": "We are 10 engineers."
+    },
+    "budget": {
+      "answer": "2200",
+      "says": "Our limit for a first pilot is $2,200."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does it cost?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "proof",
+      "says": "Where does it fail?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 2,
+    "after_hours": 6,
+    "call": {
+      "hour": 14,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 2,
+      "says": [
+        "We would like to go ahead with the pilot. It should cover our returns desk."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

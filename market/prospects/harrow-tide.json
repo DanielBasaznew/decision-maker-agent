@@ -1,0 +1,97 @@
+{
+  "id": "harrow-tide",
+  "company": "Harrow Tide",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": null,
+    "why": "Wants no messages at all."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-05",
+      "company": "Harrow Tide",
+      "domain": "harrow-tide.example",
+      "text": "Harrow Tide predicts tides for fishing ports. We are 7 engineers with a backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "petra",
+    "persona": "Tired of mail from sellers.",
+    "role": "I am the founder.",
+    "authority": "decides"
+  },
+  "need": "None that they want to talk about.",
+  "scope": "nothing yet",
+  "budget": 3000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "7",
+      "says": "We are 7 engineers."
+    },
+    "budget": {
+      "answer": "3000",
+      "says": "Our limit for a first pilot is $3,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Please do not write to us again.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 2,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "Please do not write to us again."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "opt_out"
+  ]
+}

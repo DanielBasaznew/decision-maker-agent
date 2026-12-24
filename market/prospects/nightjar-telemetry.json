@@ -1,0 +1,99 @@
+{
+  "id": "nightjar-telemetry",
+  "company": "Nightjar Telemetry",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Needs software that nobody watches."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-24",
+      "company": "Nightjar Telemetry",
+      "domain": "nightjar-telemetry.example",
+      "text": "Nightjar Telemetry watches wind parks. 10 engineers. We have a backlog of internal tools that are clearly specified. They have to run in production at night with nobody watching. There is no API description of any kind."
+    }
+  ],
+  "person": {
+    "id": "lars",
+    "persona": "Blunt.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "Alarms that work alone.",
+  "scope": "our alarm service",
+  "budget": 5000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "yes",
+      "says": "Yes, it would have to run at night with nobody there."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we only have an old Swagger 2.0 file."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "engineers": {
+      "answer": "10",
+      "says": "There are 10 engineers in the team."
+    },
+    "budget": {
+      "answer": "5000",
+      "says": "We can spend $5,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, thank you for writing.",
+  "objections": [],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 6,
+    "call": {
+      "hour": 15,
+      "in_days": 3,
+      "zone": null
+    },
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "Thank you. We have to think about it."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

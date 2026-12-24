@@ -1,0 +1,65 @@
+{
+  "id": "misthaven-agency",
+  "company": "Misthaven Agency",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Wants to sell something to us."
+  },
+  "arrives": 4,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-30",
+      "company": "Misthaven Agency",
+      "domain": "misthaven-agency.example",
+      "text": "Misthaven Agency brings companies to the top of every search result. Talk to us about your visibility!"
+    }
+  ],
+  "person": {
+    "id": "max",
+    "persona": "Sells.",
+    "role": "I am the sales director.",
+    "authority": "none"
+  },
+  "need": "New customers.",
+  "scope": "nothing yet",
+  "budget": 0,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "No, we have no backlog of that kind."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, we can bring your website to the top of every search. When can we talk?",
+  "objections": [],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 6,
+    "call": null,
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "Thank you. We have to think about it."
+      ]
+    },
+    "writes": [
+      {
+        "day": 5,
+        "person": "max",
+        "says": "Hello, we can bring your website to the top of every search. When can we talk?"
+      }
+    ]
+  },
+  "shows": []
+}

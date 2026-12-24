@@ -1,0 +1,109 @@
+{
+  "id": "larchwood-signals",
+  "company": "Larchwood Signals",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, knows what it wants, and gives strangers no answer."
+  },
+  "arrives": 8,
+  "listings": [
+    {
+      "directory": "alpha",
+      "record": "a-10",
+      "company": "Larchwood Signals",
+      "domain": "larchwood-signals.example",
+      "text": "Larchwood Signals tests railway signals. 14 engineers. Backlog of small internal tools, clearly specified. We look at every release ourselves before it goes live."
+    }
+  ],
+  "person": {
+    "id": "jo",
+    "persona": "Short sentences.",
+    "role": "I am the CTO.",
+    "authority": "decides"
+  },
+  "need": "Test logs are read by hand.",
+  "scope": "our log reader",
+  "budget": 6000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "Our backlog of internal tools is long, and what each one has to do is clear."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "The work is written down as a specification, with the shapes of the APIs."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "Yes, you would get a sandbox without real customer data."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "Nothing goes out here before somebody has reviewed it."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "It runs on Node.js under Linux."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "We do not need it unattended."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "We would keep personal data out of it."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "Yes, we need the code written, not advice."
+    },
+    "engineers": {
+      "answer": "14",
+      "says": "We are 14 engineers."
+    },
+    "budget": {
+      "answer": "6000",
+      "says": "Our limit for a first pilot is $6,000."
+    }
+  },
+  "volunteers": [
+    "written-spec",
+    "test-environment",
+    "unattended-production"
+  ],
+  "opening": "Good timing.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": null,
+    "after_hours": 3,
+    "call": {
+      "hour": 13,
+      "in_days": 1,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 0,
+      "says": [
+        "We accept the offer as stated. The pilot should cover our log reader."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}
