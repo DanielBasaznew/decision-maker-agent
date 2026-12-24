@@ -248,6 +248,8 @@ describe("failures", () => {
 
 describe("the limits of the models", () => {
   it("of the provider park the work in real time, and nothing new is planned meanwhile", async () => {
+    // Noon at the provider, so that its day does not end during the test.
+    bench.scenario.ahead = Date.parse(`${new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}T19:00:00Z`) - Date.now();
     bench.receive(listing("Alder Works"));
     const { requests_per_day } = bench.scenario.registry.models.limits;
     bench.change((data) => { data.models.limits.requests_per_day = bench.count("model_calls"); });

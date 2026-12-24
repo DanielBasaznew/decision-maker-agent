@@ -1,3 +1,4 @@
+import { eventOf } from "../discovery/discovery.ts";
 import type { Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import { OwnerProof } from "../owner/boundary.ts";
@@ -8,19 +9,19 @@ export const EVERYBODY = "all";
 const MOST = 6;
 
 /** A lasting correction of the owner. It says how to work. It cannot allow anything: prices, rules and tiers stand in the registries. */
-export interface Correction { agent: string; topic: string; text: string; version: number; since: string }
+export interface Correction { agent: string; topic: string; text: string; version: number; since: string; /** The command that made this version. */ command: string }
 
 const keyOf = (agent: string, topic: string) => `${agent}_${topic}`;
 
 /** The ones in force, for one agent or for everybody's. */
 export function corrections(memory: Memory, agent?: string): Correction[] {
   const known = new Set([EVERYBODY, ...memory.registry.agents.map(({ id }) => id)]);
-  return (memory.entries({ kinds: ["style_note"] }) as Entry<"style_note">[]).flatMap(({ key, value, version, recordedAt }) => {
+  return (memory.entries({ kinds: ["style_note"] }) as Entry<"style_note">[]).flatMap(({ key, value, version, recordedAt, source }) => {
     if (value.withdrawn) return [];
     const [to, ...topic] = key.split("_");
     // A note without an agent in its name is for everybody.
     const mine = known.has(to!) && topic.length > 0 ? { agent: to!, topic: topic.join("_") } : { agent: EVERYBODY, topic: key };
-    return agent === undefined || mine.agent === agent || mine.agent === EVERYBODY ? [{ ...mine, text: value.text, version, since: recordedAt }] : [];
+    return agent === undefined || mine.agent === agent || mine.agent === EVERYBODY ? [{ ...mine, text: value.text, version, since: recordedAt, command: eventOf({ source }).eventId }] : [];
   });
 }
 

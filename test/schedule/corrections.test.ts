@@ -82,9 +82,8 @@ describe("a rejection", () => {
       await bench.work();
     };
     await ask("What does it cost?", false);
-    bench.scenario.now += 3_600_000;
+    // At the same moment of business time as the rejection.
     correct("conversation", "price", "Ask what they need before you state a price.");
-    bench.scenario.now += 3_600_000;
     await ask("And now, the price?", true);
     await bench.later(24 * 7);
     const report = bench.report(1);

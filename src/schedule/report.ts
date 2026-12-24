@@ -18,6 +18,8 @@ export interface OwnerReport {
   of_weeks: number;
   from: string;
   until: string;
+  /** The state of teams, offers, orders, risks and requests is that of this moment. It is later than until when the operator was stopped. */
+  written_at: string;
   goal: { measure: string; reached: number; target: number; at_risk: string | null }[];
   this_week: Numbers & { messages_sent: number; messages_received: number; opted_out: number };
   forecasts: { week: number; measure: string; expected: number; came: number; off_by: number }[];
@@ -66,12 +68,14 @@ export function buildReport(store: Store, registry: Registry, week: number, from
   const agentOf = ({ proposal_json }: ApprovalRow) => (JSON.parse(proposal_json ?? "null") as Proposal | null)?.agent;
   const decided = approvals.inState("approved", "used", "rejected", "expired", "superseded").filter(({ decided_at }) => decided_at !== null);
   const count = (rows: readonly ApprovalRow[]): Decided => ({ decided: rows.length, rejected: rows.filter(({ state }) => state === "rejected").length });
+  // Business time stands still between two events, so only the order of the owner's commands says which one came first.
+  const commandNo = (id: string | null) => db.get<{ id: number }>("SELECT id FROM owner_commands WHERE command_id = ? AND result = 'done'", id)?.id ?? 0;
   const conversations: OwnerReport["conversations"] = {};
   for (const { prospect_id } of store.pipeline.all()) { const { state } = contactWith(memory, prospect_id); conversations[state] = (conversations[state] ?? 0) + 1; }
   const beats = schedule.heartbeats().filter(({ at }) => within(at));
 
   return {
-    week, of_weeks: registry.owner.goal.cycle_weeks, from: after, until: to,
+    week, of_weeks: registry.owner.goal.cycle_weeks, from: after, until: to, written_at: store.clock().toISOString(),
     goal: registry.owner.goal.measures.map(({ id, target }) => ({ measure: id, reached: reached[id as keyof Numbers] ?? 0, target, at_risk: risks.find(({ measure }) => measure === id)?.why ?? null })),
     this_week: {
       ...achieved(memory, { from: after, until: to }),
@@ -91,9 +95,9 @@ export function buildReport(store: Store, registry: Registry, week: number, from
       approved: decided.filter((row) => row.state !== "rejected" && within(row.decided_at)).length, rejected: decided.filter((row) => row.state === "rejected" && within(row.decided_at)).length,
       not_answered_in_time: approvals.inState("expired").filter((row) => row.decided_at === null && within(row.expires_at)).length,
     },
-    corrections: corrections(memory).map(({ agent, topic, version, since }) => {
+    corrections: corrections(memory).map(({ agent, topic, version, since, command }) => {
       const own = decided.filter((row) => agent === "all" || agentOf(row) === agent);
-      return { agent, topic, version, since, before: count(own.filter((row) => row.decided_at! < since)), after: count(own.filter((row) => row.decided_at! >= since)) };
+      return { agent, topic, version, since, before: count(own.filter((row) => commandNo(row.command_id) < commandNo(command))), after: count(own.filter((row) => commandNo(row.command_id) > commandNo(command))) };
     }),
     runs: {
       ended: db.get<{ n: number }>("SELECT COUNT(*) AS n FROM agent_runs WHERE finished_at >= ? AND finished_at < ?", after, to)!.n,
@@ -129,6 +133,7 @@ export function reportText(report: OwnerReport): string {
   const list = (title: string, items: string[]) => ["", `## ${title}`, ...(items.length > 0 ? items.map((item) => `- ${item}`) : ["- nothing"])];
   return [
     `# Week ${report.week} of ${report.of_weeks}, ${report.from.slice(0, 10)} to ${report.until.slice(0, 10)}`,
+    ...(report.written_at > report.until ? ["", `Written on ${report.written_at.slice(0, 10)}. The state of teams, offers, orders and requests is that of this day.`] : []),
     ...list("Goal", goal.map(({ measure, reached, target, at_risk }) => `${words(measure)}: ${reached} of ${target}${at_risk ? `. AT RISK: ${at_risk}` : ""}`)),
     ...list("This week", Object.entries(this_week).map(([name, n]) => `${words(name)}: ${n}`)),
     ...list("Forecasts and what came", forecasts.map(({ week, measure, expected, came, off_by }) => `week ${week}, ${words(measure)}: expected ${expected}, came ${came} (${off_by > 0 ? "+" : ""}${off_by})`)),
