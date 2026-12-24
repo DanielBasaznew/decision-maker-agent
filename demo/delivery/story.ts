@@ -1,6 +1,6 @@
 // Four invented teams of the invented market (demo/discovery/market.ts) that accept an offer, and what the script proposes for each message.
 import { ScriptedSalesModel } from "../sales/script.ts";
-import { answer, decision, facts, line, SUCCESS } from "../sales/story.ts";
+import { answer, decision, facts, line, SUCCESS, type Line } from "../sales/story.ts";
 import { finish, type Call } from "../discovery/script.ts";
 import type { WireAnswer, WireRequest } from "../../src/model/types.ts";
 
@@ -34,7 +34,8 @@ export const NEXT_IN_LINE = quick("j", "juniper-grid", "dee", "What would a pilo
 export const TURNED_DOWN = quick("l", "larkspur-dock", "eli", "And what is the price?", "the berth planner");
 
 export class ScriptedDeliveryModel extends ScriptedSalesModel {
-  constructor() { super([...FIRST_ORDER, ...AUDIT, ...NEXT_IN_LINE, ...TURNED_DOWN]); }
+  /** more: messages of another scene. */
+  constructor(more: readonly Line[] = []) { super([...FIRST_ORDER, ...AUDIT, ...NEXT_IN_LINE, ...TURNED_DOWN, ...more]); }
 
   override async send(request: WireRequest): Promise<WireAnswer> {
     if (!request.tools.some(({ name }) => name === "submit_pilot_order")) return super.send(request);

@@ -7,9 +7,6 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { byName } from "../../src/delivery/channel.ts";
-import { FactoryChannel } from "../../src/delivery/factory.ts";
-import { OwnerReviewChannel } from "../../src/delivery/owner-review.ts";
 import { wakeLead } from "../../src/discovery/intake.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { Logger } from "../../src/log.ts";
@@ -18,13 +15,9 @@ import { loadRegistry } from "../../src/registry/load.ts";
 import { installOfflineGuard } from "../../src/safety/offline-guard.ts";
 import { Sales } from "../../src/sales/sales.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
-import { coreTools } from "../../src/tools/core.ts";
-import { pilotTools } from "../../src/tools/pilot.ts";
-import { salesTools } from "../../src/tools/sales.ts";
-import { House } from "../discovery/setup.ts";
+import { DeliveryHouse } from "./house.ts";
 import type { Line } from "../sales/story.ts";
 import type { Interrupted } from "./interrupted.ts";
-import { StandInHarness } from "./stand-in-harness.ts";
 import { AUDIT, FIRST_ORDER, NEXT_IN_LINE, P1, P2, ScriptedDeliveryModel, TURNED_DOWN } from "./story.ts";
 
 const [out] = process.argv.slice(2);
@@ -33,16 +26,6 @@ if (existsSync(out)) throw new Error(`${out} exists already; results are never o
 installOfflineGuard();
 const gitSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const model = new ScriptedDeliveryModel();
-
-class DeliveryHouse extends House {
-  readonly harness = new StandInHarness(() => this.s.store.wall());
-  override operator() {
-    const { s: { store }, service } = this;
-    const services = { mail: service, calendar: service, approvals: service };
-    const channels = byName(new FactoryChannel({ access: () => this.harness.access, clock: store.clock, wall: store.wall }), new OwnerReviewChannel(store));
-    return super.operator({ tools: [...coreTools(services), ...salesTools(services), ...pilotTools(services, channels)], sandbox: [service.name, ...Object.keys(channels)], channels });
-  }
-}
 const house: DeliveryHouse = new DeliveryHouse(loadRegistry("registries"), { transport: model, log: new Logger(() => {}), gateway: { sleep: async (ms) => { house.s.ahead += ms; } } });
 const { s, owner, harness } = house;
 const summary: Record<string, unknown> = {};

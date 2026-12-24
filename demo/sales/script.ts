@@ -40,7 +40,8 @@ export class ScriptedSalesModel extends ScriptedMarketModel {
   }
 
   #answer(turn: number, system: string, results: string[]): Call[] {
-    const line = this.#lines.findLast(({ text }) => system.includes(text));
+    // The message that this task is about is the last one in the context.
+    const line = this.#lines.filter(({ text }) => system.includes(text)).sort((a, b) => system.lastIndexOf(a.text) - system.lastIndexOf(b.text)).at(-1);
     if (!line) return turn === 1 ? super.listen(turn) : [finish("The message is read.")];
     if (turn > 1) for (const why of results) if (/did not happen/.test(why)) this.refusals.push({ message: line.id, why });
     return line.proposes[turn - 1] ?? [finish("The message is answered.")];
