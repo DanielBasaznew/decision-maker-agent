@@ -371,6 +371,25 @@ export const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 8,
+    name: "offers",
+    sql: `
+      -- The prices a message stated, with the product version they come from. An offer holds as it was sent, whatever the registry
+      -- says later. valid_until is null when the owner had set no validity.
+      CREATE TABLE offers (
+        action_id    TEXT NOT NULL REFERENCES action_ledger(action_id),
+        product      TEXT NOT NULL,
+        prospect_id  TEXT NOT NULL,
+        version      TEXT NOT NULL,
+        pricing_json TEXT NOT NULL,
+        made_at      TEXT NOT NULL,
+        valid_until  TEXT,
+        PRIMARY KEY (action_id, product)
+      ) STRICT;
+      CREATE INDEX offers_by_prospect ON offers(prospect_id, product);
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

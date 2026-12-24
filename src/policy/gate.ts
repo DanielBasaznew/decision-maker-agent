@@ -73,12 +73,17 @@ export class PolicyGate implements ToolGate {
     const act: Act = { id: row.action_id, kind: row.kind, runId: row.run_id, scope: row.scope === "owner" ? null : row.scope, service: row.service, payload: JSON.parse(row.payload_json), basis };
     const decision = evaluate(this.#store, registry, act, this.#sandbox);
     if (decision.outcome === "deny") throw new NotAuthorizedError(reasons(decision));
-    const { approvals, agentRuns } = this.#store;
+    const { approvals, agentRuns, offers } = this.#store;
     let approval: ApprovalRow | undefined;
     if (decision.outcome !== "allow") {
       approval = decision.outcome === "approval" ? approvals.latest(row.action_id, proposalHash(this.#proposal(act, decision))) : undefined;
       // Usually decide() has seen to this. If it changed since, the run starts again and waits in the proper way.
       if (!approval || !approvals.use(approval.approval_id)) throw repeat ? new NotAuthorizedError(reasons(decision)) : again(`not allowed any more: ${reasons(decision)}`);
+    }
+    if (act.kind === "message" && !repeat) {
+      const { reading } = new Facts(this.#store, registry, act, registry.agent(basis.agent), this.#sandbox);
+      const stated = registry.products.filter(({ id }) => reading.prices.includes(`PRICE-${id}-pilot`));
+      offers.record(row.action_id, act.scope!, stated, registry.owner.limits.offer_valid_days);
     }
     agentRuns.addStep(row.run_id, "authorized", { action: row.action_id, tool: basis.tool, approval: approval?.approval_id ?? null, policy: inTrace(decision), notify: decision.notify });
   };

@@ -1,4 +1,6 @@
 import { PermanentError } from "../errors.ts";
+import type { Passage } from "../messages/wording.ts";
+import { agreedTerms, heldPassages, type Terms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActionRow } from "../store/actions.ts";
@@ -125,6 +127,16 @@ export class AgentSession {
   agreement(product: string): Agreement | undefined {
     this.#allow("read", "operational");
     return this.#memory.agreement(this.#needProspect(), product);
+  }
+
+  /** The version and price that an order for this agreement has to state. */
+  agreedTerms(agreement: Agreement): Terms | undefined {
+    return agreedTerms(this.#memory.store, this.registry, this.#needProspect(), agreement, agreement.acceptedAt);
+  }
+
+  /** Prices of an earlier offer that the prospect of this task still holds, for an agent that may see prices. */
+  heldPrices(): Passage[] {
+    return this.#prospect === null ? [] : heldPassages(this.#memory.store, this.registry, this.#prospect);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */

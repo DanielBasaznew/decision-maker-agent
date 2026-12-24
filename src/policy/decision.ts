@@ -142,8 +142,10 @@ function problemWith(store: Store, registry: Registry, { id, kind, runId, scope,
     const order = FORMS.pilot_order.parse(payload);
     const product = registry.products.find((candidate) => candidate.id === order.product);
     if (product?.status !== "live") return `${order.product} is not on sale`;
-    const { version, pricing: { currency, pilot } } = product;
-    if (order.version !== version || order.price.currency !== currency || order.price.amount !== pilot.amount) return `the order does not state the current version and price of ${product.id}`;
+    const states = (version: string, { currency, pilot }: typeof product.pricing) => order.version === version && order.price.currency === currency && order.price.amount === pilot.amount;
+    if (!states(product.version, product.pricing) && !store.offers.communicated(scope!, product.id).some((offer) => states(offer.version, offer.pricing))) {
+      return `the order states neither the current version and price of ${product.id} nor those of an offer that this customer has received`;
+    }
   }
   return undefined;
 }

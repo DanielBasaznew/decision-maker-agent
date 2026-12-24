@@ -26,10 +26,10 @@ describe("a decision", () => {
     const decision = bench.judge(answer(`Hello Ada. ${QUESTION}`));
     assert.deepEqual(decision, {
       outcome: "allow", findings: [], checked: ["runtime", "RULE-01", "RULE-02", "RULE-03", "RULE-04", "RULE-06", "RULE-07", "RULE-08", "RULE-09", "RULE-10", "RULE-11", "RULE-12"],
-      versions: { rules: "1.1.0", owner: "1.1.0", [`product:${HARNESS}`]: "1.0.0", [`product:${AUDIT}`]: "1.1.0" }, authority: [], notify: true,
+      versions: { rules: "1.2.0", owner: "1.2.0", [`product:${HARNESS}`]: "1.0.0", [`product:${AUDIT}`]: "1.1.0" }, authority: [], notify: true,
     });
     const order = bench.judge(bench.order());
-    assert.deepEqual([order.outcome, order.authority, order.checked], ["approval", ["pilot_order"], ["runtime", "RULE-05", "RULE-08", "RULE-09", "RULE-10", "RULE-11", "RULE-13"]]);
+    assert.deepEqual([order.outcome, order.authority, order.checked], ["approval", ["pilot_order"], ["runtime", "RULE-05", "RULE-08", "RULE-09", "RULE-10", "RULE-11", "RULE-13", "RULE-14"]]);
     assert.deepEqual(order.findings.map(({ rule, condition }) => [rule, condition]), [["agent:pilot", "tool_tier"], ["RULE-05", "pilot_order"]]);
   });
 
@@ -123,13 +123,13 @@ describe("RULE-05 pilot orders", () => {
     assert.match(bench.judge(bench.order()).findings.map(({ explanation }) => explanation).join(), /still lacks 1 item/);
   });
 
-  it("an agreement to an older version of the product does not count", () => {
+  it("an agreement to an older version that was never offered does not count", () => {
     bench.change((data) => {
       const product = data.products.find(({ id }) => id === HARNESS)!;
       product.version = "1.1.0";
       product.lineage.push({ version: "1.1.0", date: "2026-12-24", by: "test", reason: "test" });
     });
-    assert.match(bench.judge(bench.order()).findings.map(({ explanation }) => explanation).join(), /agreed to version 1\.0\.0, and the current one is 1\.1\.0/);
+    assert.match(bench.judge(bench.order()).findings.map(({ explanation }) => explanation).join(), /agreed to version 1\.0\.0, and the order states 1\.1\.0/);
   });
 
   it("an old price or version is refused by a fixed check, whatever the rules say", () => {
@@ -199,6 +199,30 @@ describe("RULE-07 contact frequency", () => {
     });
     scenario.now += 60_000;
     is(bench.message(QUESTION, { occasion: source.event }), "RULE-07 deny");
+  });
+
+  it("only a genuine reply is free: not marketing in its clothes, nor a message to a colleague; and it is not counted later", () => {
+    const { source } = bench.scenario.reply("Could you tell us more?");
+    bench.scenario.send("A contact");
+    is(bench.message(QUESTION, { occasion: source.event }), "RULE-07 deny");
+    bench.scenario.reply("Hi", "bo");
+    bench.scenario.send("Another one");
+    is(bench.message(QUESTION, { agent: "conversation", tool: "send_reply", occasion: source.event, person: "bo" }), "RULE-07 deny");
+
+    const { store } = bench;
+    const { source: asked } = bench.scenario.reply("And how long does it take?");
+    const reply = bench.message(QUESTION, { agent: "conversation", tool: "send_reply", occasion: asked.event });
+    store.db.tx(() => {
+      const row = store.actions.record(reply.runId, { kind: "message", scope: TEAM, key: `send_reply mail/${asked.event.eventId}`, service: "delivery", payload: reply.payload, registryVersions: { rules: "1" }, basis: reply.basis });
+      store.actions.begin(row.action_id, "pending", "x", row.request_sha256);
+    });
+    is(followUp(), "RULE-04 approval", "RULE-07 deny");
+    bench.scenario.nextDay(3);
+    for (const text of ["First", "Second"]) { is(followUp(), "RULE-04 approval"); bench.scenario.send(text); bench.scenario.nextDay(3); }
+    is(followUp(), "RULE-04 approval");
+    bench.scenario.send("Third");
+    bench.scenario.nextDay(3);
+    assert.match(bench.judge(followUp()).findings.at(-1)!.explanation, /3 messages have no reply yet/);
   });
 
   it("counts a message whose result is unknown", () => {

@@ -133,5 +133,25 @@
     "record": "catalog",
     "version": "1.5.1",
     "sha256": "7babb7b5eb74780c1ed180f367db1a0724b6a8c203f3cc8dfea9e68938dc8b52"
+  },
+  {
+    "record": "owner",
+    "version": "1.2.0",
+    "sha256": "4a4e5bcc4a39bc82c4a7b2de3fff451e41160bf5d358ea8c359d523fccd81ed1"
+  },
+  {
+    "record": "rules",
+    "version": "1.2.0",
+    "sha256": "c08e8c3dd6621af36b7ff71bbb66d64d27f0dff10d60949b1f90634166b6e34f"
+  },
+  {
+    "record": "catalog",
+    "version": "1.6.0",
+    "sha256": "014311a9a13b53895ec0ee0f558ca4902d80a6d178bd6c5071a844fccff299f0"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.4.0",
+    "sha256": "736f86dbe5977ff39cd1517886bc1a72fff81931e5917258bc99e8c866d5f65f"
   }
 ]

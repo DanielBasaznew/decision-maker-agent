@@ -1,6 +1,6 @@
 # Policy gate, approvals and kill switch
 
-Decides what an agent may do, before it does it. The 13 rules come from [registries/rules.json](../../registries/rules.json) and the limits from `owner.json`; the code only knows how to recognise each condition. No model takes part in a decision.
+Decides what an agent may do, before it does it. The 14 rules come from [registries/rules.json](../../registries/rules.json) and the limits from `owner.json`; the code only knows how to recognise each condition. No model takes part in a decision.
 
 **No real service is connected.** Everything here was tried with mock services, and the owner's commands come from a stand-in ([mock-owner.ts](../../demo/agents/mock-owner.ts)). Both are replaced in Step 12.
 
@@ -34,7 +34,8 @@ Blue is LangGraph. Everything else is ours.
 | --- | --- |
 | [gate.ts](gate.ts) | `decide()` before a tool runs, `authorize()` right before a send, `refresh()` for expired and outdated requests |
 | [decision.ts](decision.ts) | Applies all rules to one act and gives a decision with its reasons |
-| [conditions.ts](conditions.ts) | How each of the 14 conditions is recognised, and from which records |
+| [conditions.ts](conditions.ts) | How each of the 15 conditions is recognised, and from which records |
+| [offers.ts](offers.ts), [store/offers.ts](../store/offers.ts) | Which terms a customer's agreement refers to |
 | [text.ts](text.ts) | What a message says: prices, discounts, claims, unknown wording |
 | [boundary.ts](../owner/boundary.ts), [desk.ts](../owner/desk.ts) | Who is the owner, and what only they can do |
 | [approvals.ts](../store/approvals.ts), [kill-switch.ts](../safety/kill-switch.ts) | The two records |
@@ -80,6 +81,24 @@ The strictest finding decides, and all findings are kept. A decision names each 
 | The owner says no | The agent is told. The same proposal is not asked again |
 | Another run proposes the same act with other content | Refused while the first request is open |
 
+**Clock.** 72 hours of business time (`DEC-11`), which is the market's virtual time while a session runs, and never the time of this computer. The first 72 hours are for the owner's answer, the second for the use of a yes. The clock only moves forward, so a late event cannot make an old yes valid again. Whatever the clock says, every rule is applied again right before the act.
+
+## Contacts and offers
+
+**RULE-07.** A reply is free when it is the first answer to one stored message of theirs, goes to whoever wrote it or to the team, and comes from a tool that the catalog marks with `replies`. `send_message`, the tool for outreach, is not marked, so marketing cannot pass as an answer. Everything else counts. The pause between two messages runs from our last one, a free reply included.
+
+**RULE-14.** When a message with a price is sent, its terms are stored as an offer. A customer's agreement names a product version:
+
+| The customer agreed to | The order states |
+| --- | --- |
+| The current version, and the last offer they had received states the same | The current price |
+| An older version that was offered, accepted while the offer was valid | **The price of that offer** |
+| An older offer, accepted too late, or without a validity on record | The price of that offer, and the owner is asked to review it |
+| Another version than their last offer states | The price of the version they named, and the owner is asked to review it |
+| Terms that no message on record has offered | Nothing. The order is refused |
+
+Every order still needs the owner's approval (RULE-05). An agent can repeat an offer that is still held as `{{OFFER-…}}`; `{{PRICE-…}}` is always the current price. `offer_valid_days` is `null` until the owner decides on it.
+
 ## The kill switch
 
 - **Anybody who runs the operator can stop it. Only a signed command of the owner starts it again**, and it must name the stop in force, so an old command cannot end a new stop.
@@ -103,7 +122,6 @@ A working process gave its run back 127 to 159 ms after the command in five meas
 - **After the act is marked as being sent, nothing can call it back.** An opt-out or a stop in that moment comes too late for this one send.
 - The text check uses English word patterns. It can refuse a harmless sentence: a discovery question of the real model with the words "without supervision" is denied under RULE-12. It could also miss a claim in unusual words, if the sentence still looked like a plain question or a courtesy.
 - Until there are approved templates (Step 14), almost every message that answers nothing waits for the owner.
-- RULE-07 is read like this: the first answer to a message of theirs does not count, everything else does, also a status message, until they write again.
 - The owner's reason for a no is stored, but the agent does not get it. A summary that an agent writes is not checked for truth.
 - `refresh()` runs before each job and each command. Nothing polls yet, so an expired request is closed when the next one comes (Step 16).
 - The key proves only that the adapter signed. How the owner is recognised there is Step 12. A stored event with the source `owner` is trusted too, so the adapter that stores events must not let anybody else use that name.

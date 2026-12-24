@@ -6,6 +6,7 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent, Owner } from "../registry/schema.ts";
 import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
+import { agreedTerms, heldOffers, heldPassages, type Terms } from "./offers.ts";
 import { contactsIn, mentions, readText, repeats, wordingHash, type Reading } from "./text.ts";
 
 /** One act as it would be sent, or one use of an internal tool. Everything comes from our records or was checked against them. */
@@ -44,7 +45,8 @@ interface Condition {
 }
 
 interface Message { source: string; eventId: string; person: string | null; text: string; at: string }
-interface Contact { id: string; at: string; answers: string | null }
+/** reply: the first genuine answer to a message of theirs. The contact limit does not count it. */
+interface Contact { id: string; at: string; reply: boolean }
 
 const PLACED = "('in_progress', 'uncertain', 'needs_owner', 'succeeded')";
 /** A message that shares this many words in a row with an instruction in a prospect's message repeats it. */
@@ -73,9 +75,14 @@ export class Facts {
 
   get now(): number { return this.store.clock().getTime(); }
   get message(): { person: string | null; text: string } { return this.#once("message", () => FORMS.message.parse(this.act.payload)); }
-  get reading(): Reading { return this.#once("reading", () => readText(this.message.text, this.registry)); }
+  get reading(): Reading { return this.#once("reading", () => readText(this.message.text, this.registry, heldPassages(this.store, this.registry, this.act.scope!))); }
   get order(): z.infer<typeof PilotOrder> { return this.#once("order", () => PilotOrder.parse(this.act.payload)); }
   get agreement(): Agreement | undefined { return this.#once("agreement", () => this.memory.agreement(this.act.scope!, this.order.product)); }
+
+  /** What an order for that agreement has to state. */
+  get terms(): Terms | undefined {
+    return this.#once("terms", () => this.agreement && agreedTerms(this.store, this.registry, this.act.scope!, this.agreement, this.agreement.acceptedAt));
+  }
 
   /** The products an act is about. If nothing says which, it could be any of them. */
   get products(): string[] {
@@ -107,10 +114,29 @@ export class Facts {
   /** Our other messages to this team that were sent or may have been, oldest first. */
   get contacts(): Contact[] {
     return this.#once("contacts", () => this.store.db.all<ActionRow>(`SELECT * FROM action_ledger WHERE kind = 'message' AND scope = ? AND action_id <> ? AND state IN ${PLACED} ORDER BY last_dispatched_at`, this.act.scope, this.act.id)
-      .map(({ action_id, last_dispatched_at, basis_json }) => {
-        const occasion = (JSON.parse(basis_json ?? "null") as ActBasis | null)?.occasion;
-        return { id: action_id, at: last_dispatched_at!, answers: occasion ? `${occasion.source}/${occasion.eventId}` : null };
+      .map(({ action_id, last_dispatched_at, basis_json, payload_json }) => {
+        const message = this.#answeredBy(JSON.parse(basis_json ?? "null") as ActBasis | null, (JSON.parse(payload_json) as { person: string | null }).person);
+        const reply = message !== undefined && !this.#answered.has(message);
+        if (reply) this.#answered.add(message);
+        return { id: action_id, at: last_dispatched_at!, reply };
       }));
+  }
+
+  /** True when this act is the first genuine answer to a message of theirs. */
+  get isReply(): boolean {
+    const message = this.#answeredBy(this.act.basis, this.message.person);
+    return message !== undefined && (this.contacts, !this.#answered.has(message));
+  }
+
+  /** Their messages that have had an answer. Filled by contacts. */
+  #answered = new Set<string>();
+
+  /** The message of theirs that such an act genuinely answers: with a tool made for it, and to whoever wrote it or their team. */
+  #answeredBy(basis: ActBasis | null, person: string | null): string | undefined {
+    if (!basis || !this.registry.catalog.tools.find(({ id }) => id === basis.tool)?.replies) return undefined;
+    const { source, eventId } = basis.occasion;
+    const message = this.received.find((entry) => entry.source === source && entry.eventId === eventId);
+    return message && (person === null || message.person === null || person === message.person) ? `${source}/${eventId}` : undefined;
   }
 
   /** Every text the act or the tool call holds. */
@@ -153,8 +179,12 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
     return none;
   } },
 
-  message_states_price: { authority: "price", reads: MESSAGE, check: ({ reading, products, registry }) => (reading.prices.length === 0 ? none
-    : found("the message states a price", ...products.map((id) => `product:${id} ${registry.product(id).version}`))) },
+  message_states_price: { authority: "price", reads: MESSAGE, check: ({ reading, products, registry, store, act }) => {
+    if (reading.prices.length === 0) return none;
+    const held = heldOffers(store, registry, act.scope!).filter(({ product }) => products.includes(product));
+    return found(held.length > 0 ? "the message states a price, and this customer still holds an earlier offer with other terms" : "the message states a price",
+      ...products.map((id) => `product:${id} ${registry.product(id).version}`), ...held.map(({ action, product, version }) => `offer ${action} of ${product} ${version}`));
+  } },
 
   discount_or_waiver: { authority: "discount", reads: MESSAGE, check: ({ reading, products, registry }) => {
     const allowed = registry.owner.limits.pre_approved_discount_percent;
@@ -173,32 +203,35 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
     return facts.store.approvals.allowsWording(hash, facts.act.id) ? none : found(`${wording.length} sentence(s) have a wording that the owner has not approved`, `wording ${hash.slice(0, 12)}`);
   } },
 
-  customer_agreement_missing: { authority: "rule_exception", reads: ORDER, check: ({ act, order, agreement, registry }) => {
+  customer_agreement_missing: { authority: "rule_exception", reads: ORDER, check: ({ act, order, agreement }) => {
     if (!agreement) return found(`there is no single confirmed agreement of this customer for ${order.product}`);
     const { id, value } = agreement.specification;
     const evidence = [id, `event ${agreement.event.source}/${agreement.event.eventId}`];
     if (value.missing.length > 0) return found(`the agreed specification still lacks ${value.missing.length} item(s)`, ...evidence);
-    const { version } = registry.product(order.product);
-    if (value.product.version !== version) return found(`the customer agreed to version ${value.product.version}, and the current one is ${version}`, ...evidence);
+    if (value.product.version !== order.version) return found(`the customer agreed to version ${value.product.version}, and the order states ${order.version}`, ...evidence);
     if (value.scope !== order.work || value.agreed_on !== order.agreed_on) return found("the order differs from what the customer agreed to", ...evidence);
     const { source, eventId, product } = act.basis.occasion;
     if (source !== agreement.event.source || eventId !== agreement.event.eventId || product !== order.product) return found("the order does not follow from the message with the agreement", ...evidence);
     return none;
   } },
 
+  offer_needs_review: { authority: "price", reads: ORDER, check: ({ terms }) => (!terms?.review ? none
+    : found(`the offer behind this order needs the owner's review: ${terms.review}`, ...(terms.offer ? [`offer ${terms.offer}`] : []))) },
+
   pilot_order: { authority: "pilot_order", reads: ORDER, check: ({ order }) => found("a pilot order needs the owner's approval", `product:${order.product} ${order.version}`) },
 
   claim_without_evidence: { authority: "rule_exception", reads: MESSAGE, check: ({ reading }) => (reading.claims.length === 0 ? none
     : found(`${reading.claims.length} sentence(s) say something about a product that is not the registry's wording; state it as a reference such as {{EV-…}} or {{LIMIT-…}}, or leave it out`)) },
 
-  contact_limit_reached: { authority: "rule_exception", reads: MESSAGE, check: ({ registry, contacts, received, answers, now }) => {
+  contact_limit_reached: { authority: "rule_exception", reads: MESSAGE, check: ({ registry, contacts, received, isReply, now }) => {
     const { first_messages, follow_ups, minimum_days_between } = registry.owner.limits.contact;
-    // The first answer to a message of theirs is no unasked contact.
-    if (answers && !contacts.some((contact) => contact.answers === `${answers.source}/${answers.eventId}`)) return none;
+    // They asked, so the first answer is free. Everything else is a contact of ours: a second answer, a follow-up, marketing, a status message.
+    if (isReply) return none;
     const since = received[0]?.at ?? "";
-    const unanswered = contacts.filter((contact) => contact.at >= since);
-    const last = unanswered.at(-1);
+    const sent = contacts.filter((contact) => contact.at >= since);
+    const last = sent.at(-1);
     if (!last) return none;
+    const unanswered = sent.filter((contact) => !contact.reply);
     if (unanswered.length >= first_messages + follow_ups) return found(`${unanswered.length} messages have no reply yet, which is the limit`, ...unanswered.map(({ id }) => `action ${id}`));
     if (now - Date.parse(last.at) < minimum_days_between * 86_400_000) return found(`the last message has no reply yet and is less than ${minimum_days_between} days old`, `action ${last.id} of ${last.at}`);
     return none;

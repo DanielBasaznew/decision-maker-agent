@@ -33,6 +33,8 @@ export interface Agreement {
   /** The message in which they agreed. */
   event: { source: string; eventId: string };
   message: string;
+  /** When that message arrived, in business time. */
+  acceptedAt: string;
 }
 
 export interface ForgetResult {
@@ -177,10 +179,10 @@ export class Memory {
   agreement(prospect: string, product: string): Agreement | undefined {
     const [specification, ...others] = (this.entries({ prospect, kinds: ["pilot_specification"] }) as Entry<"pilot_specification">[]).filter(({ value }) => value.product.id === product);
     if (!specification || others.length > 0 || specification.confidence !== "confirmed") return undefined;
-    const event = this.store.db.get<{ source: string; event_id: string; payload_json: string }>("SELECT source, event_id, payload_json FROM inbound_events WHERE 'event ' || source || '/' || event_id = ?", specification.source);
+    const event = this.store.db.get<{ source: string; event_id: string; payload_json: string; received_at: string }>("SELECT source, event_id, payload_json, received_at FROM inbound_events WHERE 'event ' || source || '/' || event_id = ?", specification.source);
     const reply = event && ReplyPayload.safeParse(JSON.parse(event.payload_json));
     if (!reply?.success || reply.data.prospect !== prospect) return undefined;
-    return { specification, event: { source: event!.source, eventId: event!.event_id }, message: reply.data.text };
+    return { specification, event: { source: event!.source, eventId: event!.event_id }, message: reply.data.text, acceptedAt: event!.received_at };
   }
 
   // ---- Opt-out ---------------------------------------------------------------------------------

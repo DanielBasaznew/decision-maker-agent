@@ -6,6 +6,7 @@ import { AgentRuns } from "./agent-runs.ts";
 import { Approvals } from "./approvals.ts";
 import { Db } from "./db.ts";
 import { migrate } from "./migrations.ts";
+import { Offers } from "./offers.ts";
 import { RunQueue } from "./queue.ts";
 
 /** The durable state of the operator: one database file, brought to the newest version when it is opened. */
@@ -20,6 +21,7 @@ export class Store {
   readonly agentRuns: AgentRuns;
   readonly modelCalls: ModelCalls;
   readonly approvals: Approvals;
+  readonly offers: Offers;
   readonly killSwitch: KillSwitch;
 
   constructor(path: string, clock: Clock = systemClock, wall: Clock = systemClock) {
@@ -36,6 +38,7 @@ export class Store {
     this.queue = new RunQueue(this.db, clock, wall, this.killSwitch);
     this.actions = new ActionLedger(this.db, clock, this.killSwitch);
     this.approvals = new Approvals(this.db, clock);
+    this.offers = new Offers(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
     this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
   }

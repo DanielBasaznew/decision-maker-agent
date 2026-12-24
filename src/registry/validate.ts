@@ -13,6 +13,7 @@ export const MANDATORY_POLICIES: Record<string, { loosest: Tier; appliesTo: Rule
   discount_or_waiver: { loosest: "await_approval", appliesTo: "prospect_contact" },
   template_not_approved: { loosest: "await_approval", appliesTo: "prospect_contact" },
   pilot_order: { loosest: "await_approval", appliesTo: "pilot_order" },
+  offer_needs_review: { loosest: "await_approval", appliesTo: "pilot_order" },
   leaves_sandbox: { loosest: "never", appliesTo: "every_action" },
   instructed_by_untrusted_text: { loosest: "never", appliesTo: "every_action" },
   budget_exceeded: { loosest: "never", appliesTo: "every_action" },

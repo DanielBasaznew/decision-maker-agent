@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -20,7 +20,7 @@ describe("entry point", () => {
     const { status, record } = start({});
     assert.equal(status, 0);
     assert.deepEqual([record.level, record.mode, record.checks], ["info", "sandbox", ["storage", "offline", "registry", "policy"]]);
-    assert.equal(record.versions.owner, "1.1.0");
+    assert.equal(record.versions.owner, JSON.parse(readFileSync("registries/owner.json", "utf8")).version);
     assert.deepEqual(readdirSync(dir), []);
   });
 

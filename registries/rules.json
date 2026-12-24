@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,12 +13,18 @@
       "date": "2026-12-23",
       "by": "daniel-basaznew",
       "reason": "The capacity limit now covers every product (RULE-13) instead of the harness only, and approval alone no longer lifts it (DEC-08). RULE-12 keeps the ban on promising unattended use."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The first genuine reply is exempt from the contact limit, and follow-ups and marketing count (RULE-07, DEC-12). Earlier offers keep their terms while they are valid (RULE-14, DEC-13)."
     }
   ],
   "approved": {
     "by": "daniel-basaznew",
-    "reference": "DEC-07, DEC-08",
-    "on": "2026-12-23"
+    "reference": "DEC-07, DEC-08, DEC-12, DEC-13",
+    "on": "2026-12-24"
   },
   "rules": [
     {
@@ -126,7 +132,7 @@
       "title": "Contact frequency",
       "owner": "daniel-basaznew",
       "scope": "business",
-      "statement": "Send a silent prospect at most {limits.contact.first_messages} first message and {limits.contact.follow_ups} follow-ups, at least {limits.contact.minimum_days_between} simulated days apart. A reply ends the limit.",
+      "statement": "Send a silent prospect at most {limits.contact.first_messages} first message and {limits.contact.follow_ups} follow-ups, at least {limits.contact.minimum_days_between} simulated days apart. The first genuine reply to a message of theirs is exempt. Every other message counts, such as an unsolicited follow-up or marketing. When they write again, the count starts anew.",
       "applies_to": [
         "prospect_contact"
       ],
@@ -231,6 +237,22 @@
           "when": "capacity_reached",
           "tier": "never",
           "then": "hold_and_notify_owner"
+        }
+      ]
+    },
+    {
+      "id": "RULE-14",
+      "title": "Earlier offers",
+      "owner": "daniel-basaznew",
+      "scope": "business",
+      "statement": "An offer that the owner approved and the prospect received keeps its price and terms while it is valid, also after a price change. An order on an expired or unclear offer needs the owner's review. A proposal that was not sent yet uses the current record.",
+      "applies_to": [
+        "pilot_order"
+      ],
+      "effects": [
+        {
+          "when": "offer_needs_review",
+          "tier": "await_approval"
         }
       ]
     }

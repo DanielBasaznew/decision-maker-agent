@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -25,6 +25,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Room for 2,000 output tokens and the lowest thinking level that Google documents for the model (DEC-10)."
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "References the new rule about earlier offers, RULE-14."
     }
   ],
   "id": "pilot",
@@ -89,7 +95,8 @@
     "RULE-10",
     "RULE-11",
     "RULE-12",
-    "RULE-13"
+    "RULE-13",
+    "RULE-14"
   ],
   "context": {
     "token_budget": 3500,

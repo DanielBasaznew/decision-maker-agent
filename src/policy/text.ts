@@ -59,10 +59,11 @@ export function contactsIn(text: string): string[] {
   return (plain(text).replace(DATE, "a date").match(CONTACT) ?? []).filter((found) => !INVENTED.test(found.replace(/[.,;)]+$/, "")));
 }
 
-export function readText(source: string, registry: Registry): Reading {
+/** held: the terms of earlier offers that the reader still holds. */
+export function readText(source: string, registry: Registry, held: readonly Passage[] = []): Reading {
   let text = plain(source);
   const passages: Passage[] = [];
-  for (const passage of allPassages(registry).sort((a, b) => b.text.length - a.text.length)) {
+  for (const passage of [...allPassages(registry), ...held].sort((a, b) => b.text.length - a.text.length)) {
     const said = plain(passage.text);
     if (!text.includes(said)) continue;
     passages.push(passage);

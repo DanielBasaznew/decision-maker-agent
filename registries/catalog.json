@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.5.1",
+  "version": "1.6.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -43,6 +43,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Says where the owner's decisions are kept. No name, tier or status changed."
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Adds the condition offer_needs_review, and says which tools may give a genuine reply (RULE-07)."
     }
   ],
   "repositories": [
@@ -111,6 +117,7 @@
       "id": "ask_discovery_question",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
+      "replies": true,
       "status": "planned",
       "step": 13
     },
@@ -160,6 +167,7 @@
       "id": "send_reply",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
+      "replies": true,
       "status": "planned",
       "step": 14
     },
@@ -167,6 +175,7 @@
       "id": "book_call",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
+      "replies": true,
       "status": "planned",
       "step": 14
     },
@@ -202,6 +211,7 @@
       "id": "send_status_update",
       "kind": "prospect_contact",
       "minimum_tier": "act_and_notify",
+      "replies": true,
       "status": "planned",
       "step": 15
     }
@@ -236,6 +246,12 @@
       "meaning": "The customer's agreement is not on record",
       "status": "implemented",
       "step": 11
+    },
+    {
+      "id": "offer_needs_review",
+      "meaning": "The order rests on an offer that has expired, or whose terms or validity are unclear",
+      "status": "implemented",
+      "step": 12
     },
     {
       "id": "pilot_order",

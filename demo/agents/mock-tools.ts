@@ -32,8 +32,8 @@ export function mockTools(service: ExternalService): AgentTool[] {
   const message = (id: string, description: string) => defineTool({
     id, description: `${description} ${HINT}`, does: "act", kind: "message",
     input: z.strictObject({ person: slug.nullable(), text }),
-    plan: ({ person, text: draft }, { registry }) => {
-      const { text, evidence } = renderMessage(draft, registry);
+    plan: ({ person, text: draft }, { registry, session }) => {
+      const { text, evidence } = renderMessage(draft, registry, session.heldPrices());
       return { service, payload: { person, text }, evidence };
     },
   });
@@ -43,7 +43,7 @@ export function mockTools(service: ExternalService): AgentTool[] {
     defineTool({ id: "read_prospect", description: "Returns what we know about the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("prospect", ["fact", "preference", "objection", "question"])) }),
     defineTool({ id: "read_thread", description: "Returns the conversation with the prospect of this task.", does: "read", input: nothing, read: (_, { session }) => session.thread().map(({ direction, person, text }) => ({ direction, person, text })) }),
     defineTool({ id: "read_product", description: "Returns fit criteria and limitations of the live products.", does: "read", authoritative: true, input: nothing, read: (_, { registry }) => registry.liveProducts().map(({ id, summary, customer_fit, limitations }) => ({ id, summary, customer_fit, limitations })) }),
-    defineTool({ id: "read_offer", description: "Returns what may be said about one product, with its price.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["claim", "price"]) }),
+    defineTool({ id: "read_offer", description: "Returns what may be said about one product, with its price.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry, session }) => [...offerOf(registry, product, ["claim", "price"]), ...session.heldPrices().filter((passage) => passage.product === product).map(({ ref, text }) => ({ reference: `{{${ref}}}`, says: text, note: "This customer still holds an earlier offer with these terms." }))] }),
     defineTool({ id: "read_evidence", description: "Returns the claims and limitations of one product.", does: "read", authoritative: true, input: z.strictObject({ product: slug }), read: ({ product }, { registry }) => offerOf(registry, product, ["claim", "limitation"]) }),
     defineTool({ id: "read_pilot_spec", description: "Returns the agreed pilot specification.", does: "read", input: nothing, read: (_, { session }) => lines(session.read("operational", ["pilot_specification"])) }),
     defineTool({ id: "poll_order_status", description: "Returns the state of the pilot orders of this prospect.", does: "read", input: nothing, read: (_, { session }) => session.actions("pilot_order") }),
@@ -83,9 +83,11 @@ export function mockTools(service: ExternalService): AgentTool[] {
       id: "submit_pilot_order", description: "Orders the agreed pilot of one product from the delivery channel.", does: "act", kind: "pilot_order", input: z.strictObject({ product: slug }),
       occasion: ({ product }, scope) => ({ ...agreed(scope, product).event, product }),
       plan: ({ product }, scope) => {
-        const { specification: { value: { scope: work, agreed_on } } } = agreed(scope, product);
-        const { version, pricing: { currency, pilot } } = scope.registry.product(product);
-        return { service, payload: { product, version, price: { currency, amount: pilot.amount }, work, agreed_on } };
+        const agreement = agreed(scope, product);
+        const { specification: { value: { scope: work, agreed_on } } } = agreement;
+        const terms = scope.session.agreedTerms(agreement);
+        if (!terms) throw new NotAuthorizedError(`the customer agreed to terms of ${product} that are neither current nor on record as offered to them; ask the owner`);
+        return { service, payload: { product, version: terms.version, price: terms.price, work, agreed_on } };
       },
     }),
   ];

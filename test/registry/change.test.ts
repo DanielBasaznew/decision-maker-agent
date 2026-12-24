@@ -85,19 +85,19 @@ describe("changes made only in configuration", () => {
     fixture.release("rules.json", "The owner may allow one more message, and writes a new rule", ({ rules }) => {
       rules.find((rule: Loose) => rule.id === "RULE-07").effects[0].tier = "await_approval";
       rules.push({
-        ...rules[0], id: "RULE-14", title: "Rush orders", scope: "product:spec-readiness-audit", statement: "Ask the owner before promising a faster audit.",
+        ...rules[0], id: "RULE-15", title: "Rush orders", scope: "product:spec-readiness-audit", statement: "Ask the owner before promising a faster audit.",
         applies_to: ["pilot_order"], effects: [{ when: "customer_agreement_missing", tier: "await_approval" }],
       });
     });
     fixture.release(AUDIT, "Launch discount", (record) => { record.approved_discounts = [{ id: "launch", percent: 10, reason: "Launch" }]; });
-    fixture.release("agents/pilot.json", "New rule", (record) => { record.policies.push("RULE-14"); });
+    fixture.release("agents/pilot.json", "New rule", (record) => { record.policies.push("RULE-15"); });
     run("update");
 
     const rules = fixture.document("RULES.md");
     assert.match(rules, /1 first message and 4 follow-ups, at least 7 simulated days apart/);
     assert.match(rules, /\| RULE-07 \| [^|]+ \| Waits for the owner's approval \|/);
     assert.match(rules, /The pre-approved discount is 10%/);
-    assert.match(rules, /\| RULE-14 \| [^|]+ \| Waits for the owner's approval \|/);
+    assert.match(rules, /\| RULE-15 \| [^|]+ \| Waits for the owner's approval \|/);
     assert.match(fixture.document("OFFER.md"), /Approved discount: 10%\. Launch/);
   });
 
@@ -172,7 +172,7 @@ describe("generated documents", () => {
 
   it("are reported when edited by hand or missing", () => {
     run("update");
-    assert.match(run("check"), /13 rules, 2 products, 5 agents/);
+    assert.match(run("check"), /14 rules, 2 products, 5 agents/);
     writeFileSync(join(fixture.root, "OFFER.md"), fixture.document("OFFER.md").replace("$1,500", "$1,400"));
     assert.throws(() => run("check"), /^Error: OFFER\.md do not match the registry/);
     rmSync(join(fixture.root, "RULES.md"));

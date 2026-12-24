@@ -40,7 +40,7 @@ describe("from proposal to send", () => {
     assert.deepEqual(proposal, {
       action: proposal.action, kind: "pilot_order", scope: TEAM, service: "delivery", agent: "pilot", tool: "submit_pilot_order", occasion: proposal.occasion,
       payload: { product: HARNESS, version: "1.0.0", price: { currency: "USD", amount: 1500 }, work: "Release checks for one repository", agreed_on: "2027-01-04" },
-      versions: { rules: "1.1.0", owner: "1.1.0", [`product:${HARNESS}`]: "1.0.0" }, authority: ["pilot_order"],
+      versions: { rules: "1.2.0", owner: "1.2.0", [`product:${HARNESS}`]: "1.0.0" }, authority: ["pilot_order"],
     });
     assert.deepEqual(reasons.map(({ rule }) => rule), ["agent:pilot", "RULE-05"]);
     assert.equal(Date.parse(question.expires_at) - Date.parse(question.requested_at), 72 * HOUR);
@@ -118,9 +118,9 @@ describe("a yes covers one proposal, for a limited time", () => {
     if (approveFirst) bench.owner.approve(operator.desk, question);
     bench.change(newPrice);
     if (!approveFirst) assert.equal(bench.owner.approve(operator.desk, question).result, "refused", "the owner's old yes is about the old price");
-    // The customer agreed to the old version, so the order is refused, not just asked again.
+    // The customer agreed to the old version, and no message on record had offered it, so the order is refused. offers.test.ts has the other cases.
     assert.equal(await next(), "succeeded");
-    assert.match(lastResults(bench.provider.requests[1]!.body)[0]!, /RULE-05: the customer agreed to version 1\.0\.0, and the current one is 1\.9\.0/);
+    assert.match(lastResults(bench.provider.requests[1]!.body)[0]!, /agreed to terms of delivery-harness that are neither current nor on record as offered to them/);
     assert.deepEqual([bench.service.calls, approvals()], [0, ["superseded"]]);
   });
 

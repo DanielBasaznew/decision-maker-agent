@@ -23,14 +23,15 @@ describe("approved configuration", () => {
   });
 
   it("holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy", () => {
-    assert.deepEqual(registry.rules.map((rule) => rule.id), Array.from({ length: 13 }, (_, i) => `RULE-${String(i + 1).padStart(2, "0")}`));
+    assert.deepEqual(registry.rules.map((rule) => rule.id), Array.from({ length: 14 }, (_, i) => `RULE-${String(i + 1).padStart(2, "0")}`));
     assert.ok(registry.rules.every((rule) => rule.owner === registry.owner.id));
     assert.deepEqual([...new Set(registry.rules.map((rule) => rule.scope))], ["business", "product:delivery-harness"]);
     const effects = new Map(registry.rules.flatMap((rule) => rule.effects.map((effect) => [effect.when, effect.tier])));
     for (const [condition, { loosest }] of Object.entries(MANDATORY_POLICIES)) assert.ok(!isLooser(effects.get(condition)!, loosest), condition);
     assert.equal(effects.get("contact_limit_reached"), "never");
     assert.match(registry.ruleText("RULE-03"), /pre-approved discount is 0%/);
-    assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart/);
+    assert.match(registry.ruleText("RULE-07"), /at most 1 first message and 2 follow-ups, at least 3 simulated days apart\. The first genuine reply to a message of theirs is exempt/);
+    assert.deepEqual([registry.owner.limits.approval_valid_hours, registry.owner.limits.offer_valid_days], [72, null], "DEC-11, and a number that Daniel has not given yet");
   });
 
   it("gives all five agents one free model, which Daniel approved, and no other", () => {

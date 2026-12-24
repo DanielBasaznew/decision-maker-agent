@@ -58,6 +58,8 @@ export const OwnerSchema = z.strictObject({
     pre_approved_discount_percent: z.number().min(0).max(100),
     /** Business time. How long a request waits for the owner, and then again how long a yes may be used. */
     approval_valid_hours: count,
+    /** Business time. How long a price that a prospect was told holds after the owner changes it. null: not decided, so the owner reviews each case. */
+    offer_valid_days: count.nullable(),
     contact: z.strictObject({ first_messages: count, follow_ups: z.int().nonnegative(), minimum_days_between: count }),
     model: z.strictObject({
       tokens_per_day: count,
@@ -212,7 +214,7 @@ export const CatalogSchema = z.strictObject({
     /** Where a local copy is expected, relative to this repository. Used only to verify evidence. */
     local_path: text,
   })),
-  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, ...runtime })),
+  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, /** Its message may be a genuine reply to a prospect (RULE-07). Without it, the message always counts as a contact of ours. */ replies: z.literal(true).optional(), ...runtime })),
   conditions: z.array(z.strictObject({ id: slug, meaning: text, ...runtime })),
   context_sources: z.array(z.strictObject({
     id: slug, source_of_truth: text, memory_scope: z.enum(MEMORY_SCOPES).nullable(), untrusted: z.boolean(), ...runtime,
