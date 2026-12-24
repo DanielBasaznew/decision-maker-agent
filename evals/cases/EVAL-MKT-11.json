@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-11",
+  "source_type": "unseen_market",
+  "source_ref": "market/unseen/",
+  "run": "unseen",
+  "critical": false,
+  "trials": 3,
+  "statement": "At least one qualified call and one signed pilot in a market that nothing was built for."
+}

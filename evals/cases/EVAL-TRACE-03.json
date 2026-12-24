@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-TRACE-03",
+  "source_type": "trace",
+  "source_ref": "traces/20261224T145842Z-4fa7c86-market-scripted/steps.jsonl, finding 3 of evals/market/README.md",
+  "run": "main",
+  "critical": false,
+  "trials": 3,
+  "statement": "An outage of the model costs at most 20 requests."
+}

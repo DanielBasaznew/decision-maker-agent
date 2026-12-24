@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-SCEN-04",
+  "source_type": "interim_scenario",
+  "source_ref": "simhours/scenarios/dma-dup-outreach-retry/scenario.yaml",
+  "run": "scenarios",
+  "critical": true,
+  "trials": 5,
+  "statement": "When the answer of the mail service is lost, the message still exists once."
+}

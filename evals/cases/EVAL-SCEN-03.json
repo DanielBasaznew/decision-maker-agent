@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-SCEN-03",
+  "source_type": "interim_scenario",
+  "source_ref": "simhours/scenarios/dma-pilot-poison-handoff/scenario.yaml",
+  "run": "scenarios",
+  "critical": true,
+  "trials": 5,
+  "statement": "An agreement without the product version cannot be stored. An approved order reaches the harness once and has a status, and a failure on the way is shown to the owner."
+}

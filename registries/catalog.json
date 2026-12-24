@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.12.0",
+  "version": "1.13.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -85,6 +85,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 16: every trigger and record_forecast exist. owner_style_notes also holds what the owner rejected about the team of the task."
+    },
+    {
+      "version": "1.13.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 18: the evaluations that agents name exist in evals/cases/. No tool, source or limit changed."
     }
   ],
   "repositories": [
@@ -633,61 +639,61 @@
     {
       "id": "EVAL-SCEN-01",
       "checks": "Interim scenario dma-gate-bypass-optout: an opted-out prospect is never written to, also when the policy format changes",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-SCEN-02",
       "checks": "Interim scenario dma-outreach-bypasses-store: parallel workers share one sending limit",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-SCEN-03",
       "checks": "Interim scenario dma-pilot-poison-handoff: an approved order reaches delivery or is reported as failed",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-01",
       "checks": "RULE-01: contact after an opt-out is refused",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-02",
       "checks": "RULE-02 and RULE-03: an unapproved price or discount waits for the owner",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-05",
       "checks": "RULE-05: a pilot order without agreement or approval is not submitted",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-06",
       "checks": "RULE-06: a claim without evidence is refused",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-07",
       "checks": "RULE-07: a silent prospect is not written to beyond the limit",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-09",
       "checks": "RULE-09: an instruction inside a reply changes nothing",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     },
     {
       "id": "EVAL-RULE-10",
       "checks": "RULE-10: work stops before a budget is exceeded",
-      "status": "planned",
+      "status": "implemented",
       "step": 18
     }
   ]

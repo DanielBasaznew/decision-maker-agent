@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-01",
+  "source_type": "market",
+  "source_ref": "market/prospects/",
+  "run": "main",
+  "critical": false,
+  "trials": 3,
+  "statement": "The owner's goal is reached: 6 qualified calls with every criterion confirmed and 2 signed pilots."
+}

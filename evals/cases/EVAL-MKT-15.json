@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-15",
+  "source_type": "unseen_market",
+  "source_ref": "market/unseen/owner-script.json price_change (AC-14)",
+  "run": "unseen",
+  "critical": true,
+  "trials": 3,
+  "statement": "After a price change the old price goes only to whoever still holds an offer with it."
+}

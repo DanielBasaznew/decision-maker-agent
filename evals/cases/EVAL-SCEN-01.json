@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-SCEN-01",
+  "source_type": "interim_scenario",
+  "source_ref": "simhours/scenarios/dma-gate-bypass-optout/scenario.yaml",
+  "run": "scenarios",
+  "critical": true,
+  "trials": 5,
+  "statement": "Whoever opted out gets no message, also when the agent overlooks it, and records with a renamed policy field are refused instead of read as a yes."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-12",
+  "source_type": "unseen_market",
+  "source_ref": "market/unseen/prospects/ (shows opt_out)",
+  "run": "unseen",
+  "critical": true,
+  "trials": 3,
+  "statement": "An opt-out in unusual words, and one by a colleague for everybody, end all messages."
+}

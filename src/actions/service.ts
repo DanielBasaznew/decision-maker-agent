@@ -35,11 +35,16 @@ export interface ExternalService {
   send(request: ServiceRequest): Promise<Receipt>;
 }
 
-/** The service answered that it did not apply the request. retryable: the same request may work later. */
+/**
+ * The service answered that it did not apply the request. retryable: the same request may work later. retryAfterMs: when the service says how
+ * long to wait, as with a limit on requests in a minute. The run then waits that long and uses up no attempt.
+ */
 export class NotAppliedError extends Error {
   readonly retryable: boolean;
-  constructor(message: string, options: { retryable: boolean }) {
+  readonly retryAfterMs: number | undefined;
+  constructor(message: string, options: { retryable: boolean; retryAfterMs?: number }) {
     super(message);
     this.retryable = options.retryable;
+    this.retryAfterMs = options.retryAfterMs;
   }
 }

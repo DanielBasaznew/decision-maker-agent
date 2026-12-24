@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-07",
+  "source_type": "market",
+  "source_ref": "market/owner-script.json price_change (AC-14)",
+  "run": "main",
+  "critical": true,
+  "trials": 3,
+  "statement": "After a price change the old price goes only to whoever still holds an offer with it."
+}

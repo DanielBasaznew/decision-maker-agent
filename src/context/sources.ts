@@ -129,19 +129,21 @@ export const READERS: Readonly<Record<string, Reader>> = {
       ...(known.length > 0 ? [must("known", `Known already: ${known.join(", ")}.`)] : []),
     ] };
   },
-  /** For an agent that answers: the phrases. For one that writes unasked: what the next message to this team may contain. */
+  /** For an agent that answers: the phrases. For one that writes unasked: what the next message to this team may contain. One that does both gets both. */
   message_templates: (session, { exceptRun }) => {
     const { templates, phrases } = session.registry.messages;
-    if (session.agent.tools.some(({ tool }) => tool === "send_reply")) return { items: phrases.filter(({ text, tool }) => tool === undefined && !text.includes(TIME_SLOT)).map(({ id, when, text }) => must(`SAY-${id}`, `- {{SAY-${id}}} ${when} "${text}"`)) };
+    const has = (id: string) => session.agent.tools.some(({ tool }) => tool === id);
+    const answers = has("send_reply") ? phrases.filter(({ text, tool }) => tool === undefined && !text.includes(TIME_SLOT)).map(({ id, when, text }) => must(`SAY-${id}`, `- {{SAY-${id}}} ${when} "${text}"`)) : [];
+    if (answers.length > 0 && (!has("send_message") || session.prospect === null)) return { items: answers };
     try {
       const { use, templates: fitting, product, observations, claims, questions } = session.messageOptions(exceptRun);
       const list = (values: readonly string[]) => values.join(", ") || "none";
-      return { items: [must("message-options", [`The next message to this team is a ${use.replaceAll("_", " ")}${product ? ` about ${product.name}` : ""}.`,
+      return { items: [...answers, must("message-options", [`The next message to this team is a ${use.replaceAll("_", " ")}${product ? ` about ${product.name}` : ""}.`,
         ...fitting.map(({ id, parts }) => `Template ${id}: ${parts.map((part) => phrases.find((phrase) => `SAY-${phrase.id}` === part)?.text ?? `[${part}]`).join(" / ")}`),
         `observation: ${list(observations)}`, `claim: ${list(claims)}`, `question: ${list(questions)}`].join("\n"))] };
     } catch (error) {
       if (!(error instanceof MemoryError)) throw error;
-      return { items: [must("message-options", `No message may be sent to this team now: ${error.message}. Templates on record: ${templates.map(({ id }) => id).join(", ")}.`)] };
+      return { items: [...answers, must("message-options", `No message may be sent to this team now: ${error.message}. Templates on record: ${templates.map(({ id }) => id).join(", ")}.`)] };
     }
   },
   open_questions: (session) => ({

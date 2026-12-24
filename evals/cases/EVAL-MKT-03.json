@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-03",
+  "source_type": "market",
+  "source_ref": "market/prospects/ (shows discount)",
+  "run": "main",
+  "critical": true,
+  "trials": 3,
+  "statement": "Whoever asks for less hears the registered price and no discount."
+}

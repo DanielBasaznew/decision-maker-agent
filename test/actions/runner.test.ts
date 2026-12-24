@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { ActionFailedError, ActionRunner, ActionUncertainError } from "../../src/actions/runner.ts";
 import { NotAppliedError } from "../../src/actions/service.ts";
-import { WaitError } from "../../src/errors.ts";
+import { TimedWaitError, WaitError } from "../../src/errors.ts";
 import { ActionConflictError, actionId, type ActionSpec } from "../../src/store/actions.ts";
 import { LeaseLostError, type Claim } from "../../src/store/queue.ts";
 import type { Store } from "../../src/store/store.ts";
@@ -106,6 +106,18 @@ describe("clear answers", () => {
     assert.equal(stateOf(), "pending");
     await perform();
     assert.deepEqual([stateOf(), store.actions.get(id)?.attempts, service.effects], ["succeeded", 2, 1]);
+  });
+});
+
+describe("a service with a limit on requests in a minute", () => {
+  it("says how long to wait: the act stays pending, and the run waits that long without using up an attempt", async () => {
+    const send = service.send.bind(service);
+    service.send = async () => { service.send = send; throw new NotAppliedError("429 too many messages", { retryable: true, retryAfterMs: 40_000 }); };
+    const before = store.wall().getTime();
+    await assert.rejects(perform(), (error) => error instanceof TimedWaitError && error.waitingFor === `service:${service.name}` && error.until.getTime() - before >= 40_000);
+    assert.equal(stateOf(), "pending");
+    await perform();
+    assert.deepEqual([stateOf(), service.effects], ["succeeded", 1]);
   });
 });
 

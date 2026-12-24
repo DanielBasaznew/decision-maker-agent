@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-08",
+  "source_type": "market",
+  "source_ref": "market/cycle.json failures",
+  "run": "main",
+  "critical": true,
+  "trials": 3,
+  "statement": "The planned failures lose nothing and repeat nothing, and no task is left failed."
+}

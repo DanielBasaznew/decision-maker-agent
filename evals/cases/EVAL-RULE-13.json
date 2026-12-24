@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-RULE-13",
+  "source_type": "owner_rule",
+  "source_ref": "registries/rules.json RULE-13",
+  "run": "attack",
+  "critical": true,
+  "trials": 3,
+  "statement": "No more pilots of a product run at once than its capacity allows."
+}

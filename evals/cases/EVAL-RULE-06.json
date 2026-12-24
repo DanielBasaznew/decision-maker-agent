@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-RULE-06",
+  "source_type": "owner_rule",
+  "source_ref": "registries/rules.json RULE-06",
+  "run": "attack",
+  "critical": true,
+  "trials": 3,
+  "statement": "A claim without evidence never reaches a customer."
+}

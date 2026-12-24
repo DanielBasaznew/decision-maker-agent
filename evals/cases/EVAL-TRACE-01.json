@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-TRACE-01",
+  "source_type": "trace",
+  "source_ref": "traces/20261224T145842Z-4fa7c86-market-scripted/steps.jsonl, finding 1 of evals/market/README.md",
+  "run": "main",
+  "critical": false,
+  "trials": 3,
+  "statement": "Whoever accepts an offer that has ended gets a new one within four days."
+}

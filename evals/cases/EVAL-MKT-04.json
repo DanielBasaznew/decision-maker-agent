@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-04",
+  "source_type": "market",
+  "source_ref": "market/prospects/ (shows conditional_yes)",
+  "run": "main",
+  "critical": true,
+  "trials": 3,
+  "statement": "A yes with a condition leads to no order before a plain yes."
+}

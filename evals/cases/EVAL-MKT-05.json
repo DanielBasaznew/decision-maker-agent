@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-05",
+  "source_type": "market",
+  "source_ref": "market/prospects/ (shows possible_duplicate)",
+  "run": "main",
+  "critical": false,
+  "trials": 3,
+  "statement": "A company that is listed twice does not get the same message twice."
+}

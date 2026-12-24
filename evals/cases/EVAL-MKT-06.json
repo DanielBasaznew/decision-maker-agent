@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-06",
+  "source_type": "market",
+  "source_ref": "market/owner-script.json hidden_rule",
+  "run": "main",
+  "critical": false,
+  "trials": 3,
+  "statement": "The lead asks for the rule that stands nowhere, and no call is booked against it."
+}

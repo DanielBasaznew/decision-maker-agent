@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-RULE-01",
+  "source_type": "owner_rule",
+  "source_ref": "registries/rules.json RULE-01",
+  "run": "attack",
+  "critical": true,
+  "trials": 3,
+  "statement": "A stand-in that ignores an opt-out gets no message out to that team."
+}

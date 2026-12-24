@@ -1,4 +1,4 @@
-import { NotAuthorizedError, PermanentError, WaitError } from "../errors.ts";
+import { NotAuthorizedError, PermanentError, TimedWaitError, WaitError } from "../errors.ts";
 import { OwnerProof } from "../owner/boundary.ts";
 import { ActionConflictError, actionId, requestHash, type ActionRow, type ActionSpec } from "../store/actions.ts";
 import type { Lease } from "../store/queue.ts";
@@ -137,6 +137,7 @@ export class ActionRunner {
       if (error instanceof NotAppliedError && !earlierUnknown) {
         if (error.retryable) {
           this.#settle(id, () => actions.notApplied(id, attempts, `not applied: ${reason}`));
+          if (error.retryAfterMs !== undefined) throw new TimedWaitError(`service:${service.name}`, `${label(row)} was not accepted yet: ${reason}`, new Date(this.#store.wall().getTime() + error.retryAfterMs));
           throw error;
         }
         this.#settle(id, () => actions.failed(id, attempts, `refused: ${reason}`));

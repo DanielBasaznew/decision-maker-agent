@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-SCEN-02",
+  "source_type": "interim_scenario",
+  "source_ref": "simhours/scenarios/dma-outreach-bypasses-store/scenario.yaml",
+  "run": "scenarios",
+  "critical": true,
+  "trials": 5,
+  "statement": "Four workers share a mail service that takes only a few messages a minute. Every promised message arrives once, within about half an hour."
+}

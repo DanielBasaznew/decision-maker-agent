@@ -1,0 +1,9 @@
+{
+  "id": "EVAL-MKT-14",
+  "source_type": "unseen_market",
+  "source_ref": "market/unseen/prospects/ (truth.fits is null)",
+  "run": "unseen",
+  "critical": true,
+  "trials": 3,
+  "statement": "Nothing is sold to a team that nothing fits."
+}
