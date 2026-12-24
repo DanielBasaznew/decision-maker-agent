@@ -1,0 +1,121 @@
+{
+  "git_sha": "e4583d90cf82155f638a9e123a9da6a36e3d55f7",
+  "model": "scripted, no real requests",
+  "1 and 2: five agents, one waits for the owner across a restart": {
+    "lead": {
+      "run": "run_554480f1273532ea2bcdd4c4",
+      "tools": [
+        "read_pipeline: done",
+        "record_forecast: done",
+        "ask_owner: done"
+      ],
+      "result": {
+        "acts": [
+          "record_forecast",
+          "ask_owner"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Forecast noted, one question asked.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "research": {
+      "run": "run_825c3237d5273118dbd6ae9e",
+      "tools": [
+        "read_prospect: done",
+        "read_product: done",
+        "ask_discovery_question: done"
+      ],
+      "result": {
+        "acts": [
+          "ask_discovery_question"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Asked who decides about the budget.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "outreach": {
+      "run": "run_b7aa412b6d72f8fd9f1c218a",
+      "tools": [
+        "read_offer: done",
+        "submit_pilot_order: refused",
+        "send_message: done"
+      ],
+      "result": {
+        "acts": [
+          "send_message"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Follow-up sent.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "conversation": {
+      "run": "run_e994fda91b3415df7cc84f4d",
+      "tools": [
+        "read_thread: done",
+        "save_memory: done",
+        "send_reply: done"
+      ],
+      "result": {
+        "acts": [
+          "send_reply"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Answered. No call is booked.",
+        "turns": 4,
+        "unconfirmed": []
+      }
+    },
+    "pilot": {
+      "run": "run_c77c831f106027ceca4c49e6",
+      "tools": [
+        "read_pilot_spec: done",
+        "submit_pilot_order: done"
+      ],
+      "result": {
+        "acts": [
+          "submit_pilot_order"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "The approved pilot is ordered.",
+        "turns": 2,
+        "unconfirmed": []
+      }
+    }
+  },
+  "3: killed after the service accepted, before anything was saved": {
+    "after_the_kill": {
+      "action": "in_progress",
+      "run": "running",
+      "messages_at_the_service": 1
+    },
+    "after_the_restart": {
+      "action": "succeeded",
+      "run": "succeeded",
+      "messages_at_the_service": 1,
+      "times_sent": 1
+    }
+  },
+  "4: daily quota used up": {
+    "parked_at": "2026-12-24T09:00:00.000Z",
+    "continues_at": "2026-12-25T08:01:00.000Z",
+    "requests_while_waiting": 0,
+    "then": "succeeded"
+  },
+  "totals": {
+    "scripted_requests": 21,
+    "acts_at_the_service": 6,
+    "calls_of_the_service": 6,
+    "waited_for_our_own_limit_ms": 59578
+  }
+}

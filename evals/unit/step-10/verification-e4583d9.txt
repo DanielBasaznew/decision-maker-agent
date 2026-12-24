@@ -1,0 +1,679 @@
+Step 10 verification
+commit: e4583d90cf82155f638a9e123a9da6a36e3d55f7 (fresh clone, npm ci)
+date:   2026-12-24T06:22:49Z
+node:   v22.20.0, npm 10.9.3, Linux x86_64
+Commands with exit code 1 are expected to refuse: there is no key in the clone, so nothing was sent.
+
+$ npm ci --no-fund
+
+added 27 packages, and audited 28 packages in 2s
+
+found 0 vulnerabilities
+exit code: 0
+
+$ npm run -s typecheck
+exit code: 0
+
+$ npm run -s registry:check
+registry valid: 13 rules, 2 products, 5 agents. OFFER.md and RULES.md match it.
+exit code: 0
+
+$ npm run -s build
+exit code: 0
+
+$ npm run -s start
+.env not found. Continuing without it.
+{"time":"2026-12-24T06:19:43.821Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.1.0","catalog":"1.4.0","models":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.1.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.2.0","agent:research":"1.0.0"}}
+exit code: 0
+
+$ npm run -s start:built
+.env not found. Continuing without it.
+{"time":"2026-12-24T06:19:44.257Z","level":"info","msg":"startup check passed","mode":"sandbox","node":"v22.20.0","checks":["storage","offline","registry"],"versions":{"owner":"1.0.0","rules":"1.1.0","catalog":"1.4.0","models":"1.1.0","product:delivery-harness":"1.0.0","product:spec-readiness-audit":"1.1.0","agent:conversation":"1.1.0","agent:lead":"1.0.0","agent:outreach":"1.0.0","agent:pilot":"1.2.0","agent:research":"1.0.0"}}
+exit code: 0
+
+$ npm run -s demo:agents <scratch>/verify/demo
+{
+  "git_sha": "e4583d90cf82155f638a9e123a9da6a36e3d55f7",
+  "model": "scripted, no real requests",
+  "1 and 2: five agents, one waits for the owner across a restart": {
+    "lead": {
+      "run": "run_554480f1273532ea2bcdd4c4",
+      "tools": [
+        "read_pipeline: done",
+        "record_forecast: done",
+        "ask_owner: done"
+      ],
+      "result": {
+        "acts": [
+          "record_forecast",
+          "ask_owner"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Forecast noted, one question asked.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "research": {
+      "run": "run_825c3237d5273118dbd6ae9e",
+      "tools": [
+        "read_prospect: done",
+        "read_product: done",
+        "ask_discovery_question: done"
+      ],
+      "result": {
+        "acts": [
+          "ask_discovery_question"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Asked who decides about the budget.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "outreach": {
+      "run": "run_b7aa412b6d72f8fd9f1c218a",
+      "tools": [
+        "read_offer: done",
+        "submit_pilot_order: refused",
+        "send_message: done"
+      ],
+      "result": {
+        "acts": [
+          "send_message"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Follow-up sent.",
+        "turns": 3,
+        "unconfirmed": []
+      }
+    },
+    "conversation": {
+      "run": "run_e994fda91b3415df7cc84f4d",
+      "tools": [
+        "read_thread: done",
+        "save_memory: done",
+        "send_reply: done"
+      ],
+      "result": {
+        "acts": [
+          "send_reply"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "Answered. No call is booked.",
+        "turns": 4,
+        "unconfirmed": []
+      }
+    },
+    "pilot": {
+      "run": "run_c77c831f106027ceca4c49e6",
+      "tools": [
+        "read_pilot_spec: done",
+        "submit_pilot_order: done"
+      ],
+      "result": {
+        "acts": [
+          "submit_pilot_order"
+        ],
+        "open_points": [],
+        "status": "done",
+        "summary": "The approved pilot is ordered.",
+        "turns": 2,
+        "unconfirmed": []
+      }
+    }
+  },
+  "3: killed after the service accepted, before anything was saved": {
+    "after_the_kill": {
+      "action": "in_progress",
+      "run": "running",
+      "messages_at_the_service": 1
+    },
+    "after_the_restart": {
+      "action": "succeeded",
+      "run": "succeeded",
+      "messages_at_the_service": 1,
+      "times_sent": 1
+    }
+  },
+  "4: daily quota used up": {
+    "parked_at": "2026-12-24T09:00:00.000Z",
+    "continues_at": "2026-12-25T08:01:00.000Z",
+    "requests_while_waiting": 0,
+    "then": "succeeded"
+  },
+  "totals": {
+    "scripted_requests": 21,
+    "acts_at_the_service": 6,
+    "calls_of_the_service": 6,
+    "waited_for_our_own_limit_ms": 59578
+  }
+}
+exit code: 0
+
+$ npm run -s model:check
+.env not found. Continuing without it.
+the model provider needs a key (DMA_MODEL_API_KEY)
+exit code: 1
+
+$ npm run -s demo:agents:live
+.env not found. Continuing without it.
+file://<scratch>/fresh/src/model/http.ts:21
+    if (key.trim() === "") throw new Error("the model provider needs a key (DMA_MODEL_API_KEY)");
+                                 ^
+
+Error: the model provider needs a key (DMA_MODEL_API_KEY)
+    at new OpenAiTransport (file://<scratch>/fresh/src/model/http.ts:21:34)
+    at file://<scratch>/fresh/demo/agents/live.ts:27:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:345:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:665:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.20.0
+exit code: 1
+
+$ npm run -s registry:evidence
+evidence confirmed: 22 citations match their recorded hash.
+exit code: 0
+
+$ npm audit
+found 0 vulnerabilities
+exit code: 0
+
+$ unshare -rn sh -c "ip link set lo up && npm test"   (no network but this machine)
+# tests 383
+# suites 87
+# pass 383
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 35901.601041
+
+$ npm test
+    ok 1 - stores the intent before the call, then the result, the versions and the history
+    ok 2 - a repeated action returns the first result without a call, also after reopening the database
+    ok 3 - refuses the same act with other content or through another service
+    ok 4 - keeps messages, approval requests and orders apart, and needs registry versions
+    ok 5 - sends nothing without permission, and asks again for every attempt
+    ok 6 - a worker without a lease cannot start a call
+ok 1 - identity and intent
+    ok 1 - a refusal is final
+    ok 2 - a temporary refusal leaves the action pending, so it can be sent again even without reconciliation
+ok 2 - clear answers
+    ok 1 - lookup finds the effect, and nothing is sent again
+    ok 2 - an idempotent service gets the same key again and applies it once
+    ok 3 - a service that never answers counts as unknown at the deadline
+    ok 4 - without lookup or idempotency it waits for the owner and is never sent again
+ok 3 - a lost answer is not a failure
+    ok 1 - stays uncertain while lookup is unavailable, and sends nothing
+    ok 2 - does not hang when the worker is already shutting down and the lookup ignores its signal
+    ok 3 - trusts 'not found' only after the request can no longer arrive
+    ok 4 - asks the owner when 'not found' never proves anything
+    ok 5 - does not repeat a key that the service may have forgotten
+    ok 6 - a refused repeat says nothing about the first attempt
+ok 4 - reconciliation that gives no clear answer
+    ok 1 - an action that another live worker is sending is left alone
+    ok 2 - a late answer from the first worker settles the action and releases the waiting run
+ok 5 - workers that overlap
+    ok 1 - happened: the run continues and nothing is sent
+    ok 2 - did not happen: it is sent once more. Give up: it is not
+ok 6 - the owner settles what cannot be found out
+    ok 1 - defaults to the sandbox and the ignored state directory, also for empty values
+    ok 2 - uses the configured state directory
+    ok 3 - refuses every mode other than the sandbox
+ok 7 - loadConfig
+    ok 1 - each agent gets the sections of its record, in that order, within its budget
+    ok 2 - keeps out what an agent does not need
+    ok 3 - a changed record changes the context without code
+    ok 4 - names sources that later steps build, instead of leaving them out silently
+    ok 5 - is the same for the same state, and every item names where it comes from
+ok 8 - the recipe decides
+    ok 1 - text in memory cannot change a price, a rule or a permission, or leave its block
+    ok 2 - a task cannot open or close a block either
+    ok 3 - contradicting answers are both shown and marked
+ok 9 - the registries stay in charge
+    ok 1 - a stored context is out of date after a replacement, a request to forget or a new registry version
+ok 10 - nothing old comes back
+    ok 1 - the estimate is bytes divided by three, rounded up
+    ok 2 - leaves out optional items by priority, and says so
+    ok 3 - refuses to build a context when the mandatory part does not fit
+    ok 4 - never drops rules, opt-outs or open promises to fit a small budget
+ok 11 - the budget
+ok 12 - every implemented source can be read
+    ok 1 - keeps sentences that may carry an obligation, a date or an opt-out word for word
+    ok 2 - keeps the start of any other turn as a hint
+    ok 3 - recognises the ways people say these things
+ok 13 - shortening a turn
+    ok 1 - stays word for word while there is room
+    ok 2 - becomes much smaller, and keeps every obligation, term, question, important fact and opt-out
+    ok 3 - loses nothing more when it is compacted again and again
+    ok 4 - drops a promise only when a source says it is settled
+    ok 5 - does not bring back forgotten turns, also not in shortened form
+    ok 6 - warns about an opt-out that nobody recorded and an obligation that no longer fits
+ok 14 - a long conversation
+    ok 1 - opens a private file with durable settings
+    ok 2 - keeps committed rows after reopening
+    ok 3 - undoes a failed transaction, and only the inner part of a failed nested one
+    ok 4 - refuses an asynchronous callback
+    ok 5 - reports the original error when SQLite ended the transaction itself, and stays usable
+    ok 6 - runs what waits for the commit after the outermost transaction, and never after a rollback
+ok 15 - Db
+    ok 1 - runs offline, checks its own results and writes a trace for each run
+    ok 2 - the live version sends nothing without a key
+ok 16 - the demonstration of the five agents
+    ok 1 - each runs with its own instructions, tools, limits and context
+    ok 2 - no source file of the executor names an agent
+    ok 3 - an unknown or paused agent, a wrong trigger and a damaged task fail at once, without a model call
+ok 17 - one executor for all five agents
+    ok 1 - reads, records and acts over several turns, and returns a checked result
+    ok 2 - carries out every call of an answer, one after another, in the model's order
+    ok 3 - a provider that uses the same call ID in every turn does not make a new call look answered
+    ok 4 - an answer that finishes and calls tools: the tools run, and the agent finishes after their results
+    ok 5 - provider data such as thought signatures goes back unchanged
+    ok 6 - an answer in plain text is no result: the agent is asked once, and a second time the run fails
+    ok 7 - the last turn offers only finish; an agent that still does not finish fails after one job attempt
+ok 18 - the loop of model and tools
+    ok 1 - a claimed act that did not happen is sent back once, and then reported as unconfirmed
+    ok 2 - a read among the acts is left out and costs no correction
+    ok 3 - an answer that was cut off is named as such, to the agent and in the reason of a failed run
+    ok 4 - the agent can repair it
+    ok 5 - a result of the wrong form is refused by LangChain's check and can be corrected
+ok 19 - a result is compared with what happened
+    ok 1 - unknown tools, tools of another agent, wrong input and too many calls are refused, each with its reason
+    ok 2 - the same refusal again and again ends with the turns
+    ok 3 - the closed gate lets an agent read and note, and nothing else
+    ok 4 - a gate that fails or answers nonsense runs nothing
+    ok 5 - a yes of the gate is not enough: the check right before the send can still refuse
+    ok 6 - after a call that stops the run, the later calls of the same answer do not start
+ok 20 - proposals that must not run
+    ok 1 - a rule that a JSON schema cannot express, and that the gateway therefore cannot check, still holds
+    ok 2 - an act for a prospect other than that of the task is a fault of the tool: the run fails and nothing is sent
+ok 21 - a tool's own checks
+    ok 1 - nothing of another prospect or another agent's task reaches a model, over all agents and tools that read
+    ok 2 - an agent cannot name another prospect, and memory it may not write is refused
+    ok 3 - text from outside cannot close its DATA block, and a result that is too large is not cut
+ok 22 - isolation
+    ok 1 - an unknown tool, a doubled one, and an outside act without the ledger are refused at the start
+ok 23 - the tools and the catalog must agree
+    ok 1 - is parked by a LangGraph interrupt, survives a restart, and goes on without asking the model again
+    ok 2 - a rejection reaches the agent as a refusal, and nothing is sent
+    ok 3 - being woken without a decision changes nothing: the gate is asked, not the wake-up believed
+    ok 4 - a decision that comes while the run is being parked is not missed
+    ok 5 - two calls that wait are decided one after the other; a call that needs nobody is not held back
+    ok 6 - the registry is read again: a tool withdrawn during the wait does not run
+ok 24 - a run that waits for the owner
+    ok 1 - a used-up daily quota parks the run until the provider's day ends; simulated time does not wake it
+    ok 2 - other runs do not ask the provider either; each is parked with its work
+    ok 3 - our own limit of requests per minute parks a run for seconds, not for a day
+    ok 4 - a provider that never answers is given up after bounded attempts, and the run continues where it was
+    ok 5 - a provider that stays away ends as a failed run that can be continued
+ok 25 - quota and time limits
+    ok 1 - an answer that is lost is looked up, not sent again
+    ok 2 - without a safe way to find out, the run waits for the owner and sends nothing more
+    ok 3 - the same act proposed again is not sent twice, not even with other words or in another run
+ok 26 - an outside act and the saved state
+    ok 1 - sends nothing and saves nothing when it was overtaken during a model call
+    ok 2 - is refused by the gate's caller too: a call after the loss of the lease is not even decided
+    ok 3 - a save by LangGraph itself is refused after the loss of the lease
+    ok 4 - nothing of the run is still going on when the worker returns after a shutdown
+    ok 5 - two workers at the same time never work on the same run
+ok 27 - a worker that lost its run
+    ok 1 - no instructions, context, price or read text; a change during the wait is seen
+    ok 2 - a request to forget discards it: the old state cannot be saved again, and the run starts over without the text
+    ok 3 - a request to forget during a model call stops that worker from saving
+    ok 4 - damaged state is discarded, and a run that has sent something stops: the model could name the same act differently
+    ok 5 - damaged state of a run that has sent nothing: it starts again
+    ok 6 - the trace names what was used and repeats none of it
+ok 28 - what the graph state holds
+    ok 1 - has the agreed fields, what the ledger counted, and nothing anybody wrote
+ok 29 - the exported trace
+    ok 1 - returns the newest checkpoint with its parent and writes, for its own run only
+    ok 2 - refuses every write of a worker without a lease
+ok 30 - the saver
+    ok 1 - is switched off, whatever the environment says
+ok 31 - tracing to other services
+    ok 1 - what the work returns is saved together with the end of the run, or not at all
+ok 32 - the end of the work
+    ok 1 - fails after its attempts, at once for a permanent error, and for an unknown workflow
+    ok 2 - a wait uses no attempt, and a release that came first is not missed
+    ok 3 - a wait for a known time parks the run, survives a restart, uses no attempt, and ends by itself
+    ok 4 - such a wait can be ended early, and a run that is parked again and again is failed, not lost
+    ok 5 - moving business time ends no lease and no wait
+    ok 6 - an orderly shutdown gives the job back without using an attempt
+    ok 7 - a worker that was overtaken writes nothing
+ok 33 - how a run ends
+    ok 1 - keeps the failed orders, and after the rollback a redrive delivers each order once
+ok 34 - Scenario C: a bad release refuses half of the approved pilot orders
+    ok 1 - hides sensitive keys and registered secret values at any depth
+    ok 2 - keeps numeric token counts but no other value under a token key
+    ok 3 - keeps the sizes that an assembled context reports
+    ok 4 - keeps dates and repeated objects, and stops at real cycles
+ok 35 - log redaction
+    ok 1 - passes its checks and leaves nothing behind
+    ok 2 - does not start without a valid registry
+    ok 3 - exits with an error for an unsupported mode
+ok 36 - entry point
+    ok 1 - are the same for the same database, also after a restart
+    ok 2 - follow every change, and show source, time and replacement
+    ok 3 - never show a write that was rolled back, and follow one inside a larger transaction
+    ok 4 - are restored when edited, missing or added by hand, and nothing is read back from them
+    ok 5 - name the registry versions and never repeat a price or a rule
+    ok 6 - keep hostile text inside its quotation
+    ok 7 - lose forgotten content at once
+ok 37 - memory files
+    ok 1 - are complete, repeatable, and never overwritten
+    ok 2 - an interrupted export leaves no half snapshot
+ok 38 - weekly snapshots
+    ok 1 - keep identity, scope, source, time, author and status across a restart
+    ok 2 - are written once when the work is repeated
+    ok 3 - need a source that exists and fits
+    ok 4 - cannot cite an event about another prospect, whatever kind of event it is
+    ok 5 - have a fixed form for each kind
+    ok 6 - take what a prospect said from the event, never from an author
+ok 39 - entries
+    ok 1 - keeps the old version with its source, and only the new one is current
+    ok 2 - refuses to replace an entry that is no longer current
+    ok 3 - a replayed old event does not bring the old value back
+    ok 4 - keeps contradicting answers side by side until one replaces both
+ok 40 - replacement
+    ok 1 - deletes every version, the message it came from and what was inferred from it, and leaves a bare tombstone
+    ok 2 - a replayed event cannot restore it, but the prospect can tell us again
+    ok 3 - everything about a team includes promises and our own messages, reports open promises, and keeps the opt-out
+    ok 4 - everything about one person includes team facts learned from that person, and leaves colleagues alone
+    ok 5 - covers what one person told us even when their message was not recorded and the entry names nobody
+    ok 6 - works inside a larger transaction, as a tool's note does
+    ok 7 - overwrites the content in the memory table's file, while the event log still holds the original
+    ok 8 - needs a request from this prospect or the owner
+ok 41 - forgetting
+    ok 1 - is kept per person or team, and only the owner can lift it
+ok 42 - opt-out
+    ok 1 - each agent reads and writes exactly the scopes it lists
+    ok 2 - a changed record changes them without code
+    ok 3 - opting out needs the tool, and a paused or unknown agent gets no session
+ok 43 - permissions come from the agent's record
+    ok 1 - in no agent's reads, threads or contexts
+    ok 2 - a specialist without a prospect gets none, and the lead gets counts
+ok 44 - one prospect never sees another
+    ok 1 - extra fields for author, scope or prospect are refused
+    ok 2 - a session cannot be changed or imitated
+ok 45 - forged identity gives nothing
+    ok 1 - there is no kind for a price, rule, capability or permission
+    ok 2 - business memory refuses amounts, prospects, and owner's words that the owner did not say
+ok 46 - authoritative facts cannot be changed through memory
+    ok 1 - passes when all three answers are right
+    ok 2 - fails when the model invents something the prospect did not say
+    ok 3 - never sends more than six requests in all, however often it runs
+ok 47 - the connection check, against a scripted provider
+    ok 1 - sends nothing while the owner has not approved the access
+ok 48 - npm run model:check
+    ok 1 - uses the agent's model and output limit, and records what the provider reported
+    ok 2 - can lower the agent's output limit but not raise it
+    ok 3 - never invents usage or cost that was not reported
+    ok 4 - keeps the key, the prompt and the provider's words out of the log and the database
+ok 49 - a model call
+    ok 1 - is refused outside this machine until the owner approves it
+    ok 2 - goes to the one approved model and to no other, however it fails
+    ok 3 - needs an active agent and a chosen model
+    ok 4 - needs https and a key
+ok 50 - access
+    ok 1 - retries a busy provider with growing pauses, then answers
+    ok 2 - stops after the allowed attempts
+    ok 3 - does not retry HTTP 400 or try another model
+    ok 4 - does not retry HTTP 401 or try another model
+    ok 5 - does not retry HTTP 403 or try another model
+    ok 6 - does not retry HTTP 422 or try another model
+    ok 7 - does not follow a redirect with the key
+    ok 8 - counts a lost connection, a broken answer and an empty answer as perhaps used
+    ok 9 - returns an answer that was cut off or withheld instead of asking again
+    ok 10 - ends an attempt at its time limit
+    ok 11 - stops at once when the caller cancels, before or during a request
+    ok 12 - stops when the caller cancels during a pause
+ok 51 - failures
+    ok 1 - waits as long as the provider asks after a 429
+    ok 2 - reads the pause from a Google error, and gives up when it is too long
+    ok 3 - does not ask a model again on a day when its quota is used up, also after a restart
+    ok 4 - counts the provider's limits in real time, however far the simulation has moved
+    ok 5 - keeps our own ceilings for requests and tokens a minute
+    ok 6 - falls back when a model is unavailable or out of quota, and says so
+ok 52 - the provider's limits
+    ok 1 - stop an agent at its tokens for the simulated day, before anything is sent
+    ok 2 - stop all agents together, for the day and for the cycle
+    ok 3 - count the reservation while the real usage is unknown, and nothing for a request that was not worked on
+    ok 4 - hold for parallel calls
+    ok 5 - allow no paid request while the limit is $0
+    ok 6 - replace the reserved cost of a paid model by the exact one
+    ok 7 - mark the list price of free requests as an estimate, apart from the cost
+    ok 8 - refuse a request that is too large, or a day that is not a date
+ok 53 - the owner's limits
+    ok 1 - leaves its reservation counted
+ok 54 - a crash during a request
+    ok 1 - stays on its model and returns the provider's data unchanged
+ok 55 - a conversation with tool calls
+    ok 1 - come back checked, and the rest is rejected with a reason
+    ok 2 - are rejected when no tool was offered
+    ok 3 - need a tool list that can be checked
+ok 56 - native tool proposals
+    ok 1 - give the same result
+    ok 2 - may be corrected once, and then the call fails
+ok 57 - tool proposals as JSON, for a model without native tools
+    ok 1 - returns a checked value, and lets the model correct a mistake
+    ok 2 - fails when the correction is wrong too, and at once when the answer was cut off
+ok 58 - completeJson
+    ok 1 - blocks fetch, TCP and TLS connections to other machines
+    ok 2 - still allows this machine, which local fake services need
+    ok 3 - opens only the address it is given
+ok 59 - offline guard, installed for every test
+    ok 1 - finds each planted gap once, at the right place
+    ok 2 - reports nothing once the gaps are repaired
+    ok 3 - refuses input that is not OpenAPI 3.x, and survives a reference loop
+    ok 4 - matches the committed report
+ok 60 - OpenAPI readiness demonstration
+    ok 1 - before dispatch
+    ok 2 - marked but not sent
+    ok 3 - after acceptance
+    ok 4 - before checkpoint
+    ok 5 - after checkpoint
+    ok 6 - during model call
+    ok 7 - in review
+    ok 8 - at the end
+ok 61 - an agent's process is killed; the service offers lookup and idempotency keys
+    ok 1 - before dispatch
+    ok 2 - marked but not sent
+    ok 3 - after acceptance
+    ok 4 - before checkpoint
+    ok 5 - after checkpoint
+    ok 6 - during model call
+    ok 7 - in review
+    ok 8 - at the end
+ok 62 - an agent's process is killed; the service offers lookup only
+    ok 1 - before dispatch
+    ok 2 - marked but not sent
+    ok 3 - after acceptance
+    ok 4 - before checkpoint
+    ok 5 - after checkpoint
+    ok 6 - during model call
+    ok 7 - in review
+    ok 8 - at the end
+ok 63 - an agent's process is killed; the service offers idempotency keys only
+    ok 1 - before dispatch
+    ok 2 - marked but not sent
+    ok 3 - after acceptance
+    ok 4 - before checkpoint
+    ok 5 - after checkpoint
+    ok 6 - during model call
+    ok 7 - in review
+    ok 8 - at the end
+ok 64 - an agent's process is killed; the service offers neither
+    ok 1 - and the order exists once, whichever write it was
+ok 65 - an agent's process is killed before any one of the graph's writes
+    ok 1 - a frozen process that lost its run neither orders nor saves when it wakes up
+    ok 2 - a run that waits for the owner continues in another process, also when that one is killed
+    ok 3 - three processes at the same time carry out one run once
+ok 66 - other interruptions of an agent
+    ok 1 - a new file that another process has locked is waited for
+    ok 2 - accept 20 events, each delivered four times, once; then never claim the same job twice
+ok 67 - several processes on one new database
+    ok 1 - holds the owner's goal and limits
+    ok 2 - holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy
+    ok 3 - gives all five agents one free model, which Daniel approved, and no other
+    ok 4 - holds both products at the approved prices, capacity and channel
+    ok 5 - holds five distinct agents in one schema
+    ok 6 - marks a runtime name as implemented only when code implements it
+    ok 7 - cannot be changed by a consumer, and refuses unknown names
+    ok 8 - matches the committed OFFER.md and RULES.md, and every local link in them resolves
+    ok 9 - keeps business values out of the code
+ok 68 - approved configuration
+    ok 1 - a new product is served by the same agents and appears in OFFER.md
+    ok 2 - the capacity rule covers a product that is added later, and the number stays in the product record
+    ok 3 - a new price needs a new version, then reaches lookups and OFFER.md at once
+    ok 4 - a new owner limit changes the rule text without editing the rule
+    ok 5 - ordinary business rules change without code: contact limit, its outcome, discount authority and a new rule
+    ok 6 - a sixth agent needs only a record, within the owner's budget
+ok 69 - changes made only in configuration
+    ok 1 - rejects a lineage that does not match or goes backwards
+    ok 2 - rejects a released record that was deleted, and a missing version list
+ok 70 - version history
+    ok 1 - are withheld from agents and from the capability table
+    ok 2 - are not offered for a product that is not live
+    ok 3 - are found by reading the cited files from Git
+ok 71 - claims that lost their evidence
+    ok 1 - are identical for identical records
+    ok 2 - are reported when edited by hand or missing
+ok 72 - generated documents
+    ok 1 - owner.json without goal
+    ok 2 - rules.json without rules
+    ok 3 - catalog.json without tools
+    ok 4 - products/delivery-harness.json without pricing
+    ok 5 - agents/lead.json without policies
+    ok 6 - an unknown schema version
+    ok 7 - an empty text
+    ok 8 - text that is not JSON, and a missing file
+    ok 9 - a repeated key, which JSON.parse would resolve silently
+    ok 10 - a stray file and a missing folder
+ok 73 - malformed and incomplete records are rejected
+    ok 1 - rejects a duplicate identity
+    ok 2 - rejects two versions of one product
+    ok 3 - a duplicate rule
+    ok 4 - an unknown product owner
+    ok 5 - an unknown delivery channel
+    ok 6 - an unknown rule scope
+    ok 7 - an unknown goal product
+    ok 8 - an agent with an unknown tool
+    ok 9 - an agent with an unknown rule
+    ok 10 - an agent with an unknown context source
+    ok 11 - an agent with an unknown trigger
+    ok 12 - an agent with an unknown evaluation
+    ok 13 - an agent with an unknown model profile
+    ok 14 - an agent with an unknown measure
+ok 74 - identities and references
+    ok 1 - no evidence
+    ok 2 - no evidence field
+    ok 3 - no hash
+    ok 4 - a shortened commit
+    ok 5 - a path outside the repository
+    ok 6 - an unknown repository
+    ok 7 - a live product whose claims all expired
+ok 75 - capability claims need evidence
+    ok 1 - a price of 0
+    ok 2 - a price of -1
+    ok 3 - a price of 9.999
+    ok 4 - a price of "1500"
+    ok 5 - a price of null
+    ok 6 - another currency
+    ok 7 - a price without approval
+    ok 8 - a price approved by someone else
+    ok 9 - a discount above the owner's limit
+    ok 10 - a second price in product text
+    ok 11 - a price in agent instructions
+ok 76 - prices and discounts
+    ok 1 - a pilot order without approval
+    ok 2 - also when the catalog itself is loosened
+    ok 3 - a sender that does not reference the opt-out rule
+    ok 4 - context from memory it may not read
+    ok 5 - budgets above the owner's daily limit
+    ok 6 - a product named in agent instructions
+    ok 7 - no lead
+ok 77 - agents stay inside the policy
+    ok 1 - a renamed policy field
+    ok 2 - an unknown outcome
+    ok 3 - a missing limit
+    ok 4 - a rule that points at a missing limit
+    ok 5 - fewer than ten rules
+    ok 6 - recipient_opted_out: removed, loosened or limited to one product
+    ok 7 - claim_without_evidence: removed, loosened or limited to one product
+    ok 8 - message_states_price: removed, loosened or limited to one product
+    ok 9 - discount_or_waiver: removed, loosened or limited to one product
+    ok 10 - template_not_approved: removed, loosened or limited to one product
+    ok 11 - pilot_order: removed, loosened or limited to one product
+    ok 12 - leaves_sandbox: removed, loosened or limited to one product
+    ok 13 - instructed_by_untrusted_text: removed, loosened or limited to one product
+    ok 14 - budget_exceeded: removed, loosened or limited to one product
+    ok 15 - kill_switch_engaged: removed, loosened or limited to one product
+    ok 16 - contact_limit_reached: removed, loosened or limited to one product
+    ok 17 - capacity_reached: removed, loosened or limited to one product
+    ok 18 - a second rule cannot open an exception to a safety limit, whatever its scope
+    ok 19 - a full product that approval could overrule
+    ok 20 - a capacity rule for one product only
+    ok 21 - a contact limit that only notifies
+    ok 22 - a missing registry stops loading instead of giving an empty one
+ok 78 - missing or changed critical policy never becomes permission
+    ok 1 - a profile whose model is not registered
+    ok 2 - a paid model while the owner allows $0
+    ok 3 - a paid model without a price
+    ok 4 - a price on a free model
+    ok 5 - an approval by somebody else
+    ok 6 - an unknown fallback
+    ok 7 - a model that falls back to itself
+    ok 8 - an address without encryption
+    ok 9 - an unknown time zone
+    ok 10 - a key in the file
+ok 79 - model access
+    ok 1 - ignores secrets and generated files
+    ok 2 - does not ignore source files or submission evidence
+    ok 3 - tracks no ignored file
+    ok 4 - holds no recognisable credential in tracked or new files
+ok 80 - repository contents
+    ok 1 - create the tables once and keep the data after reopening
+    ok 2 - apply only what is new, and nothing at all when one fails
+    ok 3 - refuse a changed migration and a database written by newer code
+    ok 4 - reject rows that break the state rules
+ok 81 - database migrations
+    ok 1 - gets the new tables and keeps its runs and its old checkpoints
+ok 82 - an existing Step 7 database
+    ok 1 - can be repeated
+ok 83 - Db.close
+    ok 1 - a repeat returns the first run and starts nothing
+    ok 2 - the same ID with other content is refused, and the first event stays as it was
+    ok 3 - the same ID from another source is another event
+    ok 4 - an event is not stored without its run and job
+ok 84 - incoming events
+    ok 1 - two connections never hold the same job
+    ok 2 - a worker that lost its lease cannot change anything, also before somebody else takes the job
+    ok 3 - a renewed lease stays valid
+ok 85 - claims and leases
+    ok 1 - are paused, limited, and end in a failed run that keeps everything
+    ok 2 - a stopped worker uses up no attempt, but a job that keeps stopping workers is ended
+    ok 3 - a waiting run is released only by what it waits for
+ok 86 - retries
+    ok 1 - ignores key order and undefined members
+    ok 2 - differs when a value differs, including dates and array order
+ok 87 - fingerprint
+    ok 1 - ends early when aborted
+ok 88 - delay
+# tests 383
+# suites 87
+# pass 383
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 30264.219176
+exit code: 0
+
+Checks of the repository
+- Week 2 repository: HEAD 4d20e97, fingerprint of status and sources unchanged (6f1e385a...83f3d9)
+- Model key: in no commit and in no file except .env, which Git ignores
+- Nothing pushed

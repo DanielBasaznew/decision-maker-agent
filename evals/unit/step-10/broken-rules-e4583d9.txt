@@ -1,0 +1,42 @@
+Step 10: are the safety rules really tested?
+commit: e4583d90cf82155f638a9e123a9da6a36e3d55f7
+date:   2026-12-24
+Each line breaks one rule in a copy of the code and runs the executor and worker tests. "caught n" means n tests failed.
+The one that survives is a second barrier: the next write under the lease refuses the same worker before a tool changes or sends anything.
+
+gate answer other than allow runs    caught 1: a gate that fails or answers nonsense runs nothing
+gate not asked                       caught 12: the closed gate lets an agent read and note, and nothing else
+tool of another agent allowed        caught 3: unknown tools, tools of another agent, wrong input and too many calls are refused, each wi
+rejected proposals run               caught 1: the last turn offers only finish; an agent that still does not finish fails after one job 
+input not checked                    caught 1: a rule that a JSON schema cannot express, and that the gateway therefore cannot check, sti
+no limit of calls per turn           caught 1: unknown tools, tools of another agent, wrong input and too many calls are refused, each wi
+no turn limit                        caught 2: the last turn offers only finish; an agent that still does not finish fails after one job 
+turn limit retried                   caught 4: an answer in plain text is no result: the agent is asked once, and a second time the run f
+claimed acts not checked             caught 2: a claimed act that did not happen is sent back once, and then reported as unconfirmed
+lease not checked before tools       SURVIVED
+read results not fenced              caught 1: reads, records and acts over several turns, and returns a checked result
+read result stored                   caught 1: no instructions, context, price or read text; a change during the wait is seen
+large result shown                   caught 1: text from outside cannot close its DATA block, and a result that is too large is not cut
+saver writes without lease           caught 1: a save by LangGraph itself is refused after the loss of the lease
+forgotten state saved again          caught 1: a request to forget during a model call stops that worker from saving
+sent acts forgotten with the state   caught 1: damaged state is discarded, and a run that has sent something stops: the model could name 
+damaged state trusted                caught 2: damaged state is discarded, and a run that has sent something stops: the model could name 
+trigger not checked                  caught 1: an unknown or paused agent, a wrong trigger and a damaged task fail at once, without a mod
+wrapped errors not unwrapped         caught 4: the last turn offers only finish; an agent that still does not finish fails after one job 
+several errors not unwrapped         caught 1: after a call that stops the run, the later calls of the same answer do not start
+order of calls                       caught 2: carries out every call of an answer, one after another, in the model's order
+calls at the same time               caught 1: carries out every call of an answer, one after another, in the model's order
+later calls after an error           caught 1: after a call that stops the run, the later calls of the same answer do not start
+provider call ids used               caught 1: a provider that uses the same call ID in every turn does not make a new call look answered
+finish with other calls              caught 1: an answer that finishes and calls tools: the tools run, and the agent finishes after their
+worker leaves while a call runs      caught 1: nothing of the run is still going on when the worker returns after a shutdown
+tracing stays on                     caught 1: is switched off, whatever the environment says
+graph state not hashed               caught 2: damaged state is discarded, and a run that has sent something stops: the model could name 
+forget keeps graph state             caught 2: a request to forget discards it: the old state cannot be saved again, and the run starts o
+finished run keeps state             caught 1: reads, records and acts over several turns, and returns a checked result
+wait not durable                     caught 6: a used-up daily quota parks the run until the provider's day ends; simulated time does not
+missed release                       caught 2: a decision that comes while the run is being parked is not missed
+outside act as record tool           caught 1: an unknown tool, a doubled one, and an outside act without the ledger are refused at the s
+act for another prospect             caught 1: an act for a prospect other than that of the task is a fault of the tool: the run fails an
+saver serves another run             caught 1: returns the newest checkpoint with its parent and writes, for its own run only
+owner name sent                      caught 2: each runs with its own instructions, tools, limits and context
