@@ -7,6 +7,9 @@ import { finish, say } from "../support/agent-bench.ts";
 import { proofOf } from "../support/owner.ts";
 import { HARNESS, PolicyBench, TEAM } from "../support/policy-bench.ts";
 import { registryWith } from "../support/mock-provider.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
+
+const IN_FORCE = loadRegistry("registries").versions;
 
 const AUDIT = "spec-readiness-audit";
 const QUESTION = "Which repository would you start with?";
@@ -26,7 +29,7 @@ describe("a decision", () => {
     const decision = bench.judge(answer(`Hello Ada. ${QUESTION}`));
     assert.deepEqual(decision, {
       outcome: "allow", findings: [], checked: ["runtime", "RULE-01", "RULE-02", "RULE-03", "RULE-04", "RULE-06", "RULE-07", "RULE-08", "RULE-09", "RULE-10", "RULE-11", "RULE-12"],
-      versions: { rules: "1.2.0", owner: "1.2.0", [`product:${HARNESS}`]: "1.0.0", [`product:${AUDIT}`]: "1.1.0" }, authority: [], notify: true,
+      versions: { rules: IN_FORCE.rules!, owner: IN_FORCE.owner!, [`product:${HARNESS}`]: "1.0.0", [`product:${AUDIT}`]: "1.1.0" }, authority: [], notify: true,
     });
     const order = bench.judge(bench.order());
     assert.deepEqual([order.outcome, order.authority, order.checked], ["approval", ["pilot_order"], ["runtime", "RULE-05", "RULE-08", "RULE-09", "RULE-10", "RULE-11", "RULE-13", "RULE-14"]]);

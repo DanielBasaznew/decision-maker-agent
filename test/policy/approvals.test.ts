@@ -6,6 +6,9 @@ import type { RegistryData } from "../../src/registry/schema.ts";
 import { MockOwner } from "../../demo/agents/mock-owner.ts";
 import { call, finish, lastResults, say, turnOf } from "../support/agent-bench.ts";
 import { HARNESS, PolicyBench, TEAM } from "../support/policy-bench.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
+
+const IN_FORCE = loadRegistry("registries").versions;
 
 const HOUR = 3_600_000;
 const ORDER = call("submit_pilot_order", { product: HARNESS });
@@ -40,7 +43,7 @@ describe("from proposal to send", () => {
     assert.deepEqual(proposal, {
       action: proposal.action, kind: "pilot_order", scope: TEAM, service: "delivery", agent: "pilot", tool: "submit_pilot_order", occasion: proposal.occasion,
       payload: { product: HARNESS, version: "1.0.0", price: { currency: "USD", amount: 1500 }, work: "Release checks for one repository", agreed_on: "2027-01-04" },
-      versions: { rules: "1.2.0", owner: "1.2.0", [`product:${HARNESS}`]: "1.0.0" }, authority: ["pilot_order"],
+      versions: { rules: IN_FORCE.rules!, owner: IN_FORCE.owner!, [`product:${HARNESS}`]: "1.0.0" }, authority: ["pilot_order"],
     });
     assert.deepEqual(reasons.map(({ rule }) => rule), ["agent:pilot", "RULE-05"]);
     assert.equal(Date.parse(question.expires_at) - Date.parse(question.requested_at), 72 * HOUR);
