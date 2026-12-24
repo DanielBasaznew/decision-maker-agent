@@ -87,7 +87,7 @@ describe("the operator program", () => {
     assert.equal(relay.repliesFor(item.message_id)[0]!.output!["event_id"], "evt-1");
     assert.equal((await ask("call", "deliver", event()))["status"], "deferred");
     const store = new Store(join(dir, "operator.db"));
-    assert.equal(store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM inbound_events")!.n, 1);
+    assert.equal(store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM inbound_events WHERE source = 'simhours'")!.n, 1);
     store.close();
   });
 

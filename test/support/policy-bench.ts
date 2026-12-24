@@ -30,7 +30,7 @@ export class PolicyBench extends AgentBench {
     this.dropHistory();
     return assembleOperator({
       store, registry: () => this.scenario.registry, tools: mockTools(this.service), sandbox: mockSandbox(this.service, this.scenario.registry), transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: this.owner.key, log: silent,
-      gateway: { sleep: async (ms) => { this.scenario.ahead += ms; }, timeoutMs: 5_000, maxAttempts: 2 }, sendTimeoutMs: 500, ...options, worker: { leaseMs: 60_000, retryBaseMs: 1, stopCheckMs: 20, ...options.worker },
+      gateway: { sleep: async (ms) => { this.scenario.ahead += ms; }, timeoutMs: 5_000, maxAttempts: 2 }, sendTimeoutMs: 500, schedule: this.scheduled, ...options, worker: { leaseMs: 60_000, retryBaseMs: 1, stopCheckMs: 20, ...options.worker },
     });
   }
 
@@ -39,6 +39,9 @@ export class PolicyBench extends AgentBench {
 
   /** True for tests that are about reminders. Elsewhere time passes for other reasons. */
   reminders = false;
+
+  /** True for tests that are about the scheduler. Its planning would get in the way of the others. */
+  scheduled = false;
 
   dropHistory(): void {
     if (!this.reminders) this.store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending' AND run_id IN (SELECT run_id FROM runs WHERE workflow = 'follow_up')");

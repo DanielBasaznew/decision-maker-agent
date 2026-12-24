@@ -11,6 +11,7 @@ import { setOptOut } from "./opt-out.ts";
 
 const nothing = z.strictObject({});
 const text = z.string().min(1).max(1_000);
+const expected = z.int().min(0).max(1_000);
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/);
 
 const lines = (entries: Entry[]) => entries.map(({ kind, key, person, value, confidence }) => ({ kind, ...(kind === "finding" ? { fact: key, confidence } : {}), person, value }));
@@ -49,6 +50,11 @@ export function coreTools({ approvals }: { approvals: ExternalService }): AgentT
     defineTool({
       id: "delegate_task", description: "Gives one team of the plan to the agent that works on it next: a team of the shortlist to research, a team listed under outreach to the agent that writes the first message. Only the ID of the team is needed.", does: "record", input: z.strictObject({ prospect: slug }),
       record: ({ prospect }, { session }) => session.delegate(prospect),
+    }),
+    defineTool({
+      id: "record_forecast", description: "Records what you expect from now until the end of this week, before the first outreach of the week: how many teams get a first message, how many teams answer for the first time, how many qualified calls are booked, how many pilots are ordered. reason: what the numbers rest on, for example the results so far. Once a week, and it cannot be changed.", does: "record",
+      input: z.strictObject({ first_messages: expected, answering_teams: expected, qualified_calls: expected, signed_pilots: expected, reason: z.string().trim().min(1).max(500) }),
+      record: ({ reason, ...numbers }, { session, runId }) => session.recordForecast(numbers, reason, runId),
     }),
     defineTool({
       id: "ask_owner", description: "Asks the owner questions of the discovery strategy, by their IDs. Once in a task, with all that are open.", does: "act", kind: "approval_request", input: z.strictObject({ questions: z.array(slug).min(1).max(10) }),

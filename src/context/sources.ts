@@ -155,5 +155,12 @@ export const READERS: Readonly<Record<string, Reader>> = {
   open_risks: (session) => ({ items: read(session, "operational", "risk").filter(({ value }) => value.status === "open").map((entry) => line(entry, false, 2)) }),
   /** They can hold rules that the registry does not have yet, so none may go missing. */
   owner_answers: (session) => ({ items: withConflicts(read(session, "business", "owner_answer"), (entry, note) => line(entry, true, 0, note)) }),
-  owner_style_notes: (session) => ({ items: read(session, "business", "style_note").map((entry) => line(entry, false, 4)) }),
+  /** They are the owner's words to this agent, so none is left out. They change how it works and allow nothing. */
+  owner_style_notes: (session) => {
+    const { lasting, rejected } = session.ownerCorrections();
+    return { items: [
+      ...lasting.map(({ topic, text, version, since }) => must(`correction-${topic}`, `- ${topic} (version ${version}, since ${since.slice(0, 10)}): ${neutralise(text)}`)),
+      ...rejected.map(({ act, reason, at }, i) => must(`rejection-${i + 1}`, `- on ${at.slice(0, 10)} the owner rejected this ${act} about this team: ${neutralise(reason)}. Do not propose the same again.`)),
+    ] };
+  },
 };

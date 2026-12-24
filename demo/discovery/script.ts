@@ -46,7 +46,8 @@ export class ScriptedMarketModel implements Transport {
     const teams = [...list.matchAll(/"prospect":"([a-z0-9-]+)"/g)].map((match) => match[1]!).slice(0, places);
     const ready = withOutreach ? [...(/"outreach":\[(.*?)\]/.exec(text)?.[1] ?? "").matchAll(/"prospect":"([a-z0-9-]+)"/g)].map((match) => match[1]!) : [];
     const open = [...text.matchAll(/- ([a-z-]+), needed before [^,]+, open:/g)].map((match) => match[1]!);
-    return [...teams, ...ready].map((prospect): Call => ["delegate_task", { prospect }]).concat(open.length > 0 ? [["ask_owner", { questions: open }]] : []).slice(0, 8);
+    const forecast: Call[] = withOutreach && /"forecast":\{"week":\d+,"needed":true/.test(text) ? [["record_forecast", { first_messages: ready.length, answering_teams: Math.ceil(ready.length / 2), qualified_calls: 0, signed_pilots: 0, reason: "Half of the teams that get a first message are expected to answer." }]] : [];
+    return [...forecast, ...[...teams, ...ready].map((prospect): Call => ["delegate_task", { prospect }])].concat(open.length > 0 ? [["ask_owner", { questions: open }]] : []).slice(0, 8);
   }
 
   /** The agent that answers prospects learns from their message. What it answers is shown in demo/sales/. */

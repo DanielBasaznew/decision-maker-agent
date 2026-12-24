@@ -30,7 +30,7 @@ export type AnsweredTool = "start_session" | "deliver" | "stop";
 export const SESSION_TABLES = [
   "pipeline_history", "sightings", "pipeline",
   "offers", "reviews", "delivery_history", "deliveries", "closed_pilots", "action_history", "approvals", "action_ledger", "graph_writes", "graph_checkpoints", "agent_runs", "trace_steps", "retired_stage_checkpoints",
-  "memory_tombstones", "memory_entries", "prospect_controls", "owner_notices", "jobs", "runs", "inbound_events",
+  "memory_tombstones", "memory_entries", "prospect_controls", "owner_notices", "schedule_state", "heartbeats", "forecasts", "owner_reports", "jobs", "runs", "inbound_events",
 ] as const;
 /** What outlives a simulation. */
 export const KEPT_TABLES = ["schema_migrations", "sessions", "contract_answers", "endpoint_messages", "kill_switch", "owner_commands", "model_calls", "model_blocks"] as const;

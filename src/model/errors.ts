@@ -53,9 +53,12 @@ export class ModelInvalidRequestError extends ModelFinalError {}
 /** An owner limit on tokens, money or requests does not allow this call. Nothing was sent. */
 export class ModelBudgetError extends ModelFinalError {
   readonly limit: string;
-  constructor(limit: string, detail: string) {
+  /** The simulated day whose limit it is, when the same call can fit on the next one. */
+  readonly day: string | null;
+  constructor(limit: string, detail: string, day: string | null = null) {
     super(`model budget reached (${limit}): ${detail}`);
     this.limit = limit;
+    this.day = day;
   }
 }
 

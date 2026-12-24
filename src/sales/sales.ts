@@ -11,6 +11,7 @@ import { agreedTerms } from "../policy/offers.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { ActBasis, ActionRow } from "../store/actions.ts";
+import { forecastPlan, type ForecastPlan } from "../schedule/progress.ts";
 import { stands, whyNotAccepted } from "./acceptance.ts";
 import { calls, contactWith, type Contact, type ContactState } from "./contact.ts";
 import { callText, whyNotThatTime } from "./calls.ts";
@@ -44,6 +45,9 @@ export interface SalesPlan extends Plan {
   outreach: { prospect: string; product: string }[];
   conversations: Partial<Record<ContactState, number>>;
   accepted_offers: { prospect: string; product: string; ready_for_the_pilot: boolean }[];
+  /** Orders that a channel has, and how they stand. */
+  orders: { prospect: string; product: string; state: string }[];
+  forecast: ForecastPlan | null;
 }
 
 const NO_SCOPE = "not stated yet";
@@ -78,7 +82,9 @@ export class Sales {
       outreach: this.#discovery.readyForOutreach().filter(({ prospect }) => this.#mayBeFirst(prospect)).slice(0, this.#registry.discovery.limits.shortlist).map(({ prospect, product }) => ({ prospect, product })),
       conversations,
       accepted_offers: this.accepted().map(({ prospect, product, ready }) => ({ prospect, product, ready_for_the_pilot: ready })),
-      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...ordersToLookAt(this.#store), ...plan.owner_has_to_look],
+      orders: this.#store.deliveries.all().map(({ prospect_id, product, state }) => ({ prospect: prospect_id, product, state })),
+      forecast: forecastPlan(this.#memory),
+      owner_has_to_look: [...late.map(({ prospect, value }) => ({ prospect: prospect!, why: `a promise of ours was due on ${value.due}` })), ...ordersToLookAt(this.#store).map(({ prospect, why }) => ({ prospect, why })), ...plan.owner_has_to_look],
     };
   }
 
@@ -91,6 +97,7 @@ export class Sales {
     const why = this.whyNoOutreach(prospect, view, contact);
     if (why) throw new SalesError(why);
     if (contact.state !== "not_contacted") return `${prospect} has a first message already. Reminders are planned by the runtime. Nothing new was started.`;
+    if (forecastPlan(this.#memory)?.needed) throw new SalesError("record the forecast for this week first, with record_forecast; then give this team away");
     const payload: TaskPayload = { agent: writerFor(this.#registry, "task_assigned").id, trigger: "task_assigned", prospect, instruction: "Send the first message to this team: once, with the template for it, and with the observation that best shows why we write to them." };
     const { duplicate } = this.#store.queue.accept({ source: "runtime", eventId: firstTask(prospect), kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 });
     return duplicate ? `${prospect} was given to outreach before. Nothing new was started.` : `${prospect} is given to outreach.`;

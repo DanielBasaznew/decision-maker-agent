@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.11.0",
+  "version": "1.12.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -79,6 +79,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 16: send_status_update is marked as the only tool whose messages about an order are exempt from the contact limit (RULE-07, DEC-18)."
+    },
+    {
+      "version": "1.12.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 16: every trigger and record_forecast exist. owner_style_notes also holds what the owner rejected about the team of the task."
     }
   ],
   "repositories": [
@@ -112,7 +118,7 @@
       "id": "record_forecast",
       "kind": "internal",
       "minimum_tier": "act_and_notify",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
@@ -497,8 +503,8 @@
     },
     {
       "id": "owner_style_notes",
-      "source_of_truth": "SQLite memory_entries",
-      "memory_scope": "business",
+      "source_of_truth": "SQLite memory_entries (corrections of the owner) and approvals (what they rejected about the team of the task)",
+      "memory_scope": null,
       "untrusted": false,
       "status": "implemented",
       "step": 8
@@ -539,57 +545,57 @@
   "triggers": [
     {
       "id": "new_prospect",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "owner_decision",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "owner_change",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "heartbeat",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "report_due",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "task_assigned",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "follow_up_due",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "inbound_reply",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "pilot_agreed",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "approval_decided",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     },
     {
       "id": "order_status_changed",
-      "status": "planned",
+      "status": "implemented",
       "step": 16
     }
   ],

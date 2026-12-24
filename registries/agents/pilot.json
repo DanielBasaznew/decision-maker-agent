@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -37,6 +37,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 15: the order is made by code and the runtime asks for the approval, so the agent no longer writes that request."
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 16: corrections of the owner reach every agent. No tool, tier, budget or memory access changed."
     }
   ],
   "id": "pilot",
@@ -134,6 +140,10 @@
       {
         "source": "opt_out_flag",
         "form": "Yes or no"
+      },
+      {
+        "source": "owner_style_notes",
+        "form": "The owner's corrections, and what they rejected about this team"
       }
     ],
     "excluded": [

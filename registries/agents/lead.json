@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -37,6 +37,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner approves 3,000 output tokens (DEC-16), because hidden thinking counts against the output limit."
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 16: the lead records a forecast before the first outreach of each week, and corrects it by how far the earlier ones were off. Corrections of the owner reach every agent. No tool, tier, budget or memory access changed."
     }
   ],
   "id": "lead",
@@ -54,7 +60,7 @@
     "Read the pipeline first. Its plan is worked out from the owner's goal, the orders, the free places and what we know about each team.",
     "Give teams to research in the order of the shortlist, one call for each team and no more than may be given now. Give the teams listed under outreach away with the same tool. Do not choose other teams.",
     "Before the first outreach and before the first quote, ask the owner about limits the rules do not mention: ask every open question of the discovery strategy in one call. Mark an answer you have not received as unknown.",
-    "Record a forecast before a campaign, and compare it with the result.",
+    "When the plan needs a forecast, record it before you give a team to outreach. Rest it on the results so far, and expect less or more by as much as your earlier forecasts were off.",
     "Report what the owner has to look at, and that the goal is at risk as soon as a threshold is missed. Propose a change of plan, never a change of rule or price.",
     "Do not write to prospects yourself."
   ],
@@ -121,6 +127,10 @@
       {
         "source": "discovery_strategy",
         "form": "Open owner questions"
+      },
+      {
+        "source": "owner_style_notes",
+        "form": "The owner's corrections, and what they rejected about this team"
       }
     ],
     "excluded": [

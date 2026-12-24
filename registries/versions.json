@@ -323,5 +323,35 @@
     "record": "messages",
     "version": "1.2.0",
     "sha256": "876ef4f347d85eeb0ebf115c3d0330a1c822982c509f4c8c606f075690b98a44"
+  },
+  {
+    "record": "catalog",
+    "version": "1.12.0",
+    "sha256": "bcc759e51790a9f4462bd2eb383dde071f864421a4c2e2af0e484fa7b1c1e5a7"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.9.0",
+    "sha256": "b8f87055de2a04b900ddd4b1ba109e71da3585ac59cd9cece958532241386661"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.6.0",
+    "sha256": "b916b8841cf19ac33b209061188a5631a70ea57115ea78f5f3f535f8ad867317"
+  },
+  {
+    "record": "agent:outreach",
+    "version": "1.3.0",
+    "sha256": "970b37d9a12e7125452178b052ff479a5a8d2c643fe1ae55e3478e1f834d3a90"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.6.0",
+    "sha256": "db5523b931aa104cadff6c13ca3424d4a76951e06cea6f03f8e326de336d39a2"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.8.0",
+    "sha256": "c6d532cfb07d28c9bb29390eaa84861fdf80d3975d54b60c0be501e5b057bab3"
   }
 ]

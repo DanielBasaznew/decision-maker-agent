@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -55,6 +55,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner approves 3,000 output tokens and 9,000 context tokens (DEC-16), because hidden thinking counts against the output limit."
+    },
+    {
+      "version": "1.9.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "Step 16: corrections of the owner reach every agent. No tool, tier, budget or memory access changed."
     }
   ],
   "id": "conversation",
@@ -182,6 +188,10 @@
       {
         "source": "owner_answers",
         "form": "Answers that affect this prospect"
+      },
+      {
+        "source": "owner_style_notes",
+        "form": "The owner's corrections, and what they rejected about this team"
       }
     ],
     "excluded": [

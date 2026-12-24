@@ -72,8 +72,11 @@ describe("approved configuration", () => {
     const channels = [new FactoryChannel({ access: () => null, clock: () => new Date(), wall: () => new Date() }).name, new OwnerReviewChannel({} as Store).name];
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
-    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals }), ...pilotTools({ mail: approvals }, {})].map((tool) => tool.id), ...channels, ...model_profiles.map((profile) => profile.id)].sort());
-    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 15));
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented").map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals }), ...pilotTools({ mail: approvals }, {})].map((tool) => tool.id), ...channels, ...triggers.map(({ id }) => id), ...model_profiles.map((profile) => profile.id)].sort());
+    assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 16));
+    const code = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts")).map((file) => readFileSync(`src/${file}`, "utf8")).join("\n");
+    // The answer to a request starts no task of its own: the run that asked goes on (test/policy/approvals.test.ts).
+    assert.deepEqual(triggers.filter(({ id }) => !code.includes(`"${id}"`)).map(({ id }) => id), ["approval_decided"]);
   });
 
   it("cannot be changed by a consumer, and refuses unknown names", () => {

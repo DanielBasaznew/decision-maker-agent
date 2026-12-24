@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { wakeLead } from "../../src/discovery/intake.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { Logger } from "../../src/log.ts";
 import { loadRegistry, readRegistry, Registry } from "../../src/registry/load.ts";
@@ -58,7 +57,6 @@ try {
   house.optOut();
   house.receive();
   await house.work();
-  for (const round of ["round-2", "round-3", "round-4"]) { wakeLead(s.store, s.registry, "heartbeat", round); await house.work(); }
   const plan = sales().plan();
   assert.equal(house.operator().desk.requests().length, 0, "the owner has approved these words, and no price is in them");
   summary["1: first messages"] = { teams: talk("kestrel-works"), teams_written_to: house.count("action_ledger WHERE kind = 'message' AND state = 'succeeded'"), left_to_write_to: plan.outreach, owner_decisions: decisions.length };

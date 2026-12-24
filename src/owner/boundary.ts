@@ -17,6 +17,8 @@ export const COMMANDS = {
   lift_opt_out: z.strictObject({ prospect: id, person: id.nullable(), reason: note }),
   /** Answers a question of the discovery strategy. */
   answer: z.strictObject({ question: id, answer: z.string().trim().min(1).max(1_000) }),
+  /** Tells an agent, or all of them, how to work from now on. The same topic again replaces what was said; no text takes it back. */
+  correct: z.strictObject({ agent: id, topic: z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "must be a short lower-case name"), text: z.string().trim().min(1).max(300).nullable() }),
   /** Says whether a possible duplicate is the team we know already. If it is, nothing is done with the second record. */
   duplicate: z.strictObject({ prospect: id, same: z.boolean(), reason: note }),
   /** Frees the place of a finished or cancelled pilot. */

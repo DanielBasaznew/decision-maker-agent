@@ -1,6 +1,7 @@
 import { NotAuthorizedError, TimedWaitError } from "../errors.ts";
 import type { ProposedCall, ToolGate, Verdict } from "../executor/gate.ts";
 import type { Registry } from "../registry/load.ts";
+import { withoutName } from "../schedule/corrections.ts";
 import { actionId, type ActBasis, type ActionRow } from "../store/actions.ts";
 import { approvalKey, proposalHash, type ApprovalRow, type Proposal } from "../store/approvals.ts";
 import type { RunState } from "../store/queue.ts";
@@ -131,17 +132,12 @@ export class PolicyGate implements ToolGate {
     if (last?.state === "pending") return wait(last);
     // used: it was sent with this approval, and certainly not applied.
     if ((last?.state === "approved" || last?.state === "used") && !approvals.isExpired(last)) return { verdict: "allow", policy };
-    if (last?.state === "rejected") return refuse(`the owner has rejected exactly this proposal. Their reason: ${this.#unnamed(last.note ?? "none given", registry)}`);
+    if (last?.state === "rejected") return refuse(`the owner has rejected exactly this proposal. Their reason: ${withoutName(last.note ?? "none given", { registry })}`);
     if (last?.state === "expired" && last.decided_at === null && last.run_id === act.runId) return refuse("the owner has not answered in time");
     const wording = act.kind === "message" ? newWording(new Facts(this.#store, registry, act, registry.agent(act.basis.agent), this.#sandbox)) : [];
     return wait(approvals.request({
       runId: act.runId, prospect: act.scope, proposal, reasons: decision.findings, wording: wording.length > 0 ? wordingHash(wording) : null, validHours: registry.owner.limits.approval_valid_hours,
     }));
-  }
-
-  /** A model gets to read it, and a provider may keep what it is sent. */
-  #unnamed(note: string, { owner }: Registry): string {
-    return owner.name.split(" ").reduce((text, name) => text.replace(new RegExp(`\\b${name}\\b`, "gi"), "the owner"), note);
   }
 
   #proposal({ id, kind, scope, service, payload, basis }: Act, { versions, authority }: PolicyDecision): Proposal {

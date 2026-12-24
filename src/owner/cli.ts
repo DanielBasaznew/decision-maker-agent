@@ -5,6 +5,7 @@ import { loadConfig } from "../config.ts";
 import { Logger } from "../log.ts";
 import { openOperator } from "../program.ts";
 import { installOfflineGuard } from "../safety/offline-guard.ts";
+import { reportText } from "../schedule/report.ts";
 import { localKey } from "../secrets.ts";
 import { errorMessage } from "../util.ts";
 import { sign, type CommandName, type CommandOf } from "./boundary.ts";
@@ -18,6 +19,11 @@ const HELP = `npm run owner -- <command>
   status                               what is going on: session, stop, runs, acts, failed and unclear work
   requests                             what waits for your decision
   notices                              what was done without asking you, and has to be reported
+  weekly [week]                        the report about a week: goal, forecasts, customers, risks, costs
+  schedule                             what starts by itself and when, and what waits for a limit
+  corrections                          what you want the agents to do differently
+  correct <agent>|all <topic> <text>   tells an agent how to work from now on; the same topic again replaces it
+  take-back <agent>|all <topic>        ends a correction
   pipeline                             teams found, the plan, who may be written to, and questions for you
   answer <question> <answer>           answers one of those questions
   duplicate <prospect> same|different [reason]   says whether it is the team we know already
@@ -62,6 +68,17 @@ async function run([command, ...rest]: string[]): Promise<void> {
     else if (command === "requests") show(desk.requests());
     else if (command === "notices") show({ reported: desk.reported(), acts: desk.notices() });
     else if (command === "pipeline") show(desk.pipeline());
+    else if (command === "weekly") {
+      const report = desk.weekly(first === "" ? undefined : Number(first));
+      if (!report) throw new Error("there is no such report yet; one is written at the end of each week of the cycle");
+      console.log(reportText(report));
+    } else if (command === "schedule") show(desk.schedule());
+    else if (command === "corrections") show(desk.corrections());
+    else if (command === "correct" || command === "take-back") {
+      const [topic = "", ...text] = others;
+      if (command === "correct" && text.length === 0) throw new Error("say the agent, a short name for the topic, and what to do");
+      send("correct", { agent: first, topic, text: command === "correct" ? text.join(" ") : null });
+    }
     else if (command === "answer") {
       if (others.length === 0) throw new Error("say the question and your answer");
       send("answer", { question: first, answer: others.join(" ") });

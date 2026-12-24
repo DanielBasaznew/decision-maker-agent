@@ -68,6 +68,11 @@ export class Db {
     return { changes: Number(result.changes), lastInsertRowid: Number(result.lastInsertRowid) };
   }
 
+  /** Changes whenever this or another connection has written something. */
+  version(): string {
+    return `${this.get<{ data_version: number }>("PRAGMA data_version")!.data_version}/${this.get<{ n: number }>("SELECT total_changes() AS n")!.n}`;
+  }
+
   /** Runs fn atomically. fn must be synchronous; nested calls use savepoints. */
   tx<T>(fn: () => T): T {
     const nested = this.#depth > 0;

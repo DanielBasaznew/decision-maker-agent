@@ -16,7 +16,7 @@ import type { Logger } from "./log.ts";
 import type { Transport } from "./model/types.ts";
 import { assembleOperator, type Operator } from "./operator.ts";
 import { checkPolicy } from "./policy/decision.ts";
-import { loadRegistry, type Registry } from "./registry/load.ts";
+import { registryReader, type Registry } from "./registry/load.ts";
 import { RelayConnection } from "./relay/connection.ts";
 import { RelayWorker } from "./relay/worker.ts";
 import { localKey, SecretBox } from "./secrets.ts";
@@ -36,7 +36,7 @@ export interface OpenOperator { store: Store; registry: () => Registry; services
 
 /** The operator on the state in this folder, with local services only. The endpoint and the owner's command line both use it. */
 export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" | "registryDir">, log: Logger, readers: Readonly<Record<string, EventReader>> = {}): OpenOperator {
-  const registry = () => loadRegistry(registryDir);
+  const registry = registryReader(registryDir);
   checkPolicy(registry());
   const ownerKey = localKey(stateDir, "owner");
   log.registerSecret(ownerKey);

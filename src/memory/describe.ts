@@ -27,6 +27,6 @@ const TEXT: { [K in Kind]: (value: Entry<K>["value"]) => string } = {
     `Pilot of ${product.id} ${product.version}, agreed on ${agreed_on}: ${scope}. Missing: ${missing.join("; ") || "nothing"}`,
   risk: ({ text, status }) => `Risk (${status}): ${text}`,
   owner_answer: ({ question, answer }) => `Asked: ${question} The owner answered: ${answer}`,
-  style_note: ({ text }) => text,
+  style_note: ({ text, withdrawn }) => (withdrawn ? `taken back: ${text}` : text),
   learning: ({ text, observed_on }) => `${observed_on}: ${text}`,
 };

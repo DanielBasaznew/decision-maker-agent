@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { loadConfig } from "../../src/config.ts";
 import { nameKey } from "../../src/discovery/identity.ts";
-import { wakeLead } from "../../src/discovery/intake.ts";
+import { wakeLead } from "../../src/schedule/lead.ts";
 import { Logger } from "../../src/log.ts";
 import { ModelRetryableError } from "../../src/model/errors.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
@@ -98,7 +98,7 @@ function open(name: string, records = registry): DeliveryHouse {
   const path = join(dir, name);
   mkdirSync(path, { recursive: true, mode: 0o700 });
   // Each house has a quota of its own, so a pause between them keeps the approved requests a minute. A rehearsal waits for nothing.
-  const house: DeliveryHouse = new DeliveryHouse(records, { transport: model, log, gateway: { maxAttempts: 1, sleep: async (ms) => { if (model.external) await new Promise((done) => setTimeout(done, ms)); else house.s.ahead += ms; } } }, path);
+  const house: DeliveryHouse = new DeliveryHouse(records, { schedule: false, transport: model, log, gateway: { maxAttempts: 1, sleep: async (ms) => { if (model.external) await new Promise((done) => setTimeout(done, ms)); else house.s.ahead += ms; } } }, path);
   houses.push(house);
   return house;
 }

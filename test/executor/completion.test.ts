@@ -56,7 +56,8 @@ describe("the act is done, but the agent's closing report is missing", () => {
     assert.match(bench.result(broke).open_points[0], /model budget reached/);
 
     const nothing = bench.assign("outreach");
-    assert.equal(await bench.worker().runNext(), "failed", "nothing was done, so nothing is reported as done");
+    assert.equal(await bench.worker().runNext(), "waiting", "nothing was done, so nothing is reported as done, and the next simulated day has new tokens");
+    assert.match(bench.run(nothing).waiting_for!, /^budget:/);
     assert.equal(bench.record(nothing).result_json, null);
   });
 

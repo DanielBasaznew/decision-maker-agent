@@ -42,5 +42,5 @@ export const openService = (s: Scenario) => new MockService(join(s.dir, "service
 /** The operator as the program runs it, with mock tools and a mock service. */
 export function openOperator(s: Scenario, deps: { service: ExternalService; owner: MockOwner; transport: Transport; log: Logger } & Pick<OperatorParts, "gateway" | "worker">): Operator {
   const { service, owner, ...rest } = deps;
-  return assembleOperator({ store: s.store, registry: () => s.registry, tools: mockTools(service), sandbox: mockSandbox(service, s.registry), ownerKey: owner.key, ...rest });
+  return assembleOperator({ store: s.store, registry: () => s.registry, tools: mockTools(service), sandbox: mockSandbox(service, s.registry), ownerKey: owner.key, schedule: false, ...rest });
 }

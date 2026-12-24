@@ -43,7 +43,7 @@ const transport: Transport = {
 const dir = join(config.stateDir, "step-13-live");
 if (existsSync(join(dir, "agent.db"))) throw new Error(`${dir} was used already; its requests are spent`);
 mkdirSync(dir, { recursive: true, mode: 0o700 });
-const house = new House(registry, { transport, log, gateway: { maxAttempts: 1, totalRequests: REQUESTS } }, dir);
+const house = new House(registry, { schedule: false, transport, log, gateway: { maxAttempts: 1, totalRequests: REQUESTS } }, dir);
 const { store } = house.s;
 try {
   house.receive(LISTINGS.filter(({ company }) => teams.some((team) => nameKey(team) === nameKey(company))));

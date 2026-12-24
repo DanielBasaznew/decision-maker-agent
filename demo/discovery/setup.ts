@@ -19,9 +19,9 @@ export class House {
   readonly s: Scenario;
   readonly service: MockService;
   readonly owner: MockOwner;
-  readonly #parts: { transport: Transport; log: Logger } & Pick<OperatorParts, "gateway">;
+  readonly #parts: { transport: Transport; log: Logger } & Pick<OperatorParts, "gateway" | "schedule">;
 
-  constructor(registry: Registry, parts: { transport: Transport; log: Logger } & Pick<OperatorParts, "gateway">, dir?: string) {
+  constructor(registry: Registry, parts: { transport: Transport; log: Logger } & Pick<OperatorParts, "gateway" | "schedule">, dir?: string) {
     this.s = new Scenario(registry, dir);
     this.service = new MockService(join(this.s.dir, "service.db"), { settleMs: 0, idempotencyWindowMs: null });
     this.owner = new MockOwner(registry.owner.id, () => this.s.store.wall());

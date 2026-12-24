@@ -34,7 +34,8 @@ export const KINDS = {
   pilot_specification: { scope: "operational", value: z.strictObject({ product: productRef, scope: text, agreed_on: day, missing: z.array(text) }) },
   risk: { scope: "operational", value: z.strictObject({ text, status: z.enum(["open", "closed"]) }) },
   owner_answer: { scope: "business", value: z.strictObject({ question: text, answer: text }) },
-  style_note: { scope: "business", value: z.strictObject({ text }) },
+  /** A correction of the owner. withdrawn: they have taken it back. */
+  style_note: { scope: "business", value: z.strictObject({ text, withdrawn: z.literal(true).optional() }) },
   /** What the business learned from its own results, and when. */
   learning: { scope: "business", value: z.strictObject({ text, observed_on: day }) },
 } as const satisfies Record<string, { scope: MemoryScope; value: z.ZodType }>;

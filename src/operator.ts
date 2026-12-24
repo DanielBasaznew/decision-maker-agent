@@ -13,9 +13,13 @@ import { OwnerBoundary } from "./owner/boundary.ts";
 import { OwnerDesk } from "./owner/desk.ts";
 import { PolicyGate } from "./policy/gate.ts";
 import type { Registry } from "./registry/load.ts";
+import { Scheduler } from "./schedule/scheduler.ts";
 import { afterRun, FOLLOW_UP_WORKFLOW, followUpWorkflow } from "./sales/follow-up.ts";
 import type { RunState } from "./store/queue.ts";
 import type { Store } from "./store/store.ts";
+
+/** In real time. Some work follows from it, such as another try after an outage. */
+const LOOK_AGAIN_MS = 30_000;
 
 export interface OperatorParts {
   store: Store;
@@ -35,6 +39,8 @@ export interface OperatorParts {
   gateway?: GatewayOptions;
   worker?: { leaseMs?: number; retryBaseMs?: number; stopCheckMs?: number };
   sendTimeoutMs?: number;
+  /** false: nothing is started by the time, the goal or a changed record. For tests and demonstrations of something else. */
+  schedule?: boolean;
 }
 
 export interface Operator {
@@ -47,7 +53,7 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, schedule = true }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
@@ -56,17 +62,33 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
   });
   const tracking = new DeliveryTracking({ store, registry, channels, actions });
+  const scheduler = new Scheduler({ store, registry });
   const worker = new Worker({ store, log, workflows: {
-    ...tracking.workflows,
+    ...tracking.workflows, ...scheduler.workflows,
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
     [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry), [FOLLOW_UP_WORKFLOW]: followUpWorkflow(store, registry),
   }, ...options });
+  /** What new work can follow from. While it is the same, there is nothing to look for, so an idle operator only reads this. */
+  const state = () => [store.db.version(), store.clock().getTime(), Math.floor(store.wall().getTime() / LOOK_AGAIN_MS)].join();
+  let looked: { state: string; registry: Registry } | undefined;
+  const look = () => {
+    const current = registry();
+    if (looked?.registry === current && looked.state === state()) return;
+    gate.refresh();
+    tracking.sync();
+    try {
+      if (schedule) scheduler.sync();
+    } catch (error) {
+      // It is one transaction, so nothing of it was kept. Work that is queued already must not wait for it.
+      log.error("the scheduler failed; queued work goes on", { error });
+    }
+    looked = { state: state(), registry: current };
+  };
   return {
     async runNext(shutdown) {
       // Nothing changes until the owner has resumed, not even a request whose time is over.
       if (store.killSwitch.current()) return undefined;
-      gate.refresh();
-      tracking.sync();
+      look();
       return worker.runNext(shutdown);
     },
     desk: new OwnerDesk({ store, registry, boundary, gate, actions, tracking }),

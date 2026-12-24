@@ -164,7 +164,7 @@ describe("what only the owner knows", () => {
     assert.doesNotMatch(text, /No schools\./);
     assert.equal(bench.count("inbound_events", "event_id LIKE 'owner_decision:%'"), 0, "the lead is woken when the work is done");
     await bench.work();
-    assert.equal(bench.count("inbound_events", "event_id LIKE 'owner_decision:%'"), 2);
+    assert.equal(bench.count("inbound_events", "event_id LIKE 'owner_decision:%'"), 1, "one planning run sees both answers");
   });
 
   it("an answer to a question nobody has, or one that states a price, is refused and leaves nothing", () => {

@@ -563,6 +563,46 @@ export const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 13,
+    name: "the scheduler",
+    sql: `
+      -- What the scheduler has seen: the versions of the owner's records, and when the cycle began.
+      CREATE TABLE schedule_state (name TEXT PRIMARY KEY, value TEXT NOT NULL, at TEXT NOT NULL) STRICT;
+
+      -- Each look at the goal that found something new. run_id: the planning run it led to. null: no model was needed.
+      CREATE TABLE heartbeats (
+        id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        day    TEXT NOT NULL,
+        digest TEXT NOT NULL,
+        why    TEXT NOT NULL,
+        run_id TEXT,
+        at     TEXT NOT NULL,
+        UNIQUE (day, digest)
+      ) STRICT;
+
+      -- What the lead expected to happen from made_at to until, and what came. baseline: how many there were at made_at. Business time can
+      -- stand still, so moments alone do not tell what came first. expected and baseline are never changed.
+      CREATE TABLE forecasts (
+        week      INTEGER NOT NULL,
+        measure   TEXT NOT NULL,
+        expected  INTEGER NOT NULL CHECK (expected >= 0),
+        baseline  INTEGER NOT NULL,
+        actual    INTEGER,
+        reason    TEXT,
+        run_id    TEXT NOT NULL,
+        made_at   TEXT NOT NULL,
+        until     TEXT NOT NULL,
+        scored_at TEXT,
+        PRIMARY KEY (week, measure)
+      ) STRICT;
+
+      CREATE TABLE owner_reports (week INTEGER PRIMARY KEY, report_json TEXT NOT NULL, at TEXT NOT NULL) STRICT;
+
+      -- 1: the job failed because its attempts were used up, not because it can never succeed.
+      ALTER TABLE jobs ADD COLUMN exhausted INTEGER NOT NULL DEFAULT 0 CHECK (exhausted IN (0, 1));
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}

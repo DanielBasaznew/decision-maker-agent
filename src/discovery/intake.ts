@@ -1,10 +1,9 @@
 import * as z from "zod";
-import { PermanentError } from "../errors.ts";
-import type { TaskPayload } from "../executor/agent-run.ts";
-import { AGENT_WORKFLOW, type Workflow } from "../jobs/worker.ts";
+import type { Workflow } from "../jobs/worker.ts";
 import { Memory } from "../memory/memory.ts";
 import { ListingPayload } from "../memory/schema.ts";
 import type { Registry } from "../registry/load.ts";
+import { wakeLead } from "../schedule/lead.ts";
 import type { Store } from "../store/store.ts";
 import { fingerprint } from "../util.ts";
 import { Discovery } from "./discovery.ts";
@@ -12,7 +11,7 @@ import { domainKey, nameKey, newId } from "./identity.ts";
 
 /** For a directory's text about a team, in our own form. */
 export const LISTING_WORKFLOW = "listing";
-/** For an answer of the owner. The owner's desk has stored it already. */
+/** For an answer or a correction of the owner. The owner's desk has stored it already. */
 export const OWNER_ANSWER_WORKFLOW = "owner_answer";
 /** The source of every listing. Like the market, it decides nothing here. */
 const DIRECTORY = "directory";
@@ -78,18 +77,7 @@ export function listingWorkflow(store: Store, registry: () => Registry): Workflo
   };
 }
 
-/** An answer may change what the lead plans. */
+/** An answer may change what the lead plans. A correction changes how an agent works the next time it does. */
 export function ownerAnswerWorkflow(store: Store, registry: () => Registry): Workflow {
-  return async ({ event: { eventId } }) => () => { wakeLead(store, registry(), "owner_decision", eventId); };
-}
-
-/** Gives the lead one planning task for an occasion. The same occasion again gives none. */
-export function wakeLead(store: Store, registry: Registry, trigger: "new_prospect" | "owner_decision" | "heartbeat", occasion: string): string {
-  const lead = registry.agents.find(({ kind, triggers }) => kind === "lead" && triggers.includes(trigger));
-  if (!lead) throw new PermanentError(`no lead agent is started by ${trigger}`);
-  const payload: TaskPayload = {
-    agent: lead.id, trigger, prospect: null,
-    instruction: "Plan prospect research: read the pipeline, give the teams on the shortlist to research while places are free, and ask the owner the questions that are still open.",
-  };
-  return store.queue.accept({ source: "runtime", eventId: `${trigger}:${occasion}`, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS }).runId;
+  return async ({ event: { eventId, kind } }) => () => { if (kind === "owner_answer") wakeLead(store, registry(), "owner_decision", eventId); };
 }

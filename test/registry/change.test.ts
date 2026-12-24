@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { runRegistryCommand } from "../../src/registry/commands.ts";
 import { renderDocuments } from "../../src/registry/documents.ts";
 import { verifyEvidence } from "../../src/registry/evidence.ts";
-import { loadRegistry } from "../../src/registry/load.ts";
+import { loadRegistry, registryReader } from "../../src/registry/load.ts";
 import { Fixture, problemsOf, type Loose } from "./helpers.ts";
 
 const HARNESS = "products/delivery-harness.json";
@@ -16,6 +16,20 @@ afterEach(() => fixture.remove());
 
 const run = (command: string) => runRegistryCommand(command, fixture.directory, fixture.root);
 const load = () => loadRegistry(fixture.directory);
+
+describe("a program that asks for the records again and again", () => {
+  it("reads the files only after a change, and sees that change, or the mistake in it, at the next step", () => {
+    const read = registryReader(fixture.directory);
+    const first = read();
+    assert.equal(read(), first, "nothing was read again");
+    fixture.write(AUDIT, { ...fixture.read(AUDIT), summary: "Another summary." });
+    assert.match(problemsOf(read), /changed but is still version/);
+    assert.match(problemsOf(read), /changed but is still version/, "and it stays refused");
+    const version = fixture.release(AUDIT, "Another summary", () => {});
+    run("update");
+    assert.equal(read().product("spec-readiness-audit").version, version);
+  });
+});
 
 describe("changes made only in configuration", () => {
   it("a new product is served by the same agents and appears in OFFER.md", () => {

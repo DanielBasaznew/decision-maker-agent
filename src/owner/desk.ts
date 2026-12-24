@@ -4,6 +4,9 @@ import { Discovery, type Candidate, type NotReady, type OwnerQuestion } from "..
 import { OWNER_ANSWER_WORKFLOW } from "../discovery/intake.ts";
 import { reviewCommand } from "../delivery/owner-review.ts";
 import { checkSoon, type DeliveryTracking } from "../delivery/tracking.ts";
+import { correct, corrections, type Correction } from "../schedule/corrections.ts";
+import { currentWeek, forecastPlan } from "../schedule/progress.ts";
+import type { OwnerReport } from "../schedule/report.ts";
 import { Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
 import type { Finding } from "../policy/decision.ts";
@@ -107,6 +110,10 @@ export class OwnerDesk {
       memory.liftOptOut(proof);
       new Discovery(memory).sync(OwnerProof.read(proof, name).prospect);
     } else if (name === "answer") this.#answer(proof);
+    else if (name === "correct") {
+      queue.accept({ source: "owner", eventId: proof.commandId, kind: "owner_correction", payload: OwnerProof.read(proof, name) }, { workflow: OWNER_ANSWER_WORKFLOW, maxAttempts: 3 });
+      correct(new Memory(this.#store, this.#registry()), proof);
+    }
     else if (name === "duplicate") {
       const { prospect, same } = OwnerProof.read(proof, name);
       if (!this.#store.pipeline.decide(prospect, same)) throw new Error(`${prospect} is not a possible duplicate that waits for your answer`);
@@ -186,6 +193,25 @@ export class OwnerDesk {
     const [discovery, sales] = [new Discovery(memory), new Sales(memory)];
     return { plan: sales.plan(), accepted_offers: sales.accepted(), ready_for_outreach: discovery.readyForOutreach(), not_ready: discovery.notReady(), questions: discovery.ownerQuestions() };
   }
+
+  /** What starts by itself, and when: work planned for a business time, and runs that wait for a real one. */
+  schedule() {
+    const { db, schedule, clock, timeIsKnown } = this.#store;
+    const memory = new Memory(this.#store, this.#registry());
+    return {
+      business_time: clock().toISOString(), time_is_known: timeIsKnown(), cycle_start: schedule.seen("cycle_start") ?? null, week: currentWeek(memory) ?? null,
+      planned: db.all("SELECT r.workflow AS what, r.prospect_id AS prospect, j.due_at AS at FROM jobs j JOIN runs r USING (run_id) WHERE j.state = 'pending' AND j.due_at > ? ORDER BY j.due_at, j.id", clock().toISOString()),
+      paused_until: db.all("SELECT r.run_id AS run, r.waiting_for, j.run_after AS real_time FROM jobs j JOIN runs r USING (run_id) WHERE j.state = 'pending' AND r.state = 'waiting' ORDER BY j.run_after"),
+      heartbeats_today: schedule.heartbeats(clock().toISOString().slice(0, 10)),
+      forecast: forecastPlan(memory),
+    };
+  }
+
+  /** The report about a week, or the newest one. */
+  weekly(week?: number): OwnerReport | undefined { return this.#store.schedule.lastReport<OwnerReport>(week); }
+
+  /** What the owner wants the agents to do differently, as it holds now. */
+  corrections(): Correction[] { return corrections(new Memory(this.#store, this.#registry())); }
 
   status(): Status {
     const { db, killSwitch, actions, sessions } = this.#store;

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { wakeLead } from "../../src/discovery/intake.ts";
+import { wakeLead } from "../../src/schedule/lead.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { Logger } from "../../src/log.ts";
 import { loadRegistry, type Registry } from "../../src/registry/load.ts";

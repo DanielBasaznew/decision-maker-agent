@@ -6,7 +6,7 @@ import type { Entry } from "../memory/schema.ts";
 import { openPilots } from "../policy/conditions.ts";
 import type { Agent, DiscoveryStrategy } from "../registry/schema.ts";
 import type { RunState } from "../store/queue.ts";
-import { calls, contactWith } from "../sales/contact.ts";
+import { calls, contactWith, type Call } from "../sales/contact.ts";
 import { STAGES, type Stage } from "../store/pipeline.ts";
 import { fingerprint } from "../util.ts";
 import { assess, recommend, type AgreedPrices, type ProductFit } from "./assess.ts";
@@ -192,6 +192,11 @@ export class Discovery {
     return out;
   }
 
+  /** Every call that was booked, and why it does not count for the owner's goal. null: it does. */
+  bookedCalls(): (Call & { why: string | null })[] {
+    return calls(this.#memory).map((call) => ({ ...call, why: this.view(call.prospect).products.length === 0 ? "the team does not meet the criteria" : call.role === null ? "nobody has told us the role of the person" : null }));
+  }
+
   /** The plan is worked out by code from the owner's goal, the orders, the free places and the fit. The lead carries it out and reports. */
   plan(): Plan {
     const { goal } = this.#registry.owner;
@@ -202,11 +207,8 @@ export class Discovery {
     const open = teams.filter(({ research }) => research === "open").length;
     const { shortlist, open_research_tasks } = this.#strategy.limits;
     const queue = this.#toResearch(teams, priority);
-    const booked = calls(this.#memory);
-    const uncounted = booked.flatMap(({ prospect, role }) => {
-      const why = !teams.find((team) => team.prospect === prospect)?.products.length ? "the team does not meet the criteria" : role === null ? "nobody has told us the role of the person" : null;
-      return why ? [{ prospect, why }] : [];
-    });
+    const booked = this.bookedCalls();
+    const uncounted = booked.flatMap(({ prospect, why }) => (why === null ? [] : [{ prospect, why }]));
     const target = (id: string) => goal.measures.find((measure) => measure.id === id)?.target ?? 0;
     return {
       goal: {

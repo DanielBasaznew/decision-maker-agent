@@ -269,6 +269,7 @@ export class Memory {
       this.store.pipeline.forget(prospect);
       this.store.deliveries.forget(prospect);
       this.store.reviews.forget(prospect);
+      this.store.schedule.forget();
       for (const { approval_id } of this.store.approvals.forget(prospect)) this.store.queue.resume(approvalKey(approval_id));
       let openCommitments = 0;
       for (const row of all) {

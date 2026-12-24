@@ -147,11 +147,11 @@ export class ModelCalls {
     const cycle = used("WHERE simulated_day > date(?1, ?2) AND simulated_day <= ?1", call.simulatedDay, `-${owner.cycleDays} days`);
     const own = used("WHERE simulated_day = ? AND agent_id = ?", call.simulatedDay, call.agentId);
     const tokens = call.reservedInput + call.reservedOutput;
-    const need = (limit: string, spent: number, more: number, allowed: number) => {
-      if (spent + more > allowed + 1e-9) throw new ModelBudgetError(limit, `${spent} used or reserved, up to ${more} more needed, ${allowed} allowed`);
+    const need = (limit: string, spent: number, more: number, allowed: number, day: string | null = null) => {
+      if (spent + more > allowed + 1e-9) throw new ModelBudgetError(limit, `${spent} used or reserved, up to ${more} more needed, ${allowed} allowed`, more <= allowed ? day : null);
     };
-    need(`tokens of ${call.agentId} for ${call.simulatedDay}`, own.tokens, tokens, agent.tokensPerDay);
-    need(`tokens of all agents for ${call.simulatedDay}`, day.tokens, tokens, owner.tokensPerDay);
+    need(`tokens of ${call.agentId} for ${call.simulatedDay}`, own.tokens, tokens, agent.tokensPerDay, call.simulatedDay);
+    need(`tokens of all agents for ${call.simulatedDay}`, day.tokens, tokens, owner.tokensPerDay, call.simulatedDay);
     need("tokens of the cycle", cycle.tokens, tokens, owner.tokensPerCycle);
     if (call.billing === "paid") {
       const usd = call.costBoundUsd ?? Infinity;

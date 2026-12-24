@@ -84,6 +84,27 @@ export function loadRegistry(directory: string): Registry {
   return new Registry(data);
 }
 
+/**
+ * For a program that asks again and again. The files are read when one of them has changed since the last call, so a change of the
+ * owner still holds from the next step on. While they are wrong, every call throws.
+ */
+export function registryReader(directory: string): () => Registry {
+  let last: { stamp: string; registry: Registry } | undefined;
+  return () => {
+    // Taken before reading: a change in between makes the next call read again.
+    const stamp = stampOf(directory);
+    if (last?.stamp !== stamp) last = { stamp, registry: loadRegistry(directory) };
+    return last.registry;
+  };
+}
+
+function stampOf(directory: string): string {
+  return readdirSync(directory, { recursive: true, encoding: "utf8" }).sort().map((name) => {
+    const { ino, size, mtimeNs, ctimeNs } = statSync(join(directory, name), { bigint: true });
+    return [name, ino, size, mtimeNs, ctimeNs].join();
+  }).join("\n");
+}
+
 /** Reads and validates the records without comparing them to versions.json. */
 export function readRegistry(directory: string): RegistryData {
   const problems: string[] = [];

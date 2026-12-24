@@ -12,6 +12,7 @@ import { Offers } from "./offers.ts";
 import { Pipeline } from "./pipeline.ts";
 import { RunQueue } from "./queue.ts";
 import { Inbox } from "./inbox.ts";
+import { Schedule } from "./schedule.ts";
 import { frozenTime, marketTime, Sessions } from "./sessions.ts";
 
 /** The durable state of the operator: one database file, brought to the newest version when it is opened. */
@@ -33,6 +34,7 @@ export class Store {
   readonly deliveries: Deliveries;
   readonly reviews: Reviews;
   readonly notices: Notices;
+  readonly schedule: Schedule;
   readonly killSwitch: KillSwitch;
   readonly sessions: Sessions;
   readonly inbox: Inbox;
@@ -57,6 +59,7 @@ export class Store {
     this.deliveries = new Deliveries(this.db, clock);
     this.reviews = new Reviews(this.db, clock);
     this.notices = new Notices(this.db, clock);
+    this.schedule = new Schedule(this.db, clock);
     this.agentRuns = new AgentRuns(this.db, clock, wall);
     this.modelCalls = new ModelCalls(this.db, wall, this.killSwitch);
     this.sessions = new Sessions(this.db, wall);

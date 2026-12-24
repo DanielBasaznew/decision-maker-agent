@@ -19,7 +19,7 @@ async function setUp(t: TestContext) {
   const registry = loadRegistry("registries");
   const owner = new MockOwner(registry.owner.id);
   const { desk } = assembleOperator({
-    store: world.store, registry: () => registry, tools: [], sandbox: [], ownerKey: owner.key, log: silent,
+    store: world.store, registry: () => registry, tools: [], sandbox: [], ownerKey: owner.key, log: silent, schedule: false,
     transport: { external: false, send: () => { throw new Error("this process runs no agent"); } },
   });
   const launch = (crash?: AgentCrash) => { const child = world.launch({ ownerKey: owner.key, crash }); children.push(child); return child; };

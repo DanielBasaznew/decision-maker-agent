@@ -5,7 +5,7 @@ import type { RunContext, Workflow } from "../jobs/worker.ts";
 import type { Logger } from "../log.ts";
 import { Memory } from "../memory/memory.ts";
 import { AgentSession } from "../memory/session.ts";
-import { ModelFinalError, ModelRetryableError } from "../model/errors.ts";
+import { ModelBudgetError, ModelFinalError, ModelRetryableError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
@@ -77,6 +77,8 @@ export class AgentExecutor {
 
     const end = await advance(run, runId, gateway, saver, signal).catch((error: unknown) => {
       const result = onlyReportMissing(error, context) ? run.resultFromRecords(error) : undefined;
+      // The scheduler lets it go on when the next simulated day has come.
+      if (!result && error instanceof ModelBudgetError && error.day !== null) throw new WaitError(`budget:${error.day}`, error.message, () => store.clock().toISOString().slice(0, 10) <= error.day!);
       if (!result) throw error;
       log.warn("the closing report is missing; the result was made from the ledger", { run_id: runId, acts: result.acts, error });
       return { result };

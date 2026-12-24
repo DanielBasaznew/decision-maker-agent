@@ -36,6 +36,8 @@ export interface JobRow {
   run_after: string;
   /** Business time, for work that is planned for later. */
   due_at: string | null;
+  /** 1: it failed because its attempts were used up, so trying later can help. */
+  exhausted: 0 | 1;
   lease_owner: string | null;
   lease_token: string | null;
   lease_expires_at: string | null;
@@ -119,7 +121,8 @@ export class RunQueue {
   /**
    * Takes the next job that is due, after returning jobs of stopped workers to the queue. At most one caller gets each job.
    * Nobody gets one while the kill switch is on; the jobs stay as they are. A job waits while another run about the same prospect
-   * is being worked on, so two agents never act on the same conversation at once. Other prospects go on meanwhile.
+   * is being worked on, so two agents never act on the same conversation at once. Other prospects go on meanwhile. The same holds
+   * for agents that work on the business as a whole: two of them would plan the same work.
    */
   claim(owner: string, leaseMs: number): Claim | undefined {
     return this.#db.tx(() => {
@@ -131,6 +134,7 @@ export class RunQueue {
          WHERE id = (
            SELECT j.id FROM jobs j JOIN runs r USING (run_id) WHERE j.state = 'pending' AND j.run_after <= ? AND (j.due_at IS NULL OR j.due_at <= ?)
              AND (r.prospect_id IS NULL OR NOT EXISTS (SELECT 1 FROM runs other WHERE other.prospect_id = r.prospect_id AND other.state = 'running'))
+             AND (r.prospect_id IS NOT NULL OR r.workflow <> 'agent' OR NOT EXISTS (SELECT 1 FROM runs other WHERE other.prospect_id IS NULL AND other.workflow = 'agent' AND other.state = 'running'))
            ORDER BY j.run_after, j.id LIMIT 1) RETURNING *`,
         owner, randomUUID(), this.#now(leaseMs), now, now, this.#businessNow());
       if (!job) return undefined;
@@ -169,8 +173,8 @@ export class RunQueue {
   }
 
   /** Ends the run as failed. Its event, graph state and actions stay, and redrive() can continue it. */
-  fail(lease: Lease, error: string): void {
-    this.#finish(lease, "failed", "failed", { error });
+  fail(lease: Lease, error: string, exhausted = false): void {
+    this.#finish(lease, "failed", "failed", { error, exhausted });
   }
 
   /** Ends this job; resume() starts a new one when what the run waits for has happened. */
@@ -207,7 +211,7 @@ export class RunQueue {
     return this.fenced(lease, () => {
       const job = this.#db.get<JobRow>("SELECT * FROM jobs WHERE id = ?", lease.jobId)!;
       if (job.attempts >= job.max_attempts) {
-        this.fail(lease, `stopped after ${job.attempts} attempts: ${error}`);
+        this.fail(lease, `stopped after ${job.attempts} attempts: ${error}`, true);
         return "failed";
       }
       this.#requeue(job, { error, attempts: job.attempts, interruptions: job.interruptions, runAfter: this.#now(pauseMs) });
@@ -261,7 +265,7 @@ export class RunQueue {
   #reclaimExpired(): void {
     for (const job of this.#db.all<JobRow>("SELECT * FROM jobs WHERE state = 'running' AND lease_expires_at <= ?", this.#now())) {
       const interruptions = job.interruptions + 1;
-      if (interruptions > MAX_INTERRUPTIONS) this.#end(job.id, job.run_id, "failed", "failed", { error: `its worker stopped ${interruptions} times` });
+      if (interruptions > MAX_INTERRUPTIONS) this.#end(job.id, job.run_id, "failed", "failed", { error: `its worker stopped ${interruptions} times`, exhausted: true });
       else this.#requeue(job, { error: "the worker stopped before finishing", attempts: job.attempts - 1, interruptions, runAfter: this.#now() });
     }
   }
@@ -273,16 +277,16 @@ export class RunQueue {
     this.#setRun(job.run_id, "queued", { error: next.error });
   }
 
-  #finish(lease: Lease, jobState: "done" | "failed", runState: RunState, details: { error?: string; waitingFor?: string } = {}): void {
+  #finish(lease: Lease, jobState: "done" | "failed", runState: RunState, details: { error?: string; waitingFor?: string; exhausted?: boolean } = {}): void {
     this.fenced(lease, () => {
       const { run_id } = this.#db.get<{ run_id: string }>("SELECT run_id FROM jobs WHERE id = ?", lease.jobId)!;
       this.#end(lease.jobId, run_id, jobState, runState, details);
     });
   }
 
-  #end(jobId: number, runId: string, jobState: "done" | "failed", runState: RunState, details: { error?: string; waitingFor?: string }): void {
-    this.#db.run("UPDATE jobs SET state = ?, last_error = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
-      jobState, details.error ?? null, this.#now(), jobId);
+  #end(jobId: number, runId: string, jobState: "done" | "failed", runState: RunState, details: { error?: string; waitingFor?: string; exhausted?: boolean }): void {
+    this.#db.run("UPDATE jobs SET state = ?, last_error = ?, exhausted = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+      jobState, details.error ?? null, details.exhausted ? 1 : 0, this.#now(), jobId);
     this.#setRun(runId, runState, details);
   }
 

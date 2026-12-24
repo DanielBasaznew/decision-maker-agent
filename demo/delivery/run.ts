@@ -7,7 +7,6 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { wakeLead } from "../../src/discovery/intake.ts";
 import { exportTrace } from "../../src/executor/trace.ts";
 import { Logger } from "../../src/log.ts";
 import type { OpenRequest } from "../../src/owner/desk.ts";
@@ -59,7 +58,6 @@ try {
   house.optOut();
   house.receive();
   await house.work();
-  for (const round of ["round-2", "round-3", "round-4"]) { wakeLead(s.store, s.registry, "heartbeat", round); await house.work(); }
   await messagesGoOut();
   await days(1);
 

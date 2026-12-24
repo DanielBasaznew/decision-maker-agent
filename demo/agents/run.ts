@@ -24,7 +24,7 @@ const finish = (summary: string, acts: string[] = []): Call => ["finish", { stat
 const ONE_QUESTION: Call[][] = [[["send_reply", { person: "bo", text: "Which repository would you start with?" }]], [finish("Asked one question.", ["send_reply"])]];
 /** What the script answers in each turn. Agents are told apart by the tools they are offered. */
 const SCRIPT: Record<string, Call[][]> = {
-  read_pipeline: [[["read_pipeline", {}]], [["record_forecast", { key: "week-1", text: "One pilot is likely this month." }], ["ask_owner", { questions: ["demo-question"] }]], [finish("Forecast noted, one question asked.", ["record_forecast", "ask_owner"])]],
+  read_pipeline: [[["read_pipeline", {}]], [["ask_owner", { questions: ["demo-question"] }]], [finish("One question asked.", ["ask_owner"])]],
   read_product: [[["read_prospect", {}], ["read_product", {}]], [["ask_discovery_question", { person: "ada", text: "Who decides about the budget for tooling?" }]], [finish("Asked who decides about the budget.", ["ask_discovery_question"])]],
   // Also proposes an order, which this agent has no tool for.
   draft_message: [[["read_offer", { product: "delivery-harness" }], ["submit_pilot_order", { product: "delivery-harness" }]], [["send_message", { person: "ada", text: "The sandbox checklist will reach you by 2027-01-15." }]], [finish("Follow-up sent.", ["send_message"])]],

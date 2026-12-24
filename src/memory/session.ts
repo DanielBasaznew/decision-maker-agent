@@ -7,6 +7,8 @@ import { heldPassages } from "../policy/offers.ts";
 import { orderFor } from "../policy/order.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
+import { corrections, rejections, type Correction } from "../schedule/corrections.ts";
+import { achieved, currentWeek, endOfWeek, type Numbers } from "../schedule/progress.ts";
 import { Sales, type SalesPlan } from "../sales/sales.ts";
 import type { Choices, MessageOptions } from "../messages/templates.ts";
 import type { ActionRow } from "../store/actions.ts";
@@ -149,6 +151,12 @@ export class AgentSession {
       .filter((row) => this.#prospect === null || row.prospect_id === this.#prospect).map(({ approval_id, state, expires_at }) => ({ approval_id, state, expires_at }));
   }
 
+  /** What the owner wants this agent to do differently, and what they rejected about the prospect of this task. */
+  ownerCorrections(): { lasting: Correction[]; rejected: ReturnType<typeof rejections> } {
+    this.#allowSource("owner_style_notes");
+    return { lasting: corrections(this.#memory, this.#agent.id), rejected: this.#prospect === null ? [] : rejections(this.#memory, this.#prospect) };
+  }
+
   /** What the customer of this task agreed to for one product. */
   agreement(product: string): Agreement | undefined {
     this.#allow("read", "operational");
@@ -178,6 +186,17 @@ export class AgentSession {
   delegate(prospect: string): string {
     this.#needWhole("delegate_task");
     return this.#sales.delegate(prospect);
+  }
+
+  /** Writes down what the lead expects until the end of this week. Once: a forecast that could be changed later would show nothing. */
+  recordForecast(expected: Numbers, reason: string, runId: string): string {
+    this.#needWhole("record_forecast");
+    const { store } = this.#memory;
+    const week = currentWeek(this.#memory);
+    if (week === undefined) throw new AccessError("the owner's sales cycle is not running, so there is nothing to forecast");
+    if (store.schedule.forecasts().some((entry) => entry.week === week)) return `The forecast for week ${week} is on record already and stays as it is.`;
+    store.schedule.forecast(week, endOfWeek(store, week)!, expected, achieved(this.#memory), reason, runId);
+    return `The forecast for week ${week} is recorded. It is compared with what came when the week is over.`;
   }
 
   /** What the owner was asked, answered or still has to be asked. */
