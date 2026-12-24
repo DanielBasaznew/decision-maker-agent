@@ -5,6 +5,8 @@ type Fact = DiscoveryStrategy["facts"][number];
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 const TENS: Record<string, number> = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const MIN_QUOTE = 5;
+/** The sentence is not sure of what it says. */
+const UNSURE = /\b(?:maybe|perhaps|possibly|might|thinking (?:about|of)|considering|have not decided|haven't decided)\b/;
 const RANGE = /\d\s?(?:-|to|or)\s?\d|between\s\S+\sand\s/;
 
 const plain = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, "-").replace(/\s+/g, " ").trim();
@@ -18,10 +20,15 @@ function numbersIn(text: string): number[] {
 
 /**
  * Checks one answer that a model read from a text: its form, that the quote stands in the text, and for a number that the quote
- * states it. Returns the answer in one form, or what is wrong. Whether a quote really means yes or no is not checked here.
+ * states it. A sentence that is not sure of itself shows nothing. Returns the answer in one form, or what is wrong. Whether a quote really means yes or no is not checked here.
  */
 export function checkAnswer(fact: Fact, answer: string, quote: string, source: string): { answer: string } | { problem: string } {
   if (plain(quote).length < MIN_QUOTE || !plain(source).includes(plain(quote))) return { problem: "the quote does not stand word for word in that source" };
+  // The whole sentence, because a quote can leave the "maybe" out.
+  const at = plain(source).indexOf(plain(quote));
+  const from = Math.max(...[". ", "! ", "? ", "; ", ": "].map((mark) => plain(source).slice(0, at).lastIndexOf(mark))) + 1;
+  const sentence = /^.*?[.!?;:](?=\s|$)|^.*/.exec(plain(source).slice(at + plain(quote).length - 1))![0];
+  if (UNSURE.test(plain(source).slice(from, at) + plain(quote) + sentence)) return { problem: "the team is not sure of this itself, so the answer is still unknown" };
   if (fact.type === "yes_no") {
     const value = plain(answer);
     return value === "yes" || value === "no" ? { answer: value } : { problem: "the answer has to be yes or no" };

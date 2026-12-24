@@ -144,7 +144,10 @@ export const DiscoverySchema = z.strictObject({
   /** null: proposed, and not confirmed by the owner yet. */
   approved: approval.nullable(),
   limits: z.strictObject({ open_research_tasks: count, shortlist: count }),
-  facts: z.array(z.strictObject({ id: slug, type: z.enum(["yes_no", "number"]), question: text })).min(1),
+  /** Which product is named first when several fit a team equally well. One without a free place comes after the others. */
+  first_choice: z.array(slug).min(1),
+  /** question: what an agent looks for in a text. ask: the words in which a team is asked. */
+  facts: z.array(z.strictObject({ id: slug, type: z.enum(["yes_no", "number"]), question: text, ask: text })).min(1),
   products: z.array(z.strictObject({
     product: slug,
     /** Words in a listing that make a look at this product worthwhile. They set the order of research and decide nothing. */
@@ -157,9 +160,11 @@ export const DiscoverySchema = z.strictObject({
         z.strictObject({ min: z.int().nonnegative().optional(), max: z.int().nonnegative().optional() }).refine(({ min, max }) => min !== undefined || max !== undefined, "needs min or max"),
         z.strictObject({ at_least: z.literal("pilot_price") }),
       ]),
-      /** What has to be known by then. A fact that is known and does not fit rejects the product at any time. */
-      needed_before: needed,
-    })).min(1),
+      /** required: a known answer that does not fit rejects the product. preferred: it never rejects a team and is never waited for. */
+      weight: z.enum(["required", "preferred"]),
+      /** By when a required answer has to be known. */
+      needed_before: needed.optional(),
+    }).refine(({ weight, needed_before }) => (weight === "required") === (needed_before !== undefined), "a required criterion, and only that, says by when it is needed")).min(1),
   })),
   owner_questions: z.array(z.strictObject({ id: slug, question: text, needed_before: needed })),
 });

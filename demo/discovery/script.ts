@@ -26,7 +26,7 @@ export class ScriptedMarketModel implements Transport {
     const turn = request.messages.filter(({ role }) => role === "assistant").length + 1;
     const text = [request.system, ...request.messages.map((message) => ("content" in message ? message.content : ""))].join("\n");
     const has = (tool: string) => request.tools.some(({ name }) => name === tool);
-    const calls = text.includes("Plan prospect research") ? this.#plan(turn, text) : has("record_findings") ? this.#read(turn, text) : [finish("Left for the step that answers prospects.")];
+    const calls = text.includes("Plan prospect research") ? this.#plan(turn, text) : has("set_opt_out") ? this.#listen(turn) : has("record_findings") ? this.#read(turn, text) : [finish("Nothing to do.")];
     return {
       text: "", stopReason: "tool_calls", reportedModel: `scripted/${request.model.id}`, usage: { inputTokens: 1000, cachedInputTokens: null, outputTokens: 50, totalTokens: 1050 },
       toolCalls: calls.map(([name, input], i) => ({ id: `call-${i}`, name, argumentsText: JSON.stringify(input) })),
@@ -43,15 +43,22 @@ export class ScriptedMarketModel implements Transport {
     return [...teams.map((prospect): Call => ["delegate_task", { prospect }]), ...(open.length > 0 ? [["ask_owner", { questions: open }] satisfies Call] : [])].slice(0, 8);
   }
 
+  /** The agent that answers prospects learns from their message. What it answers is shown in demo/sales/. */
+  #listen(turn: number): Call[] {
+    if (turn > 1) return [finish("The message is read.", ["record_findings"])];
+    return [["record_findings", { findings: EXPECTED_LATER[NEWS.prospect]!.facts.map(({ fact, answer, quote }) => ({ fact, answer, quote, source: null })), not_stated: [] }]];
+  }
+
   #read(turn: number, text: string): Call[] {
     if (turn > 1) this.refused.push(...[.../NOT saved: (.*?)\. The team is now/.exec(text)?.slice(1) ?? []]);
     if (turn > 1) return [finish("Everything that the texts state is recorded.", ["record_findings"])];
     const sources = [...text.matchAll(/\[(mem_[0-9a-f]+)\] (?:listing|message)[^\n]*:\n(.*?)(?=\n\[mem_|\n<<\/DATA>>)/gs)].map(([, id, body]) => ({ id: id!, body: body! }));
     const find = ({ quote, in: record }: Claim) => sources.find(({ body }) => body.includes(quote) && (record === undefined || body.includes(LISTINGS.find((entry) => entry.record === record)!.text)));
-    const claims = sources.some(({ body }) => body.includes(NEWS.text)) ? EXPECTED_LATER[NEWS.prospect]!.facts : Object.values(EXPECTED).flatMap(({ facts }) => facts);
+    const claims = Object.values(EXPECTED).flatMap(({ facts }) => facts);
     const team = LISTINGS.find((entry) => sources.some(({ body }) => body.includes(entry.text)));
     const slips = SLIPS[team?.company.toLowerCase().replaceAll(" ", "-") ?? ""] ?? [];
     const findings = [...claims.flatMap((claim) => { const source = find(claim); return source ? [{ ...claim, source: source.id }] : []; }), ...slips.map((claim) => ({ ...claim, source: sources[0]!.id }))];
-    return [["record_findings", { findings: findings.map(({ fact, answer, quote, source }) => ({ fact, answer, quote, source })) }]];
+    const facts = [...new Set([...text.matchAll(/^- ([a-z-]+) \((?:a whole number|yes or no)/gm)].map((match) => match[1]!))];
+    return [["record_findings", { findings: findings.map(({ fact, answer, quote, source }) => ({ fact, answer, quote, source })), not_stated: facts.filter((id) => !findings.some(({ fact }) => fact === id)) }]];
   }
 }

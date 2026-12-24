@@ -12,6 +12,11 @@ const API = "We plan an integration and keep an OpenAPI specification.";
 const plan = () => bench.discovery.plan();
 const shortlist = () => plan().shortlist.map(({ prospect }) => prospect);
 const tasks = () => bench.count("inbound_events", "kind = 'research_task'");
+/** Two questions more than the approved strategy has, so that asking several can be tested. */
+const moreQuestions = () => {
+  bench.change((data) => { data.discovery.owner_questions.unshift(...["excluded-teams", "first-choice"].map((id) => ({ id, question: `What about ${id}?`, needed_before: "first_message" as const }))); });
+  bench.scenario.reopen(bench.scenario.registry);
+};
 const order = (product: string) => bench.scenario.act("pilot_order", { product }, "larch-labs", bench.service.name).action;
 
 describe("which team comes first", () => {
@@ -106,7 +111,7 @@ describe("lead and research together", () => {
         result = lastResults(body).join("\n");
         return say(finish(["delegate_task"], "Two teams are being researched."));
       }
-      return say(turnOf(body) === 1 ? call("record_findings", { findings: [] }) : finish(["record_findings"]));
+      return say(turnOf(body) === 1 ? call("record_findings", { findings: [], not_stated: [] }) : finish(["record_findings"]));
     };
     bench.receive(listing("Tool Shed"));
     bench.receive(listing("Api House", { text: API }));
@@ -132,6 +137,7 @@ describe("what only the owner knows", () => {
   const states = () => Object.fromEntries(bench.discovery.ownerQuestions().map(({ id, state }) => [id, state]));
 
   it("is asked in the words of the registry, once, and the answer reaches the lead", async () => {
+    moreQuestions();
     ask(["excluded-teams", "first-choice"]);
     const asking = bench.assign("lead");
     await bench.work();
@@ -162,6 +168,7 @@ describe("what only the owner knows", () => {
   });
 
   it("an answer to a question nobody has, or one that states a price, is refused and leaves nothing", () => {
+    moreQuestions();
     assert.match(bench.command("answer", { question: "other", answer: "x" }).note, /there is no question other/);
     assert.match(bench.command("answer", { question: "first-choice", answer: "Offer it for $100." }).note, /cannot state an amount/);
     assert.deepEqual([bench.count("inbound_events"), bench.count("memory_entries")], [0, 0]);

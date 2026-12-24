@@ -175,9 +175,11 @@ describe("discovery strategy", () => {
   rejects("a limit that the criterion does not state", D, (r) => { of(r).criteria[0].fits.max = 2; }, /the limit 2 for engineers is not in/);
   rejects("an unknown fact", D, (r) => { of(r).criteria[0].fact = "headcount"; }, /unknown fact headcount/);
   rejects("a test that does not match the fact", D, (r) => { of(r).criteria[0].fits = { is: "yes" }; }, /engineers is number, which does not match its test/);
-  rejects("a fact nobody needs", D, (r) => { r.facts.push({ id: "mood", type: "yes_no", question: "Happy?" }); }, /no criterion needs the fact mood/);
+  rejects("a fact nobody needs", D, (r) => { r.facts.push({ id: "mood", type: "yes_no", question: "Happy?", ask: "Are you happy?" }); }, /no criterion needs the fact mood/);
   rejects("a live product without a strategy", D, (r) => { r.products.pop(); }, /live product spec-readiness-audit is missing/);
   rejects("a product that does not exist", D, (r) => { r.products[0].product = "other"; }, /discovery strategy for other: unknown product/);
-  rejects("a product that would be offered to anybody", D, (r) => { for (const entry of of(r, 1).criteria) entry.needed_before = "offer"; }, /nothing has to be known before the first message/);
+  rejects("a product that would be offered to anybody", D, (r) => { for (const entry of of(r, 1).criteria) if (entry.needed_before) entry.needed_before = "offer"; }, /nothing has to be known before the first message/);
+  rejects("a preference that somebody waits for", D, (r) => { of(r).criteria[0].needed_before = "offer"; }, /a required criterion, and only that, says by when/);
+  rejects("an order that leaves a product out", D, (r) => { r.first_choice.pop(); }, /first_choice has to name each of its products once/);
   rejects("an approval by somebody else", D, (r) => { r.approved = { by: "someone", reference: "x", on: "2026-12-24" }; }, /approved by someone, who is not the owner/);
 });

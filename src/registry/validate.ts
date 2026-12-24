@@ -134,6 +134,8 @@ function checkDiscovery({ owner, discovery, products }: RegistryData): string[] 
   const problems: string[] = [];
   if (discovery.approved && discovery.approved.by !== owner.id) problems.push(`the discovery strategy is approved by ${discovery.approved.by}, who is not the owner`);
   for (const id of repeated(discovery.products.map((entry) => entry.product))) problems.push(`discovery strategy: ${id} is listed more than once`);
+  const listed = discovery.products.map((entry) => entry.product);
+  if (repeated(discovery.first_choice).length > 0 || listed.some((id) => !discovery.first_choice.includes(id)) || discovery.first_choice.some((id) => !listed.includes(id))) problems.push("discovery strategy: first_choice has to name each of its products once");
   const used = new Set(discovery.products.flatMap(({ criteria }) => criteria.map(({ fact }) => fact)));
   for (const { id } of discovery.facts) if (!used.has(id)) problems.push(`discovery strategy: no criterion needs the fact ${id}`);
   for (const product of products) {

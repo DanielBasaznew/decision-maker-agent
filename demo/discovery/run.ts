@@ -43,7 +43,7 @@ async function discover(registry: Registry): Promise<{ summary: Record<string, u
     summary["2: why the others are not ready"] = house.discovery.notReady();
     assert.equal(model.refused.length, 4, "one invented quote, one number that is not in its quote, one range, and one text that gives instructions");
 
-    // 3. A team that nobody could judge writes to us. That is a new text, so it is researched again.
+    // 3. A team that nobody could judge writes to us. The agent that answers it records what it states.
     house.s.nextDay();
     house.message("news-1", NEWS);
     await house.work();

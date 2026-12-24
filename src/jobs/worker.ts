@@ -18,12 +18,17 @@ export interface RunContext {
   lastAttempt: boolean;
 }
 
+/** The workflow in which an agent works on one task (src/executor/). */
+export const AGENT_WORKFLOW = "agent";
+/** The trigger of the agent that answers prospects. Which agent that is stands in the registry. */
+export const REPLY = "inbound_reply";
+/** The name of the task to answer one message of a prospect. */
+export const replyTask = ({ source, eventId }: { source: string; eventId: string }): string => `${REPLY}:${source}/${eventId}`;
+
 /**
  * Works on one run and keeps its own progress. It may be started again for the same run at any time. What it returns is
  * committed together with the end of the run, or not at all.
  */
-/** The workflow in which an agent works on one task (src/executor/). */
-export const AGENT_WORKFLOW = "agent";
 export type Workflow = (context: RunContext) => Promise<(() => void) | void>;
 
 export interface WorkerOptions {

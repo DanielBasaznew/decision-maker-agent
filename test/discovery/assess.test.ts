@@ -19,14 +19,18 @@ describe("the fit of a team", () => {
   it("is insufficient as long as something needed before the first message is unknown", () => {
     assert.deepEqual(verdicts({}), { [HARNESS]: "insufficient", [AUDIT]: "insufficient" });
     assert.deepEqual(verdicts({ engineers: "12" }), { [HARNESS]: "insufficient", [AUDIT]: "insufficient" });
-    assert.deepEqual(verdicts({ engineers: "12", "specifiable-backlog": "yes" }), { [HARNESS]: "qualified", [AUDIT]: "insufficient" });
-    assert.deepEqual(verdicts({ engineers: "12", "planned-api-work": "yes", "openapi-description": "yes" }), { [HARNESS]: "insufficient", [AUDIT]: "qualified" });
+    assert.deepEqual(verdicts({ "specifiable-backlog": "yes" }), { [HARNESS]: "qualified", [AUDIT]: "insufficient" });
+    assert.deepEqual(verdicts({ "planned-api-work": "yes", "openapi-description": "yes" }), { [HARNESS]: "insufficient", [AUDIT]: "qualified" });
   });
 
-  it("has the limits of the product record, to the number", () => {
+  it("knows the preferred team size of each product, to the number", () => {
     for (const [engineers, harness, audit] of [["1", "failed", "failed"], ["2", "failed", "met"], ["3", "met", "met"], ["25", "met", "met"], ["26", "failed", "met"], ["40", "failed", "met"], ["41", "failed", "failed"]] as const) {
       assert.deepEqual([result({ engineers }, HARNESS, "engineers"), result({ engineers }, AUDIT, "engineers")], [harness, audit], engineers);
     }
+  });
+
+  it("a team outside the preferred size, or of an unknown size, is not turned away (DEC-14)", () => {
+    for (const engineers of ["1", "400"]) assert.deepEqual(verdicts({ engineers, "specifiable-backlog": "yes", "planned-api-work": "yes", "openapi-description": "yes" }), { [HARNESS]: "qualified", [AUDIT]: "qualified" });
   });
 
   it("compares a budget with the price in the registry", () => {
@@ -42,16 +46,22 @@ describe("the fit of a team", () => {
   });
 
   it("two answers are a conflict only when they lead to different results", () => {
-    assert.equal(result({ engineers: ["20", "60"] }, HARNESS, "engineers"), "conflict");
-    assert.equal(verdicts({ engineers: ["20", "60"], "specifiable-backlog": "yes" })[HARNESS], "insufficient");
-    assert.equal(result({ engineers: ["45", "60"] }, HARNESS, "engineers"), "failed");
+    assert.equal(result({ budget: [String(price), "10"] }, HARNESS, "budget"), "conflict");
+    assert.equal(verdicts({ "specifiable-backlog": ["yes", "no"] })[HARNESS], "insufficient");
+    assert.equal(result({ budget: ["10", "20"] }, HARNESS, "budget"), "failed");
+    assert.equal(verdicts({ engineers: ["20", "60"], "specifiable-backlog": "yes" })[HARNESS], "qualified", "a preference holds nothing up");
   });
 
-  it("recommends the larger share of met criteria, and on a tie what the goal needs more", () => {
-    const both = { engineers: "12", "specifiable-backlog": "yes", "planned-api-work": "yes", "openapi-description": "yes" };
-    assert.deepEqual(recommend(fits(both), [HARNESS, AUDIT]), [AUDIT, HARNESS], "4 of 9 against 2 of 9");
-    const tie = fits(both).map((fit) => ({ ...fit, met: 0.5 }));
-    assert.deepEqual([recommend(tie, [HARNESS, AUDIT])[0], recommend(tie, [AUDIT, HARNESS])[0]], [HARNESS, AUDIT]);
+  it("names the owner's first choice when both products fit equally, and the better fit when they do not", () => {
+    const both = { "specifiable-backlog": "yes", "planned-api-work": "yes", "openapi-description": "yes" };
+    const first = (more: Record<string, string>, order = [HARNESS, AUDIT]) => recommend(fits({ ...both, ...more }), order)[0];
+    assert.equal(first({}), HARNESS);
+    assert.equal(first({ engineers: "12" }), HARNESS);
+    assert.equal(first({}, [AUDIT, HARNESS]), AUDIT, "the harness has no free place");
+    assert.equal(first({ engineers: "30" }), AUDIT, "inside the preferred size of one only");
+    assert.equal(first({ "wants-gap-report": "yes" }), AUDIT, "they said what they want");
+    assert.equal(first({ "wants-gap-report": "yes", "human-review": "yes" }), HARNESS);
+    assert.deepEqual(recommend(fits({ ...both, "wants-code": "yes" }), [AUDIT, HARNESS]), [HARNESS]);
     assert.deepEqual(recommend(fits({ engineers: "60" }), [HARNESS, AUDIT]), []);
   });
 });
@@ -75,6 +85,12 @@ describe("an answer that a model read in a text", () => {
 
   it("does not count when the text gives a range", () => {
     for (const range of ["We are 10-30 engineers", "We are 10 to 30 engineers", "between ten and thirty engineers", "8 or 9 engineers"]) assert.ok("problem" in checkAnswer(engineers, /9/.test(range) ? "9" : "30", range, range), range);
+  });
+
+  it("does not count when the sentence is not sure of it, also when the quote leaves that out", () => {
+    const planned = registry.discovery.facts.find(({ id }) => id === "planned-api-work")!;
+    for (const text of ["We might change our API next year.", "Hello. Maybe we change our API; it is old.", "We are thinking about whether we change our API"]) assert.ok("problem" in checkAnswer(planned, "yes", "change our API", text), text);
+    assert.ok("answer" in checkAnswer(planned, "yes", "change our API", "Maybe you know us. In May we change our API. Perhaps you can help."));
   });
 
   it("does not count when the number is not in the quote, or the form is wrong", () => {

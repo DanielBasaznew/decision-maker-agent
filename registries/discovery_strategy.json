@@ -1,99 +1,129 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lineage": [
     {
       "version": "1.0.0",
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "First entry (Step 13). The criteria are those of the product records. Which fact shows each one, what is needed before the first message, the signals and the limits are a proposal that the owner has not confirmed yet."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "by": "daniel-basaznew",
+      "reason": "The owner approves the strategy (DEC-14). The team sizes are a preferred profile and no restriction. The delivery harness is named first when both products fit equally and it has a free place. No industry or country is excluded beyond the rules and the simulation, so the two questions about that are answered here. Each fact also has the words in which a team is asked."
     }
   ],
-  "approved": null,
+  "approved": {
+    "by": "daniel-basaznew",
+    "reference": "DEC-14",
+    "on": "2026-12-24"
+  },
   "limits": {
     "open_research_tasks": 5,
     "shortlist": 8
   },
+  "first_choice": [
+    "delivery-harness",
+    "spec-readiness-audit"
+  ],
   "facts": [
     {
       "id": "engineers",
       "type": "number",
-      "question": "How many software engineers does the team have?"
+      "question": "How many software engineers does the team have?",
+      "ask": "How many engineers are in your team?"
     },
     {
       "id": "specifiable-backlog",
       "type": "yes_no",
-      "question": "Is there a backlog of internal tools or change requests that can be specified clearly?"
+      "question": "Is there a backlog of internal tools or change requests that can be specified clearly?",
+      "ask": "Do you have a backlog of internal tools or change requests that could be specified clearly?"
     },
     {
       "id": "written-spec",
       "type": "yes_no",
-      "question": "Is the work written down as a specification, and are the shapes of its APIs known?"
+      "question": "Is the work written down as a specification, and are the shapes of its APIs known?",
+      "ask": "Is the work you have in mind written down as a specification?"
     },
     {
       "id": "test-environment",
       "type": "yes_no",
-      "question": "Can the team provide a sandbox or test environment without real customer data or money?"
+      "question": "Can the team provide a sandbox or test environment without real customer data or money?",
+      "ask": "Could you give us a test environment without real customer data?"
     },
     {
       "id": "human-review",
       "type": "yes_no",
-      "question": "Does the team accept that a person reviews releases and decisions?"
+      "question": "Does the team accept that a person reviews releases and decisions?",
+      "ask": "Would somebody in your team review each release?"
     },
     {
       "id": "budget",
       "type": "number",
-      "question": "How many US dollars can the team spend on a pilot?"
+      "question": "How many US dollars can the team spend on a pilot?",
+      "ask": "What could your team spend on a first pilot, in US dollars?"
     },
     {
       "id": "fits-node",
       "type": "yes_no",
-      "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?"
+      "question": "Does the work fit Node.js 22.18 or later on Linux or WSL2?",
+      "ask": "Would the work fit Node.js on Linux?"
     },
     {
       "id": "unattended-production",
       "type": "yes_no",
-      "question": "Does the team need it to run in production without anybody supervising it?"
+      "question": "Does the team need it to run in production without anybody supervising it?",
+      "ask": "Would you need it to run in production without anybody supervising it?"
     },
     {
       "id": "production-data",
       "type": "yes_no",
-      "question": "Would a pilot need production secrets or real personal data?"
+      "question": "Would a pilot need production secrets or real personal data?",
+      "ask": "Would a pilot need production secrets or real personal data?"
     },
     {
       "id": "planned-api-work",
       "type": "yes_no",
-      "question": "Is the team planning an integration, an API change or a delivery pilot?"
+      "question": "Is the team planning an integration, an API change or a delivery pilot?",
+      "ask": "Are you planning an integration or a change to an API?"
     },
     {
       "id": "openapi-description",
       "type": "yes_no",
-      "question": "Does the team have an OpenAPI 3.x description of the API?"
+      "question": "Does the team have an OpenAPI 3.x description of the API?",
+      "ask": "Do you have an OpenAPI 3 description of your API?"
     },
     {
       "id": "related-documents",
       "type": "number",
-      "question": "How many related specification documents come with the API description?"
+      "question": "How many related specification documents come with the API description?",
+      "ask": "How many other specification documents belong to your API description?"
     },
     {
       "id": "documents-with-secrets",
       "type": "yes_no",
-      "question": "Do those documents contain production secrets or personal data?"
+      "question": "Do those documents contain production secrets or personal data?",
+      "ask": "Do your API documents contain secrets or personal data?"
     },
     {
       "id": "wants-gap-report",
       "type": "yes_no",
-      "question": "Does the team want a report on the gaps before it commits to building?"
+      "question": "Does the team want a report on the gaps before it commits to building?",
+      "ask": "Would you like a report on the gaps in your specification before you build?"
     },
     {
       "id": "accepts-advisory",
       "type": "yes_no",
-      "question": "Does the team accept an advisory report that a person has reviewed?"
+      "question": "Does the team accept an advisory report that a person has reviewed?",
+      "ask": "Would an advisory report, reviewed by a person, be useful to you?"
     },
     {
       "id": "wants-code",
       "type": "yes_no",
-      "question": "Does the team want us to write or deploy code?"
+      "question": "Does the team say that it wants code to be written or deployed, and not only advice?",
+      "ask": "Would you want us to write or deploy code for you?"
     }
   ],
   "products": [
@@ -115,7 +145,7 @@
             "min": 3,
             "max": 25
           },
-          "needed_before": "first_message"
+          "weight": "preferred"
         },
         {
           "criterion": "Software teams of 3 to 25 engineers with a backlog of internal tools or change requests that can be specified clearly.",
@@ -123,6 +153,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "first_message"
         },
         {
@@ -131,6 +162,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -139,6 +171,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -147,6 +180,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -155,6 +189,7 @@
           "fits": {
             "at_least": "pilot_price"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -163,6 +198,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -171,6 +207,7 @@
           "fits": {
             "is": "no"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -179,6 +216,7 @@
           "fits": {
             "is": "no"
           },
+          "weight": "required",
           "needed_before": "offer"
         }
       ]
@@ -200,7 +238,7 @@
             "min": 2,
             "max": 40
           },
-          "needed_before": "first_message"
+          "weight": "preferred"
         },
         {
           "criterion": "Software teams of 2 to 40 engineers that plan an integration, an API change or a delivery pilot and are unsure their specification is ready.",
@@ -208,6 +246,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "first_message"
         },
         {
@@ -216,6 +255,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "first_message"
         },
         {
@@ -224,6 +264,7 @@
           "fits": {
             "max": 3
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -232,6 +273,7 @@
           "fits": {
             "is": "no"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -240,6 +282,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -248,6 +291,7 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -256,6 +300,7 @@
           "fits": {
             "is": "no"
           },
+          "weight": "required",
           "needed_before": "offer"
         },
         {
@@ -264,22 +309,13 @@
           "fits": {
             "is": "yes"
           },
+          "weight": "required",
           "needed_before": "first_message"
         }
       ]
     }
   ],
   "owner_questions": [
-    {
-      "id": "excluded-teams",
-      "question": "Are there kinds of teams, industries or countries that we must not write to, even when they fit?",
-      "needed_before": "first_message"
-    },
-    {
-      "id": "first-choice",
-      "question": "When a team fits several products equally well, which one should we name first?",
-      "needed_before": "first_message"
-    },
     {
       "id": "unwritten-limits",
       "question": "Is there any limit on scope, timing or terms that the written rules do not mention?",

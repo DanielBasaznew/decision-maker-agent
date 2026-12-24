@@ -18,7 +18,7 @@ describe("the demonstration of discovery", () => {
     const { status, stderr } = node("demo/discovery/run.ts", [join(dir, "out")]);
     assert.deepEqual([status, stderr], [0, ""]);
     const traces = readdirSync(join(dir, "out", "traces"));
-    assert.equal(traces.filter((name) => /research/.test(name)).length, 11);
+    assert.equal(traces.filter((name) => /research/.test(name)).length, 10);
     for (const name of traces) for (const { text } of LISTINGS) assert.ok(!readFileSync(join(dir, "out", "traces", name), "utf8").includes(text.slice(0, 40)), "a trace repeats no listing");
     assert.notEqual(node("demo/discovery/run.ts", [join(dir, "out")]).status, 0);
   });

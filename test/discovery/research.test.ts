@@ -50,9 +50,11 @@ describe("findings", () => {
     await bench.researched("Fennel Pike");
     says("We are 30 engineers by now.");
     bench.finds(TEAM, [size(30)]);
-    assert.deepEqual([result("engineers"), bench.view(TEAM).fits.find(({ product }) => product === HARNESS)!.verdict], ["failed", "rejected"]);
+    assert.deepEqual([result("engineers"), bench.view(TEAM).fits.find(({ product }) => product === HARNESS)!.verdict], ["failed", "qualified"], "a preferred size turns nobody away");
+    says("Honestly, our backlog cannot be specified clearly at all.");
+    bench.finds(TEAM, [{ fact: "specifiable-backlog", answer: "no", quote: "our backlog cannot be specified clearly" }]);
     const [reason, ...more] = bench.discovery.notReady()[0]!.products.find(({ product }) => product === HARNESS)!.does_not_fit;
-    assert.deepEqual([more, reason!.criterion, reason!.fact, reason!.answer], [[], bench.scenario.registry.product(HARNESS).customer_fit.who, "engineers", "30"]);
+    assert.deepEqual([more, reason!.criterion, reason!.fact, reason!.answer], [[], bench.scenario.registry.product(HARNESS).customer_fit.who, "specifiable-backlog", "no"]);
     assert.match(bench.scenario.memory.entry(reason!.entry)!.source, /^event mail\//);
     bench.receive(listing("Fennel Pike", { text: "We are 14 engineers. Come and see." }));
     await bench.work();
@@ -62,10 +64,12 @@ describe("findings", () => {
 
   it("two directories, or two people, that disagree are a conflict until a later message settles it", async () => {
     await bench.researched("Fennel Pike");
-    bench.receive(listing("Fennel Pike", { directory: "beta", text: "We are 60 engineers." }));
+    bench.receive(listing("Fennel Pike", { directory: "beta", text: "We are 60 engineers. The backlog cannot be specified clearly." }));
     await bench.work();
     bench.finds(TEAM, [size(60)]);
-    assert.deepEqual([result("engineers"), bench.view(TEAM).stage, bench.discovery.readyForOutreach()], ["conflict", "insufficient", []]);
+    assert.deepEqual([result("engineers"), bench.view(TEAM).stage], ["conflict", "qualified"]);
+    bench.finds(TEAM, [{ fact: "specifiable-backlog", answer: "no", quote: "The backlog cannot be specified clearly" }]);
+    assert.deepEqual([result("specifiable-backlog"), bench.view(TEAM).stage, bench.discovery.readyForOutreach()], ["conflict", "insufficient", []]);
     assert.ok(bench.discovery.facts(TEAM).some(({ id, state }) => id === "engineers" && state === "conflict"));
 
     says("We are 12 engineers.", "ada");
@@ -113,7 +117,7 @@ describe("the research agent", () => {
     assert.equal(sections.find(({ source }) => source === "prospect_sources")!.trust, "data");
     assert.throws(() => session.discoveryPlan(), AccessError);
     assert.throws(() => session.delegateResearch(TEAM), AccessError);
-    for (const agent of ["conversation", "outreach", "pilot"]) assert.throws(() => bench.scenario.session(agent, TEAM).recordFindings([], "r"), AccessError, agent);
+    for (const agent of ["outreach", "pilot"]) assert.throws(() => bench.scenario.session(agent, TEAM).recordFindings([], "r"), AccessError, agent);
     assert.throws(() => bench.lead().recordFindings([], "r"), AccessError);
   });
 
@@ -125,10 +129,10 @@ describe("the research agent", () => {
       if (!offered(body).includes("record_findings")) return say(finish());
       if (turnOf(body) > 1) { seen = lastResults(body).join(); return say(finish(["record_findings"], "Fits the first product.")); }
       const source = /\[(mem_\w+)\] listing/.exec(systemOf(body))![1]!;
-      return say(call("record_findings", { findings: [...GOOD_FINDINGS, { fact: "budget", answer: "9000", quote: "our budget is 9000" }].map((entry) => ({ ...entry, source })) }));
+      return say(call("record_findings", { findings: [...GOOD_FINDINGS, { fact: "budget", answer: "9000", quote: "our budget is 9000" }].map((entry) => ({ ...entry, source })), not_stated: bench.scenario.registry.discovery.facts.map(({ id }) => id).filter((id) => id !== "wants-code") }));
     };
     await bench.work();
-    assert.match(seen, /Saved: engineers; specifiable-backlog\. NOT saved: budget: the quote does not stand .* The team is now qualified for delivery-harness\. Still unknown: written-spec;/);
+    assert.match(seen, /Saved: engineers; specifiable-backlog\. NOT saved: budget: the quote does not stand .* You said nothing about these; look for them again: wants-code\. The team is now qualified for delivery-harness\. Still unknown: written-spec;/);
     const view = bench.view(TEAM);
     assert.deepEqual([view.stage, view.products, view.research], ["qualified", [HARNESS], "done"]);
     assert.match(bench.store.pipeline.history(TEAM).at(-1)!.run_id!, /^run_/);
@@ -138,11 +142,11 @@ describe("the research agent", () => {
   it("a team whose texts say nothing useful is insufficient after research, with what is unknown", async () => {
     await bench.found("Fennel Pike", { text: "We make things. Nice people, good coffee." });
     bench.lead().delegateResearch(TEAM);
-    bench.provider.script = (body) => (offered(body).includes("record_findings") && turnOf(body) === 1 ? say(call("record_findings", { findings: [] })) : say(finish()));
+    bench.provider.script = (body) => (offered(body).includes("record_findings") && turnOf(body) === 1 ? say(call("record_findings", { findings: [], not_stated: [] })) : say(finish()));
     await bench.work();
     assert.equal(bench.view(TEAM).stage, "insufficient");
     assert.deepEqual(bench.store.pipeline.history(TEAM).map(({ stage }) => stage), ["new", "insufficient"]);
     const [waiting] = bench.discovery.plan().waiting_for_answers;
-    assert.deepEqual(waiting, { prospect: TEAM, unknown: ["engineers", "specifiable-backlog", "planned-api-work", "openapi-description"] });
+    assert.deepEqual(waiting, { prospect: TEAM, unknown: ["specifiable-backlog", "planned-api-work", "openapi-description"] });
   });
 });

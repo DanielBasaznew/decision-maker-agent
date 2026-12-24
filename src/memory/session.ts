@@ -180,11 +180,11 @@ export class AgentSession {
     return this.#discovery.originals(this.#needProspect());
   }
 
-  /** Stores answers that stand in those texts, and returns what follows from them for the fit. */
-  recordFindings(claimed: readonly Claimed[], runId: string): ReturnType<Discovery["recordFindings"]> {
+  /** Stores answers that stand in those texts, and returns what follows from them for the fit. about: the text meant when a claim names none. */
+  recordFindings(claimed: readonly Claimed[], runId: string, about?: { source: string; eventId: string }): ReturnType<Discovery["recordFindings"]> {
     this.#needTool("record_findings");
     this.#allow("write", "prospect");
-    return this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId);
+    return this.#discovery.recordFindings(this.#needProspect(), this.#agent.id, claimed, runId, about);
   }
 
   /** Counts only. Nothing in it names a prospect or repeats what one said. */

@@ -73,7 +73,7 @@ export class House {
 export function singleAgentRegistry(directory = "registries"): Registry {
   const data = readRegistry(directory);
   const lead = data.agents.find(({ kind }) => kind === "lead")!;
-  const research = data.agents.find(({ tools }) => tools.some(({ tool }) => tool === "record_findings"))!;
+  const research = data.agents.find(({ tools, triggers }) => triggers.includes("task_assigned") && tools.some(({ tool }) => tool === "record_findings"))!;
   const join = <T>(a: T[], b: T[], key: (item: T) => unknown = (item) => item) => [...a, ...b.filter((item) => !a.some((other) => key(other) === key(item)))];
   lead.instructions = join(lead.instructions, research.instructions);
   lead.tools = join(lead.tools, research.tools, ({ tool }) => tool);

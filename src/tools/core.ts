@@ -31,13 +31,14 @@ export function coreTools({ approvals }: { approvals: ExternalService }): AgentT
       record: ({ key, text, important }, { session, event }) => `Saved as ${session.write({ kind: "fact", key, value: { text, important }, source: { event }, confidence: "inferred" }).id}.`,
     }),
     defineTool({
-      id: "record_findings", description: "Records what the texts about this team state. fact: an ID from the discovery strategy. answer: yes, no or a whole number. quote: the words that state it, copied exactly. source: the ID of the text they stand in. Leave out what no text states. Call it once with everything, also when the list is empty.", does: "record",
-      input: z.strictObject({ findings: z.array(z.strictObject({ fact: z.string().max(64), answer: z.string().max(20), quote: z.string().max(400), source: z.string().max(64) })).max(30) }),
-      record: ({ findings }, { session, runId }) => {
-        const { saved, known, refused, view } = session.recordFindings(findings, runId);
+      id: "record_findings", description: "Records what the texts about this team state. fact: an ID from the discovery strategy. answer: yes, no or a whole number. quote: the words that state it, copied exactly. source: the ID of the text they stand in, or null for the message that this task is about. not_stated: the IDs of all other facts, which no text states. Every fact of the strategy belongs in one of the two lists. Call it once.", does: "record",
+      input: z.strictObject({ findings: z.array(z.strictObject({ fact: z.string().max(64), answer: z.string().max(20), quote: z.string().max(400), source: z.string().max(64).nullable() })).max(30), not_stated: z.array(z.string().max(64)).max(30) }),
+      record: ({ findings, not_stated }, { session, runId, event }) => {
+        const { saved, known, refused, view } = session.recordFindings(findings, runId, event);
         const list = (name: string, items: string[]) => (items.length > 0 ? ` ${name}: ${items.join("; ")}.` : "");
+        const skipped = session.factsToFind().map(({ id }) => id).filter((id) => !not_stated.includes(id) && !findings.some(({ fact }) => fact === id));
         const missing = session.factsToFind().filter(({ state }) => state !== "known").map(({ id }) => id);
-        return `${list("Saved", saved)}${list("Known before", known)}${list("NOT saved", refused)} The team is now ${view.stage}${view.products.length > 0 ? ` for ${view.products.join(", then ")}` : ""}.${list("Still unknown", missing)}`.trim();
+        return `${list("Saved", saved)}${list("Known before", known)}${list("NOT saved", refused)}${list("You said nothing about these; look for them again", skipped)} The team is now ${view.stage}${view.products.length > 0 ? ` for ${view.products.join(", then ")}` : ""}.${list("Still unknown", missing)}`.trim();
       },
     }),
     defineTool({

@@ -57,15 +57,15 @@ export const EXPECTED: Record<string, Expectation> = {
   "ridgeway-meters": { stage: "rejected", product: null, facts: [
     fact("engineers", "11", "11 engineers"), fact("specifiable-backlog", "yes", "a backlog of internal tools that are clearly specified"), fact("unattended-production", "yes", "run in production around the clock with nobody watching"),
     fact("openapi-description", "no", "there is no API description of any kind"), fact("planned-api-work", "yes", "we plan an integration with a billing system")] },
-  "granite-union": { stage: "rejected", product: null, facts: [fact("engineers", "400", "400 engineers in six offices")] },
+  "granite-union": { stage: "insufficient", product: null, facts: [fact("engineers", "400", "400 engineers in six offices")] },
   "hazel-studio": { stage: "insufficient", product: null, facts: [] },
   "tamarind-soft": { stage: "closed", product: null, facts: [] },
   "sable-harbour": { stage: "insufficient", product: null, facts: [] },
-  "juniper-grid": { stage: "insufficient", product: null, facts: [fact("engineers", "18", "18 engineers", "a-09"), fact("engineers", "45", "45 engineers", "b-33"), fact("specifiable-backlog", "yes", "Our backlog of internal tools is specified clearly", "a-09")] },
-  "thistle-lane": { stage: "insufficient", product: null, facts: [
+  "juniper-grid": { stage: "qualified", product: HARNESS, facts: [fact("engineers", "18", "18 engineers", "a-09"), fact("engineers", "45", "45 engineers", "b-33"), fact("specifiable-backlog", "yes", "Our backlog of internal tools is specified clearly", "a-09")] },
+  "thistle-lane": { stage: "qualified", product: HARNESS, facts: [
     fact("specifiable-backlog", "yes", "a backlog of change requests that are written down clearly"), fact("planned-api-work", "yes", "We plan to connect our shop to a warehouse"),
     fact("openapi-description", "no", "We do not have an OpenAPI description of the shop yet")] },
-  "larkspur-dock": { stage: "qualified", product: AUDIT, facts: [
+  "larkspur-dock": { stage: "qualified", product: HARNESS, facts: [
     fact("engineers", "8", "with 8 engineers"), fact("planned-api-work", "yes", "We plan an integration with a payment provider"), fact("openapi-description", "yes", "our API has an OpenAPI 3.1 description"),
     fact("specifiable-backlog", "yes", "a backlog of internal tools that we can specify clearly")] },
 };

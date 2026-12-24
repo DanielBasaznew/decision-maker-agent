@@ -6,7 +6,7 @@ import { Memory } from "../memory/memory.ts";
 import { ReplyPayload } from "../memory/schema.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
-import { AGENT_WORKFLOW, type Workflow } from "./worker.ts";
+import { AGENT_WORKFLOW, REPLY, replyTask, type Workflow } from "./worker.ts";
 
 /** For events of the simulation, exactly as they were delivered. */
 export const MARKET_WORKFLOW = "market";
@@ -22,8 +22,6 @@ export const MARKET_SOURCE = "simhours";
 export type EventReader = (payload: unknown) => z.infer<typeof ReplyPayload>;
 
 const ATTEMPTS = 5;
-/** The trigger of the agent that answers prospects. Which agent that is stands in the registry. */
-const REPLY = "inbound_reply";
 
 export function marketWorkflow(store: Store, readers: Readonly<Record<string, EventReader>>): Workflow {
   return async ({ event }) => {
@@ -47,7 +45,7 @@ export function messageWorkflow(store: Store, registry: () => Registry): Workflo
       const memory = new Memory(store, current);
       memory.recordReply(source, eventId);
       new Discovery(memory).sync(prospect, runId);
-      store.queue.accept({ source: "runtime", eventId: `${REPLY}:${source}/${eventId}`, kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
+      store.queue.accept({ source: "runtime", eventId: replyTask({ source, eventId }), kind: "agent_task", payload: task }, { workflow: AGENT_WORKFLOW, maxAttempts: ATTEMPTS });
     };
   };
 }

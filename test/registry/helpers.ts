@@ -45,6 +45,7 @@ export class Fixture {
   discover(product: string, like: string): void {
     this.release("discovery_strategy.json", `Add ${product}`, (record) => {
       record.products.push({ ...record.products.find((entry: Loose) => entry.product === like), product });
+      record.first_choice.push(product);
     });
   }
 

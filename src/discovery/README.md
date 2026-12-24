@@ -14,21 +14,23 @@ flowchart TB
   C --> F["Code compares the facts with the criteria<br/>assess.ts"]
   F --> Q["Qualified: ready for Step 14"]
   F --> N["Insufficient or rejected, with the reasons"]
-  M["A message of the team"] --> P
+  M["A message of the team<br/>(read by the agent that answers it)"] --> C
 ```
 
 | Question | Who decides |
 | --- | --- |
-| What has to be known, and which answer fits | [discovery_strategy.json](../../registries/discovery_strategy.json), which quotes each criterion of the product records. **Its thresholds, signals and questions are a proposal that the owner has not confirmed yet** (`approved: null`). |
+| What has to be known, and which answer fits | [discovery_strategy.json](../../registries/discovery_strategy.json), which quotes each criterion of the product records and which the owner approved (`DEC-14`). |
 | What a text says | The research agent, for each fact with the words that show it |
 | Whether that is really written there | Code: the text belongs to this team, the quote stands in it word for word, and it states the number |
-| Whether the team fits, and which product is best | Code, from the current facts. The larger share of met criteria wins, then the product the goal needs more. |
+| Whether the team fits, and which product is best | Code, from the current facts. A required criterion that is known not to fit rejects a product; a preferred one, such as the team size, never does. Among products that fit, the preferred profile counts first, then how much of what an offer needs is known to fit, then the owner's `first_choice` with a free place. |
 | Who is researched first | Code: teams that answered, then those with signals for the product that lacks most pilots and qualified teams and has a free place |
 
 ## Rules
 
 - **Nothing is merged on half a match.** Only the same record, or the same domain with the same name, is the same team. Otherwise it is a possible duplicate, and nobody works on it until the owner says `same` or `different`.
 - **Every conclusion is worked out again** from the current entries, orders and records. `pipeline_history` records each change of stage and is read by nobody who decides.
+- **Research reads directories. The agent that answers a message records what it states**, so nobody reads the same message twice.
+- **A range or an unsure sentence ("maybe", "we might") shows nothing**, also when the quote leaves the doubt out.
 - **A task is named after the team, its texts and the list of facts.** Giving the same work twice starts nothing. A new text makes new work.
 - **What the team says itself outweighs a directory.** Two answers of equal weight that lead to different results are a conflict, until a later message settles it.
 - **Nothing is learned from a text that gives instructions or claims an approval.** The owner is told to look.
