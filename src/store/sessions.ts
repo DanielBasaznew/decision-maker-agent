@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { canonicalJson, fingerprint, type Clock } from "../util.ts";
 import type { Db } from "./db.ts";
 
@@ -71,7 +72,6 @@ export class Sessions {
    * No work may be running. A worker that still is cannot write any more, because its lease is gone.
    */
   open(next: NewSession, commit: () => void): SessionRow {
-    // The copy holds no token, not even a sealed one.
     this.#db.run("UPDATE sessions SET world_token = NULL WHERE state <> 'ended'");
     const archive = this.#db.get("SELECT 1 FROM inbound_events LIMIT 1") ? this.#copy() : null;
     return this.#db.tx(() => {
@@ -106,6 +106,10 @@ export class Sessions {
     for (let n = 2; existsSync(path); n++) path = join(dir, `${name}-${n}.db`);
     this.#db.run("VACUUM INTO ?", path);
     chmodSync(path, 0o600);
+    // The copy holds no token, not even a sealed one. The call that opens the next session is still unanswered here.
+    const copy = new DatabaseSync(path);
+    copy.exec("PRAGMA secure_delete = ON; DELETE FROM endpoint_messages WHERE sealed_item IS NOT NULL");
+    copy.close();
     return path;
   }
 

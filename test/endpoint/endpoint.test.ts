@@ -199,6 +199,18 @@ describe("sessions", () => {
     old.close();
   });
 
+  it("leave no token in the copy, also not the one of the call that opens the next session", async () => {
+    await call("start_session", start());
+    await call("deliver", event());
+    const item = start("run-2");
+    bench.reception.receive("relay", "m1", item, "start_session");
+    const sealed = bench.store.inbox.get("relay", "m1")!.sealed_item!;
+    await bench.reception.answer("relay", "m1", { tool: "start_session", args: item });
+    const [archive] = readdirSync(join(bench.dir, "sessions"));
+    const copy = readFileSync(join(bench.dir, "sessions", archive!));
+    assert.ok(copy.includes("evt-1") && !copy.includes(sealed) && !copy.includes(sealed.slice(-40)));
+  });
+
   it("take the lease away from work of the old one that does not end", async () => {
     let late: () => void = () => {};
     let result: unknown;
