@@ -1,0 +1,75 @@
+# Week 2 of 4, 2027-01-11 to 2027-01-18
+
+Written on 2027-01-18. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 10 of 6
+- signed pilots: 0 of 2
+
+## This week
+- answering teams: 7
+- first messages: 8
+- messages received: 51
+- messages sent: 73
+- opted out: 1
+- qualified calls: 4
+- signed pilots: 0
+
+## Forecasts and what came
+- week 1, first messages: expected 4, came 24 (+20)
+- week 1, answering teams: expected 2, came 17 (+15)
+- week 1, qualified calls: expected 1, came 6 (+5)
+- week 1, signed pilots: expected 0, came 0 (0)
+- week 2, first messages: expected 2, came 8 (+6)
+- week 2, answering teams: expected 1, came 7 (+6)
+- week 2, qualified calls: expected 1, came 4 (+3)
+- week 2, signed pilots: expected 0, came 0 (0)
+
+## Customers
+- teams: 3 closed, 7 insufficient, 25 qualified, 2 rejected
+- conversations: 5 agreed, 2 call booked, 2 contacted, 4 declined, 2 not contacted, 7 silent, 15 talking
+- wickerby-looms accepted delivery-harness; still missing: Would you need it to run in production without anybody supervising it?
+- alder-quay accepted delivery-harness; still missing: Could you give us a test environment without real customer data? Would somebody in your team review each release? What could your team spend on a first pilot, in US dollars?
+- tidewell-payments accepted spec-readiness-audit
+- quillon-press accepted delivery-harness; still missing: Would somebody in your team review each release? What could your team spend on a first pilot, in US dollars?
+- willet-stores accepted spec-readiness-audit
+- the offer of spec-readiness-audit to cinder-atlas ended on 2027-01-14
+- the offer of delivery-harness to copperline-kilns ended on 2027-01-15
+- the offer of delivery-harness to fennel-dispatch ended on 2027-01-11
+- the offer of delivery-harness to pellucid-maps ended on 2027-01-12
+- the offer of delivery-harness to redshank-systems ended on 2027-01-15
+
+## Orders
+- nothing
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 6, rejected 1, not answered in time 0
+- waiting: appr_7a2749c2ec9a50b1, message to rookery-labs, until 2027-01-19T08:00:00.000Z
+- waiting: appr_4f2227e1ebaa91ea, pilot order to tidewell-payments, until 2027-01-19T08:00:00.000Z
+- waiting: appr_020c82fda6e1f447, pilot order to willet-stores, until 2027-01-20T08:00:00.000Z
+
+## Your corrections, with your decisions before and after
+- conversation, prices (version 1, since 2027-01-12): rejected 1 of 15 before, 0 of 2 after
+
+## Work
+- 88 tasks ended, 0 failed, waiting for: 3 approval
+- 5 heartbeats, 3 of them without a model
+
+## Model use
+- all: 973 requests, 1266782 tokens, $0.0000
+- conversation: 873 requests, 1000896 tokens, $0.0000
+- lead: 38 requests, 46951 tokens, $0.0000
+- outreach: 42 requests, 148971 tokens, $0.0000
+- pilot: 4 requests, 8746 tokens, $0.0000
+- research: 16 requests, 61218 tokens, $0.0000
+- 2027-01-11: 51 requests, 252980 tokens, $0.0000
+- 2027-01-12: 34 requests, 200853 tokens, $0.0000
+- 2027-01-13: 35 requests, 202367 tokens, $0.0000
+- 2027-01-14: 24 requests, 165339 tokens, $0.0000
+- 2027-01-15: 785 requests, 166546 tokens, $0.0000
+- 2027-01-16: 24 requests, 161259 tokens, $0.0000
+- 2027-01-17: 20 requests, 117438 tokens, $0.0000
+

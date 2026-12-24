@@ -1,0 +1,85 @@
+# Week 4 of 4, 2027-01-25 to 2027-02-01
+
+Written on 2027-02-01. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 13 of 6
+- signed pilots: 5 of 2
+
+## This week
+- answering teams: 1
+- first messages: 0
+- messages received: 40
+- messages sent: 53
+- opted out: 0
+- qualified calls: 2
+- signed pilots: 2
+
+## Forecasts and what came
+- week 1, first messages: expected 4, came 24 (+20)
+- week 1, answering teams: expected 2, came 17 (+15)
+- week 1, qualified calls: expected 1, came 6 (+5)
+- week 1, signed pilots: expected 0, came 0 (0)
+- week 2, first messages: expected 2, came 8 (+6)
+- week 2, answering teams: expected 1, came 7 (+6)
+- week 2, qualified calls: expected 1, came 4 (+3)
+- week 2, signed pilots: expected 0, came 0 (0)
+- week 3, first messages: expected 1, came 3 (+2)
+- week 3, answering teams: expected 1, came 4 (+3)
+- week 3, qualified calls: expected 0, came 1 (+1)
+- week 3, signed pilots: expected 0, came 3 (+3)
+
+## Customers
+- teams: 3 closed, 10 insufficient, 24 qualified, 2 rejected
+- conversations: 10 agreed, 1 call booked, 6 declined, 2 not contacted, 11 silent, 9 talking
+- wickerby-looms accepted delivery-harness; still missing: Would you need it to run in production without anybody supervising it?; the customer accepted after the offer had expired on 2027-01-12T10:00:00.000Z
+- tidewell-payments accepted spec-readiness-audit
+- willet-stores accepted spec-readiness-audit
+- quillon-press accepted delivery-harness; the customer accepted after the offer had expired on 2027-01-11T16:00:00.000Z
+- alder-quay accepted delivery-harness
+- saffron-loom accepted spec-readiness-audit
+- rookery-labs accepted spec-readiness-audit
+- copperline-kilns accepted delivery-harness; still missing: Could you give us a test environment without real customer data? Would somebody in your team review each release? What could your team spend on a first pilot, in US dollars?; the customer accepted after the offer had expired on 2027-01-15T10:00:00.000Z
+- osprey-ledger accepted delivery-harness; the customer accepted after the offer had expired on 2027-01-20T10:00:00.000Z
+- sundial-crates accepted delivery-harness; still missing: Would a pilot need production secrets or real personal data?
+- the offer of delivery-harness to bramble-transit ended on 2027-01-18
+- the offer of spec-readiness-audit to cinder-atlas ended on 2027-01-14
+- the offer of delivery-harness to oakum-rigging ended on 2027-01-18
+- the offer of delivery-harness to pellucid-maps ended on 2027-01-12
+- the offer of delivery-harness to plover-energy ended on 2027-01-18
+- the offer of delivery-harness to redshank-systems ended on 2027-01-15
+- the offer of spec-readiness-audit to umbra-ticketing ended on 2027-01-20
+
+## Orders
+- f9f0e9b09752daf8ba90ffc0622a2403155bb98d, spec-readiness-audit for tidewell-payments: delivered
+- 6b4fe3c39d334363d5c8f2b563a1b22d49c6e441, spec-readiness-audit for willet-stores: delivered
+- 927423f8242e740e4f7151f4aced4a926d43ad05, delivery-harness for alder-quay: delivered
+- c5742b3c5b7145b83852095a8f40703df1de2959, spec-readiness-audit for saffron-loom: delivered
+- 9b67bbc57eee8e6dba2cb7b52a21911fd0ad867b, spec-readiness-audit for rookery-labs: delivered
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 8, rejected 1, not answered in time 0
+
+## Your corrections, with your decisions before and after
+- conversation, prices (version 1, since 2027-01-12): rejected 1 of 15 before, 0 of 9 after
+
+## Work
+- 58 tasks ended, 0 failed, waiting for: none
+- 7 heartbeats, 7 of them without a model
+
+## Model use
+- all: 140 requests, 911995 tokens, $0.0000
+- conversation: 104 requests, 807462 tokens, $0.0000
+- lead: 3 requests, 8611 tokens, $0.0000
+- outreach: 14 requests, 52702 tokens, $0.0000
+- pilot: 19 requests, 43220 tokens, $0.0000
+- 2027-01-25: 27 requests, 178427 tokens, $0.0000
+- 2027-01-26: 22 requests, 158601 tokens, $0.0000
+- 2027-01-27: 25 requests, 166794 tokens, $0.0000
+- 2027-01-28: 33 requests, 193874 tokens, $0.0000
+- 2027-01-29: 26 requests, 167178 tokens, $0.0000
+- 2027-01-30: 7 requests, 47121 tokens, $0.0000
+

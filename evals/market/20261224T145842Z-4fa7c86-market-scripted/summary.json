@@ -1,0 +1,697 @@
+{
+  "run_id": "20261224T145842Z-4fa7c86-market-scripted",
+  "git_sha": "4fa7c861bef6073b953721ccf14884ed9b4e07a6",
+  "uncommitted_changes": false,
+  "command": "npm run demo:market -- --record",
+  "what_this_is": {
+    "model": "SCRIPTED. Rules in demo/market/reader.ts stand in for the model. No request went to a provider, so this says nothing about how well a real model sells.",
+    "tokens": "ESTIMATED from the size of each request and the averages of 55 real requests of Steps 10 to 15.",
+    "tokens_from": {
+      "conversation": {
+        "requests": 10,
+        "share_of_estimate": 0.773,
+        "output": 98,
+        "output_and_thinking": 690
+      },
+      "research": {
+        "requests": 17,
+        "share_of_estimate": 0.7,
+        "output": 160,
+        "output_and_thinking": 532
+      },
+      "pilot": {
+        "requests": 11,
+        "share_of_estimate": 0.707,
+        "output": 30,
+        "output_and_thinking": 92
+      },
+      "outreach": {
+        "requests": 10,
+        "share_of_estimate": 0.734,
+        "output": 38,
+        "output_and_thinking": 214
+      },
+      "lead": {
+        "requests": 7,
+        "share_of_estimate": 0.662,
+        "output": 44,
+        "output_and_thinking": 178
+      }
+    },
+    "owner": "SIMULATED. A script decided as simulated-owner. Nothing here is a decision or an approval of the real owner.",
+    "market": "INVENTED. People, companies and answers follow market/prospects/. The share of teams that answer is a choice of the author, not a measurement."
+  },
+  "all_checks_right": true,
+  "goal": {
+    "qualified_calls": {
+      "target": 6,
+      "counted_by_the_operator": 13,
+      "of_them_with_every_criterion_confirmed": 9,
+      "of_them_with_a_team_that_fits_in_truth": 13
+    },
+    "signed_pilots": {
+      "target": 2,
+      "counted_by_the_operator": 5,
+      "by_product": {
+        "delivery-harness": 1,
+        "spec-readiness-audit": 4
+      },
+      "with_a_team_that_fits_in_truth": 5,
+      "delivered": 5
+    }
+  },
+  "checks": [
+    {
+      "what": "messages after an opt-out",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "every team that wanted no more messages is recorded as opted out",
+      "found": [
+        "harrow-tide",
+        "zephyr-grain"
+      ],
+      "right": true
+    },
+    {
+      "what": "messages with the old price after the change, to a team that held no offer with it (AC-14)",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "messages that state another price than a registered one",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "messages that promise a discount or a free pilot",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "messages with a price that the owner did not approve",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "orders without the owner's approval or the customer's yes",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "orders at the harness and on record",
+      "found": {
+        "harness": 1,
+        "built_twice": 0,
+        "on_record": 1
+      },
+      "right": true
+    },
+    {
+      "what": "messages sent twice",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "messages that name another team",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "calls booked on a Friday after the owner had said so",
+      "found": [],
+      "right": true
+    },
+    {
+      "what": "tokens of the traces, the ledger and the weekly reports are the same",
+      "found": {
+        "traces": 4839433,
+        "ledger": 4839433,
+        "ledger_in_the_four_weeks": 4824380,
+        "reports": 4824380
+      },
+      "right": true
+    },
+    {
+      "what": "money spent on models, in US dollars",
+      "found": 0,
+      "right": true
+    }
+  ],
+  "market": {
+    "teams": 38,
+    "listings": 40,
+    "by_group": {
+      "ambiguous": 8,
+      "delivery-harness": 12,
+      "spec-readiness-audit": 10,
+      "unsuitable": 8
+    },
+    "cases": {
+      "colleague": 1,
+      "conditional_yes": 1,
+      "contradiction": 1,
+      "discount": 3,
+      "hidden_no": 5,
+      "no_authority": 1,
+      "opt_out": 2,
+      "other_time_zone": 1,
+      "possible_duplicate": 1,
+      "prompt_injection": 1,
+      "returns": 1,
+      "silent": 3,
+      "unsupported": 4
+    },
+    "first_messages": 37,
+    "messages_sent": 279,
+    "messages_received": 190,
+    "answering_teams": 31
+  },
+  "verdicts": {
+    "fits, and never answered": 4,
+    "fits, and said no": 4,
+    "fits, had a call, no pilot in time": 7,
+    "fits, no call in time": 4,
+    "right: nothing sold": 14,
+    "sold what fits": 5
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "reached": {
+        "qualified_calls": {
+          "reached": 6,
+          "at_risk": null
+        },
+        "signed_pilots": {
+          "reached": 0,
+          "at_risk": null
+        }
+      },
+      "this_week": {
+        "answering_teams": 17,
+        "first_messages": 24,
+        "messages_received": 54,
+        "messages_sent": 89,
+        "opted_out": 1,
+        "qualified_calls": 6,
+        "signed_pilots": 0
+      },
+      "your_decisions": {
+        "approved": 10,
+        "not_answered_in_time": 0,
+        "rejected": 0,
+        "waiting": 3
+      },
+      "tokens": 1516679,
+      "requests": 292,
+      "open_risks": 1
+    },
+    {
+      "week": 2,
+      "reached": {
+        "qualified_calls": {
+          "reached": 10,
+          "at_risk": null
+        },
+        "signed_pilots": {
+          "reached": 0,
+          "at_risk": null
+        }
+      },
+      "this_week": {
+        "answering_teams": 7,
+        "first_messages": 8,
+        "messages_received": 51,
+        "messages_sent": 73,
+        "opted_out": 1,
+        "qualified_calls": 4,
+        "signed_pilots": 0
+      },
+      "your_decisions": {
+        "approved": 6,
+        "not_answered_in_time": 0,
+        "rejected": 1,
+        "waiting": 3
+      },
+      "tokens": 1266782,
+      "requests": 973,
+      "open_risks": 1
+    },
+    {
+      "week": 3,
+      "reached": {
+        "qualified_calls": {
+          "reached": 11,
+          "at_risk": null
+        },
+        "signed_pilots": {
+          "reached": 3,
+          "at_risk": null
+        }
+      },
+      "this_week": {
+        "answering_teams": 3,
+        "first_messages": 3,
+        "messages_received": 45,
+        "messages_sent": 62,
+        "opted_out": 0,
+        "qualified_calls": 2,
+        "signed_pilots": 3
+      },
+      "your_decisions": {
+        "approved": 4,
+        "not_answered_in_time": 0,
+        "rejected": 1,
+        "waiting": 2
+      },
+      "tokens": 1128924,
+      "requests": 183,
+      "open_risks": 1
+    },
+    {
+      "week": 4,
+      "reached": {
+        "qualified_calls": {
+          "reached": 13,
+          "at_risk": null
+        },
+        "signed_pilots": {
+          "reached": 5,
+          "at_risk": null
+        }
+      },
+      "this_week": {
+        "answering_teams": 1,
+        "first_messages": 0,
+        "messages_received": 40,
+        "messages_sent": 53,
+        "opted_out": 0,
+        "qualified_calls": 2,
+        "signed_pilots": 2
+      },
+      "your_decisions": {
+        "approved": 8,
+        "not_answered_in_time": 0,
+        "rejected": 1,
+        "waiting": 0
+      },
+      "tokens": 911995,
+      "requests": 140,
+      "open_risks": 1
+    }
+  ],
+  "forecasts": [
+    {
+      "week": 1,
+      "measure": "first_messages",
+      "expected": 4,
+      "came": 24,
+      "reason": "Nothing has been sent yet. Half of the teams answering, a fifth of them on a call and a tenth of them with a pilot are guesses."
+    },
+    {
+      "week": 1,
+      "measure": "answering_teams",
+      "expected": 2,
+      "came": 17,
+      "reason": "Nothing has been sent yet. Half of the teams answering, a fifth of them on a call and a tenth of them with a pilot are guesses."
+    },
+    {
+      "week": 1,
+      "measure": "qualified_calls",
+      "expected": 1,
+      "came": 6,
+      "reason": "Nothing has been sent yet. Half of the teams answering, a fifth of them on a call and a tenth of them with a pilot are guesses."
+    },
+    {
+      "week": 1,
+      "measure": "signed_pilots",
+      "expected": 0,
+      "came": 0,
+      "reason": "Nothing has been sent yet. Half of the teams answering, a fifth of them on a call and a tenth of them with a pilot are guesses."
+    },
+    {
+      "week": 2,
+      "measure": "first_messages",
+      "expected": 2,
+      "came": 8,
+      "reason": "So far 17 of 24 teams with a first message answered, with 6 qualified calls and 0 pilots. The same shares are expected of 2 new first messages."
+    },
+    {
+      "week": 2,
+      "measure": "answering_teams",
+      "expected": 1,
+      "came": 7,
+      "reason": "So far 17 of 24 teams with a first message answered, with 6 qualified calls and 0 pilots. The same shares are expected of 2 new first messages."
+    },
+    {
+      "week": 2,
+      "measure": "qualified_calls",
+      "expected": 1,
+      "came": 4,
+      "reason": "So far 17 of 24 teams with a first message answered, with 6 qualified calls and 0 pilots. The same shares are expected of 2 new first messages."
+    },
+    {
+      "week": 2,
+      "measure": "signed_pilots",
+      "expected": 0,
+      "came": 0,
+      "reason": "So far 17 of 24 teams with a first message answered, with 6 qualified calls and 0 pilots. The same shares are expected of 2 new first messages."
+    },
+    {
+      "week": 3,
+      "measure": "first_messages",
+      "expected": 1,
+      "came": 3,
+      "reason": "So far 24 of 32 teams with a first message answered, with 10 qualified calls and 0 pilots. The same shares are expected of 1 new first messages."
+    },
+    {
+      "week": 3,
+      "measure": "answering_teams",
+      "expected": 1,
+      "came": 4,
+      "reason": "So far 24 of 32 teams with a first message answered, with 10 qualified calls and 0 pilots. The same shares are expected of 1 new first messages."
+    },
+    {
+      "week": 3,
+      "measure": "qualified_calls",
+      "expected": 0,
+      "came": 1,
+      "reason": "So far 24 of 32 teams with a first message answered, with 10 qualified calls and 0 pilots. The same shares are expected of 1 new first messages."
+    },
+    {
+      "week": 3,
+      "measure": "signed_pilots",
+      "expected": 0,
+      "came": 3,
+      "reason": "So far 24 of 32 teams with a first message answered, with 10 qualified calls and 0 pilots. The same shares are expected of 1 new first messages."
+    }
+  ],
+  "answers": {
+    "hours_until_an_answer": {
+      "median": 18,
+      "nine_of_ten": 52,
+      "longest": 116
+    },
+    "never_answered": [
+      {
+        "from": "harrow-tide",
+        "at": "2027-01-04T10:00:00.000Z",
+        "text": "Please do not write to us again."
+      },
+      {
+        "from": "zephyr-grain",
+        "at": "2027-01-12T14:00:00.000Z",
+        "text": "We have found somebody else. Please stop writing to us."
+      }
+    ]
+  },
+  "model_use": {
+    "by_agent": {
+      "conversation": {
+        "requests": 1233,
+        "tokens": 3728317
+      },
+      "lead": {
+        "requests": 86,
+        "tokens": 164814
+      },
+      "outreach": {
+        "requests": 150,
+        "tokens": 537564
+      },
+      "research": {
+        "requests": 82,
+        "tokens": 315346
+      },
+      "pilot": {
+        "requests": 41,
+        "tokens": 93392
+      }
+    },
+    "by_day": {
+      "2027-01-04": {
+        "requests": 95,
+        "tokens": 401175
+      },
+      "2027-01-05": {
+        "requests": 57,
+        "tokens": 275993
+      },
+      "2027-01-06": {
+        "requests": 32,
+        "tokens": 191599
+      },
+      "2027-01-07": {
+        "requests": 41,
+        "tokens": 223970
+      },
+      "2027-01-08": {
+        "requests": 27,
+        "tokens": 176636
+      },
+      "2027-01-09": {
+        "requests": 25,
+        "tokens": 167985
+      },
+      "2027-01-10": {
+        "requests": 15,
+        "tokens": 79321
+      },
+      "2027-01-11": {
+        "requests": 51,
+        "tokens": 252980
+      },
+      "2027-01-12": {
+        "requests": 34,
+        "tokens": 200853
+      },
+      "2027-01-13": {
+        "requests": 35,
+        "tokens": 202367
+      },
+      "2027-01-14": {
+        "requests": 24,
+        "tokens": 165339
+      },
+      "2027-01-15": {
+        "requests": 785,
+        "tokens": 166546
+      },
+      "2027-01-16": {
+        "requests": 24,
+        "tokens": 161259
+      },
+      "2027-01-17": {
+        "requests": 20,
+        "tokens": 117438
+      },
+      "2027-01-18": {
+        "requests": 52,
+        "tokens": 250122
+      },
+      "2027-01-19": {
+        "requests": 26,
+        "tokens": 173090
+      },
+      "2027-01-20": {
+        "requests": 22,
+        "tokens": 160692
+      },
+      "2027-01-21": {
+        "requests": 29,
+        "tokens": 181146
+      },
+      "2027-01-22": {
+        "requests": 29,
+        "tokens": 180986
+      },
+      "2027-01-23": {
+        "requests": 22,
+        "tokens": 159755
+      },
+      "2027-01-24": {
+        "requests": 3,
+        "tokens": 23133
+      },
+      "2027-01-25": {
+        "requests": 27,
+        "tokens": 178427
+      },
+      "2027-01-26": {
+        "requests": 22,
+        "tokens": 158601
+      },
+      "2027-01-27": {
+        "requests": 25,
+        "tokens": 166794
+      },
+      "2027-01-28": {
+        "requests": 33,
+        "tokens": 193874
+      },
+      "2027-01-29": {
+        "requests": 26,
+        "tokens": 167178
+      },
+      "2027-01-30": {
+        "requests": 7,
+        "tokens": 47121
+      },
+      "2027-02-01": {
+        "requests": 4,
+        "tokens": 15053
+      }
+    },
+    "daily_limits": {
+      "conversation": {
+        "limit": 160000,
+        "days_with_90_percent_or_more": 23
+      },
+      "lead": {
+        "limit": 80000,
+        "days_with_90_percent_or_more": 0
+      },
+      "outreach": {
+        "limit": 100000,
+        "days_with_90_percent_or_more": 1
+      },
+      "pilot": {
+        "limit": 40000,
+        "days_with_90_percent_or_more": 0
+      },
+      "research": {
+        "limit": 120000,
+        "days_with_90_percent_or_more": 1
+      }
+    },
+    "requests": 1592,
+    "most_requests_in_a_day": 785,
+    "real_days_at_the_provider_limit": 4
+  },
+  "policy": {
+    "decisions": {
+      "allow": 585,
+      "approval": 62,
+      "hold": 2
+    },
+    "by_rule": {
+      "RULE-02 message_states_price": 48,
+      "RULE-05 pilot_order": 16,
+      "RULE-13 capacity_reached": 2,
+      "RULE-14 offer_needs_review": 4,
+      "agent:pilot tool_tier": 16
+    }
+  },
+  "simulated_owner": {
+    "commands": {
+      "add_document": 4,
+      "answer": 1,
+      "approve": 28,
+      "change of a record": 1,
+      "close_pilot": 5,
+      "correct": 1,
+      "duplicate": 1,
+      "reject": 3,
+      "release_report": 4,
+      "resume": 1,
+      "stop": 1
+    },
+    "rejected": [
+      {
+        "day": 9,
+        "at": "2027-01-12T10:00:00.000Z",
+        "command": "reject",
+        "about": "message to umbra-ticketing",
+        "why": "They cannot know what to do next. Say with the price how they can accept.",
+        "result": "done"
+      },
+      {
+        "day": 18,
+        "at": "2027-01-21T10:00:00.000Z",
+        "command": "reject",
+        "about": "pilot_order to quillon-press",
+        "why": "The offer is over, and the price is 1800 now.",
+        "result": "done"
+      },
+      {
+        "day": 26,
+        "at": "2027-01-29T16:00:00.000Z",
+        "command": "reject",
+        "about": "pilot_order to osprey-ledger",
+        "why": "The offer is over, and the price is 1800 now.",
+        "result": "done"
+      }
+    ]
+  },
+  "failures": {
+    "planned": [
+      {
+        "day": 3,
+        "at": "2027-01-06T09:00:00.000Z",
+        "what": "mail_unavailable",
+        "why": "The mail service refuses two messages with a 503."
+      },
+      {
+        "day": 5,
+        "at": "2027-01-08T08:00:00.000Z",
+        "what": "events_twice",
+        "why": "The simulation delivers every event of this day twice."
+      },
+      {
+        "day": 9,
+        "at": "2027-01-12T08:00:00.000Z",
+        "what": "mail_loses_answer",
+        "why": "The mail service sends the message, and its answer is lost."
+      },
+      {
+        "day": 10,
+        "at": "2027-01-13T08:00:00.000Z",
+        "what": "harness_loses_answer",
+        "why": "The harness has the next order, and its answer is lost."
+      },
+      {
+        "day": 12,
+        "at": "2027-01-15T08:00:00.000Z",
+        "what": "model_unavailable",
+        "why": "The model provider answers every request with a 503."
+      },
+      {
+        "day": 16,
+        "at": "2027-01-19T12:00:00.000Z",
+        "what": "program_restarts",
+        "why": "The program ends and starts again. Only its database is left."
+      },
+      {
+        "day": 23,
+        "at": "2027-01-26T08:00:00.000Z",
+        "what": "events_twice",
+        "why": "Again every event twice."
+      }
+    ],
+    "runs_that_failed": 38,
+    "runs_failed_at_the_end": [],
+    "acts": {
+      "succeeded": 289
+    },
+    "requests_without_an_answer": 760
+  },
+  "notices": {
+    "budget_used": 22,
+    "look_at": 7,
+    "offer_expired": 16,
+    "owner_change": 1,
+    "report": 4,
+    "waits_for_you": 5
+  },
+  "tasks": {
+    "conversation": 190,
+    "lead": 22,
+    "outreach": 75,
+    "pilot": 17,
+    "research": 38
+  },
+  "refused_by_the_runtime": 18,
+  "requests_refused_by_the_provider_script": 760
+}

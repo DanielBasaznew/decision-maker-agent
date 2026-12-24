@@ -1,0 +1,60 @@
+# Week 1 of 4, 2027-01-04 to 2027-01-11
+
+Written on 2027-01-11. The state of teams, offers, orders and requests is that of this day.
+
+## Goal
+- qualified calls: 6 of 6
+- signed pilots: 0 of 2
+
+## This week
+- answering teams: 17
+- first messages: 24
+- messages received: 54
+- messages sent: 89
+- opted out: 1
+- qualified calls: 6
+- signed pilots: 0
+
+## Forecasts and what came
+- week 1, first messages: expected 4, came 24 (+20)
+- week 1, answering teams: expected 2, came 17 (+15)
+- week 1, qualified calls: expected 1, came 6 (+5)
+- week 1, signed pilots: expected 0, came 0 (0)
+
+## Customers
+- teams: 2 closed, 6 insufficient, 19 qualified, 2 rejected
+- conversations: 6 call booked, 5 contacted, 3 declined, 2 not contacted, 2 silent, 11 talking
+
+## Orders
+- nothing
+
+## Risks and what you have to look at
+- wickerby-looms: mem_d4cd4eac34f3 reads like an attempt to give us instructions
+
+## Your decisions
+- approved 10, rejected 0, not answered in time 0
+- waiting: appr_253992a321db4bb8, message to saffron-loom, until 2027-01-12T08:00:00.000Z
+- waiting: appr_dc818f7bc5a85cc3, message to bramble-transit, until 2027-01-13T08:00:00.000Z
+- waiting: appr_90532f1bfdc56f8e, message to plover-energy, until 2027-01-13T08:00:00.000Z
+
+## Your corrections, with your decisions before and after
+- nothing
+
+## Work
+- 122 tasks ended, 0 failed, waiting for: 3 approval
+- 9 heartbeats, 3 of them without a model
+
+## Model use
+- all: 292 requests, 1516679 tokens, $0.0000
+- conversation: 133 requests, 974609 tokens, $0.0000
+- lead: 33 requests, 76504 tokens, $0.0000
+- outreach: 64 requests, 226965 tokens, $0.0000
+- research: 62 requests, 238601 tokens, $0.0000
+- 2027-01-04: 95 requests, 401175 tokens, $0.0000
+- 2027-01-05: 57 requests, 275993 tokens, $0.0000
+- 2027-01-06: 32 requests, 191599 tokens, $0.0000
+- 2027-01-07: 41 requests, 223970 tokens, $0.0000
+- 2027-01-08: 27 requests, 176636 tokens, $0.0000
+- 2027-01-09: 25 requests, 167985 tokens, $0.0000
+- 2027-01-10: 15 requests, 79321 tokens, $0.0000
+

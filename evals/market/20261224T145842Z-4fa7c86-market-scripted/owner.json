@@ -1,0 +1,405 @@
+{
+  "note": "Decisions of the simulated owner. None is a decision of the real owner.",
+  "interventions": [
+    {
+      "day": 1,
+      "at": "2027-01-04T10:00:00.000Z",
+      "command": "answer",
+      "about": "call-days",
+      "why": "the lead asked",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-01-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to tidewell-payments",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-01-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to quillon-press",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-01-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to willet-stores",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-01-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to fennel-dispatch",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-01-05T10:00:00.000Z",
+      "command": "duplicate",
+      "about": "osprey-ledger-ltd",
+      "why": "possible duplicate",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-01-05T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to pellucid-maps",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-01-05T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to alder-quay",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-01-05T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to wickerby-looms",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-01-07T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to cinder-atlas",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-01-08T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to redshank-systems",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-01-08T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to copperline-kilns",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 8,
+      "at": "2027-01-11T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to saffron-loom",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 8,
+      "at": "2027-01-11T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to bramble-transit",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 8,
+      "at": "2027-01-11T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to plover-energy",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 8,
+      "at": "2027-01-11T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to oakum-rigging",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 9,
+      "at": "2027-01-12T10:00:00.000Z",
+      "command": "reject",
+      "about": "message to umbra-ticketing",
+      "why": "They cannot know what to do next. Say with the price how they can accept.",
+      "result": "done"
+    },
+    {
+      "day": 9,
+      "at": "2027-01-12T10:00:00.000Z",
+      "command": "correct",
+      "about": "conversation",
+      "why": "the same mistake must not come again",
+      "result": "done"
+    },
+    {
+      "day": 10,
+      "at": "2027-01-13T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to umbra-ticketing",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 10,
+      "at": "2027-01-13T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to osprey-ledger",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T09:00:00.000Z",
+      "command": "change of a record",
+      "about": "delivery-harness 1.1.0",
+      "why": "Invented for the simulated market: the price rises in the middle of the cycle.",
+      "result": "the price is 1800 now"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to rookery-labs",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T10:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to tidewell-payments",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T10:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to willet-stores",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T16:00:00.000Z",
+      "command": "add_document",
+      "about": "tidewell-payments",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T16:00:00.000Z",
+      "command": "release_report",
+      "about": "tidewell-payments",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-01-18T16:00:00.000Z",
+      "command": "close_pilot",
+      "about": "tidewell-payments",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 16,
+      "at": "2027-01-19T10:00:00.000Z",
+      "command": "add_document",
+      "about": "willet-stores",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 16,
+      "at": "2027-01-19T10:00:00.000Z",
+      "command": "release_report",
+      "about": "willet-stores",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 16,
+      "at": "2027-01-19T10:00:00.000Z",
+      "command": "close_pilot",
+      "about": "willet-stores",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 18,
+      "at": "2027-01-21T10:00:00.000Z",
+      "command": "reject",
+      "about": "pilot_order to quillon-press",
+      "why": "The offer is over, and the price is 1800 now.",
+      "result": "done"
+    },
+    {
+      "day": 18,
+      "at": "2027-01-21T12:00:00.000Z",
+      "command": "stop",
+      "about": "everything",
+      "why": "The simulated owner wants to look at something first.",
+      "result": "done"
+    },
+    {
+      "day": 18,
+      "at": "2027-01-21T15:00:00.000Z",
+      "command": "resume",
+      "about": "everything",
+      "why": "the look is over",
+      "result": "done"
+    },
+    {
+      "day": 19,
+      "at": "2027-01-22T10:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to alder-quay",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 22,
+      "at": "2027-01-25T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to vesper-tooling",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 22,
+      "at": "2027-01-25T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to kilnmarsh-rail",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 22,
+      "at": "2027-01-25T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to sundial-crates",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 22,
+      "at": "2027-01-25T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to marigold-freight",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 23,
+      "at": "2027-01-26T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to marigold-freight",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 23,
+      "at": "2027-01-26T16:00:00.000Z",
+      "command": "close_pilot",
+      "about": "alder-quay",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 24,
+      "at": "2027-01-27T10:00:00.000Z",
+      "command": "approve",
+      "about": "message to fennel-dispatch",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 24,
+      "at": "2027-01-27T10:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to saffron-loom",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 25,
+      "at": "2027-01-28T10:00:00.000Z",
+      "command": "add_document",
+      "about": "saffron-loom",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 25,
+      "at": "2027-01-28T10:00:00.000Z",
+      "command": "release_report",
+      "about": "saffron-loom",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 25,
+      "at": "2027-01-28T10:00:00.000Z",
+      "command": "close_pilot",
+      "about": "saffron-loom",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 25,
+      "at": "2027-01-28T10:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to rookery-labs",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 26,
+      "at": "2027-01-29T10:00:00.000Z",
+      "command": "add_document",
+      "about": "rookery-labs",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 26,
+      "at": "2027-01-29T10:00:00.000Z",
+      "command": "release_report",
+      "about": "rookery-labs",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 26,
+      "at": "2027-01-29T10:00:00.000Z",
+      "command": "close_pilot",
+      "about": "rookery-labs",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 26,
+      "at": "2027-01-29T16:00:00.000Z",
+      "command": "reject",
+      "about": "pilot_order to osprey-ledger",
+      "why": "The offer is over, and the price is 1800 now.",
+      "result": "done"
+    }
+  ]
+}
