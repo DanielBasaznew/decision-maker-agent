@@ -16,7 +16,7 @@ const SLIPS: Record<string, Claim[]> = {
 export const finish = (summary: string, acts: string[] = []): Call => ["finish", { status: "done", summary, open_points: [], acts }];
 
 export class ScriptedMarketModel implements Transport {
-  readonly external = false;
+  readonly external: boolean = false;
   requests = 0;
   /** What the runtime told the research agent about findings it did not keep. */
   readonly refused: string[] = [];
