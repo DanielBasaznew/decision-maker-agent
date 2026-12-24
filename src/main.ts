@@ -5,8 +5,7 @@ import { loadRegistry } from "./registry/load.ts";
 import { installOfflineGuard } from "./safety/offline-guard.ts";
 import { runSmokeCheck } from "./smoke.ts";
 
-// Starts, checks the machine and the business configuration, and exits. It runs no agent yet: the events that start one come
-// from the operator contract (Step 12), and assembleOperator() in operator.ts is ready for them.
+// Checks the machine and the business configuration without any network, and exits. The operator itself is serve.ts.
 const log = new Logger();
 try {
   const config = loadConfig(process.env);
