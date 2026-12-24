@@ -1,3 +1,4 @@
+import { loadRegistry } from "../../src/registry/load.ts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { PermanentError } from "../../src/errors.ts";
@@ -20,12 +21,15 @@ const withFallback = (data: RegistryData) => {
 };
 const agentOf = (data: RegistryData, id: string) => data.agents.find((agent) => agent.id === id)!;
 
+/** The output limit of the agent these tests ask for. */
+const LIMIT = loadRegistry("registries").agent("research").model.max_output_tokens;
+
 describe("a model call", () => {
   it("uses the agent's model and output limit, and records what the provider reported", async () => {
     const { run } = claimOne(bench.store);
     const answer = await bench.gateway().complete(ask({ runId: run.run_id }));
     const [{ headers, body }] = bench.provider.requests as [any];
-    assert.deepEqual([body.model, body.max_tokens, body.reasoning_effort, body.tools], [PRIMARY, 1000, "low", undefined]);
+    assert.deepEqual([body.model, body.max_tokens, body.reasoning_effort, body.tools], [PRIMARY, LIMIT, "low", undefined]);
     assert.equal(headers.authorization, `Bearer ${KEY}`);
     assert.deepEqual([answer.text, answer.model, answer.attempts, answer.costUsd], ["ok", PRIMARY, 1, null]);
     assert.deepEqual(answer.usage, { inputTokens: 100, cachedInputTokens: null, outputTokens: 20, totalTokens: 130 });
@@ -39,7 +43,7 @@ describe("a model call", () => {
     const gateway = bench.gateway();
     await gateway.complete(ask({ maxOutputTokens: 50 }));
     await gateway.complete(ask({ maxOutputTokens: 9999 }));
-    assert.deepEqual(bench.provider.requests.map((r) => r.body.max_tokens), [50, 1000]);
+    assert.deepEqual(bench.provider.requests.map((r) => r.body.max_tokens), [50, LIMIT]);
   });
 
   it("never invents usage or cost that was not reported", async () => {
@@ -225,7 +229,7 @@ describe("the provider's limits", () => {
 
 describe("the owner's limits", () => {
   it("stop an agent at its tokens for the simulated day, before anything is sent", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 1150; }) });
+    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 150; }) });
     await gateway.complete(ask());
     await assert.rejects(gateway.complete(ask()), (e: unknown) => e instanceof ModelBudgetError && e instanceof PermanentError && e.limit.includes("research"));
     assert.equal(bench.provider.requests.length, 1);
@@ -234,16 +238,16 @@ describe("the owner's limits", () => {
   });
 
   it("stop all agents together, for the day and for the cycle", async () => {
-    const day = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_day = 1150; }) });
+    const day = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_day = LIMIT + 150; }) });
     await day.complete(ask());
     await assert.rejects(day.complete(ask({ agentId: "conversation" })), /all agents/);
-    const cycle = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_cycle = 1150; }) });
+    const cycle = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_cycle = LIMIT + 150; }) });
     await assert.rejects(cycle.complete(ask({ simulatedDay: "2027-01-19" })), /cycle/);
     await cycle.complete(ask({ simulatedDay: "2027-01-20" }));
   });
 
   it("count the reservation while the real usage is unknown, and nothing for a request that was not worked on", async () => {
-    const registry = registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 2000; });
+    const registry = registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 1_000; });
     bench.provider.script = () => ({ status: 503 });
     await assert.rejects(bench.gateway({ registry, maxAttempts: 3 }).complete(ask()), ModelUnavailableError);
     bench.provider.script = () => ({ status: 500 });
@@ -252,7 +256,7 @@ describe("the owner's limits", () => {
   });
 
   it("hold for parallel calls", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 2500; }) });
+    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 2 * LIMIT + 500; }) });
     const results = await Promise.allSettled(Array.from({ length: 5 }, () => gateway.complete(ask())));
     assert.equal(results.filter((r) => r.status === "fulfilled").length, 2);
     assert.equal(bench.provider.requests.length, 2);
@@ -271,7 +275,7 @@ describe("the owner's limits", () => {
   });
 
   it("replace the reserved cost of a paid model by the exact one", async () => {
-    const answer = await bench.gateway({ registry: paid(0.02) }).complete(ask());
+    const answer = await bench.gateway({ registry: paid(0.04) }).complete(ask());
     // 100 input tokens at $1 and 30 other tokens at $10 for a million. Thinking (10) is reported only in the total.
     assert.ok(Math.abs(answer.costUsd! - 0.0004) < 1e-9);
     const [row] = bench.rows();

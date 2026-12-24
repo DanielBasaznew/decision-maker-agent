@@ -113,8 +113,8 @@ describe("work that was in flight", () => {
     const [act] = bench.ledger();
     assert.equal(act!.state, "uncertain");
     assert.deepEqual(operator.desk.status().unclear.map(({ action, state }) => [action, state]), [[act!.action_id, "uncertain"]]);
-    assert.equal((await operator.desk.lookUp(act!.action_id, bench.service)).state, "succeeded");
-    await assert.rejects(operator.desk.lookUp(act!.action_id, bench.service), /has no open result/);
+    assert.equal((await operator.desk.lookUp(act!.action_id, bench.channel)).state, "succeeded");
+    await assert.rejects(operator.desk.lookUp(act!.action_id, bench.channel), /has no open result/);
     assert.equal(bench.service.calls, 1);
     resume(id);
     assert.equal(await operator.runNext(), "succeeded");
@@ -127,7 +127,7 @@ describe("work that was in flight", () => {
     assert.equal(await operator.runNext(), "queued");
     const id = stop();
     const [act] = bench.ledger();
-    assert.equal((await operator.desk.lookUp(act!.action_id, bench.service)).state, "pending");
+    assert.equal((await operator.desk.lookUp(act!.action_id, bench.channel)).state, "pending");
     resume(id);
     bench.scenario.now += 73 * 3_600_000;
     bench.scenario.ahead += 60_000;

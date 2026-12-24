@@ -82,7 +82,7 @@ const executor = new AgentExecutor({
   actions: new ActionRunner(store, { authorize: () => { if (crash === "before_dispatch") die(); }, sendTimeoutMs: 5000 }),
 });
 const worker = task.ownerKey
-  ? assembleOperator({ store, registry: () => loadRegistry("registries"), tools, sandbox: ["delivery"], transport, ownerKey: task.ownerKey, log: silent, worker: options })
+  ? assembleOperator({ store, registry: () => loadRegistry("registries"), tools, sandbox: ["delivery", "factory-contract-v1"], transport, ownerKey: task.ownerKey, log: silent, worker: options })
   : new Worker({ store, workflows: { [AGENT_WORKFLOW]: executor.workflow }, log: silent, ...options });
 for (const deadline = Date.now() + 15_000; Date.now() < deadline;) {
   const ended = await worker.runNext();

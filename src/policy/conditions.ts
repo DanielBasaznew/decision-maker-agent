@@ -7,7 +7,9 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent, Owner } from "../registry/schema.ts";
 import type { ActBasis, ActionKind, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
+import { canonicalJson } from "../util.ts";
 import { agreedTerms, heldOffers, heldPassages, type Terms } from "./offers.ts";
+import { orderFor } from "./order.ts";
 import { contactsIn, mentions, readText, repeats, wordingHash, type Reading } from "./text.ts";
 
 /** One act as it would be sent, or one use of an internal tool. Everything comes from our records or was checked against them. */
@@ -22,8 +24,11 @@ export interface Act {
   basis: ActBasis;
 }
 
+/** Everything a delivery starts from. orderFor() makes it, and the owner approves it word for word. */
 export const PilotOrder = z.strictObject({
-  product: z.string(), version: z.string(), price: z.strictObject({ currency: z.string(), amount: z.number() }), work: z.string(), agreed_on: z.string(),
+  customer: z.string(), product: z.string(), version: z.string(), price: z.strictObject({ currency: z.string(), amount: z.number() }), work: z.string(), agreed_on: z.string(),
+  /** What the product has to know about the customer, with their answers. */
+  requirements: z.array(z.strictObject({ fact: z.string(), question: z.string(), answer: z.string() })),
 });
 
 /** The exact content of each kind of act. Anything else is refused. */
@@ -206,7 +211,7 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
     return facts.store.approvals.allowsWording(hash, facts.act.id) ? none : found(`${wording.length} sentence(s) have a wording that the owner has not approved`, `wording ${hash.slice(0, 12)}`);
   } },
 
-  customer_agreement_missing: { authority: "rule_exception", reads: ORDER, check: ({ act, order, agreement }) => {
+  customer_agreement_missing: { authority: "rule_exception", reads: ORDER, check: ({ act, order, agreement, memory }) => {
     if (!agreement) return found(`there is no single confirmed agreement of this customer for ${order.product}`);
     const { id, value } = agreement.specification;
     const evidence = [id, `event ${agreement.event.source}/${agreement.event.eventId}`];
@@ -215,7 +220,9 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
     if (value.scope !== order.work || value.agreed_on !== order.agreed_on) return found("the order differs from what the customer agreed to", ...evidence);
     const { source, eventId, product } = act.basis.occasion;
     if (source !== agreement.event.source || eventId !== agreement.event.eventId || product !== order.product) return found("the order does not follow from the message with the agreement", ...evidence);
-    return none;
+    const now = orderFor(memory, act.scope!, order.product);
+    if ("problem" in now) return found(now.problem, ...evidence);
+    return canonicalJson(now.order) === canonicalJson(order) ? none : found("the order is not the one that our records lead to now", ...evidence);
   } },
 
   offer_needs_review: { authority: "price", reads: ORDER, check: ({ terms }) => (!terms?.review ? none

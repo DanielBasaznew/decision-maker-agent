@@ -157,14 +157,14 @@ describe("there is no way around the gate", () => {
   });
 
   it("a direct call of the runner with a real lease is refused as well", async () => {
-    const gate = new PolicyGate({ store: bench.store, registry: () => bench.scenario.registry, sandbox: [bench.service.name] });
+    const gate = new PolicyGate({ store: bench.store, registry: () => bench.scenario.registry, sandbox: [bench.channel.name] });
     const runner = new ActionRunner(bench.store, { authorize: gate.authorize });
     const act = bench.order();
     bench.dropHistory();
     bench.assign("pilot");
     const { lease } = bench.store.queue.claim("w", 60_000)!;
-    const spec = { kind: "pilot_order" as const, scope: act.scope!, key: `submit_pilot_order ${act.basis.occasion.source}/${act.basis.occasion.eventId} ${HARNESS}`, service: bench.service.name, payload: act.payload, registryVersions: bench.scenario.registry.versions };
-    const go = (change: object, runId = act.runId) => runner.perform(runId, lease, { ...spec, ...change } as never, bench.service, new AbortController().signal);
+    const spec = { kind: "pilot_order" as const, scope: act.scope!, key: `submit_pilot_order ${act.basis.occasion.source}/${act.basis.occasion.eventId} ${HARNESS}`, service: bench.channel.name, payload: act.payload, registryVersions: bench.scenario.registry.versions };
+    const go = (change: object, runId = act.runId) => runner.perform(runId, lease, { ...spec, ...change } as never, bench.channel, new AbortController().signal);
     await assert.rejects(go({}), (error) => error instanceof NotAuthorizedError && /nobody is on record/.test(error.message));
     await assert.rejects(go({ basis: act.basis }), /not allowed any more: .*RULE-05: a pilot order needs the owner's approval/);
     await assert.rejects(go({ basis: { ...act.basis, agent: "lead" } }), /lead has no tool/);

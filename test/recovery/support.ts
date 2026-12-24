@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { json } from "node:stream/consumers";
+import { meets } from "../../demo/memory/scenario.ts";
 import { AGENT_WORKFLOW } from "../../src/executor/executor.ts";
 import { Memory } from "../../src/memory/memory.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
@@ -69,6 +70,7 @@ export async function setUpAgent(t: TestContext, options: MockOptions) {
     store.db.run("UPDATE runs SET state = 'succeeded' WHERE run_id = ?", history.runId);
     const value = { product: { id: "delivery-harness", version: "1.0.0" }, scope: "Release checks for one repository", agreed_on: "2027-01-04", missing: [] };
     memory.write({ kind: "pilot_specification", key: "pilot", value, source: { event: { source: "mail", eventId } }, confidence: "confirmed" }, { by: "test", prospect });
+    meets(memory, "delivery-harness", { event: { source: "mail", eventId } }, prospect);
     const payload = { agent: "pilot", trigger: "pilot_agreed", prospect, instruction: "Order the agreed pilot." };
     return store.queue.accept({ source: "runtime", eventId: `task-${eventId}`, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 5 }).runId;
   };

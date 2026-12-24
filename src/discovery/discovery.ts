@@ -9,7 +9,7 @@ import type { RunState } from "../store/queue.ts";
 import { calls, contactWith } from "../sales/contact.ts";
 import { STAGES, type Stage } from "../store/pipeline.ts";
 import { fingerprint } from "../util.ts";
-import { assess, recommend, type ProductFit } from "./assess.ts";
+import { assess, recommend, type AgreedPrices, type ProductFit } from "./assess.ts";
 import { nameKey } from "./identity.ts";
 import { checkAnswer } from "./quotes.ts";
 
@@ -89,12 +89,12 @@ export class Discovery {
 
   // ---- One team --------------------------------------------------------------------------------
 
-  /** read: its texts have been read now, although the run that did it has not ended. */
-  view(prospect: string, order: readonly string[] = this.#order(), read = false): TeamView {
+  /** read: its texts have been read now, although the run that did it has not ended. agreed: a price they accepted, against which their budget counts. */
+  view(prospect: string, order: readonly string[] = this.#order(), read = false, agreed: AgreedPrices = {}): TeamView {
     const team = this.#store.pipeline.get(prospect);
     const originals = this.originals(prospect);
     const findings = this.#findings(prospect);
-    const fits = assess(this.#registry, findings.map((entry) => ({ fact: entry.key, answer: entry.value.answer, entry: entry.id, confidence: entry.confidence })));
+    const fits = assess(this.#registry, findings.map((entry) => ({ fact: entry.key, answer: entry.value.answer, entry: entry.id, confidence: entry.confidence })), agreed);
     const products = recommend(fits, order);
     const runs = this.#readingRuns(prospect);
     const toRead = this.#forResearch(originals);

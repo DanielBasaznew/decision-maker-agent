@@ -6,6 +6,7 @@ import { MockOwner } from "../../demo/agents/mock-owner.ts";
 import { assembleOperator } from "../../src/operator.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import type { AgentCrash } from "./agent-process.ts";
+import { through } from "../../demo/agents/mock-tools.ts";
 import { silent } from "../support/state.ts";
 import { finish, setUpAgent, until, type Child } from "./support.ts";
 
@@ -92,7 +93,7 @@ describe("the kill switch across processes", () => {
     await until(() => !store.queue.isLive(act.lease_token!));
     await finish(launch());
     assert.deepEqual([service.calls, store.actions.get(act.action_id)!.state], [1, "in_progress"], "stopped: nobody touches it");
-    assert.equal((await desk.lookUp(act.action_id, service)).state, "succeeded");
+    assert.equal((await desk.lookUp(act.action_id, through(service, "factory-contract-v1"))).state, "succeeded");
     owner.send(desk, "resume", { stop: 1, reason: "solved" });
     await finish(launch());
     assert.deepEqual([stateOf(), service.calls, service.effects], ["succeeded", 1, 1]);

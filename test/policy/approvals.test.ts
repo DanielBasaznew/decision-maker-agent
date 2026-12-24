@@ -40,9 +40,11 @@ describe("from proposal to send", () => {
   it("the run pauses, the owner sees everything, and only their yes lets exactly that order go out once", async () => {
     const { run, question } = await asked();
     const { proposal, reasons } = question;
+    const { requirements } = proposal.payload as { requirements: { fact: string; answer: string }[] };
+    assert.ok(requirements.some(({ fact, answer }) => fact === "test-environment" && answer === "yes"), "the owner sees what the delivery needs");
     assert.deepEqual(proposal, {
-      action: proposal.action, kind: "pilot_order", scope: TEAM, service: "delivery", agent: "pilot", tool: "submit_pilot_order", occasion: proposal.occasion,
-      payload: { product: HARNESS, version: "1.0.0", price: { currency: "USD", amount: 1500 }, work: "Release checks for one repository", agreed_on: "2027-01-04" },
+      action: proposal.action, kind: "pilot_order", scope: TEAM, service: "factory-contract-v1", agent: "pilot", tool: "submit_pilot_order", occasion: proposal.occasion,
+      payload: { customer: TEAM, product: HARNESS, version: "1.0.0", price: { currency: "USD", amount: 1500 }, work: "Release checks for one repository", agreed_on: "2027-01-04", requirements },
       versions: { rules: IN_FORCE.rules!, owner: IN_FORCE.owner!, [`product:${HARNESS}`]: "1.0.0" }, authority: ["pilot_order"],
     });
     assert.deepEqual(reasons.map(({ rule }) => rule), ["agent:pilot", "RULE-05"]);

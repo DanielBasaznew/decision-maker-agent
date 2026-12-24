@@ -1,10 +1,13 @@
-import { mockTools } from "../../demo/agents/mock-tools.ts";
+import { mockSandbox, mockTools, through } from "../../demo/agents/mock-tools.ts";
 import { MockOwner } from "../../demo/agents/mock-owner.ts";
 import { businessKey, type Occasion } from "../../src/actions/identity.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import { assembleOperator, type Operator, type OperatorParts } from "../../src/operator.ts";
 import type { OpenRequest } from "../../src/owner/desk.ts";
 import type { Act } from "../../src/policy/conditions.ts";
+import type { ExternalService } from "../../src/actions/service.ts";
+import { Memory } from "../../src/memory/memory.ts";
+import { orderFor } from "../../src/policy/order.ts";
 import { evaluate, type PolicyDecision } from "../../src/policy/decision.ts";
 import type { RegistryData } from "../../src/registry/schema.ts";
 import { actionId } from "../../src/store/actions.ts";
@@ -26,10 +29,13 @@ export class PolicyBench extends AgentBench {
     const { store } = this;
     this.dropHistory();
     return assembleOperator({
-      store, registry: () => this.scenario.registry, tools: mockTools(this.service), sandbox: [this.service.name], transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: this.owner.key, log: silent,
+      store, registry: () => this.scenario.registry, tools: mockTools(this.service), sandbox: mockSandbox(this.service, this.scenario.registry), transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: this.owner.key, log: silent,
       gateway: { sleep: async (ms) => { this.scenario.ahead += ms; }, timeoutMs: 5_000, maxAttempts: 2 }, sendTimeoutMs: 500, ...options, worker: { leaseMs: 60_000, retryBaseMs: 1, stopCheckMs: 20, ...options.worker },
     });
   }
+
+  /** The mock service as the delivery channel of the first product. */
+  get channel(): ExternalService { return through(this.service, this.scenario.registry.product(HARNESS).delivery_channel); }
 
   /** True for tests that are about reminders. Elsewhere time passes for other reasons. */
   reminders = false;
@@ -51,7 +57,7 @@ export class PolicyBench extends AgentBench {
 
   /** An act as the runtime would build it, in a run of its own. */
   act(kind: Act["kind"], payload: unknown, change: { agent?: string; tool?: string; occasion?: Occasion; prospect?: string | null; product?: string | null; service?: string } = {}): Act {
-    const { agent = TOOL[kind][0], tool = TOOL[kind][1], prospect = kind === "approval_request" ? null : TEAM, product = null, service = this.service.name } = change;
+    const { agent = TOOL[kind][0], tool = TOOL[kind][1], prospect = kind === "approval_request" ? null : TEAM, product = null, service = kind === "pilot_order" ? this.scenario.registry.product(HARNESS).delivery_channel : this.service.name } = change;
     const eventId = `act-${++this.#acts}`;
     const { runId } = this.store.queue.accept({ source: "runtime", eventId, kind: "t", payload: {} }, { workflow: "test", maxAttempts: 1 });
     this.store.agentRuns.start(runId, agent, prospect);
@@ -67,13 +73,16 @@ export class PolicyBench extends AgentBench {
 
   /** The order that carries out the agreement on record. */
   order(change: Record<string, unknown> = {}, rest: Parameters<PolicyBench["act"]>[2] = {}): Act {
-    const { event, specification: { value } } = this.scenario.memory.agreement(rest?.prospect ?? TEAM, HARNESS)!;
+    const prospect = rest?.prospect ?? TEAM;
+    const made = orderFor(new Memory(this.store, this.scenario.registry), prospect, HARNESS);
+    // Where there is no order, the test is about one that somebody made up.
     const { version, pricing: { currency, pilot } } = this.scenario.registry.product(HARNESS);
-    return this.act("pilot_order", { product: HARNESS, version, price: { currency, amount: pilot.amount }, work: value.scope, agreed_on: value.agreed_on, ...change }, { occasion: { ...event, product: HARNESS }, ...rest });
+    const order = "order" in made ? made.order : { customer: prospect, product: HARNESS, version, price: { currency, amount: pilot.amount }, work: made.agreement?.specification.value.scope ?? "x", agreed_on: made.agreement?.specification.value.agreed_on ?? "2027-01-04", requirements: [] };
+    return this.act("pilot_order", { ...order, ...change }, { occasion: { ...made.agreement!.event, product: HARNESS }, ...rest });
   }
 
   judge(act: Act): PolicyDecision {
-    return this.store.db.tx(() => evaluate(this.store, this.scenario.registry, act, new Set([this.service.name])));
+    return this.store.db.tx(() => evaluate(this.store, this.scenario.registry, act, new Set(mockSandbox(this.service, this.scenario.registry))));
   }
 
   /** The rules that keep the act from happening now, with what they lead to. */

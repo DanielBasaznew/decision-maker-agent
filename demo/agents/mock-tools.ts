@@ -2,12 +2,12 @@
 // send goes to a mock service on this machine.
 import * as z from "zod";
 import type { ExternalService } from "../../src/actions/service.ts";
-import { NotAuthorizedError } from "../../src/errors.ts";
 import { defineTool, type AgentTool, type ToolScope } from "../../src/executor/tools.ts";
-import type { Agreement } from "../../src/memory/memory.ts";
 import type { Entry } from "../../src/memory/schema.ts";
 import { renderMessage } from "../../src/messages/wording.ts";
+import type { Registry } from "../../src/registry/load.ts";
 import { coreTools } from "../../src/tools/core.ts";
+import { pilotOrder } from "../../src/tools/pilot.ts";
 import { fingerprint } from "../../src/util.ts";
 
 const nothing = z.strictObject({});
@@ -19,12 +19,12 @@ const learned = (scope: ToolScope) => ({ source: { run: scope.runId } as const, 
 
 const HINT = "To state a claim, limitation or price, write its reference in double braces, such as {{EV-…}}: it is replaced by the approved words. One message for each task.";
 
-/** The agreement that an order carries out. Without one there is nothing to order, whatever the model says. */
-function agreed({ session }: ToolScope, product: string): Agreement {
-  const agreement = session.agreement(product);
-  if (!agreement) throw new NotAuthorizedError(`there is no single confirmed agreement of this customer for ${product} on record`);
-  return agreement;
-}
+/** The mock service under the name of a delivery channel. */
+export const through = (service: ExternalService, name: string): ExternalService => ({
+  name, ...(service.lookup ? { lookup: service.lookup } : {}), ...(service.idempotency ? { idempotency: service.idempotency } : {}), send: (request) => service.send(request),
+});
+/** The services that acts of these tools go through. */
+export const mockSandbox = (service: ExternalService, registry: Registry): string[] => [service.name, ...registry.products.map(({ delivery_channel }) => delivery_channel)];
 
 export function mockTools(service: ExternalService): AgentTool[] {
   const message = (id: string, description: string) => defineTool({
@@ -55,15 +55,8 @@ export function mockTools(service: ExternalService): AgentTool[] {
     message("send_reply", "Sends a reply to the prospect."),
     message("send_status_update", "Tells the prospect the state of their order."),
     defineTool({
-      id: "submit_pilot_order", description: "Orders the agreed pilot of one product from the delivery channel.", does: "act", kind: "pilot_order", input: z.strictObject({ product: slug }),
-      occasion: ({ product }, scope) => ({ ...agreed(scope, product).event, product }),
-      plan: ({ product }, scope) => {
-        const agreement = agreed(scope, product);
-        const { specification: { value: { scope: work, agreed_on } } } = agreement;
-        const terms = scope.session.agreedTerms(agreement);
-        if (!terms) throw new NotAuthorizedError(`the customer agreed to terms of ${product} that are neither current nor on record as offered to them; ask the owner`);
-        return { service, payload: { product, version: terms.version, price: terms.price, work, agreed_on } };
-      },
+      id: "submit_pilot_order", description: "Orders the agreed pilot of one product from the delivery channel.", does: "act", kind: "pilot_order",
+      ...pilotOrder((channel) => through(service, channel)),
     }),
   ];
 }

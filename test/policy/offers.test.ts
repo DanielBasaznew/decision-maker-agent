@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { Memory } from "../../src/memory/memory.ts";
+import { orderFor } from "../../src/policy/order.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import type { Operator } from "../../src/operator.ts";
 import type { RegistryData } from "../../src/registry/schema.ts";
@@ -71,6 +72,20 @@ describe("an offer that a customer has received", () => {
     bench.owner.approve(operator.desk, bench.question(operator));
     assert.equal(await next(), "succeeded");
     assert.equal(bench.service.effects, 2, "the offer and the order");
+  });
+
+  it("is measured against their budget with the price they accepted, not with a later one", async () => {
+    await tell();
+    newPrice("1.1.0", 1_800);
+    const event = bench.scenario.agree();
+    const { id } = bench.scenario.memory.entries({ prospect: TEAM, kinds: ["finding"] }).find(({ key }) => key === "budget")!;
+    const budget = (answer: string, replaces: string) => bench.scenario.memory.write({ kind: "finding", key: "budget", value: { answer, quote: "invented" }, source: { event }, confidence: "confirmed", replaces }, { by: "research", prospect: TEAM }).id;
+    const spec = bench.scenario.memory.agreement(TEAM, HARNESS)!.specification;
+    bench.scenario.session("pilot").write({ kind: "pilot_specification", key: "pilot", value: { ...spec.value, product: { id: HARNESS, version: "1.0.0" } }, source: { event }, confidence: "confirmed", replaces: spec.id });
+    const enough = budget("1500", id);
+    assert.equal((orderFor(bench.scenario.memory, TEAM, HARNESS) as { order: { price: { amount: number } } }).order.price.amount, 1_500);
+    budget("1499", enough);
+    assert.match((orderFor(bench.scenario.memory, TEAM, HARNESS) as { problem: string }).problem, /not all known and fitting: budget/);
   });
 
   it("goes to the owner for review when it was accepted too late", async () => {

@@ -174,7 +174,8 @@ export class Sales {
     const offer = received.find((entry) => entry.product === product)!;
     const why = whyNotAccepted(text, quote, offer.pricing.pilot.amount);
     if (why.length > 0) throw new SalesError(`this is no plain acceptance: ${why.join("; ")}. Record it as interest, and ask them with {{SAY-how-to-accept}}`);
-    const fit = this.#discovery.view(prospect).fits.find((entry) => entry.product === product);
+    const { amount } = offer.pricing.pilot;
+    const fit = this.#discovery.view(prospect, undefined, false, { [product]: amount }).fits.find((entry) => entry.product === product);
     const against = fit?.checks.filter(({ result, preferred }) => result === "failed" && !preferred).map(({ criterion }) => criterion) ?? [];
     if (against.length > 0) throw new SalesError(`the product does not fit this team: ${against.join("; ")}. Tell them, and refer it to the owner`);
     // Saying yes twice is one yes. The first message stays the origin of the order, so there cannot be a second one.
@@ -183,7 +184,7 @@ export class Sales {
     const words = scope === null ? NO_SCOPE : this.#theirWords(prospect, scope);
     const version = { id: product, version: offer.version };
     decide(version);
-    this.#replace("pilot_specification", specKey(product), { product: version, scope: words, agreed_on: at.slice(0, 10), missing: this.#missing(prospect, product, words) }, event, by, prospect);
+    this.#replace("pilot_specification", specKey(product), { product: version, scope: words, agreed_on: at.slice(0, 10), missing: this.#missing(prospect, product, words, amount) }, event, by, prospect);
     return this.#report(prospect, product);
   }
 
@@ -283,14 +284,16 @@ export class Sales {
   }
 
   /** What an order needs and nobody has told us. */
-  #missing(prospect: string, product: string, scope: string): string[] {
-    const fit = this.#discovery.view(prospect, undefined, true).fits.find((entry) => entry.product === product);
+  #missing(prospect: string, product: string, scope: string, price: number | undefined): string[] {
+    const fit = this.#discovery.view(prospect, undefined, true, price === undefined ? {} : { [product]: price }).fits.find((entry) => entry.product === product);
     const open = new Set(fit?.checks.filter(({ result, preferred }) => result !== "met" && !preferred).map(({ fact }) => fact));
     return [...(scope === NO_SCOPE ? [SCOPE_MISSING] : []), ...this.#registry.discovery.facts.filter(({ id }) => open.has(id)).map(({ ask }) => ask)];
   }
 
   #rewrite(spec: Entry<"pilot_specification">, value: Entry<"pilot_specification">["value"], by: string): void {
-    const missing = this.#missing(spec.prospect!, value.product.id, value.scope);
+    const agreement = this.#memory.agreement(spec.prospect!, value.product.id);
+    const terms = agreement && agreedTerms(this.#store, this.#registry, spec.prospect!, agreement, agreement.acceptedAt);
+    const missing = this.#missing(spec.prospect!, value.product.id, value.scope, terms?.price.amount);
     if (value.scope === spec.value.scope && JSON.stringify(missing) === JSON.stringify(spec.value.missing)) return;
     const [, source, eventId] = /^event ([^/]+)\/(.+)$/s.exec(spec.source)!;
     this.#replace("pilot_specification", spec.key, { ...value, missing }, { source: source!, eventId: eventId! }, by, spec.prospect!);

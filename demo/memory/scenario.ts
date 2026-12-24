@@ -139,6 +139,7 @@ export class Scenario {
     const old = pilot.read("operational", ["pilot_specification"])[0];
     const value = { product: { id: product, version: this.registry.product(product).version }, scope: "Release checks for one repository", agreed_on: new Date(this.now).toISOString().slice(0, 10), missing: [] };
     pilot.write({ kind: "pilot_specification", key: "pilot", value, source, confidence: "confirmed", ...(old ? { replaces: old.id } : {}) });
+    meets(this.memory, product, source, prospect);
     return source.event;
   }
 
@@ -151,5 +152,17 @@ export class Scenario {
       if (i % 2 === 1) this.nextDay();
     }
     return this;
+  }
+}
+
+/** The customer has told us everything that an order of this product needs, and it fits. */
+export function meets(memory: Memory, product: string, source: { event: { source: string; eventId: string } }, prospect: string): void {
+  const { registry } = memory;
+  const known = new Set(memory.entries({ prospect, kinds: ["finding"] }).map(({ key }) => key));
+  for (const { fact, fits, weight } of registry.discovery.products.find((entry) => entry.product === product)!.criteria) {
+    if (weight === "preferred" || known.has(fact)) continue;
+    const answer = "is" in fits ? fits.is : String("at_least" in fits ? 2 * registry.product(product).pricing.pilot.amount : fits.min ?? fits.max);
+    memory.write({ kind: "finding", key: fact, value: { answer, quote: `invented answer about ${fact}` }, source, confidence: "confirmed" }, { by: "research", prospect });
+    known.add(fact);
   }
 }

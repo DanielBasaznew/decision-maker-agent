@@ -10,7 +10,7 @@ import { assembleOperator, type Operator, type OperatorParts } from "../../src/o
 import { MockService } from "../../test/support/mock-service.ts";
 import type { Scenario } from "../memory/scenario.ts";
 import type { MockOwner } from "./mock-owner.ts";
-import { mockTools } from "./mock-tools.ts";
+import { mockSandbox, mockTools } from "./mock-tools.ts";
 
 const product = "delivery-harness";
 const larch = "larch-labs";
@@ -32,9 +32,9 @@ export function addTasks(s: Scenario, agents = TASKS.map((task) => task.agent), 
 export function addTask(s: Scenario, eventId: string, payload: TaskPayload): string {
   return s.store.queue.accept({ source: "runtime", eventId, kind: "agent_task", payload }, { workflow: AGENT_WORKFLOW, maxAttempts: 3 }).runId;
 }
-/** The events of the scenario itself are history, not work. */
+/** The events of the scenario itself are history, not work. Reminders have a demonstration of their own (demo/sales/). */
 export function dropHistory(s: Scenario): void {
-  s.store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending' AND run_id IN (SELECT run_id FROM runs WHERE workflow = 'test')");
+  s.store.db.run("UPDATE jobs SET state = 'done' WHERE state = 'pending' AND run_id IN (SELECT run_id FROM runs WHERE workflow IN ('test', 'follow_up'))");
 }
 
 export const openService = (s: Scenario) => new MockService(join(s.dir, "service.db"), { settleMs: 0, idempotencyWindowMs: null });
@@ -42,5 +42,5 @@ export const openService = (s: Scenario) => new MockService(join(s.dir, "service
 /** The operator as the program runs it, with mock tools and a mock service. */
 export function openOperator(s: Scenario, deps: { service: ExternalService; owner: MockOwner; transport: Transport; log: Logger } & Pick<OperatorParts, "gateway" | "worker">): Operator {
   const { service, owner, ...rest } = deps;
-  return assembleOperator({ store: s.store, registry: () => s.registry, tools: mockTools(service), sandbox: [service.name], ownerKey: owner.key, ...rest });
+  return assembleOperator({ store: s.store, registry: () => s.registry, tools: mockTools(service), sandbox: mockSandbox(service, s.registry), ownerKey: owner.key, ...rest });
 }

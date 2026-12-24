@@ -1,5 +1,5 @@
 import type { Registry } from "../registry/load.ts";
-import type { Criterion, Product } from "../registry/schema.ts";
+import type { Criterion } from "../registry/schema.ts";
 
 /** One current answer about one fact, with the entry that holds it. */
 export interface Evidence { fact: string; answer: string; entry: string; confidence: "confirmed" | "inferred" }
@@ -24,14 +24,17 @@ export interface ProductFit {
   ahead: number;
 }
 
+/** What a customer was promised for a product, when that is not today's price. */
+export type AgreedPrices = Readonly<Record<string, number>>;
+
 /** Compares what is known about one team with every live product. Pure code: a model supplies quotes and never a verdict. */
-export function assess(registry: Registry, evidence: readonly Evidence[]): ProductFit[] {
+export function assess(registry: Registry, evidence: readonly Evidence[], agreed: AgreedPrices = {}): ProductFit[] {
   return registry.discovery.products.flatMap(({ product: id, criteria }) => {
     const product = registry.product(id);
     if (product.status !== "live") return [];
     const checks = criteria.map(({ criterion, fact, fits, weight, needed_before }): Check => {
       const answers = evidence.filter((entry) => entry.fact === fact);
-      const results = new Set(answers.map(({ answer }) => isMet(fits, answer, product)));
+      const results = new Set(answers.map(({ answer }) => isMet(fits, answer, agreed[id] ?? product.pricing.pilot.amount)));
       const result = results.size === 0 ? "missing" : results.size > 1 ? "conflict" : results.has(true) ? "met" : "failed";
       return { criterion, fact, neededBefore: needed_before, preferred: weight === "preferred", result, evidence: answers };
     });
@@ -52,9 +55,9 @@ export function recommend(fits: readonly ProductFit[], order: readonly string[])
     .sort((a, b) => Number(b.profile) - Number(a.profile) || b.ahead - a.ahead || order.indexOf(a.product) - order.indexOf(b.product)).map(({ product }) => product);
 }
 
-function isMet(fits: Criterion["fits"], answer: string, product: Product): boolean {
+function isMet(fits: Criterion["fits"], answer: string, price: number): boolean {
   if ("is" in fits) return answer === fits.is;
   const value = Number(answer);
-  if ("at_least" in fits) return value >= product.pricing.pilot.amount;
+  if ("at_least" in fits) return value >= price;
   return value >= (fits.min ?? 0) && value <= (fits.max ?? Infinity);
 }

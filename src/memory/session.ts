@@ -2,7 +2,8 @@ import { Discovery, type Claimed, type OwnerQuestion } from "../discovery/discov
 import { PermanentError } from "../errors.ts";
 import type { Stage } from "../store/pipeline.ts";
 import type { Passage } from "../messages/wording.ts";
-import { agreedTerms, heldPassages, type Terms } from "../policy/offers.ts";
+import { heldPassages } from "../policy/offers.ts";
+import { orderFor } from "../policy/order.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Agent } from "../registry/schema.ts";
 import { Sales, type SalesPlan } from "../sales/sales.ts";
@@ -138,9 +139,10 @@ export class AgentSession {
     return this.#memory.agreement(this.#needProspect(), product);
   }
 
-  /** The version and price that an order for this agreement has to state. */
-  agreedTerms(agreement: Agreement): Terms | undefined {
-    return agreedTerms(this.#memory.store, this.registry, this.#needProspect(), agreement, agreement.acceptedAt);
+  /** The one order that follows from what the customer of this task agreed to, or why there is none. */
+  pilotOrder(product: string): ReturnType<typeof orderFor> {
+    this.#allow("read", "operational");
+    return orderFor(this.#memory, this.#needProspect(), product);
   }
 
   /** Prices of an earlier offer that the prospect of this task still holds, for an agent that may see prices. */

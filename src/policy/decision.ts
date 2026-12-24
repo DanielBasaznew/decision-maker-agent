@@ -6,7 +6,7 @@ import type { Rule, Tier } from "../registry/schema.ts";
 import { actionId } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
 import { errorMessage } from "../util.ts";
-import { CONDITIONS, Facts, FORMS, type Act, type Authority } from "./conditions.ts";
+import { CONDITIONS, Facts, FORMS, openPilots, type Act, type Authority } from "./conditions.ts";
 
 /**
  * deny       it may never happen like this, whoever approves it
@@ -108,7 +108,7 @@ function applies(rule: Rule, { act, agent, products }: Facts): boolean {
  * Fixed checks that no registry entry can switch off: is this act what it says it is? They compare it with the run, the
  * event and the registry, so a changed or invented record is refused even when every rule would let it pass.
  */
-function problemWith(store: Store, registry: Registry, { id, kind, runId, scope, payload, basis }: Act): string | undefined {
+function problemWith(store: Store, registry: Registry, { id, kind, runId, scope, service, payload, basis }: Act): string | undefined {
   const agent = registry.agents.find((candidate) => candidate.id === basis.agent);
   if (agent?.status !== "active") return `there is no active agent ${basis.agent}`;
   const tool = registry.catalog.tools.find((candidate) => candidate.id === basis.tool);
@@ -146,6 +146,10 @@ function problemWith(store: Store, registry: Registry, { id, kind, runId, scope,
     if (!states(product.version, product.pricing) && !store.offers.communicated(scope!, product.id).some((offer) => states(offer.version, offer.pricing))) {
       return `the order states neither the current version and price of ${product.id} nor those of an offer that this customer has received`;
     }
+    if (service !== product.delivery_channel) return `${product.id} is delivered through ${product.delivery_channel}, and the order names ${service}`;
+    // Another acceptance, however it came about, is no second pilot while the first one is open.
+    const other = openPilots(store, product.id, id, scope).find((action) => store.actions.get(action)!.basis_json !== null);
+    if (other) return `this customer has an open pilot of ${product.id} already (action ${other}); the owner closes it before another one`;
   }
   return undefined;
 }

@@ -161,6 +161,7 @@ try {
   const due = s.store.queue.nextDue()!;
   const requestsUntilNow = model.requests;
   model.quotaUsedUp = false;
+  dropHistory(s);
   s.nextDay(7);
   assert.equal(await start().runNext(), undefined);
   assert.equal(model.requests, requestsUntilNow, "nobody asks while the quota is used up");
