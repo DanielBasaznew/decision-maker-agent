@@ -1,6 +1,6 @@
 # OpenAPI readiness audit: demonstration
 
-This is the evidence behind the `spec-readiness-audit` product. It is a demonstration, not the delivery service.
+This is the evidence behind the `spec-readiness-audit` product. It is a demonstration. The checks themselves are in [src/delivery/](../../src/delivery/README.md), which delivers the product.
 
 - `npm run demo:audit` reads [sample-openapi.json](sample-openapi.json), an invented API with one planted gap per check, and writes [report.md](report.md). It runs offline.
 - `test/openapi-audit.test.ts` confirms that every planted gap is found, that a repaired copy has no findings, and that the committed report is current.

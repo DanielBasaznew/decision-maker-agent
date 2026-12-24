@@ -74,6 +74,13 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 - An acceptance orders nothing. The pilot workflow starts from `accepted()`.
 - Token, turn and context limits of the agents change only on Daniel's decision.
 
+## Delivery
+
+- Follow [src/delivery/README.md](src/delivery/README.md). An order is made from the records by `orderFor` and compared again before it is sent. No agent writes any part of it.
+- An order with an unknown result is looked up, or the owner settles it. Never send it again because an answer is missing.
+- Do not connect the harness in `program.ts` without an approved step. Never change Week 2 to make something fit.
+- A new channel implements `DeliveryChannel` and is named in the catalog and in the product's record.
+
 ## Policy and owner
 
 - Follow [src/policy/README.md](src/policy/README.md) and, for everything that Sim Hours calls, [src/endpoint/README.md](src/endpoint/README.md). Build the operator only with `assembleOperator` ([operator.ts](src/operator.ts)). Never build an `ActionRunner` or a `PolicyGate` elsewhere, and never call a service outside the runner.

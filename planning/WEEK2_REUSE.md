@@ -80,12 +80,15 @@ The policy gate, the approvals and the owner desk are new.
 
 `@modelcontextprotocol/sdk` 1.32.2 is the version of Week 2. `undici` is 6.29.2 instead of 6.21.2, which has published security problems. **Week 2 still uses the old one.**
 
+## Used in Step 15, not copied
+
+[factory.ts](../src/delivery/factory.ts) is a new client for Factory contract v1. The fields, errors and the meaning of a repeat were read in `src/contract/schemas.ts`, `src/services/orders.ts`, `src/http/{server,replay}.ts` and `src/mcp/server.ts` at `4d20e97`, and compared with the running code ([result](../evals/unit/step-15/week2-compatibility.json)). `demo/delivery/stand-in-harness.ts` imitates that behaviour. Week 2 and its model settings are unchanged.
+
 ## Deferred
 
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
-| Factory contract v1, `src/contract/schemas.ts` | 15, 19 | The schemas fit. Week 2 is the server; Week 3 needs a client. |
 | `src/world/client.ts`, the client for the world's tools | First practice session | Which tools the market has (`BLK-01`) |
 
 **Not reused:** the coding-agent runners, product repositories, deployment and examiner code, `@earendil-works/pi-coding-agent`, and any Week 2 credential or GitHub App.

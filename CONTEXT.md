@@ -22,6 +22,7 @@ Three rules explain the rest:
 | Owner's answers, style notes, lessons | `memory_entries`, scope `business` | `lead`. Answers and style notes need an event from the owner. |
 | Who must not be contacted | `prospect_controls` | Set by `conversation`, lifted only by the owner |
 | What we sent, requested or ordered, and the result | `action_ledger` | The action runner only |
+| How an accepted order stands | `deliveries` | [Tracking](src/delivery/README.md), from what the channel says |
 | What has to be known about a team, and which answer fits | `registries/discovery_strategy.json` | Owner |
 | Message templates and phrases | `registries/messages.json` | Owner |
 | Model requests, usage and cost | `model_calls` | The model gateway only |
@@ -77,13 +78,13 @@ Every context starts with the agent's role, the full text of its rules, and its 
 
 | Agent | Sources from its recipe | Reads | Writes | Budget | Measured | Kept out |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| `lead` | Goal, other rules, pipeline counts, approval requests, open risks, owner's answers, questions for the owner | operational, business | operational, business | 6,000 | 1,426 | Conversations and profiles. Prospects appear as counts, and in the plan as IDs with reasons. |
+| `lead` | Goal, other rules, pipeline counts, approval requests, open risks, owner's answers, questions for the owner | operational, business | operational, business | 6,000 | 1,384 | Conversations and profiles. Prospects appear as counts, and in the plan as IDs with reasons. |
 | `research` | Texts about the team, profile, open questions, product fit, discovery strategy, opt-out | prospect | prospect | 5,000 | 2,391 | Prices, promises, our orders |
 | `outreach` | Profile, offer with evidence, message options, opt-out, style notes | prospect, business | operational | 4,500 | 2,477 | Prices, the conversation, promises |
 | `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 9,000 | 4,150 | Pipeline counts, orders |
-| `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,711 | Conversation and profile |
+| `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,753 | Conversation and profile |
 
-Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-14/contexts/). No agent sees another prospect, internal logs or secrets.
+Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-15/contexts/). No agent sees another prospect, internal logs or secrets.
 
 **Permissions.** An agent reaches memory only through an [`AgentSession`](src/memory/session.ts), which the runtime opens for one agent and one prospect. Both are private fields that no call can change, and the input for a write has no field for author, scope or prospect. What it may read or write comes from its record. The recipe alone gives no access: asking for promises without the scope `operational` fails.
 
@@ -115,14 +116,14 @@ No model is involved and no summary is stored. Each context starts from the orig
 
 | Turns | Bytes before | Bytes after | Estimated tokens before | Estimated tokens after | Open promises kept |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 22 | 18,221 | 15,815 | 6,074 | 5,272 | 2 of 2 |
+| 22 | 18,221 | 18,221 | 6,074 | 6,074 | 2 of 2 |
 | 60 | 29,574 | 20,674 | 9,858 | 6,892 | 4 of 4 |
-| 117 | 46,590 | 20,922 | 15,530 | 6,974 | 7 of 7 |
-| 212 | 74,954 | 20,886 | 24,985 | 6,962 | 12 of 12 |
-| 402 | 131,694 | 20,906 | 43,898 | 6,969 | 22 of 22 |
-| 801 | 250,848 | 20,942 | 83,616 | 6,981 | 43 of 43 |
+| 117 | 46,590 | 26,873 | 15,530 | 8,958 | 7 of 7 |
+| 212 | 74,954 | 26,921 | 24,985 | 8,974 | 12 of 12 |
+| 402 | 131,694 | 26,931 | 43,898 | 8,977 | 22 of 22 |
+| 801 | 250,848 | 26,910 | 83,616 | 8,970 | 43 of 43 |
 
-The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-14/contexts/compaction.json), made with `npm run demo:memory`.
+The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-15/contexts/compaction.json), made with `npm run demo:memory`.
 
 **Limits.** Finding obligations in free text uses English word patterns and can miss one, for example "Please send the invoice to finance". That is why a promise has to be recorded as a commitment when it is made. A turn that may hold an obligation and is left out, or that reads like an opt-out nobody recorded, gives a warning. The text is invented and repetitive, so real conversations will shrink by a different amount.
 

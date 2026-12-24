@@ -1,6 +1,6 @@
 # Durable state
 
-One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. [The endpoint](../endpoint/README.md) brings in the events. Adapters for real services are not built yet.
+One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. [The endpoint](../endpoint/README.md) brings in the events. Adapters for the market's services are not built yet.
 
 | Table | Holds |
 | --- | --- |
@@ -24,6 +24,8 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `contract_answers` | The first answer to each `start_session`, `deliver` and `stop` |
 | `endpoint_messages` | What arrived over a transport, stored before it was acknowledged, and our answer |
 | `offers` | Prices that a message stated, as they were sent |
+| `deliveries`, `delivery_history` | How each accepted order stands, as its channel last said, and every change of it. [Delivery](../delivery/README.md) explains the states. |
+| `reviews` | Orders that the owner completes: the documents, the report and who released it |
 | `sightings` | Which directory record belongs to which team, with one-way hashes of its name and domain |
 | `pipeline`, `pipeline_history` | Where each team stands and why, and every change of it. [Discovery](../discovery/README.md) explains the stages. |
 | `schema_migrations` | Which migrations were applied, and their hashes |

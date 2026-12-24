@@ -63,7 +63,7 @@ One executor (LangChain `createAgent` inside a LangGraph graph, [diagram](src/ex
 | --- | --- | --- |
 | Operator endpoint (built) | Stand-in relay | `operator@1.0.0`, registered |
 | Mail, calendar, approvals (built locally) | SQLite services; the pipeline is our database | Market tools **pending `BLK-01`** |
-| `DeliveryAdapter` | Local mock (`manual-owner-review` + `factory@1.0.0` mock) | **Product 1:** *single path* to our own Week 2 harness (`factory@1.0.0`: `submit_order`, `order_status`, `deliver`) — **never dual-submitted** to Sim Hours. **Product 2:** `manual-owner-review` queue |
+| `DeliveryChannel` ([built](src/delivery/README.md)) | Stand-in harness; our own `manual-owner-review` queue | **Product 1:** *single path* to our own Week 2 harness (`factory@1.0.0`: `submit_order`, `order_status`, `deliver`) — **never dual-submitted** to Sim Hours. **Product 2:** `manual-owner-review` queue |
 | `ModelGateway` (built) | Limits reserved in `model_calls` before each request; scripted provider in tests | Same, with the approved free model. No cost is recorded where none is billed |
 
 *Tutor clarification:* Sim Hours supplies the **market**; our own Week 2 harness is the **delivery team**. If the market needs a record of a signed pilot, we send a reference to our harness's `order_id` (mechanism pending `BLK-01`), never a second build order.

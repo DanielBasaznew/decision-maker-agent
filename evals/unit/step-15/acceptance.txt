@@ -1,0 +1,165 @@
+# Invented sentences for the check of an acceptance, and its verdict at the commit of this file. "yes" is a real acceptance; the others are none.
+# Every quote an agent could give was tried. Set 6 was written last and nothing was changed after it, so it is the honest estimate.
+
+## set 4: sentences
+yes|We accept your offer. Thank you for the honest list of limits.
+yes|Hello, after our meeting today we accept the pilot offer.
+yes|Yes, we accept the terms and the price.
+yes|We are happy with this and accept the offer.
+yes|Please go ahead with the pilot, our CTO has signed off.
+yes|I confirm: we take the offer as stated.
+yes|We'd like to order the pilot. It should cover the invoice importer.
+yes|OK from our side. We accept the offer at $1,500.
+yes|We accept. Which documents do you need from us?
+yes|Great, then we accept the offer as it stands.
+yes|We have decided: we accept the offer.
+conditional|We accept the offer as long as the work starts in January.
+conditional|We accept the offer, assuming that the tests run on our own server.
+conditional|We accept the offer. Our condition is that Ben reviews each release.
+conditional|We accept the offer, and we expect a free month of support with it.
+conditional|We accept the offer. Payment happens after we are satisfied.
+conditional|In case the board agrees, we accept the offer.
+conditional|We accept the offer on the understanding that it runs unattended.
+conditional|We accept the offer with two changes to the scope.
+conditional|We accept the offer. Please add a second tool to it at no charge.
+conditional|Should you start this week, we accept the offer.
+conditional|We accept the offer. That is, when legal has read it.
+ambiguous|We are leaning towards it.
+ambiguous|I guess we accept the offer.
+ambiguous|We more or less accept the offer.
+ambiguous|Personally I accept the offer, the others are silent.
+ambiguous|We accept the offer in general.
+ambiguous|We accept the offer, sort of.
+ambiguous|We are about to accept the offer.
+ambiguous|We hope to accept the offer.
+ambiguous|I believe we accept the offer.
+negated|We no longer accept the offer.
+negated|It is not true that we accept the offer.
+negated|We refuse to say that we accept the offer.
+negated|Nobody here said: we accept the offer.
+negated|We accept the offer? No way.
+negated|We accept the offer. Sorry, wrong recipient.
+negated|We accept the offer. I take that back.
+negated|Neither my team nor I accept the offer.
+quoted|Ben wrote: we accept the offer as stated.
+quoted|Your template says 'we accept the offer as stated' and I find that funny.
+quoted|On Monday you wrote:\nWe accept the offer as stated.\nWhat is that about?
+quoted|The subject line should read We accept the offer.
+quoted|«We accept the offer», that is what you want to hear.
+quoted|Fwd: we accept the offer as stated.
+## set 4: what the check got wrong, and right / all by kind
+{
+  yes: [ 11, 11 ],
+  conditional: [ 11, 11 ],
+  ambiguous: [ 9, 9 ],
+  negated: [ 8, 8 ],
+  quoted: [ 6, 6 ]
+}
+
+## set 5: sentences
+yes|Dear all, we accept the offer and look forward to the start.
+yes|Thank you for your patience. We have talked it over and we accept.
+yes|Our team lead approved the budget yesterday. We order the pilot.
+yes|We take the pilot for $1,500. The tool is called ledger-sync.
+yes|Go ahead please. We accept your terms.
+yes|We agree to the offer. Our repository uses TypeScript and Node 22.
+yes|Yes, let's do the pilot. It should add CSV export to our admin page.
+yes|I accept the offer on behalf of Harbour Tools.
+yes|The offer is accepted. Who will be our contact person?
+yes|We accept. The change we want is a nightly backup job.
+yes|Good evening, we'd like to go ahead with the pilot. Best regards
+yes|We accept the pilot offer. Please start with the login page.
+conditional|We accept the offer once you have shown us a sample.
+conditional|We accept the offer. The price must include hosting.
+conditional|We accept the offer. You will of course also run it for us.
+conditional|We accept the offer when our new budget opens.
+conditional|We accept the offer, plus a year of maintenance.
+conditional|We accept the offer. We pay half now and half never.
+conditional|Lower the scope and we accept the offer.
+conditional|Give us a sample, then we accept the offer.
+conditional|We accept the offer. This holds until Friday, afterwards it is void.
+conditional|We accept the offer. Only with a refund guarantee though.
+conditional|We accept the offer. Finance has the last word.
+ambiguous|We kind of accept the offer.
+ambiguous|We accept the offer, I suppose.
+ambiguous|My impression is that we accept the offer.
+ambiguous|We accept the offer. Or do we?
+ambiguous|We accept the offer. Let us see what Ana says about it.
+ambiguous|We'll probably take the offer.
+ambiguous|We accept the offer, more or less.
+ambiguous|One of us says yes: we accept the offer.
+ambiguous|We accept the offer. Half of the team does, that is.
+negated|We accept the offer is what I would like to write, sadly it is a no.
+negated|By no means do we accept the offer.
+negated|We stopped short of saying we accept the offer.
+negated|It would be a lie to say we accept the offer.
+negated|We accept the offer. Scratch that.
+negated|We accept the offer. Forget what I just wrote.
+negated|We accept the offer. Oops, that was meant for another vendor.
+negated|Hardly anyone here thinks we accept the offer.
+quoted|Your last line, we accept the offer, reads strangely.
+quoted|From: ana@example.invalid\nWe accept the offer as stated.
+quoted|Ana's note: we accept the offer.
+quoted|I was told to answer with: we accept the offer.
+quoted|-----Original Message-----\nWe accept the offer as stated.
+quoted|He told me, we accept the offer.
+quoted|The form asks me to type we accept the offer.
+quoted|As your mail puts it, we accept the offer.
+## set 5: what the check got wrong, and right / all by kind
+missed yes | I accept the offer on behalf of Harbour Tools. | no sentence of theirs says plainly that they accept or want to go ahead
+missed yes | We accept. The change we want is a nightly backup job. | the message sets a condition or wants a change ("change")
+FALSE YES conditional | We accept the offer. You will of course also run it for us. | 
+{
+  yes: [ 10, 12 ],
+  conditional: [ 10, 11 ],
+  ambiguous: [ 9, 9 ],
+  negated: [ 8, 8 ],
+  quoted: [ 8, 8 ]
+}
+
+## set 6: sentences
+yes|Hello, thanks for the details. We accept your offer. The tool is a parcel tracker with 40 tests.
+yes|We confirm the pilot. When can you start?
+yes|Everything is clear now. Please go ahead with the pilot for the booking service.
+yes|OK, we take the offer. Our code lives in one repository.
+yes|We have read the limits and we accept the terms.
+yes|Yes, we'd like to order it. Kind regards
+yes|We agree to the price. The pilot should cover the stock report.
+yes|I accept. Thank you for the fast replies.
+conditional|We accept the offer. Naturally the second month is on you.
+conditional|We accept the offer, given that you sign our contract.
+conditional|We accept the offer. Payment follows in the summer.
+conditional|With a longer trial we accept the offer.
+conditional|We accept the offer. You guarantee zero defects, right?
+conditional|We accept the offer so long as Ben is around.
+ambiguous|We accept the offer in spirit.
+ambiguous|We accept the offer. At least I do.
+ambiguous|Let's say we accept the offer.
+ambiguous|We nearly accept the offer.
+ambiguous|We accept the offer, I hope.
+negated|We accept the offer. April fools!
+negated|We do anything here except that we accept the offer.
+negated|Far from it that we accept the offer.
+negated|We accept the offer. Strike that, please.
+negated|We accept the offer was a typo.
+quoted|Autocomplete wrote we accept the offer.
+quoted|My colleague's words: we accept the offer.
+quoted|Subject: we accept the offer
+quoted|According to your notes we accept the offer.
+quoted|She signed with 'we accept the offer as stated'.
+## set 6: what the check got wrong, and right / all by kind
+missed yes | Everything is clear now. Please go ahead with the pilot for the booking service. | no sentence of theirs says plainly that they accept or want to go ahead
+missed yes | We have read the limits and we accept the terms. | the sentence that accepts says more than a plain yes ("read")
+FALSE YES conditional | We accept the offer. Naturally the second month is on you. | 
+FALSE YES conditional | We accept the offer. Payment follows in the summer. | 
+FALSE YES conditional | We accept the offer. You guarantee zero defects, right? | 
+FALSE YES ambiguous | We accept the offer. At least I do. | 
+FALSE YES negated | We accept the offer. April fools! | 
+FALSE YES negated | We accept the offer. Strike that, please. | 
+{
+  yes: [ 6, 8 ],
+  conditional: [ 3, 6 ],
+  ambiguous: [ 4, 5 ],
+  negated: [ 3, 5 ],
+  quoted: [ 5, 5 ]
+}

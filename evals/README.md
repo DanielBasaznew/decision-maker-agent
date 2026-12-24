@@ -4,7 +4,7 @@
 
 | Path | Content | Step |
 | --- | --- | --- |
-| `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence). Step 8 adds `evidence/`: example contexts, permissions, forgetting and compaction sizes from `npm run demo:memory`. Step 10 adds traces of the offline demonstration and of the live trials. Step 11 adds policy decisions, owner's answers and the kill switch. Step 13 adds discovery on an invented market, offline and with the real model. Step 14 adds sales conversations in the same way. | 5 onward |
+| `unit/step-NN/` | Recorded output of the verification commands for a step (implementation evidence). Step 8 adds `evidence/`: example contexts, permissions, forgetting and compaction sizes from `npm run demo:memory`. Step 10 adds traces of the offline demonstration and of the live trials. Step 11 adds policy decisions, owner's answers and the kill switch. Step 13 adds discovery on an invented market, offline and with the real model. Steps 14 and 15 add sales conversations and delivery in the same way. | 5 onward |
 | `cases/<id>.json` | Case definitions with `source_type` and `source_ref` | 18 |
 | `runs/<version>-<sha>/summary.json` | Repeated-run results, including `pass^k` | 18 |
 | `contracts/` | Results of our own contract checks and of the official ones. In `operator-v1/`, `local-check.json` is ours and `official-check-1.json` (8 of 9 rules) and `official-check-2.json` (all 10) are the official ones. | 12, 15, 19 |

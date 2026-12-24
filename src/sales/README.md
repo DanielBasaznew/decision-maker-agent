@@ -1,6 +1,6 @@
 # Outreach and conversations
 
-Writes the first message, answers replies, reminds, books calls and records what a team decided. **It places no order.** An accepted offer is only made ready for the pilot agent (Step 15). The market's own tools are unknown, so mail and calendar are [local services](../services/local.ts).
+Writes the first message, answers replies, reminds, books calls and records what a team decided. **It places no order.** An accepted offer goes to [the pilot agent](../delivery/README.md). The market's own tools are unknown, so mail and calendar are [local services](../services/local.ts).
 
 ```mermaid
 flowchart TB
@@ -27,7 +27,7 @@ flowchart TB
 
 ## Rules
 
-- **Interest is no acceptance.** A yes counts only as a plain statement about the offer, without a condition, a question, another amount or a quotation of somebody else, and only while an offer is on record.
+- **Interest is no acceptance.** A yes counts only as a plain statement about the offer, while an offer is on record. Everything else in that sentence has to be known as harmless, and quoted or forwarded text is not theirs. The same yes twice counts once.
 - An acceptance is ready for the pilot when its terms are on record, the scope is known and no needed fact is missing. Otherwise `accepted()` says what is missing. An offer accepted too late also carries `owner_review`. The owner still approves every order.
 - After an unanswered message one reminder and one last message may follow, at the pause of the owner's limits. A reminder is prepared by the runtime, and dropped if they answered, declined, opted out or booked a call. The same text is never sent twice.
 - A no closes the talk. Nobody writes again unless they do.
@@ -41,7 +41,7 @@ flowchart TB
 
 ## Limits
 
-- The acceptance check uses English patterns and can be fooled in both directions ([measured](../../evals/unit/step-14/README.md#telling-a-yes-from-interest)). That is why a yes never orders anything.
+- The acceptance check uses English patterns and can be fooled in both directions ([measured](../../evals/unit/step-15/README.md#telling-a-yes-from-anything-else)), mostly by a second sentence next to a plain yes. That is why a yes never orders anything, and the owner sees the whole message with the order.
 - Until the owner approves `messages.json`, nearly every message waits for them.
 - "Write to me next month" is recorded, but the reminder still follows the normal pause.
 - A time in another zone than UTC is asked again.

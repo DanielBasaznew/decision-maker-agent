@@ -57,7 +57,7 @@ The contract names four results of `deliver` and does not define them. We use th
 | Boundary | Now | Later |
 | --- | --- | --- |
 | [`EventReader`](../jobs/market.ts): payload of one kind of event to a prospect's message | None in the program. The tests use an invented form. | One for each kind, once real payloads have been seen. `RunQueue.resume("reader:<kind>")` then releases the stored events. |
-| [`Services`](../services/local.ts): mail, calendar, approvals, delivery | Local services with their own records | Adapters for the world's tools, which state only what those tools guarantee |
+| [`Services`](../services/local.ts): mail, calendar, approvals | Local services with their own records | Adapters for the world's tools, which state only what those tools guarantee |
 | Pipeline | Our own database | The same, plus an adapter if the market keeps one |
 | Models | The program has no way to send a request | The gateway's transport, after approval |
 
