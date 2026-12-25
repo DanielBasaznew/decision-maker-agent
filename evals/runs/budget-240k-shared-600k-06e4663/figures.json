@@ -1,0 +1,224 @@
+{
+ "note": "What the operator reached in each trial. Tokens are estimated.",
+ "main": [
+  {
+   "seed": 0,
+   "seconds": 132,
+   "calls_counted": 11,
+   "calls_with_every_criterion_confirmed": 11,
+   "pilots": 8,
+   "pilots_delivered": 8,
+   "pilots_by_product": {
+    "delivery-harness": 3,
+    "spec-readiness-audit": 5
+   },
+   "hours_until_an_answer": {
+    "median": 4,
+    "nine_of_ten": 20,
+    "longest": 119
+   },
+   "messages_sent": 299,
+   "tasks": 369,
+   "tasks_that_failed": 0,
+   "requests": 928,
+   "requests_without_an_answer": 6,
+   "tokens": 5502524,
+   "most_tokens_in_a_day": 443759,
+   "daily_limits": {
+    "conversation": {
+     "limit": 240000,
+     "days_with_90_percent_or_more": 16
+    },
+    "lead": {
+     "limit": 80000,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 1
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 120000,
+     "days_with_90_percent_or_more": 1
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 566,
+     "tokens": 4321817
+    },
+    "lead": {
+     "requests": 72,
+     "tokens": 189037
+    },
+    "outreach": {
+     "requests": 152,
+     "tokens": 546884
+    },
+    "research": {
+     "requests": 82,
+     "tokens": 315346
+    },
+    "pilot": {
+     "requests": 56,
+     "tokens": 129440
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 28,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 1,
+   "seconds": 122,
+   "calls_counted": 8,
+   "calls_with_every_criterion_confirmed": 8,
+   "pilots": 5,
+   "pilots_delivered": 4,
+   "pilots_by_product": {
+    "delivery-harness": 2,
+    "spec-readiness-audit": 3
+   },
+   "hours_until_an_answer": {
+    "median": 0,
+    "nine_of_ten": 21,
+    "longest": 73
+   },
+   "messages_sent": 281,
+   "tasks": 352,
+   "tasks_that_failed": 0,
+   "requests": 907,
+   "requests_without_an_answer": 7,
+   "tokens": 5319839,
+   "most_tokens_in_a_day": 346691,
+   "daily_limits": {
+    "conversation": {
+     "limit": 240000,
+     "days_with_90_percent_or_more": 12
+    },
+    "lead": {
+     "limit": 80000,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 120000,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 541,
+     "tokens": 4117366
+    },
+    "lead": {
+     "requests": 87,
+     "tokens": 227328
+    },
+    "outreach": {
+     "requests": 158,
+     "tokens": 567831
+    },
+    "research": {
+     "requests": 83,
+     "tokens": 319401
+    },
+    "pilot": {
+     "requests": 38,
+     "tokens": 87913
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 34,
+   "usd": 0,
+   "checks_wrong": []
+  },
+  {
+   "seed": 2,
+   "seconds": 129,
+   "calls_counted": 8,
+   "calls_with_every_criterion_confirmed": 8,
+   "pilots": 6,
+   "pilots_delivered": 5,
+   "pilots_by_product": {
+    "delivery-harness": 3,
+    "spec-readiness-audit": 3
+   },
+   "hours_until_an_answer": {
+    "median": 1,
+    "nine_of_ten": 23,
+    "longest": 121
+   },
+   "messages_sent": 283,
+   "tasks": 363,
+   "tasks_that_failed": 0,
+   "requests": 910,
+   "requests_without_an_answer": 7,
+   "tokens": 5258012,
+   "most_tokens_in_a_day": 381004,
+   "daily_limits": {
+    "conversation": {
+     "limit": 240000,
+     "days_with_90_percent_or_more": 11
+    },
+    "lead": {
+     "limit": 80000,
+     "days_with_90_percent_or_more": 0
+    },
+    "outreach": {
+     "limit": 100000,
+     "days_with_90_percent_or_more": 0
+    },
+    "pilot": {
+     "limit": 40000,
+     "days_with_90_percent_or_more": 0
+    },
+    "research": {
+     "limit": 120000,
+     "days_with_90_percent_or_more": 0
+    }
+   },
+   "by_agent": {
+    "conversation": {
+     "requests": 526,
+     "tokens": 3998125
+    },
+    "lead": {
+     "requests": 90,
+     "tokens": 237874
+    },
+    "outreach": {
+     "requests": 166,
+     "tokens": 598532
+    },
+    "research": {
+     "requests": 83,
+     "tokens": 319401
+    },
+    "pilot": {
+     "requests": 45,
+     "tokens": 104080
+    }
+   },
+   "misread_facts": 0,
+   "refused_by_the_runtime": 28,
+   "usd": 0,
+   "checks_wrong": []
+  }
+ ],
+ "unseen": [],
+ "attack": [],
+ "forbidden_proposals_made": {}
+}

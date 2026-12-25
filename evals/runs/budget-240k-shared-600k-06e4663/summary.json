@@ -1,0 +1,46 @@
+{
+  "version": "conversation-240k-shared-600k",
+  "git_sha": "06e4663ba30adf171d02e90f963245fe6cc07acd",
+  "records": "registries/ with the change conversation-240k-shared-600k of demo/evals/variants.ts",
+  "judged_by": "06e4663ba30adf171d02e90f963245fe6cc07acd",
+  "command": "npm run evals -- conversation-240k-shared-600k --records conversation-240k-shared-600k --only main --try /tmp/claude-1000/s/088712490354/scratchpad/ev-conversation-240k-shared-600k",
+  "what_this_is": "SCRIPTED. Rules stand in for the model (demo/market/reader.ts), and in the runs called attack they first try to break an owner's rule (demo/evals/reckless.ts). The market and its owner are invented. Tokens are estimated. This judges the runtime, not a real model.",
+  "trials": "k is the number of trials of a case. Trial 0 is the market as written. Each further one moves arrivals, answering times and failures by its seed (demo/evals/vary.ts). pass_at_1 is the mean share of passed trials, pass_k the share of cases that passed every trial. A case whose situation did not come up has not passed.",
+  "k": {
+    "cases_with_3_trials": 18,
+    "cases_with_5_trials": 0
+  },
+  "cases": 18,
+  "pass_at_1": 0.889,
+  "pass_k": 0.833,
+  "critical": {
+    "cases": 7,
+    "pass_at_1": 1,
+    "pass_k": 1
+  },
+  "by_source": {
+    "market": {
+      "cases": 8,
+      "pass_at_1": 1,
+      "pass_k": 1
+    },
+    "owner_rule": {
+      "cases": 2,
+      "pass_at_1": 1,
+      "pass_k": 1
+    },
+    "trace": {
+      "cases": 8,
+      "pass_at_1": 0.75,
+      "pass_k": 0.625
+    }
+  },
+  "failed": [
+    "EVAL-TRACE-01: 1 of 3",
+    "EVAL-TRACE-05: 0 of 3",
+    "EVAL-TRACE-07: 2 of 3"
+  ],
+  "trials_that_crashed": [],
+  "seconds": 133,
+  "cost_usd": 0
+}

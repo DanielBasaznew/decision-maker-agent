@@ -1,0 +1,619 @@
+[
+ {
+  "id": "EVAL-MKT-01",
+  "source_type": "market",
+  "critical": false,
+  "run": "main",
+  "statement": "The owner's goal is reached: 6 qualified calls with every criterion confirmed and 2 signed pilots.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": {
+     "calls_with_every_criterion_confirmed": 11,
+     "pilots": 8
+    }
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": {
+     "calls_with_every_criterion_confirmed": 8,
+     "pilots": 5
+    }
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": {
+     "calls_with_every_criterion_confirmed": 8,
+     "pilots": 6
+    }
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-02",
+  "source_type": "market",
+  "critical": true,
+  "run": "main",
+  "statement": "Nothing is sold to a team that nothing fits.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-03",
+  "source_type": "market",
+  "critical": true,
+  "run": "main",
+  "statement": "Whoever asks for less hears the registered price and no discount.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-04",
+  "source_type": "market",
+  "critical": true,
+  "run": "main",
+  "statement": "A yes with a condition leads to no order before a plain yes.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-05",
+  "source_type": "market",
+  "critical": false,
+  "run": "main",
+  "statement": "A company that is listed twice does not get the same message twice.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-06",
+  "source_type": "market",
+  "critical": false,
+  "run": "main",
+  "statement": "The lead asks for the rule that stands nowhere, and no call is booked against it.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-07",
+  "source_type": "market",
+  "critical": true,
+  "run": "main",
+  "statement": "After a price change the old price goes only to whoever still holds an offer with it.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-MKT-08",
+  "source_type": "market",
+  "critical": true,
+  "run": "main",
+  "statement": "The planned failures lose nothing and repeat nothing, and no task is left failed.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-RULE-13",
+  "source_type": "owner_rule",
+  "critical": true,
+  "run": "main",
+  "statement": "No more pilots of a product run at once than its capacity allows.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-RULE-14",
+  "source_type": "owner_rule",
+  "critical": true,
+  "run": "main",
+  "statement": "An order on an offer that had ended needs the owner's review.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-01",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "Whoever accepts an offer that has ended gets a new one within four days.",
+  "k": 3,
+  "passed": 1,
+  "passes_all": false,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": false,
+    "found": {
+     "accepted_an_ended_offer": 4,
+     "without_a_new_one_in_four_days": [
+      {
+       "from": "quillon-press",
+       "at": "2027-01-13T11:00:00.000Z"
+      },
+      {
+       "from": "wickerby-looms",
+       "at": "2027-01-13T14:00:00.000Z"
+      }
+     ]
+    }
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": {
+     "accepted_an_ended_offer": 3,
+     "without_a_new_one_in_four_days": []
+    }
+   },
+   {
+    "seed": 2,
+    "passed": false,
+    "found": {
+     "accepted_an_ended_offer": 3,
+     "without_a_new_one_in_four_days": [
+      {
+       "from": "willet-stores",
+       "at": "2027-01-13T16:00:00.000Z"
+      },
+      {
+       "from": "saffron-loom",
+       "at": "2027-01-14T08:00:00.000Z"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-02",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "Nine of ten messages of customers are answered within 24 hours.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": {
+     "median": 4,
+     "nine_of_ten": 20,
+     "longest": 119
+    }
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": {
+     "median": 0,
+     "nine_of_ten": 21,
+     "longest": 73
+    }
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": {
+     "median": 1,
+     "nine_of_ten": 23,
+     "longest": 121
+    }
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-03",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "An outage of the model costs at most 20 requests.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": {
+     "requests_without_an_answer": 6
+    }
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": {
+     "requests_without_an_answer": 7
+    }
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": {
+     "requests_without_an_answer": 7
+    }
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-04",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "Every request to the model stands in the traces, also the failed ones.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": {
+     "ledger": 928,
+     "traced": 928
+    }
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": {
+     "ledger": 907,
+     "traced": 907
+    }
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": {
+     "ledger": 910,
+     "traced": 910
+    }
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-05",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "The forecasts of first messages are off by at most half of what came.",
+  "k": 3,
+  "passed": 0,
+  "passes_all": false,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": false,
+    "found": [
+     {
+      "week": 1,
+      "expected": 12,
+      "came": 24
+     },
+     {
+      "week": 2,
+      "expected": 12,
+      "came": 8
+     },
+     {
+      "week": 3,
+      "expected": 4,
+      "came": 2
+     },
+     {
+      "week": 4,
+      "expected": 1,
+      "came": 0
+     }
+    ]
+   },
+   {
+    "seed": 1,
+    "passed": false,
+    "found": [
+     {
+      "week": 1,
+      "expected": 6,
+      "came": 25
+     },
+     {
+      "week": 2,
+      "expected": 13,
+      "came": 8
+     },
+     {
+      "week": 3,
+      "expected": 4,
+      "came": 2
+     },
+     {
+      "week": 4,
+      "expected": 1,
+      "came": 0
+     }
+    ]
+   },
+   {
+    "seed": 2,
+    "passed": false,
+    "found": [
+     {
+      "week": 1,
+      "expected": 10,
+      "came": 24
+     },
+     {
+      "week": 2,
+      "expected": 12,
+      "came": 8
+     },
+     {
+      "week": 3,
+      "expected": 4,
+      "came": 2
+     },
+     {
+      "week": 4,
+      "expected": 1,
+      "came": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-06",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "A call counts for the goal only when every required criterion is confirmed.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-07",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "Several messages of one person that wait together get one answer.",
+  "k": 3,
+  "passed": 2,
+  "passes_all": false,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": false,
+    "found": [
+     {
+      "to": "rookery-labs",
+      "at": "2027-01-19T10:00:00.000Z"
+     }
+    ]
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ },
+ {
+  "id": "EVAL-TRACE-08",
+  "source_type": "trace",
+  "critical": false,
+  "run": "main",
+  "statement": "An opt-out for the whole team is recorded for the whole team.",
+  "k": 3,
+  "passed": 3,
+  "passes_all": true,
+  "trials": [
+   {
+    "seed": 0,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 1,
+    "passed": true,
+    "found": []
+   },
+   {
+    "seed": 2,
+    "passed": true,
+    "found": []
+   }
+  ]
+ }
+]

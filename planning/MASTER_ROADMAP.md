@@ -293,10 +293,12 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 16, closed | Let the lead plan again when research is done, and by a heartbeat. Today it plans once a day after new listings, and after an answer of the owner. |
 | 16, closed | Poll the queue, and call the gate's `refresh()`, which closes expired requests. Both happen only with the next job or command today. |
 | 18, closed | Measure whether a real model uses its earlier forecasts and the owner's corrections. *It uses both; whether it gets better over weeks is not measured ([results](../evals/runs/README.md#the-real-model)).* Step 16 shows only that both reach it ([evidence](../evals/unit/step-16/README.md)). |
-| 18, closed; the limit is still open | Work through the eight findings of the first market runs, and compare each repair with the baseline: [evals/market/README.md](../evals/market/README.md#what-step-18-has-to-look-at). Two need a decision of the owner: the daily token limit of `conversation`, and what happens with an ended offer. |
+| 18, closed | Work through the eight findings of the first market runs, and compare each repair with the baseline: [evals/market/README.md](../evals/market/README.md#what-step-18-has-to-look-at). Two need a decision of the owner: the daily token limit of `conversation`, and what happens with an ended offer. |
 | 18, closed | Try the plan of the lead and a whole conversation with the real model. The 40 requests of Step 17 did not reach them. *Done in Step 18; the conversation ended with a call and without an order.* |
 | 18, closed | Run the comparison of one agent with several: [results](../evals/benchmarks/README.md). |
-| 18, open | The owner decides whether `conversation` gets 240,000 tokens a day ([comparison](../evals/runs/README.md#a-larger-budget-for-conversation)). |
+| 18, closed | The owner allowed a larger budget, and `DEC-21` sets it ([evidence](../evals/runs/README.md#the-token-budgets-of-dec-21)). |
+| before 19, closed | Check the whole system before the first external practice: [evals/readiness/](../evals/readiness/README.md). |
+| 19 | Practice session 1 only records what the market sends and which tools it offers. Then write the readers and the tool adapters for exactly that ([RUNBOOK.md](../RUNBOOK.md)). |
 | 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

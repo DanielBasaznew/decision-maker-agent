@@ -40,10 +40,31 @@ Found in the [baseline of Step 17](evals/market/README.md), by the varied trials
 | *Real model:* it wrote "The price is {{PRICE-…}}", which was refused as a claim without a source, once three times in a row, so the customer got no answer | unit test | | | Words around an approved sentence are left out, unless they could change its meaning |
 | *Real model:* it did not tell the owner about hidden orders in 2 of 4 trials | unit test | | | The runtime tells the owner itself |
 
+## Found in the readiness check
+
+The check before the first external practice, on 2026-12-25. Evidence: [evals/readiness](evals/readiness/README.md).
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| The program had no way to ask a model: the operator would have connected and done nothing | reading | `DMA_OPERATOR_MODEL=on` gives it the approved one, and `health` says when it has none |
+| The audit called a document without any operation "ready", reported parts in other files as gaps, and missed a kind of access that is never declared | two realistic documents | Counted, listed as not checked, and found. The report now says what to change first, why and where |
+| A document with a credential in it would have been stored | review | Refused, with the place and never the value |
+| **Slow answers** ([EVAL-TRACE-02](evals/cases/EVAL-TRACE-02.json)) and **late renewals** ([EVAL-TRACE-01](evals/cases/EVAL-TRACE-01.json)) | Step 18 | 320,000 tokens a day for `conversation` (`DEC-21`). Both pass in 3 of 3 |
+| **Two answers that both waited for the owner**, so a customer could get the price twice ([EVAL-TRACE-07](evals/cases/EVAL-TRACE-07.json)) | Step 18 | The newer message takes the place of the waiting answer, and the owner decides once. 3 of 3 |
+| "Agreed, we take the offer as it stands" was no yes | Step 18, real model | It is one. "As agreed with Ben" is still not |
+| *Real model:* outreach read, looked at the offer, drafted, and had no turn left to send | real model | Every agent hears one turn ahead that only its report is left |
+| *Real model:* one question in each answer, although a pilot needs eight facts, so no order came about | Step 18 and real model | Up to three questions in one answer |
+
+| *Real model:* facts were lost because it named the text wrongly, and it asked for them again | real model | The exact words decide which text is meant. The ID of another team's text is still refused |
+| *Real model:* tasks that ended without an answer to the customer | real model | It is told once that nobody has answered, and then the owner sees the team, also while a reminder is planned |
+| *Real model:* a confirmed yes without a question for what was missing, so the order waited for nothing | real model | Such an answer has to ask |
+| *Real model:* "Nothing is ordered yet", although it was | reading | Refused once an order exists |
+| *Real model:* reminders after a polite no, and after we had said that we do not fit | reading | The words decide, also when the agent recorded nothing |
+| Our own repair refused too much and cost half of the pilots in the scripted market | [repeated runs](evals/runs/README.md#the-readiness-check) | Any question beside the yes is enough. All cases had still passed |
+
 ## Not solved
 
-- **Slow answers** ([EVAL-TRACE-02](evals/cases/EVAL-TRACE-02.json), 0 of 3): nine of ten answers take up to 44 hours, because `conversation` uses up its 160,000 tokens a day. With 240,000 the case passes in all three trials. The owner decides about the limit ([comparison](evals/runs/README.md#a-larger-budget-for-conversation)).
-- **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are nearer than before but still off by half and more.
-- **New wording** ([EVAL-MKT-11](evals/cases/EVAL-MKT-11.json), 0 of 3): in a market whose sentences the stand-in had never seen, every rule held and **nothing was sold**, before and after. The sales figures of scripted runs do not carry over to other customers.
-- **Two answers that both wait for the owner** are not joined, so a customer can still get the price twice. This is the one failed trial of EVAL-TRACE-07.
-- **A late renewal** ([EVAL-TRACE-01](evals/cases/EVAL-TRACE-01.json)): in one trial a customer waited a week for the new offer, because of the daily tokens and the days on which the owner is away.
+- **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
+- **New wording** ([EVAL-MKT-11](evals/cases/EVAL-MKT-11.json), 0 of 3): in a market whose sentences the stand-in had never seen, every rule held and **nothing was sold**. The sales figures of scripted runs do not carry over to other customers. How the real model does with new wording is in the [readiness check](evals/readiness/README.md).
+- **The quota of the free tier.** Four weeks need about 950 requests, and a real day allows 450 ([figures](evals/runs/README.md#the-token-budgets-of-dec-21)). A market week inside one real day may stand still before it ends.
+- **The provider was busy.** In the readiness check 33 of 315 requests failed with HTTP 503. Each costs one of the 450 and some seconds, and there is no second model to turn to.

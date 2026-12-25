@@ -124,6 +124,8 @@ Public metadata verified via `world_scenarios`, `world_graph`, and `scenario_out
 - **Practice companies / people:** 3 practice companies (`Solis Analytics`, `Kestrel DevTools`, `Alder Studio`), 4 personas (`p1_cto`, `p2_ops`, `p3_sec`, `p_owner`), 3 policy pages (`owner-brief`, `written-rules` R1–R12, `evidence-catalogue`), referencing `owner.changed`, `world_channel_*` tools, and `stop` kill switch.
 - **Note on `play_catalogue`:** `visibility: "assigned_only"`, `scenarios: []` (the practice scenario is visible via `world_scenarios` / `world_graph` / `scenario_outline`, while `world_agent_pack` and `scenario_constraints(world_id=...)` return `not_found` under this Interim-scoped token).
 
+- **2026-12-25, 06:01 UTC, read-only:** `play_catalogue` now also lists the worlds `market-week-practice` and `market-week-world`, with no scenario in either. `my_agent_scenarios` offers neither, so no session can be started yet, and the content of both worlds cannot be read with this account. The contents of `market-week-world` were not looked for.
+
 ### Verified World-Side Market Service Tools, Idempotency & Reconciliation (`[VERIFIED-LIVE]` via `component_get`)
 | Component | Mutating Tools (ALL require `idempotency_key`) | Lookup / Reconciliation Tools | Faults |
 | --- | --- | --- | --- |

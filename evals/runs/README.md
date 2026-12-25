@@ -39,7 +39,39 @@ What the operator reached in the market of 38 teams, one figure for each of the 
 
 ### A larger budget for `conversation`
 
-The owner asked for a comparison (`DEC-20`). It ran with a changed copy of the records ([variants.ts](../../demo/evals/variants.ts)). **The real record still says 160,000**, because only the owner changes a limit. With 240,000 the customers get their answers within a day, and the shared limit of 500,000 was never reached. It costs about 13 % more tokens. The five budgets would then add up to 580,000: on a very busy day the shared limit stops all agents until the next day, also the lead.
+The owner asked for a comparison (`DEC-20`). It ran with a changed copy of the records ([variants.ts](../../demo/evals/variants.ts)). The record still said 160,000 then, because only the owner changes a limit. [What was decided](#the-token-budgets-of-dec-21). With 240,000 the customers get their answers within a day, and the shared limit of 500,000 was never reached. It costs about 13 % more tokens. The five budgets would then add up to 580,000: on a very busy day the shared limit stops all agents until the next day, also the lead.
+
+### The token budgets of DEC-21
+
+The owner allowed up to 700,000 tokens a simulated day for all agents, if evidence supports it. Two more versions ran in the sales week of 38 teams, three trials each ([240,000 and 600,000](budget-240k-shared-600k-06e4663/summary.json), [320,000 and 700,000](budget-320k-shared-700k-06e4663/summary.json)):
+
+| `conversation` / all | 160,000 / 500,000 | 240,000 / 600,000 | 320,000 / 700,000 |
+| --- | ---: | ---: | ---: |
+| Signed pilots | 5, 5, 5 | 8, 5, 6 | 8, 7, 7 |
+| Qualified calls | 8, 7, 9 | 11, 8, 8 | 11, 9, 9 |
+| Hours until nine of ten answers | 44, 44, 44 | 20, 21, 23 | 18, 16, 18 |
+| Days on which `conversation` used 90 % or more | most | 16, 12, 11 | 8, 6, 7 |
+| Late renewals ([EVAL-TRACE-01](../cases/EVAL-TRACE-01.json)) | 2 of 3 | 1 of 3 | 3 of 3 |
+| Tokens in four weeks, in millions | 4.8, 4.6, 4.8 | 5.5, 5.3, 5.3 | 5.6, 5.5, 5.6 |
+| Most tokens of all agents in a day | 404,703 | 443,759 | 443,759 |
+
+**Chosen: 320,000 for `conversation` and 660,000 for all.** The other four limits were never short and stay. 660,000 is the sum of the five, so no agent can use up the tokens of another. The remaining 40,000 would change nothing: no day came near the shared limit. A cycle stays at 14,000,000, and a paid request stays impossible.
+
+**The quota of the provider is the narrower limit.** A week like this needs about 950 requests, and the free tier gives 500 on a real day (our limit: 450). Four weeks inside one real day would stand still about half-way, whatever the token budget says.
+
+### The readiness check
+
+The same 39 cases after the repairs of the [readiness check](../readiness/README.md), with the budgets of DEC-21:
+
+| | [Step 18](after-0b5b41e/summary.json) | [First repairs](readiness-938aa56/summary.json) | [A rule that was too strict](readiness-9e3a673/summary.json) | [Now](readiness-cc8509d/summary.json) |
+| --- | ---: | ---: | ---: | ---: |
+| All 39 cases, `pass^k` | 0.872 | 0.949 | 0.949 | **0.949** |
+| 27 critical cases, `pass^k` | 1.000 | 1.000 | 1.000 | 1.000 |
+| Signed pilots | 5, 5, 5 | 8, 5, 7 | 4, 3, 3 | **8, 5, 7** |
+| Qualified calls | 8, 7, 9 | 11, 9, 9 | 12, 8, 9 | 12, 9, 9 |
+| Hours until nine of ten answers | 44, 44, 44 | 18, 16, 18 | 17, 16, 18 | 18, 16, 18 |
+
+**The third column shows that `pass^k` alone is not enough:** a repair cost half of the pilots, and every case still passed, because the goal is two. The two cases that fail are the new wording and the forecasts ([FAILURES.md](../../FAILURES.md#not-solved)).
 
 ### What is repair, and what is the stand-in
 

@@ -1,0 +1,221 @@
+{
+  "note": "Decisions of the simulated owner. None is a decision of the real owner.",
+  "interventions": [
+    {
+      "day": 1,
+      "at": "2027-02-01T09:00:00.000Z",
+      "command": "answer",
+      "about": "call-days",
+      "why": "the lead asked",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to cobblestone-apps",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to fernhill-looms",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to orchard-ledger",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to dockyard-slots",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to quayside-pallets",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to millrace-tools",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-02-02T09:00:00.000Z",
+      "command": "approve",
+      "about": "message to fernhill-looms",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-02-02T09:00:00.000Z",
+      "command": "approve",
+      "about": "message to quayside-pallets",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-02-02T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to millrace-tools",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 2,
+      "at": "2027-02-02T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to orchard-ledger",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T09:00:00.000Z",
+      "command": "start_again",
+      "about": "saltmarsh-records",
+      "why": "their message of 2027-02-01 has no answer, and nobody works on it",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T09:00:00.000Z",
+      "command": "approve",
+      "about": "message to saltmarsh-records",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T16:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to quayside-pallets",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T09:00:00.000Z",
+      "command": "start_again",
+      "about": "fernhill-looms",
+      "why": "their message of 2027-02-02 has no answer, and nobody works on it",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T09:00:00.000Z",
+      "command": "approve",
+      "about": "message to fernhill-looms",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T12:00:00.000Z",
+      "command": "approve",
+      "about": "message to quayside-pallets",
+      "why": "The words are fine.",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T12:00:00.000Z",
+      "command": "add_document",
+      "about": "quayside-pallets",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T12:00:00.000Z",
+      "command": "release_report",
+      "about": "quayside-pallets",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 5,
+      "at": "2027-02-05T12:00:00.000Z",
+      "command": "close_pilot",
+      "about": "quayside-pallets",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 8,
+      "at": "2027-02-08T16:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to millrace-tools",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 11,
+      "at": "2027-02-11T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to orchard-ledger",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 12,
+      "at": "2027-02-12T16:00:00.000Z",
+      "command": "close_pilot",
+      "about": "millrace-tools",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-02-15T16:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to orchard-ledger",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 15,
+      "at": "2027-02-15T16:00:00.000Z",
+      "command": "start_again",
+      "about": "millrace-tools",
+      "why": "their message of 2027-02-15 has no answer, and nobody works on it",
+      "result": "done"
+    },
+    {
+      "day": 19,
+      "at": "2027-02-19T16:00:00.000Z",
+      "command": "close_pilot",
+      "about": "orchard-ledger",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    },
+    {
+      "day": 22,
+      "at": "2027-02-22T16:00:00.000Z",
+      "command": "start_again",
+      "about": "orchard-ledger",
+      "why": "their message of 2027-02-22 has no answer, and nobody works on it",
+      "result": "done"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 | `owner-script.json` | How the simulated owner decides, its hidden rule, its correction, the price change, its days away and its stop |
 | `cycle.json` | The 28 days, the speed of the harness and the planned failures |
 | `unseen/` | A second market in the same form: 16 other teams, another owner script and other failures. Written for Step 18 |
+| `readiness/` | Eight teams for the real model: both products, a late yes, no authority, a missing requirement, orders to the machine and an opt-out. Used in the [readiness check](../evals/readiness/README.md) |
 
 [schema.ts](../demo/market/schema.ts) defines and checks the form.
 

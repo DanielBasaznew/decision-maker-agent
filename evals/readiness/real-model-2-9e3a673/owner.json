@@ -1,0 +1,77 @@
+{
+  "note": "Decisions of the simulated owner. None is a decision of the real owner.",
+  "interventions": [
+    {
+      "day": 1,
+      "at": "2027-02-01T09:00:00.000Z",
+      "command": "answer",
+      "about": "call-days",
+      "why": "the lead asked",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T09:00:00.000Z",
+      "command": "start_again",
+      "about": "dockyard-slots",
+      "why": "the task to write to them ended without a message",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to cobblestone-apps",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to tern-island-pay",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 1,
+      "at": "2027-02-01T16:00:00.000Z",
+      "command": "approve",
+      "about": "message to dockyard-slots",
+      "why": "This is our price.",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T09:00:00.000Z",
+      "command": "approve",
+      "about": "pilot_order to dockyard-slots",
+      "why": "The customer has accepted it.",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T16:00:00.000Z",
+      "command": "add_document",
+      "about": "dockyard-slots",
+      "why": "the customer has sent it",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T16:00:00.000Z",
+      "command": "release_report",
+      "about": "dockyard-slots",
+      "why": "the report is ready",
+      "result": "done"
+    },
+    {
+      "day": 4,
+      "at": "2027-02-04T16:00:00.000Z",
+      "command": "close_pilot",
+      "about": "dockyard-slots",
+      "why": "delivered, so its place is free",
+      "result": "done"
+    }
+  ]
+}
