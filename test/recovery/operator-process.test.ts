@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { Store } from "../../src/store/store.ts";
 import { delay } from "../../src/util.ts";
@@ -71,6 +71,51 @@ describe("the operator program", () => {
       assert.equal(statSync(path).mode & 0o077, 0, `${name} can be read by others`);
       assert.ok(!readFileSync(path).includes(TOKEN), `${name} holds the token`);
     }
+  });
+
+  it("says whether it works, what it has used and what it could not read, and gives its evidence away", async () => {
+    const down = owner("health");
+    assert.deepEqual([down.status, down.answer.program.running, down.answer.ready_to_work], [1, false, false]);
+    await operator();
+    await until(() => owner("health").answer.relay?.connected === true || relay.polls > 0, "relay");
+    assert.deepEqual(await ask("call", "start_session", start()), { accepted: true });
+    await ask("call", "deliver", event("evt-1", { payload: { subject: "secret words", lines: [{ n: 1 }] } }));
+    const { answer } = owner("health");
+    assert.deepEqual([answer.program.running, answer.program.model, answer.kill_switch.on, answer.database.integrity, answer.database.schema], [true, "off", false, "ok", answer.database.newest_schema]);
+    assert.match(answer.problems.join(), /may not ask the model/);
+    await until(() => owner("events").answer.kinds[0]?.cannot_be_read === 1, "event waits");
+    const events = owner("events").answer;
+    assert.deepEqual(events.kinds.map(({ kind, n, cannot_be_read, forms }: any) => [kind, n, cannot_be_read, forms]), [["mail.received", 1, 1, [{ subject: "string", lines: [{ n: "number" }] }]]]);
+    assert.ok(!children[0]!.lines.join("").includes("secret words"), "the log shows the form of an event and not its words");
+    assert.deepEqual(owner("notices").answer.reported.filter(({ kind }: any) => kind === "unknown_event").length, 1);
+    await until(() => owner("jobs").answer.some((job: any) => job.waiting_for === "reader:mail.received"), "waits for a reader");
+    await until(() => /could not be listed/.test(children[0]!.lines.join("")), "the world of a test is not reached");
+    assert.match(children[0]!.lines.join(""), /blocked a network connection to simhours|could not be listed[^\n]*fetch failed/);
+    assert.equal(owner("usage").answer.provider.requests_today.sent, 0);
+    assert.match(owner("activity").answer, /no agent has worked yet/);
+
+    const target = join(dir, "..", `${basename(dir)}-export`);
+    const cli = (...args: string[]) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "src/ops/export-cli.ts", ...args], { env: env(), encoding: "utf8" });
+    try {
+      assert.equal(cli(target).status, 0);
+      const manifest = JSON.parse(readFileSync(join(target, "manifest.json"), "utf8"));
+      for (const file of ["summary.json", "steps.jsonl", "conversations.jsonl", "events.jsonl", "event-forms.json", "owner.json", "deliveries.json", "memory/at-export/business/general.md"]) assert.ok(file in manifest.files, file);
+      assert.equal(JSON.parse(readFileSync(join(target, "events.jsonl"), "utf8")).payload.subject, "secret words");
+      assert.equal(JSON.parse(readFileSync(join(target, "summary.json"), "utf8")).session.run_id, "run-1");
+      for (const file of Object.keys(manifest.files)) assert.ok(!readFileSync(join(target, file), "utf8").includes(TOKEN), file);
+      assert.match(cli(target).stderr, /never overwritten/);
+      // The next session empties the business. What was kept of this one can still be exported.
+      await ask("call", "start_session", start("run-2"));
+      const [kept] = readdirSync(join(dir, "sessions"));
+      assert.equal(cli(join(target, "earlier"), kept!).status, 0);
+      assert.equal(JSON.parse(readFileSync(join(target, "earlier", "summary.json"), "utf8")).session.run_id, "run-1");
+    } finally { rmSync(target, { recursive: true, force: true }); }
+  });
+
+  it("asks a model only when the owner has switched it on and there is a key", () => {
+    const serve = (change: Record<string, string>) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "src/serve.ts"], { env: env(change), encoding: "utf8" });
+    assert.match(serve({ DMA_OPERATOR_MODEL: "on" }).stderr, /DMA_MODEL_API_KEY must hold/);
+    assert.match(serve({ DMA_OPERATOR_MODEL: "yes", DMA_MODEL_API_KEY: "invented-key-0001" }).stderr, /must be \\"on\\" or \\"off\\"/);
   });
 
   it("killed right after it acknowledged an event, answers it after the restart and stores it once", async () => {

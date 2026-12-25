@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadConfig } from "../config.ts";
 import { Logger } from "../log.ts";
+import { health } from "../ops/health.ts";
+import { activity, events, jobs, usage } from "../ops/observe.ts";
 import { openOperator } from "../program.ts";
 import { installOfflineGuard } from "../safety/offline-guard.ts";
 import { reportText } from "../schedule/report.ts";
@@ -16,10 +18,15 @@ import { sign, type CommandName, type CommandOf } from "./boundary.ts";
  */
 const HELP = `npm run owner -- <command>
 
+  health                               whether the program runs, reaches Sim Hours and may work, and what keeps it from working
   status                               what is going on: session, stop, runs, acts, failed and unclear work
   requests                             what waits for your decision
   notices                              what was done without asking you, and has to be reported
   weekly [week]                        the report about a week: goal, forecasts, customers, risks, costs
+  jobs                                 work that is not finished, and what it waits for
+  activity [count]                     the newest steps of the agents
+  usage [day]                          tokens and requests against each limit, and failures of the model
+  events                               what Sim Hours has sent, the form of what cannot be read yet, and the tools of its world
   schedule                             what starts by itself and when, and what waits for a limit
   corrections                          what you want the agents to do differently
   correct <agent>|all <topic> <text>   tells an agent how to work from now on; the same topic again replaces it
@@ -65,7 +72,15 @@ async function run([command, ...rest]: string[]): Promise<void> {
     send(name, { approval: request.approval, proposal: request.proposal_sha256, reason: words(others) });
   };
   try {
-    if (command === "status") show(desk.status());
+    if (command === "health") {
+      const found = health(store, config.stateDir, store.wall());
+      show(found);
+      if (!found.ready_to_work) process.exitCode = 1;
+    } else if (command === "jobs") show(jobs(store));
+    else if (command === "activity") console.log(activity(store, first === "" ? 20 : Math.min(1_000, Math.max(1, Math.floor(Number(first)) || 20))).join("\n") || "no agent has worked yet");
+    else if (command === "usage") show(usage(store, registry(), first || undefined));
+    else if (command === "events") show(events(store, config.stateDir));
+    else if (command === "status") show(desk.status());
     else if (command === "requests") show(desk.requests());
     else if (command === "notices") show({ reported: desk.reported(), acts: desk.notices() });
     else if (command === "pipeline") show(desk.pipeline());

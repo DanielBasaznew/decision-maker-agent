@@ -29,6 +29,19 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 /** How Sim Hours reaches the operator endpoint. relay: this program connects out. https: it listens, behind something that ends TLS. */
 export type EndpointConfig = { transport: "relay"; url: string; key: string } | { transport: "https"; port: number; signingKey: Buffer };
 
+/**
+ * Whether the operator program may ask the model. Off unless the owner says so in the settings, because every request uses the provider's quota.
+ * There is no default for the key, and no message repeats it.
+ */
+export function loadModelConfig(env: Record<string, string | undefined>): { key: string } | null {
+  const mode = env["DMA_OPERATOR_MODEL"]?.trim() || "off";
+  if (mode === "off") return null;
+  if (mode !== "on") throw new ConfigError(`DMA_OPERATOR_MODEL must be "on" or "off"`);
+  const key = env["DMA_MODEL_API_KEY"]?.trim();
+  if (!key) throw new ConfigError("DMA_OPERATOR_MODEL is on, so DMA_MODEL_API_KEY must hold the key of the model provider");
+  return { key };
+}
+
 const RELAY_URL = `https://${SIM_HOURS_HOST}/api/mcp/relay`;
 
 /** Settings of the operator program only. There is no default for a secret, and no message repeats one. */

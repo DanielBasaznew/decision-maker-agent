@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { evidenceDir, snapshotWeek } from "../../src/ops/evidence.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
+import { Scheduler, WEEK_WORKFLOW } from "../../src/schedule/scheduler.ts";
+import { Store } from "../../src/store/store.ts";
+
+test("the memory of a week is kept once, when its end is stored, and in a folder that the simulation cannot choose", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dma-snapshot-"));
+  const store = Store.forMarket(join(dir, "operator.db"));
+  t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
+  const registry = loadRegistry("registries");
+  assert.equal(snapshotWeek(store, registry, dir, 1), undefined, "no session, no evidence");
+  const run = "../../outside";
+  store.sessions.open({ runId: run, request: {}, worldUrl: "", worldToken: null, worldProblem: null, virtualNow: new Date("2027-01-04T08:00:00Z") }, () => {});
+  const kept: string[] = [];
+  const scheduler = new Scheduler({ store, registry: () => registry, onWeekOver: (week) => { const folder = snapshotWeek(store, registry, dir, week); if (folder) kept.push(folder); } });
+  scheduler.sync();
+  store.sessions.advance(new Date("2027-01-11T08:00:00Z"));
+  const commit = await scheduler.workflows[WEEK_WORKFLOW]!({ event: { source: "runtime", eventId: "week_over:1", kind: "week_over", payload: { week: 1, from: "2027-01-04T00:00:00.000Z", until: "2027-01-11T00:00:00.000Z" } } } as never) as unknown as () => void;
+  store.db.tx(() => { commit(); assert.deepEqual(kept, [], "not before the week is stored"); });
+  assert.deepEqual(kept, [join(evidenceDir(dir, run), "memory", "week-1")]);
+  assert.ok(evidenceDir(dir, run).startsWith(join(dir, "evidence")) && !evidenceDir(dir, run).includes(".."));
+  assert.equal(JSON.parse(readFileSync(join(kept[0]!, "manifest.json"), "utf8")).week, 1);
+  assert.equal(snapshotWeek(store, registry, dir, 1), undefined);
+  assert.ok(!existsSync(join(dir, "outside")));
+});

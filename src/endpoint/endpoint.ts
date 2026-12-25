@@ -2,6 +2,7 @@ import { MARKET_SOURCE, MARKET_WORKFLOW } from "../jobs/market.ts";
 import type { WorkLoop } from "../jobs/loop.ts";
 import type { Logger } from "../log.ts";
 import type { Registry } from "../registry/load.ts";
+import { shapeOf } from "../relay/items.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
 import type { Store } from "../store/store.ts";
@@ -17,6 +18,8 @@ export interface EndpointOptions {
   identity: { name: string; version: string };
   /** The kinds of events that can be worked on. The others are kept. */
   readable: readonly string[];
+  /** Told when a session has opened whose world can be reached. It is not waited for. */
+  onWorld?: (world: { runId: string; url: string; token: string }) => void;
 }
 
 /** What the transport knows about a call. runId: the run its envelope names. deadline: real time in milliseconds. */
@@ -96,6 +99,7 @@ export class Endpoint {
         () => sessions.remember(runId, "start_session", runId, request, answer));
     });
     log[problem ? "warn" : "info"]("session opened", { session: runId, virtual_now: virtualNow?.toISOString() ?? null, world: problem ?? "usable" });
+    if (token && !problem) this.#options.onWorld?.({ runId, url: world.mcp_url, token });
     if (stop) log.warn("the session is open, but the kill switch is on; the owner has to resume", { stop: stop.id });
     return answer;
   }
@@ -117,11 +121,13 @@ export class Endpoint {
     store.db.tx(() => {
       store.sessions.advance(virtualNow);
       // A tick only says what time it is. Work that is planned for that time becomes due by itself.
+      if (kind !== "tick" && !readable.includes(kind)) store.notices.tell(`event_kind:${kind.slice(0, 60)}`, "unknown_event", `The simulation sends events of the kind "${kind.slice(0, 60)}", which this operator cannot read. They are kept, and nothing is done about them. "events" shows their form.`);
       if (kind !== "tick") store.queue.accept({ source: MARKET_SOURCE, eventId, kind, payload: { payload } }, { workflow: MARKET_WORKFLOW, maxAttempts: 5 });
       store.sessions.remember(session.run_id, "deliver", eventId, input, answer);
     });
     loop.wake();
-    log.info("event stored", { event: eventId, kind, status: answer.status });
+    // The form only: names of fields and their types. What stands in them may be somebody's words.
+    log.info("event stored", { event: eventId, kind, status: answer.status, ...(kind !== "tick" && !readable.includes(kind) ? { unread_form: shapeOf(payload, 5) } : {}) });
     return answer;
   }
 

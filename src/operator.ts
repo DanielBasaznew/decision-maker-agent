@@ -41,6 +41,8 @@ export interface OperatorParts {
   sendTimeoutMs?: number;
   /** false: nothing is started by the time, the goal or a changed record. For tests and demonstrations of something else. */
   schedule?: boolean;
+  /** Told after the end of a week of the cycle is stored, for example to keep a snapshot. A failure of it is logged and changes nothing. */
+  onWeekOver?: (week: number) => void;
 }
 
 export interface Operator {
@@ -53,7 +55,7 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, schedule = true }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, schedule = true, onWeekOver }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
@@ -62,7 +64,9 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
   });
   const tracking = new DeliveryTracking({ store, registry, channels, actions });
-  const scheduler = new Scheduler({ store, registry });
+  const scheduler = new Scheduler({ store, registry, onWeekOver: (week) => {
+    try { onWeekOver?.(week); } catch (error) { log.error("what follows the end of a week failed", { week, error }); }
+  } });
   const worker = new Worker({ store, log, workflows: {
     ...tracking.workflows, ...scheduler.workflows,
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),

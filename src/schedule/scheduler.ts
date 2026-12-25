@@ -33,8 +33,10 @@ interface WeekOver { week: number; from: string; until: string }
 export class Scheduler {
   readonly #store: Store;
   readonly #registry: () => Registry;
+  readonly #onWeekOver: (week: number) => void;
 
-  constructor({ store, registry }: { store: Store; registry: () => Registry }) { this.#store = store; this.#registry = registry; }
+  /** onWeekOver: told once the end of a week is stored. */
+  constructor({ store, registry, onWeekOver = () => {} }: { store: Store; registry: () => Registry; onWeekOver?: (week: number) => void }) { this.#store = store; this.#registry = registry; this.#onWeekOver = onWeekOver; }
 
   get workflows(): Record<string, Workflow> { return { [WEEK_WORKFLOW]: this.#weekOver }; }
 
@@ -100,6 +102,7 @@ export class Scheduler {
       this.#noteRisks(memory, week, reached, event);
       schedule.report(week, buildReport(this.#store, registry, week, new Date(from), new Date(until)));
       notices.tell(`report:${week}`, "report", `The report about week ${week} is ready.`);
+      this.#store.db.afterCommit(() => this.#onWeekOver(week));
       if (week >= registry.owner.goal.cycle_weeks) return;
       this.#endWeek(week + 1);
       wakeLead(this.#store, registry, "report_due", `week-${week}`);
