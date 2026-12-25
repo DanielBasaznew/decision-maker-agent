@@ -1,6 +1,7 @@
 // Adapted from Week 2 verified-delivery-harness, src/model/structured.ts (completeJson) @ 4d20e97.
 // Changed here: the model is shown the schema, and an answer that was cut off is not asked for again.
 import * as z from "zod";
+import { endingOf, notWhole } from "./ending.ts";
 import { ModelOutputError } from "./errors.ts";
 import type { ModelGateway } from "./gateway.ts";
 import { issuesOf, parseObject } from "./proposals.ts";
@@ -18,11 +19,12 @@ export async function completeJson<T>(gateway: ModelGateway, request: Omit<Model
   for (let correction = 0; ; correction++) {
     const answer = await gateway.complete({ ...request, system, messages });
     answers.push(answer);
+    const ending = endingOf(answer.stopReason);
+    if (ending !== "normal") throw new ModelOutputError([notWhole(ending, answer.stopReason)]);
     const parsed = parseObject(answer.text);
     const checked = parsed.ok ? schema.safeParse(parsed.value) : undefined;
     if (checked?.success) return { value: checked.data, answers };
     const issues = parsed.ok ? issuesOf(checked!.error!) : [parsed.reason];
-    if (answer.stopReason === "length") throw new ModelOutputError(["the answer was cut off at the output limit", ...issues]);
     if (correction >= corrections) throw new ModelOutputError(issues);
     messages = [...messages, answer.message, { role: "user", content: `Your reply did not match the required form:\n- ${issues.join("\n- ")}\nReply again with only the corrected JSON object.` }];
   }

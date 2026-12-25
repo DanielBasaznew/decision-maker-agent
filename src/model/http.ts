@@ -96,7 +96,7 @@ function decode(body: string): WireAnswer {
     toolCalls: (Array.isArray(message.tool_calls) ? message.tool_calls : []).map((call): WireToolCall => ({
       id: typeof call.id === "string" ? call.id : "",
       name: typeof call.function?.name === "string" ? call.function.name : "",
-      argumentsText: typeof call.function?.arguments === "string" ? call.function.arguments : JSON.stringify(call.function?.arguments ?? {}),
+      argumentsText: typeof call.function?.arguments === "string" ? call.function.arguments : JSON.stringify(call.function?.arguments ?? null),
       ...(call.extra_content === undefined ? {} : { provider: call.extra_content }),
     })),
     stopReason: typeof choice.finish_reason === "string" ? choice.finish_reason : null,

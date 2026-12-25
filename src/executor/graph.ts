@@ -7,6 +7,7 @@ import { convertToOpenAITool } from "@langchain/core/utils/function_calling";
 import { Annotation, END, interrupt, MessagesAnnotation, START, StateGraph } from "@langchain/langgraph";
 import type { BaseCheckpointSaver } from "@langchain/langgraph-checkpoint";
 import { createAgent, createMiddleware, MiddlewareError, tool, toolStrategy } from "langchain";
+import { endingOf } from "../model/ending.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { AssistantMessage, ModelAnswer, ModelMessage } from "../model/types.ts";
 import { FINISH, Outcome, type AgentRun, type RunResult, type Waiting } from "./agent-run.ts";
@@ -120,7 +121,7 @@ function toLangChain(answer: ModelAnswer, turn: number): AIMessage {
   const fields: unknown = {
     content: answer.text,
     tool_calls: others.length > 0 ? others : calls.slice(0, 1),
-    additional_kwargs: { gateway: answer.message, rejected: Object.fromEntries(wire.flatMap(({ id }, place) => (reasons.has(id) ? [[callId(turn, place), reasons.get(id)!]] : []))), cutOff: answer.stopReason === "length" } satisfies Kept,
+    additional_kwargs: { gateway: answer.message, rejected: Object.fromEntries(wire.flatMap(({ id }, place) => (reasons.has(id) ? [[callId(turn, place), reasons.get(id)!]] : []))), cutOff: endingOf(answer.stopReason) === "cut_off" } satisfies Kept,
     ...(answer.usage ? { usage_metadata: { input_tokens: answer.usage.inputTokens, output_tokens: answer.usage.outputTokens, total_tokens: answer.usage.totalTokens } } : {}),
   };
   return new AIMessage(fields as AIMessageFields);
@@ -220,7 +221,7 @@ function graphFor(run: AgentRun, runId: string, gateway: ModelGateway, saver: Ba
     const lastCall = messages.findLastIndex((message) => keptIn(message));
     const reported = messages.slice(lastCall).find((message): message is ToolMessage => message instanceof ToolMessage && message.name === FINISH);
     const happened = new Set(messages.flatMap((message) => (message.additional_kwargs["happened"] ? [(message as ToolMessage).name!] : [])));
-    const verdict = run.review(reported ? parse(reported.text) : undefined, { happened, turns: turnsIn(messages), corrections, cutOff: keptIn(messages[lastCall])?.cutOff ?? false });
+    const verdict = run.review(reported && Object.keys(keptIn(messages[lastCall])?.rejected ?? {}).length === 0 ? parse(reported.text) : undefined, { happened, turns: turnsIn(messages), corrections, cutOff: keptIn(messages[lastCall])?.cutOff ?? false });
     if ("result" in verdict) return { result: verdict.result };
     return { corrections: corrections + 1, messages: [new HumanMessage(verdict.correct)] };
   };

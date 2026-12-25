@@ -184,6 +184,14 @@ describe("a result is compared with what happened", () => {
     assert.match(bench.run(runId).last_error!, /ended 2 turns without a result; the last answer was cut off at the limit of 2000 output tokens/);
   });
 
+  it("nothing of an answer that was cut off is done, neither its act nor its closing report", async () => {
+    script({ ...say(hello()), finish: "length" }, { ...say(finish()), finish: "length" }, say(finish()));
+    const runId = bench.assign("outreach");
+    assert.equal(await bench.worker().runNext(), "succeeded", bench.run(runId).last_error ?? "");
+    assert.deepEqual([bench.service.effects, bench.provider.requests.length], [0, 3]);
+    assert.match(lastResults(body(1))[0]!, /cut off at the output limit, so nothing in it is used/);
+  });
+
   it("the agent can repair it", async () => {
     script(say(finish(["send_message"])), say(hello()), say(finish(["send_message"])));
     const runId = bench.assign("outreach");

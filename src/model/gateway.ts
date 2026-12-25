@@ -3,6 +3,7 @@
 // checked, a started tool conversation stays on its model, and how requests travel is separate (http.ts).
 // The Codex, Claude Code and Antigravity clients and the Anthropic format were not taken over.
 import { randomUUID } from "node:crypto";
+import { endingOf, notWhole } from "./ending.ts";
 import { estimateTokens } from "../context/assemble.ts";
 import type { Logger } from "../log.ts";
 import type { Registry } from "../registry/load.ts";
@@ -155,8 +156,11 @@ export class ModelGateway {
       const fields = { request: requestId, attempt: attempts.count, agent: agent.id, run: request.runId, purpose: request.purpose, model: model.id };
       try {
         const answer = await this.#send(wire, request);
-        const empty = !answer.text.trim() && answer.toolCalls.length === 0 && (answer.stopReason === null || answer.stopReason === "stop");
-        const pause = this.#finish(id, model, { state: "ok", ...costs(model, answer.usage), reportedModel: answer.reportedModel, httpStatus: 200, health: empty ? "down" : "up" }, fields);
+        const ending = endingOf(answer.stopReason);
+        // An unknown ending is a failed attempt, like an answer that was lost: another one can be whole. Asking again as before cannot repair a cut or a filter.
+        if (ending === "abnormal") throw new AttemptFailure(notWhole(ending, answer.stopReason), { processed: "maybe", retryable: true, status: 200 });
+        const empty = ending === "normal" && !answer.text.trim() && answer.toolCalls.length === 0;
+        const pause = this.#finish(id, model, { state: "ok", ...costs(model, answer.usage), reportedModel: answer.reportedModel, httpStatus: 200, ...(ending === "normal" ? {} : { error: notWhole(ending, answer.stopReason) }), health: empty ? "down" : "up" }, fields);
         this.#log.info("model call", { ...fields, outcome: "ok", stop: answer.stopReason, input_tokens: answer.usage?.inputTokens ?? null, total_tokens: answer.usage?.totalTokens ?? null });
         // Nothing to work with and no reason given: worth another attempt, unlike an answer that was cut off or withheld.
         if (!empty) return this.#read(answer, model, validators, requestId, attempts.count);
@@ -202,7 +206,7 @@ export class ModelGateway {
     const tools = request.tools ?? [];
     const toolChoice = request.toolChoice ?? "auto";
     const maxOutputTokens = Math.min(request.maxOutputTokens ?? Infinity, agent.model.max_output_tokens, model.max_output_tokens);
-    const reasoningEffort = agent.model.reasoning_effort ?? model.reasoning_effort;
+    const reasoningEffort = request.reasoningEffort ?? agent.model.reasoning_effort ?? model.reasoning_effort;
     if (model.tool_calls === "native") return { model, system: request.system, messages: request.messages, tools, toolChoice, maxOutputTokens, reasoningEffort };
     const system = tools.length > 0 ? describeTools(request.system, tools, toolChoice === "required") : request.system;
     return { model, system, messages: flatten(request.messages), tools: [], toolChoice, maxOutputTokens, reasoningEffort };
@@ -243,9 +247,10 @@ export class ModelGateway {
 
   #read(answer: WireAnswer, model: ModelRecord, validators: Validators, requestId: string, attempts: number): Outcome {
     let { text, toolCalls } = answer;
+    const ending = endingOf(answer.stopReason);
     if (model.tool_calls === "json" && validators.size > 0) {
       const read = readJsonAnswer(text);
-      if (!read.ok) return { issues: read.issues, text, cutOff: answer.stopReason === "length" };
+      if (!read.ok) return { issues: read.issues, text, cutOff: ending !== "normal" };
       ({ text, toolCalls } = read);
     }
     const seen = new Set<string>();
@@ -255,8 +260,10 @@ export class ModelGateway {
       return { ...call, id };
     });
     const usage = answer.usage;
+    // Its JSON can be well formed all the same, for example when a list ends early. Nothing of it is used.
+    const proposals = ending === "normal" ? checkProposals(toolCalls, validators) : { toolCalls: [], rejectedCalls: toolCalls.map(({ id, name }) => ({ id, name, reason: `${notWhole(ending, answer.stopReason)}, so nothing in it is used` })) };
     return { answer: {
-      text, ...checkProposals(toolCalls, validators), stopReason: answer.stopReason, model: model.id, usage, costUsd: costs(model, usage).costUsd, attempts, requestId,
+      text, ...proposals, stopReason: answer.stopReason, model: model.id, usage, costUsd: costs(model, usage).costUsd, attempts, requestId,
       message: { role: "assistant", content: text, model: model.id, ...(toolCalls.length > 0 ? { toolCalls } : {}), ...(answer.provider === undefined ? {} : { provider: answer.provider }) },
     } };
   }

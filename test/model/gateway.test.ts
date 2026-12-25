@@ -142,6 +142,31 @@ describe("failures", () => {
     assert.equal(bench.provider.requests.length, 1);
   });
 
+  it("passes on no proposal of an answer that did not end normally, although its JSON is valid", async () => {
+    const save = { toolCalls: [{ name: "save_fact", arguments: '{"team":"larch-labs","size":4}' }] };
+    for (const [finish, why] of [["length", /cut off/], ["MAX_TOKENS", /cut off/], ["content_filter", /withheld/], ["SAFETY", /withheld/]] as const) {
+      bench.provider.script = () => ({ ...save, finish });
+      const answer = await bench.gateway().complete(ask({ tools: [TOOL] }));
+      assert.deepEqual([answer.toolCalls, answer.rejectedCalls.length], [[], 1]);
+      assert.match(answer.rejectedCalls[0]!.reason, why);
+      assert.match(bench.rows().at(-1).error, why);
+    }
+    // An ending that nobody knows, or none at all, is an attempt that failed.
+    const whole = JSON.stringify({ choices: [{ message: { role: "assistant", content: "ok" } }] });
+    const before = bench.provider.requests.length;
+    bench.provider.script = (_, i) => (i === before ? { ...save, finish: "malformed_function_call" } : i === before + 1 ? { body: whole } : save);
+    const answer = await bench.gateway().complete(ask({ tools: [TOOL] }));
+    assert.deepEqual([answer.attempts, answer.toolCalls.length], [3, 1]);
+    assert.deepEqual(bench.rows().slice(-3).map(({ state, error }) => [state, error]), [["unknown", "the answer ended abnormally (malformed_function_call)"], ["unknown", "the answer ended abnormally (no reason given)"], ["ok", null]]);
+  });
+
+  it("rejects a call without arguments, which is not the same as empty ones", async () => {
+    bench.provider.script = () => ({ body: JSON.stringify({ choices: [{ finish_reason: "tool_calls", message: { tool_calls: [{ id: "a", function: { name: "ping" } }, { id: "b", function: { name: "ping", arguments: "{}" } }] } }] }) });
+    const ping = { name: "ping", description: "Needs nothing", inputSchema: { type: "object", properties: {}, additionalProperties: false } };
+    const { toolCalls, rejectedCalls } = await bench.gateway().complete(ask({ tools: [ping] }));
+    assert.deepEqual([toolCalls.map(({ id }) => id), rejectedCalls.map(({ id }) => id)], [["b"], ["a"]]);
+  });
+
   it("ends an attempt at its time limit", async () => {
     bench.provider.script = (_, i) => (i === 0 ? { fault: "never" } : { text: "ok" });
     assert.equal((await bench.gateway({ timeoutMs: 100 }).complete(ask())).attempts, 2);

@@ -42,6 +42,8 @@ export interface ModelRequest {
   toolChoice?: "auto" | "required";
   /** Lowers the limit in the agent's record. It cannot raise it. */
   maxOutputTokens?: number;
+  /** Instead of the effort in the records, for example less thinking after an answer that was cut off. */
+  reasoningEffort?: "minimal" | "low";
   /** Refuse, before sending, a request whose estimated input is larger. */
   maxInputTokens?: number;
   /** The work can go on without this answer. It leaves the last part of a day's requests to the calls that cannot. */
@@ -74,7 +76,7 @@ export interface ModelAnswer {
   rejectedCalls: { id: string; name: string; reason: string }[];
   /** Append this unchanged to the conversation before the results of the tools. */
   message: AssistantMessage;
-  /** "length" means the answer was cut off. */
+  /** As the provider names it; endingOf() says what it means. Every proposal of an answer that did not end normally stands in rejectedCalls. */
   stopReason: string | null;
   model: string;
   /** Set when a fallback answered: which model was meant to, and why it could not. */
