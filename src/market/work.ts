@@ -33,6 +33,8 @@ export class Refused extends Error {}
 class Outage extends Error {}
 const AGAIN_MS = 5_000;
 const EVIDENCE = 8;
+/** So long a question of a customer waits for a model, in real time. A mail comes every two minutes. */
+const MODEL_PATIENCE_MS = 240_000;
 
 /** What one run of the market can do: read, act through the ledger, and ask a model. A run that starts again finds what it has done and goes on after it. */
 export class Work {
@@ -137,8 +139,11 @@ export class Work {
   /** The ledger's ID of a step of this run. */
   idOf(scope: string, step: string, origin?: string): string { return actionId("market", scope, `${origin ?? `${this.#context.event.source}/${this.#context.event.eventId}`} ${step}`); }
 
-  /** The judgement of a model, kept so that a run that starts again does not ask twice. undefined: no model answered. */
-  async judged<T>(step: string, ask: (judge: Judge) => Promise<T>): Promise<T | undefined> {
+  /**
+   * The judgement of a model, kept so that a run that starts again does not ask twice. undefined: no model answered. patient: fixed patterns cannot replace it,
+   * so the run waits a few minutes for a model before it goes on without one.
+   */
+  async judged<T>(step: string, ask: (judge: Judge) => Promise<T>, patient = false): Promise<T | undefined> {
     const { event, runId, signal } = this.#context;
     const key = `judged:${event.source}/${event.eventId} ${step}`;
     const known = this.know.get<{ value: T }>(key);
@@ -150,6 +155,11 @@ export class Work {
     } catch (error) {
       signal.throwIfAborted();
       if (error instanceof StoppedError) throw error;
+      if (patient) {
+        const since = this.know.get<string>(`${key} since`) ?? this.store.wall().toISOString();
+        this.put(`${key} since`, since, "market");
+        if (this.store.wall().getTime() - Date.parse(since) < MODEL_PATIENCE_MS) throw this.wait("market:model", "no model answers now", 20_000);
+      }
       this.log.warn("no judgement of a model; fixed patterns decide", { step, error });
       this.tell("model", "market", "A model did not answer in time, so fixed patterns read a message of a customer. Open questions go to the owner.");
       return undefined;

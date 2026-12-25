@@ -161,7 +161,7 @@ class Case {
     // Who only wants to be left alone gets that at once, and no request is spent on it.
     const rules = readByRules(text);
     if (rules.opt_out) return rules;
-    return await this.work.judged(step, (judge) => judge.read(this.work.runId, text, asked, this.know.products, AbortSignal.timeout(120_000))) ?? rules;
+    return await this.work.judged(step, (judge) => judge.read(this.work.runId, text, asked, this.know.products, AbortSignal.timeout(120_000)), rules.questions.length > 0) ?? rules;
   }
 
   async optOut(text: string): Promise<string> {

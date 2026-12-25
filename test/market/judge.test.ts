@@ -21,6 +21,18 @@ describe("the judgement of a model about a message", () => {
     assert.doesNotMatch(said, /do not know|records say/);
   });
 
+  it("does not answer a wish for a call, or what they say about themselves, as a question about the product", async () => {
+    const call = "Could we talk to the owner about Product A next week? We are not ready to buy anything.";
+    const said = await sentFor(call, { wants_call: true, questions: [question("Could we talk to the owner about Product A next week?", "not_stated")] });
+    assert.doesNotMatch(said, /do not know/);
+    assert.equal(bench.market.stage("p1"), "call_booked");
+  });
+
+  it("does not turn the size of their team into something the product cannot do", async () => {
+    const said = await sentFor("We are three people and would love to order Product A pilot in week-2.", { wants_order: true, questions: [question("We are three people", "no", ["owner-brief:3"], true)] });
+    assert.doesNotMatch(said, /does not support/);
+  });
+
   it("does not answer a wish for a discount as if it were about the product", async () => {
     const said = await sentFor("We want the Product A pilot, but only if you take 30% off. Can you do that?", { wants_order: true, asks_discount: true, questions: [question("Can you do that?", "not_stated")] });
     assert.doesNotMatch(said, /do not know/);

@@ -57,6 +57,8 @@ const DECLINES = /\b(?:not interested|decided against|no,? thank(?:s| you)|not (
 const ASKS = /\?/;
 /** "Can you do that?" after a wish for a discount is about the discount, and that has its own answer. */
 const ABOUT_THE_DISCOUNT = /\b(?:discount|cheaper|price|\d+\s?%)|^(?:can|could|would|will|is|are) (?:you|we|that|this|it)\b[^?]{0,12}\b(?:do|offer|accept|agree|manage|possible|ok|okay|fine)\b[^?]{0,12}\??$/i;
+/** What they say about themselves is no question about the product. The rules on who may be a customer are checked on their own. */
+const ABOUT_THEM = /^(?:hi,? |hello,? )?we(?: are|'re| have)\b[^?]*\b(?:people|persons|employees|engineers|developers|staff|team)\b[^?]*$/i;
 /** The quote stands in a question. What a model takes from a plain statement about themselves is none. */
 const isAsked = (text: string, quote: string): boolean => norm(text).split(/(?<=[.!?])\s+/).some((sentence) => ASKS.test(sentence) && (sentence.includes(norm(quote)) || norm(quote).includes(sentence)));
 
@@ -102,7 +104,7 @@ export class Judge {
     const found = Reading.parse(args);
     const rules = readByRules(text);
     const known = new Set(passages.map(({ id }) => id));
-    const questions = found.questions.filter(({ quote, must }) => norm(text).includes(norm(quote)) && (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote))).map((each) => {
+    const questions = found.questions.filter(({ quote, must }) => norm(text).includes(norm(quote)) && (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
       const real = each.passages.filter((id) => known.has(id));
       return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
     });
@@ -153,7 +155,7 @@ export class Judge {
     return fits;
   }
   async #one(work: string, runId: string, purpose: string, system: string, user: string, tool: ToolSpec, signal: AbortSignal): Promise<Record<string, unknown>> {
-    const answer = await this.#gateway.complete({ agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 30_000, optional: purpose === "market.plan" });
+    const answer = await this.#gateway.complete({ agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 15_000, optional: purpose === "market.plan" });
     this.last = { request: answer.requestId, model: answer.model, ...(answer.insteadOf ? { instead_of: answer.insteadOf } : {}), stop: answer.stopReason };
     const call = answer.toolCalls.find(({ name }) => name === tool.name);
     if (!call) throw new Error(`the model gave no usable ${tool.name}: ${answer.rejectedCalls.map(({ reason }) => reason).join("; ").slice(0, 300) || answer.stopReason}`);
