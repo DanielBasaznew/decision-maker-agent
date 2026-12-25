@@ -37,7 +37,7 @@ DMA_OPERATOR_MODEL=on DMA_OPERATOR_MARKET=on npm run operator 2>&1 | tee -ia dat
 | --- | --- |
 | `DMA_OPERATOR_MODEL=on` | Events are stored and no agent works |
 | `DMA_OPERATOR_MARKET=on` | The agents sell our own two products with local services. Events of the market wait, and `health` reports it as a problem. |
-| `DMA_MARKET_OWNER_MAY_STAND_IN=on` | A brief can want people to be asked whom the market does not know. Their pilot then stays with the owner of the market, also when that owner approves the request that names them. With the switch, this approval counts for them too. **Off unless Daniel decides otherwise** ([why](evals/simhours/practice-4/README.md#who-may-decide-for-ops-and-finance)) |
+| `DMA_MARKET_OWNER_MAY_STAND_IN=on` | A brief can want people to be asked whom the market does not know. Then no start is confirmed, and if the rule covers more than discounts and start dates, the pilot stays with the owner of the market. With the switch, an approval of that owner counts for these people too. **Off by Daniel's decision** ([why](evals/simhours/practice-4/README.md#who-may-decide-for-ops-and-finance)) |
 
 There is nothing else to start: the [market desk](src/market/README.md) begins to read the market as soon as a session opens, and gives the work to the agents. After a crash, start it again the same way. Work goes on from its saved state, and acts with an unclear result are cleared up first.
 
@@ -58,11 +58,11 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 ## A market run
 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
-2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-5`
+2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-6`
 3. Terminal 1: start it with both switches, as above.
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
-5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 5"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
-6. Terminal 3: `npm run watch -- practice-5`. Leave it open until it says `kept`.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 6"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+6. Terminal 3: `npm run watch -- practice-6`. Leave it open until it says `kept`.
 7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
 8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
@@ -73,7 +73,7 @@ While it runs, you decide nothing: the owner of the market is a person of the si
 
 ### Time and requests
 
-A practice takes about 12 real minutes, and a graded run about 60 by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents need about 14 for the same mails. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
+A practice takes about 12 real minutes, and a graded run about 60 by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents needed 14 in practice 5. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
 
 | Length | What happened in it | Requests, first and second model |
 | ---: | --- | ---: |
@@ -88,6 +88,8 @@ How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-ass
 ### The sentences a customer can get
 
 They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market, and on 2026-12-25 also `owner-agree`, which goes only to the simulated owner's own people. Since `ADR-15` the approved questions `owner-rules` and `owner-price` go out as one, in unchanged words.
+
+**Not read by Daniel yet:** two sentences for a start that nobody could confirm. In the offer: "I cannot confirm a start in week-2 yet, because our team has to agree to it first." In the question for a yes: "A start in week-2 is not confirmed yet."
 
 ### Only record
 
@@ -163,7 +165,7 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 
 ## After a market run
 
-`npm run watch -- practice-5` has done both of these when it says `kept` twice. Otherwise by hand:
+`npm run watch -- practice-6` has done both of these when it says `kept` twice. Otherwise by hand:
 
 ```bash
 npm run export -- ../dma-exports/practice-5          # conversations, acts, decisions, costs, traces, memory, event forms

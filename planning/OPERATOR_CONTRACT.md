@@ -18,7 +18,7 @@ Daniel added "Operator contract v1 (operator@1.0.0): the guide for the Week 3 fr
 | `status` | 5 s | | `state` (`working`, `idle`, `stopped`, `restarting`), optional `in_flight`, `memory_version` |
 | `stop` | 15 s | `stop_id`, `reason`, `virtual_now` | `stopped`, optional `open_actions` |
 
-Kinds of event: `tick`, `mail.received`, `approval.decided`, `owner.changed`; the brief also names `call.updated` and `delivery.updated`. A call is repeated once after a network error, with the same key, and must then get the first answer again. HTTPS requests are signed with Standard Webhooks. The relay needs no public address, and nothing on it is signed.
+Kinds of event: `tick`, `mail.received`, `approval.decided`, `owner.changed`; the brief also names `call.updated` and `delivery.updated`. A call is repeated once after a network error, with the same key, and must then get the first answer again. HTTPS requests are signed with Standard Webhooks. The relay needs no public address, and nothing on it is signed. **It also carries webhooks** of the market's services, first seen in [practice 5](../evals/simhours/practice-5/README.md): `webhook_id`, `type` and `body {type, timestamp, data}`, sent up to four times.
 
 **How our design meets it**
 

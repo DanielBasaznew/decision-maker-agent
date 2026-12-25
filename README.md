@@ -34,7 +34,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 | [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | |
 | [Discovery and qualification](src/discovery/README.md): pipeline, duplicates, provenance, priorities and questions to the owner | A reader for a real directory (when its form is known) |
 | [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
-| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | How the real market answers a booking, a quote, an approval and an order (not seen in three practices) |
+| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | How the real market answers a quote and an order (not seen in four practices) |
 | [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
 | [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
 | [Simulated market](market/README.md) of 38 invented teams with a scripted owner, and a second one of 16 | |
