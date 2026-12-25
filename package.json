@@ -32,6 +32,7 @@
     "demo:market:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/market/live.ts",
     "demo:readiness": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/readiness/live.ts",
     "demo:desk": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/desk/run.ts",
+    "demo:desk:faults": "node --disable-warning=ExperimentalWarning demo/desk/faults.ts",
     "evals": "node --disable-warning=ExperimentalWarning demo/evals/run.ts",
     "evals:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/evals/live.ts",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/backup-cli.ts",
