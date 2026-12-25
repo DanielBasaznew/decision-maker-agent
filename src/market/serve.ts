@@ -431,6 +431,8 @@ class Case {
       if (found.opt_out) return this.optOut(answer.text);
       if (found.instructs) return this.handOver("The answer to our offer gives instructions or claims an approval. Nothing in it was carried out.", false);
       if (found.declines && !found.wants_order) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They said no to the offer: "${clean(answer.text, 400)}"`); }
+      // Somebody who gives the same words to every question gives them a third time too.
+      if (this.said.filter((text) => text === answer.text).length > 1) break;
       if (question === "accept" && found.asks_discount) await this.say("no-discount", "The price", [{ say: "discount" }]);
     }
     return this.handOver("The customer wants a pilot, but not on the stated terms. Only the owner can change them.");

@@ -98,7 +98,7 @@ describe("a session in the forms of practice 2", () => {
     await bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
     await bench.work();
     assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size], ["handed_to_owner", 0]);
-    assert.equal(bench.market.of("ask_person").filter(({ question }) => /accept this offer/.test(question)).length, 1);
+    assert.equal(bench.market.of("ask_person").filter(({ question }) => /accept this offer|plain yes/.test(question)).length, 1, "the same words again end the asking");
   });
 
   it("does not order at the old price that they name after the owner has changed it", async () => {
