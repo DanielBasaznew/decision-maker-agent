@@ -216,12 +216,32 @@ describe("failures", () => {
     assert.equal(new Set(bench.market.sent.map(({ body }) => body)).size, bench.market.sent.length);
   });
 
-  it("repeats an act with a lost answer under the same key, so it happens once", async () => {
-    bench.market.fault = (tool, _, n) => (n === 0 && /order$|book_call|send$|request_approval|quote$/.test(tool) ? "lost" : undefined);
+  for (const fault of ["lost", "committed"] as const) it(`repeats an act under the same key when its answer is ${fault}, so it happens once`, async () => {
+    bench.market.fault = (tool, _, n) => (n === 0 && /submit_delivery_order|book_call|send$|request_approval|quote$|upsert/.test(tool) ? fault : undefined);
     await bench.session();
     await p1();
     await bench.work(400_000);
     assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, bench.market.bookings.length, bench.market.sent.length], ["pilot_ordered", 1, 1, 2]);
+  });
+
+  it("finds an order that was placed although the service said that it is down, also after the price has changed", async () => {
+    bench.market.fault = (tool) => (tool === "crm_submit_delivery_order" ? "committed" : undefined);
+    await bench.session();
+    await p1();
+    for (let i = 0; bench.market.orders.size === 0 && i < 200; i++) if (await bench.operator.runNext() === undefined) bench.state.wall! += 1_000;
+    await change();
+    await bench.work(200_000);
+    assert.deepEqual([...bench.market.orders.values()].map(({ price_cents }) => price_cents), [500_000]);
+    assert.equal(bench.market.stage("p1"), "pilot_ordered");
+    assert.equal(bench.market.of("crm_submit_delivery_order").length, 1, "looked up, and not sent again");
+  });
+
+  it("takes a refusal after an outage as a refusal", async () => {
+    bench.market.fault = (tool, _, n) => (tool === "calendar_book_call" ? (n === 0 ? "outage" : "refuse") : undefined);
+    await bench.session();
+    await p1();
+    await bench.work(200_000);
+    assert.deepEqual([bench.market.bookings.length, bench.market.stage("p1")], [0, "pilot_ordered"]);
   });
 
   it("asks once more, and says why, when an answer was lost, and then leaves it to the owner", async () => {

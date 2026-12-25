@@ -1,4 +1,5 @@
-import { NotAppliedError, type ExternalService, type ServiceRequest } from "../actions/service.ts";
+import { NotAppliedError, type ExternalService, type LookupResult, type ServiceRequest } from "../actions/service.ts";
+import { compare } from "./forms.ts";
 import type { Receipt } from "../store/actions.ts";
 import { errorMessage } from "../util.ts";
 import { withWorld, type WorldAccess } from "../world/client.ts";
@@ -28,7 +29,10 @@ export async function withMarket<T>(access: WorldAccess, { timeoutMs, signal }: 
     readAnswer(await client.callTool({ name: tool, arguments: args }, undefined, { timeout: timeoutMs, signal }) as Parameters<typeof readAnswer>[0])), connected);
 }
 
-/** The service is down for a while. Everything else in an answer with ok: false is a refusal: the market says itself that it did not do it. */
+/**
+ * The service is down for a while. Sim Hours documents that such an answer may hide an act that did happen (tool.error_window with committed: true), so its
+ * result is unknown, and only the same key makes a repeat safe. Everything else in an answer with ok: false is a refusal.
+ */
 const OUTAGE = /unavailable|outage|time_?out|temporar|busy|rate_limit|too_many|internal/i;
 const AGAIN_MS = 8_000;
 
@@ -42,6 +46,7 @@ export function marketService(tool: string, access: () => (WorldAccess & { sessi
   const keyed = !WITHOUT_KEY.has(tool);
   return {
     name: serviceName(tool), ...(keyed ? { idempotency: { windowMs: null } } : {}),
+    ...(tool === "crm_submit_delivery_order" ? { lookup: { settleMs: null, find: (request: ServiceRequest) => findOrder(access, timeoutMs, request) } } : {}),
     async send({ idempotencyKey, payload, signal }: ServiceRequest): Promise<Receipt> {
       const { session, tool: named, arguments: args } = payload as MarketPayload;
       const world = access();
@@ -52,14 +57,34 @@ export function marketService(tool: string, access: () => (WorldAccess & { sessi
         const answer = await withMarket(world, { timeoutMs, signal }, (call) => call(tool, keyed ? { ...args, idempotency_key: idempotencyKey } : args), () => { connected = true; });
         if (answer.ok) return { externalId: idIn(answer.data), result: answer.data };
         const said = `${answer.code}: ${answer.message}`;
-        if (OUTAGE.test(answer.code)) throw new NotAppliedError(said, { retryable: true, retryAfterMs: AGAIN_MS });
-        throw new NotAppliedError(said, { retryable: false });
+        if (OUTAGE.test(answer.code)) {
+          if (keyed) throw new Error(`${said} (it may have happened all the same)`);
+          // A question changes nothing, so it is simply asked again.
+          throw new NotAppliedError(said, { retryable: true, retryAfterMs: AGAIN_MS });
+        }
+        throw new NotAppliedError(said, { retryable: false, everyAttempt: keyed });
       } catch (error) {
         if (error instanceof NotAppliedError || connected) throw error;
         throw new NotAppliedError(`the market cannot be reached: ${errorMessage(error).replaceAll(world.token, "[token]").slice(0, 300)}`, { retryable: true, retryAfterMs: AGAIN_MS });
       }
     },
   };
+}
+
+/** The delivery service shows an order by the ID that we gave it. "Not found" does not prove that a slow request cannot still arrive. */
+async function findOrder(access: () => (WorldAccess & { session: string }) | null, timeoutMs: number, { payload, signal }: ServiceRequest): Promise<LookupResult> {
+  const { session, arguments: args } = payload as MarketPayload;
+  const world = access();
+  if (!world || world.session !== session) throw new Error("the session of this act is over");
+  const answer = await withMarket(world, { timeoutMs, signal }, (call) => call("crm_get_delivery_order", { order_id: args["order_id"] }));
+  if (!answer.ok) {
+    if (OUTAGE.test(answer.code)) throw new Error(`the delivery service cannot be asked: ${answer.code}`);
+    return { status: "not_found" };
+  }
+  // The caller compares every field afterwards. Here it only counts that it is this order.
+  const { missing, different } = compare(answer.data, { order_id: String(args["order_id"]) });
+  if (missing.length + different.length > 0) throw new Error("the delivery service answered with something else than this order");
+  return { status: "found", receipt: { externalId: String(args["order_id"]), result: answer.data } };
 }
 
 function idIn(data: unknown): string | undefined {

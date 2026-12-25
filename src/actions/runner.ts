@@ -133,8 +133,8 @@ export class ActionRunner {
       return outcome(actions.get(id)!, false);
     } catch (error) {
       const reason = errorMessage(error);
-      // A refusal speaks for this attempt only. If an earlier one is still unknown, so is the action.
-      if (error instanceof NotAppliedError && !earlierUnknown) {
+      // A refusal speaks for this attempt only, unless the service answers for all of them. If an earlier one is still unknown, so is the action.
+      if (error instanceof NotAppliedError && (!earlierUnknown || error.everyAttempt)) {
         if (error.retryable) {
           this.#settle(id, () => actions.notApplied(id, attempts, `not applied: ${reason}`));
           if (error.retryAfterMs !== undefined) throw new TimedWaitError(`service:${service.name}`, `${label(row)} was not accepted yet: ${reason}`, new Date(this.#store.wall().getTime() + error.retryAfterMs));

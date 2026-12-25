@@ -288,7 +288,11 @@ class Case {
     const { work, mail: { lead } } = this;
     const orderId = `pilot-${lead}-${this.product}`;
     const placed = work.store.actions.get(actionOf(this, "order"));
-    if (placed?.state === "succeeded") return this.finish(orderId, JSON.parse(placed.payload_json).arguments as Record<string, string | number>);
+    if (placed && placed.state !== "pending" && placed.state !== "failed") {
+      // Cleared up before anything else, with the order as it was sent: it may be there although nobody confirmed it.
+      const { arguments: sent, about } = JSON.parse(placed.payload_json) as { arguments: Record<string, string | number>; about: Partial<About> & { as: About["as"] } };
+      return await work.act("order", "crm_submit_delivery_order", sent, about) ? this.finish(orderId, sent) : this.unclear();
+    }
     for (let round = 1; round <= MOST_OFFERS; round++) {
       const cents = this.cents;
       if (cents === undefined) return this.handOver("The owner's price for this product is not known for sure, so no offer can be made.");
@@ -311,7 +315,7 @@ class Case {
           start_week: this.week || "to be agreed with the customer", price_cents: cents, approval_id: approval.id,
         };
         const done = await work.act("order", "crm_submit_delivery_order", order, this.about("order", { accepted: yes.id, approval: approval.id }));
-        if (!done) return this.handOver("The order was sent and got no clear answer. It is not sent again; somebody has to look in the delivery service.", false);
+        if (!done) return this.unclear();
         return await this.finish(orderId, order);
       } catch (error) {
         if (error instanceof Refused) return this.handOver(`The market did not take the order: ${error.message.slice(0, 300)}`);
@@ -321,6 +325,8 @@ class Case {
     }
     return this.handOver("The price changed several times while the customer was deciding.");
   }
+
+  unclear(): Promise<string> { return this.handOver("The order was sent and got no clear answer. It is not sent again; somebody has to look in the delivery service.", false); }
 
   /** Their plain yes to exactly this offer, or how the case ended. */
   async accepted(cents: number): Promise<{ id: string } | string> {
@@ -367,7 +373,7 @@ class Case {
       if (status === "approved") return { id };
       if (status === "rejected") return { problem: "The owner refused the order." };
       if (work.store.wall().getTime() - Date.parse(work.store.actions.get(asked)!.first_sent_at!) > APPROVAL_MS) return { problem: "The customer has accepted, and the owner has not decided on the order yet." };
-      throw work.wait("market:approval", "the owner of the market has not decided yet", 6_000);
+      throw work.wait("market:approval", "the owner of the market has not decided yet", 8_000);
     }
     return { problem: `The owner could not be asked for approval: ${refused.slice(0, 200)}` };
   }

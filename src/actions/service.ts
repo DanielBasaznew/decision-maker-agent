@@ -37,14 +37,17 @@ export interface ExternalService {
 
 /**
  * The service answered that it did not apply the request. retryable: the same request may work later. retryAfterMs: when the service says how
- * long to wait, as with a limit on requests in a minute. The run then waits that long and uses up no attempt.
+ * long to wait, as with a limit on requests in a minute. The run then waits that long and uses up no attempt. everyAttempt: the service answers a
+ * repeated key with its first result, so this refusal shows that no earlier attempt with the key was applied either.
  */
 export class NotAppliedError extends Error {
   readonly retryable: boolean;
   readonly retryAfterMs: number | undefined;
-  constructor(message: string, options: { retryable: boolean; retryAfterMs?: number }) {
+  readonly everyAttempt: boolean;
+  constructor(message: string, options: { retryable: boolean; retryAfterMs?: number; everyAttempt?: boolean }) {
     super(message);
     this.retryable = options.retryable;
     this.retryAfterMs = options.retryAfterMs;
+    this.everyAttempt = options.everyAttempt === true;
   }
 }

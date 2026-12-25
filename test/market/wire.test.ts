@@ -30,10 +30,12 @@ describe("one tool of the market as a service", () => {
     assert.equal(await outcome(service("calendar_book_call", { session: "run-2" }).send(book)), "not applied, final");
     assert.equal(await outcome(marketService("calendar_book_call", () => null).send(book)), "not applied, final");
     assert.equal(await outcome(service("ask_person").send(book)), "not applied, final", "the act names another tool");
-    for (const [fault, expected] of [["outage", "not applied, may be repeated"], ["refuse", "not applied, final"], ["drop", "unknown"], ["lost", "unknown"]] as const) {
+    for (const [fault, expected] of [["outage", "unknown"], ["refuse", "not applied, final"], ["drop", "unknown"], ["lost", "unknown"]] as const) {
       market.fault = () => fault;
       assert.equal(await outcome(service("calendar_book_call").send(book)), expected, fault);
     }
+    market.fault = () => "outage";
+    assert.equal(await outcome(service("ask_person").send(request("ask_person", { persona_id: "p1_cto", question: "Why?" }))), "not applied, may be repeated", "a question changes nothing");
     market.fault = () => undefined;
     market.ended = true;
     assert.equal(await outcome(service("calendar_book_call").send(book)), "not applied, final", "the run has ended");

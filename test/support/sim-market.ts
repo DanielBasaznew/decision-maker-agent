@@ -20,7 +20,7 @@ export const MARKET_START = "2026-12-22T09:00:00.000Z";
 type Args = Record<string, any>;
 export interface SimPerson { persona_id: string; name: string; role: string; company: string; /** Answers a question. */ says: (question: string, asked: number) => string }
 export interface SimLead { lead_id: string; company: string; team_size: number; stage: string; contacts: string[] }
-export type Fault = "outage" | "refuse" | /** It happens, and the answer is lost. */ "lost" | /** Nothing happens, and the connection breaks. */ "drop" | { data: unknown };
+export type Fault = "outage" | /** It happens, and the service says that it is down. */ "committed" | "refuse" | /** It happens, and the answer is lost. */ "lost" | /** Nothing happens, and the connection breaks. */ "drop" | { data: unknown };
 
 const yes = "Yes, we accept the offer as stated.";
 /** Customers and owner of an invented market with the same roles as the one that was seen. Every name is invented. */
@@ -106,6 +106,7 @@ export class SimMarket {
       if (key !== undefined) this.#done.set(`${tool} ${key}`, data);
       if (!known) this.calls.push({ tool, args, ok: true });
       if (fault === "lost") return "gone";
+      if (fault === "committed") return { ok: false, error: { code: "service_unavailable", message: "the service is down for a while" } };
       return { ok: true, data: typeof fault === "object" ? fault.data : this.form(tool, data) };
     } catch (error) { return no(...(error as Error).message.split(": ") as [string, string]); }
   }
