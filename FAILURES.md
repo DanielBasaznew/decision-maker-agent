@@ -119,6 +119,19 @@ On 2026-12-25: 76 of 100 again. [What happened, and the figures](evals/simhours/
 | The choice of first messages was asked for twice at once, while the provider was busy | the model ledger | Not while the first request is open |
 | Our reading after practice 2, that only the stage was wrong, did not hold | the next practice | Corrected in its report |
 
+## Found before the fourth practice
+
+On 2026-12-25, by reading the evidence again and testing the repairs of the third practice. No practice has met these yet.
+
+| What was wrong | What changed |
+| --- | --- |
+| A rule to check with Ops and Finance was only quoted in the request for approval, after the offer had gone out. Nobody was asked | [They are asked, and the owner approves before the offer](src/market/README.md#who-has-to-be-asked-first) |
+| An event could be answered with `handled` although an answer had to wait for the next day, its form could not be read, or the CRM had not confirmed a new price | [`deferred`, or a summary that says so](src/endpoint/README.md#the-five-tools) |
+| An approval that came after 150 seconds was ignored, and the sale was lost | It counts until the session ends |
+| A calendar that was down held up the order of a customer who also wanted a call | The order goes on after 45 seconds, and the call is booked later |
+| After an interruption right behind an order, our own order looked like an earlier one, and the confirmation was left out | The run knows its own order |
+| With an `owner_ops` in the market, the owner's questions could have gone to that person | The owner is told apart from people whose ID begins with "owner" |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
