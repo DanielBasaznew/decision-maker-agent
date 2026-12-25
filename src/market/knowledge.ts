@@ -23,6 +23,8 @@ export interface Product { id: string; name: string; price: Price | null; histor
 interface SessionRequest { client_name?: string; products?: string[]; owner_brief_id?: string; virtual_now?: string; goal?: { text?: string; measure?: string }; brief?: string }
 
 const DAY = 86_400_000;
+/** The owner's words count more than the number of a day beside them. */
+const NOW = /\b(?:effective|starting|from|as of) (?:now|today|immediately|this moment)\b|\bwith immediate effect\b/i;
 const PRICE_CONTEXT = /\b(?:price|costs?|pilot|fee|for)\b/i;
 const NOT_THE_PRICE = /\b(?:discount|off\b|minimum|at least|below|under|budget|refund|per (?:month|change)|after the pilot|raise|hour)/i;
 /** What stands in our own instructions and is not for customers. */
@@ -108,7 +110,7 @@ export class Knowledge {
       const cents = value?.new_pilot_price_cents ?? (value?.new_rule ? priceIn(sentences(value.new_rule, eventId), productId, name)?.cents : undefined);
       // A change that cannot be read may be about the price, so no price counts as known until a later one can.
       if (cents === undefined) { if (value === null || /pric|cost|\$/i.test(value.new_rule ?? "")) unclear = true; continue; }
-      if (!this.#isInForce(value!.effective_day)) continue;
+      if (!this.#isInForce(value!.effective_day) && !NOW.test(value!.new_rule ?? "")) continue;
       unclear = false;
       history.push({ cents, since: at, source: `owner.changed ${eventId}` });
     }

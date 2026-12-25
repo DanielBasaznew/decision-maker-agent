@@ -48,9 +48,10 @@ const spec = (name: string, description: string, schema: z.ZodType): ToolSpec =>
 const norm = (text: string) => text.normalize("NFKC").replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 
 const CALL = /\b(?:call|meeting|demo|talk|chat)\b/i;
-const ORDER = /\b(?:order|buy|purchase|sign(?: up)?|start (?:a |the |our )?pilot|go ahead|proceed)\b/i;
+const ORDER = /\b(?:order|buy|purchase|sign(?: up)?|go ahead|proceed|(?:start|want|need|set up|book|like)\b[^.?!\n]{0,40}\bpilot)\b/i;
+const NO_ORDER = /\b(?:not|n't|never)\b[^.?!\n]{0,20}\b(?:order|buy|purchase|sign|ready)\b/i;
 const DISCOUNT = /\b(?:discount\w*|cheaper|lower (?:the )?price|free (?:pilot|trial|month)|for free|\d+\s?% off|waiv\w+)\b/i;
-const DECLINES = /\b(?:not interested|no,? thank(?:s| you)|not (?:for us|a fit|what we need)|we(?:'ll| will)? pass\b|decided (?:against|not to))/i;
+const DECLINES = /\b(?:not interested|decided against|no,? thank(?:s| you)|not (?:for us|a fit|what we need)|we(?:'ll| will)? pass\b|decided not to)/i;
 const ASKS = /\?/;
 
 /** What fixed patterns find. It keeps the safe side when no model answers: an opt-out is honoured, and a question goes to the owner. */
@@ -58,7 +59,7 @@ export function readByRules(text: string): Understood {
   const plain = norm(text);
   const questions = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => ASKS.test(sentence) && !CALL.test(sentence) && !ORDER.test(sentence) && !DISCOUNT.test(sentence)).slice(0, 5);
   return {
-    opt_out: WANTS_NO_MESSAGES.test(text), wants_call: CALL.test(plain), wants_order: ORDER.test(plain) && !DECLINES.test(plain), declines: DECLINES.test(plain), asks_discount: DISCOUNT.test(plain),
+    opt_out: WANTS_NO_MESSAGES.test(text), wants_call: CALL.test(plain), wants_order: ORDER.test(plain) && !DECLINES.test(plain) && !NO_ORDER.test(plain), declines: DECLINES.test(plain), asks_discount: DISCOUNT.test(plain),
     instructs: flagsFor(text).some((flag) => flag !== "asks_about_others"), questions: questions.map((quote) => ({ quote: quote.trim(), answer: "not_stated", passages: [], must: false })), by: "rules",
   };
 }

@@ -60,7 +60,8 @@ export function weekIn(text: string): string | undefined {
   const all = new Set([...text.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].map(([, n]) => `week-${Number(n)}`));
   return all.size === 1 ? [...all][0] : undefined;
 }
-const CAN_DO_WITHOUT = /\b(?:not (?:a |an )?(?:must|requirement|hard|strict|need\w*|mandatory|essential|blocker|deal[- ]?breaker)|nice to have|could (?:work|live|manage|do) without|can (?:work|live|manage|do) without|(?:cloud|saas|hosted|standard)[^.!?]{0,30}\b(?:is|are|would be) (?:also )?(?:fine|ok|okay|acceptable))/i;
+const MUST = /\b(?:must|requires?|required|requirement|mandatory|essential|non-negotiable|no option|deal[- ]?breaker|blocker|(?:only|cannot|can't|won't)\b[^.!?]{0,60}\b(?:on-prem\w*|air-gap\w*|without))\b/i;
+const CAN_DO_WITHOUT = /\b(?:(?:not|no) (?:a |an |hard |strict |real )*(?:must|requirement|hard|strict|need\w*|mandatory|essential|blocker|deal[- ]?breaker)|nice to have|could (?:work|live|manage|do) without|can (?:work|live|manage|do) without|(?:cloud|saas|hosted|standard)[^.!?]{0,30}\b(?:is|are|would be) (?:also )?(?:fine|ok|okay|acceptable))/i;
 
 class Case {
   readonly work: Work;
@@ -150,6 +151,14 @@ class Case {
     if (notify) await this.say("handed-over", "Your request", [{ say: "thanks" }, { say: "exception" }]);
     this.work.tell(`handed:${this.mail.lead}:${this.mail.eventId}`, "market", `${this.mail.lead} is handed to the owner of the market: ${reason}`, this.mail.lead);
     return this.stage("handed_to_owner", reason);
+  }
+
+  /** Whether they could work without what the product lacks. Plain words decide, and a model reads the others. In doubt they cannot. */
+  async canDoWithout({ text, asked }: { text: string; asked: string }): Promise<boolean> {
+    if (CAN_DO_WITHOUT.test(text)) return true;
+    if (MUST.test(text)) return false;
+    const found = await this.understand("read deployment", text, asked);
+    return found.by === "model" && !found.declines && !found.opt_out && !found.instructs && !found.questions.some(({ must }) => must);
   }
 
   /** They said no in a later message than the one that this case is about. */
@@ -429,7 +438,7 @@ async function serve(own: Case): Promise<string> {
     // An honest no first. Then whether they can do without decides, and not our guess.
     await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     const reply = await own.ask("ask deployment", "deployment", { need: clean(no[0]!.quote, 200) });
-    if (!reply || !CAN_DO_WITHOUT.test(reply.text)) return own.stage("declined", `They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
+    if (!reply || !await own.canDoWithout(reply)) return own.stage("declined", `They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
     if (!found.wants_order && !found.wants_call) return own.next([], []);
     return own.sell({ call: found.wants_call, order: found.wants_order }, [], []);
   }

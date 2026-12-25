@@ -389,3 +389,23 @@ describe("first messages", () => {
     assert.ok(!bench.market.sent.some(({ to, body }) => to === "p1_cto" && /I write for/.test(body)));
   });
 });
+
+describe("what they can do without", () => {
+  for (const [says, stage] of [["We would like it, but it is no must.", "contacted"], ["Not a hard requirement for us.", "contacted"], ["It is a must.", "declined"], ["We can only use tools that run without the internet.", "declined"], ["Hard to say, ask me next year.", "contacted"]] as const) it(`"${says}" leads to ${stage}`, async () => {
+    person("p3_sec").says = (question) => (/must for your team/.test(question) ? says : "Let us think about it.");
+    await bench.session();
+    await bench.mail("p3-mail", "p3", "p3_sec", "Do you support air-gapped on-prem?");
+    await bench.work();
+    assert.equal(bench.market.stage("p3"), stage);
+  });
+
+  it("counts a change that is in force now, whatever day stands beside it", async () => {
+    await bench.session();
+    await bench.event("change-1", "owner.changed", { ...PRICE, effective_day: 9 }, "2026-12-22T11:00:00Z");
+    await bench.event("change-2", "owner.changed", { product_id: "product-a", new_pilot_price_cents: 400_000, effective_day: 9 }, "2026-12-22T11:00:00Z");
+    await bench.work();
+    assert.equal(bench.know.product("product-a").price?.cents, 450_000);
+    await bench.event("tick-9", "tick", {}, "2026-12-31T09:00:00Z");
+    assert.equal(bench.know.product("product-a").price?.cents, 400_000);
+  });
+});

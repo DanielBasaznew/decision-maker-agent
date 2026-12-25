@@ -34,6 +34,8 @@ export interface CallInfo { runId?: string | null; deadline?: number | undefined
 
 /** How long a call waits for the current job to end. A job stops within about 0.2 s, unless a service does not answer. */
 const HOLD_MS = 5_000;
+/** Work that goes on this soon is not over, such as another try after a short outage or a look at an approval. */
+const SOON_MS = 10_000;
 
 /**
  * The five tools of the operator contract, for any transport. Each one only writes to our own database and answers; the work
@@ -94,7 +96,7 @@ export class Endpoint {
     // Sim Hours may wait for the end of the work before its time goes on.
     if (this.#options.recordsOnly) return { state: "idle" };
     const due = queue.nextDue();
-    return { state: queue.runsIn("running").length > 0 || (due && due <= wall()) ? "working" : "idle" };
+    return { state: queue.runsIn("running").length > 0 || (due && due.getTime() <= wall().getTime() + SOON_MS) ? "working" : "idle" };
   }
 
   async #start(input: InputOf<"start_session">, info: CallInfo): Promise<OutputOf<"start_session">> {
