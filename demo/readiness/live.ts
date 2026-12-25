@@ -24,11 +24,11 @@ import { Simulation } from "../market/simulation.ts";
 /** Approved for the readiness check (DEC-21), repeats included. */
 const APPROVED = 450;
 /** The limit is 12 requests a minute. */
-const PAUSE_MS = 5_500;
-const PAUSE_AFTER_FAILURE_MS = 40_000;
+const PAUSE_MS = 5_100;
+const PAUSE_AFTER_FAILURE_MS = 12_000;
 const PER_TEAM = 32;
 /** The lead plans several times a day. After these the rules plan, so that the requests go to the customers. */
-const FOR_THE_LEAD = 14;
+const FOR_THE_LEAD = 10;
 const LAST_DAY = 26;
 
 const [out, ...rest] = process.argv.slice(2);
