@@ -53,6 +53,10 @@ export interface SalesPlan extends Plan {
 }
 
 const NO_SCOPE = "not stated yet";
+/** Phrases of messages.json after which we do not write unasked. */
+const ENDS_THE_TALK = ["no-fit", "declined"];
+/** A no in their own words. It only holds back a reminder; what they decided is still what the agent records. */
+const NOT_FOR_THEM = /\b(?:not (?:for us|(?:really )?(?:what|something) we(?:'re| are)? (?:need|want|look\w*))|not interested|no interest|no,? thank(?:s| you)|we(?:'ll| will)? pass(?: on (?:this|it))?[.!]|decided (?:against|not to)|(?:gone|went|going) with (?:another|someone|somebody))/i;
 const SCOPE_MISSING = "What should the pilot cover?";
 const ROLE = /\b(?:cto|ceo|coo|founder|owner|head|lead(?:er|s)?|director|manager|architect|principal|engineers?|developers?|decid\w+|in charge|responsible)\b/i;
 
@@ -158,11 +162,22 @@ export class Sales {
     // Whoever accepted and still owes us an answer may be reminded of it.
     if (contact.state === "agreed" && this.accepted(prospect).every(({ missing }) => missing.length === 0)) return `${prospect} has accepted an offer, and nothing is missing from them`;
     if (contact.state === "declined" || contact.state === "call_booked") return `${prospect} has ${contact.state === "declined" ? "said no" : "a call booked"}, so there is no reason to write unasked`;
+    const over = this.#over(prospect);
+    if (over) return `${prospect}: ${over}, so there is no reason to write unasked`;
     if (contact.left === 0) return `${prospect} has not answered ${contact.unanswered} messages, which is the limit`;
     if (contact.theirTurn) return `${prospect} has written to us and waits for an answer, not for a reminder`;
     const open = this.#discovery.ownerQuestions().filter(({ needed_before, state }) => needed_before === "first_message" && state !== "answered");
     if (open.length > 0) return `the owner has not answered ${open.map(({ id }) => id).join(", ")} yet, which is needed before the first message to anybody`;
     return undefined;
+  }
+
+  /** Their last message or our answer to it ended the talk, also when the agent did not record a no. A missed reminder costs less than one after that. */
+  #over(prospect: string): string | undefined {
+    const last = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).at(-1);
+    if (last && NOT_FOR_THEM.test(last.value.text.replace(/[‘’`]/g, "'"))) return "they wrote that this is not for them";
+    const ends = this.#registry.messages.phrases.filter(({ id }) => ENDS_THE_TALK.includes(id)).map(({ text }) => text);
+    const said = this.#memory.actions("message", prospect).some(({ state, last_dispatched_at, payload_json }) => state === "succeeded" && (last === undefined || last_dispatched_at! >= last.sourceAt) && ends.some((text) => String((JSON.parse(payload_json) as { text?: string }).text).includes(text)));
+    return said ? "we told them that we do not fit or will not write again" : undefined;
   }
 
   /** What may be chosen for the next such message. exceptRun: a run that continues must see the state from before its own message. */
@@ -271,6 +286,12 @@ export class Sales {
         missing: value.missing, owner_review: terms ? terms.review : "the terms they accepted are not on record", ready: value.missing.length === 0 && terms !== undefined && !ordered && this.#discovery.view(team!).stage !== "closed",
       }];
     });
+  }
+
+  /** The facts that their accepted offers still lack before an order. */
+  missingFacts(prospect: string): string[] {
+    const asks = this.accepted(prospect).filter(({ product }) => !this.#ordered(prospect, product)).flatMap(({ missing }) => missing);
+    return this.#registry.discovery.facts.filter(({ ask }) => asks.includes(ask)).map(({ id }) => id);
   }
 
   /** A promise with its date. One of theirs has to stand in their message; one of ours is what we tell them. A later entry with the same key replaces it. */

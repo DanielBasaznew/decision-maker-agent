@@ -251,6 +251,12 @@ export class AgentSession {
     return result;
   }
 
+  /** The facts that an offer they accepted still lacks before it can be ordered. */
+  missingForOrder(): string[] {
+    this.#allow("read", "prospect");
+    return this.#sales.missingFacts(this.#needProspect());
+  }
+
   // ---- Outreach and conversation (src/sales/) ------------------------------------------------------
 
   /** What the next message that nobody asked for may contain, or the reason why there may be none. */

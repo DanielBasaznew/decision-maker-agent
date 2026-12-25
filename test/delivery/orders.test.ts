@@ -3,6 +3,7 @@ import type { Act } from "../../src/policy/conditions.ts";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { AUDIT, DeliveryBench, DOCUMENT, HARNESS } from "../support/delivery-bench.ts";
 import { call } from "../support/agent-bench.ts";
+import { reply } from "../support/sales-bench.ts";
 
 const TEAM = "alder-works";
 const OTHER = "birch-hut";
@@ -222,6 +223,17 @@ describe("no order is placed twice", () => {
     await bench.work();
     once();
     assert.equal(bench.harness.submissions, 1);
+  });
+
+  it("when the customer accepts again: the answer does not say that nothing is ordered yet", async () => {
+    await placed();
+    await bench.work();
+    const before = bench.sent(TEAM).length;
+    bench.will("conversation", [reply("{{SAY-accepted}}")], [reply("{{SAY-thanks}}")]);
+    await bench.writes(TEAM, "We accept the offer as stated.");
+    await bench.approve();
+    assert.match(bench.answers.join(), /their order is placed already; answer what they wrote without it/);
+    assert.deepEqual([bench.sent(TEAM).slice(before).filter(({ text }) => /Nothing is ordered yet/.test(text)), bench.harness.submissions], [[], 1]);
   });
 
   it("when the customer accepts again: a second agreement is refused while the first pilot is open", async () => {

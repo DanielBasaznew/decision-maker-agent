@@ -157,6 +157,15 @@ describe("an acceptance", () => {
     assert.ok(bench.scenario.memory.agreement(team, HARNESS)!.specification.value.missing.length > 0, "an order is refused for as long as something is missing");
   });
 
+  it("is not confirmed without asking for what the order still needs", async () => {
+    const team = await offered();
+    bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "the invoice importer" })], [reply("{{SAY-accepted}}")], [reply("{{SAY-accepted}} {{ASK-written-spec}} {{ASK-budget}}")]);
+    await bench.writes(team, "We accept the offer. It is about the invoice importer.");
+    await bench.approve();
+    assert.match(bench.answers.join("\n"), /their order still needs .*written-spec/);
+    assert.match(bench.sent(team).at(-1)!.text, /^Thank you, I have noted that you accept\..*\?$/);
+  });
+
   it("that still lacks something is followed by two different reminders, and by no more", async () => {
     const team = await offered();
     bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}} {{ASK-written-spec}}")]);

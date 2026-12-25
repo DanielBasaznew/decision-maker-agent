@@ -89,7 +89,7 @@ The strictest finding decides, and all findings are kept. A decision names each 
 
 **News about an order** is exempt too (`DEC-18`), only for the tool that the catalog marks with `transactional`. The gate checks that the order is on record as placed by this customer, that its present state is the news, and that the text is exactly our phrase for it. The act is named after order and news, so each goes out once. An opt-out still stops it. It does not use up the limit, and a reminder keeps its distance to it.
 
-**Phrases with a condition.** `only_after` in [messages.json](../../registries/messages.json) names what has to be on record first: a plain acceptance that nothing has put in doubt since, or our report to the owner. Without it the message is refused, whoever approves it.
+**Phrases with a condition.** `only_after` in [messages.json](../../registries/messages.json) names what has to be on record first: a plain acceptance that nothing has put in doubt since and that has no order yet, or our report to the owner. Without it the message is refused, whoever approves it.
 
 **RULE-14.** When a message with a price is sent, its terms are stored as an offer. A customer's agreement names a product version:
 

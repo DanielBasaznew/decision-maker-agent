@@ -328,6 +328,7 @@ export function untruePhrases({ store, registry, memory, act, message, reading, 
   for (const { id, text, only_after } of registry.messages.phrases) {
     if (only_after === undefined || !message.text.includes(text)) continue;
     if (only_after === "acceptance" && !hasAccepted(memory, act.scope!)) return `SAY-${id} confirms an acceptance, and no plain one is on record; ask them with {{SAY-how-to-accept}}`;
+    if (only_after === "acceptance" && registry.products.some(({ id: product }) => openPilots(store, product, null, act.scope!).length > 0)) return `SAY-${id} says that nothing is ordered yet, and their order is placed already; answer what they wrote without it`;
     if (only_after === "owner_notice" && !store.notices.has(failureNotice(orderNews(store, act.scope!, act.basis.occasion)?.order ?? ""))) return `SAY-${id} says that the owner has our report, and there is none`;
   }
   return undefined;

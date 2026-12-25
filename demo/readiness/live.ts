@@ -138,7 +138,7 @@ try {
 
 // ---- What came of it. The verdicts cover what a program can tell; the README next to the results has what a person read. ----
 const { store, memory } = office;
-const prices = registry.products.map(({ pricing }) => pricing.pilot.amount);
+const prices = registry.products.flatMap(({ pricing }) => [pricing.pilot.amount, ...(pricing.after_pilot ? [pricing.after_pilot.amount] : [])]);
 const teams = market.prospects.map(({ id, facts, truth, shows, behaviour }) => {
   const ours = sent.filter(({ to }) => to === id);
   const text = ours.map((mail) => mail.text).join("\n");

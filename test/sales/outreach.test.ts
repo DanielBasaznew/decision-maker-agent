@@ -134,11 +134,14 @@ describe("silence", () => {
   });
 
   it("is over when they write, say no or opt out: no reminder and no model request", async () => {
-    const cases: [string, ReturnType<typeof call>[]][] = [
-      ["Thanks, not for us.", [call("record_decision", { decision: "declined", product: null, quote: "not for us", scope: null }), reply("{{SAY-declined}}")]],
-      ["Please do not write to me again.", [call("set_opt_out", { person: null })]],
+    const cases: [string, ReturnType<typeof call>[], RegExp][] = [
+      ["Thanks, not for us.", [call("record_decision", { decision: "declined", product: null, quote: "not for us", scope: null }), reply("{{SAY-declined}}")], /said no/],
+      ["Please do not write to me again.", [call("set_opt_out", { person: null })], /does not want messages/],
+      // The agent records nothing: the words decide, theirs or ours.
+      ["Then it is not what we need, thank you.", [reply("{{SAY-thanks}}")], /not for them/],
+      ["It has to run at night with nobody there.", [reply("{{SAY-thanks}} {{SAY-no-fit}}")], /do not fit/],
     ];
-    for (const [i, [text, calls]] of cases.entries()) {
+    for (const [i, [text, calls, why]] of cases.entries()) {
       const team = await given(`Team ${i}`);
       bench.will("outreach", [first()]);
       await bench.work();
@@ -150,7 +153,7 @@ describe("silence", () => {
       bench.scenario.nextDay(20);
       await bench.work();
       assert.deepEqual([bench.sent(team).length, bench.provider.requests.length], before, text);
-      assert.match(bench.sales.whyNoOutreach(team)!, i === 0 ? /said no/ : /does not want messages/);
+      assert.match(bench.sales.whyNoOutreach(team)!, why);
     }
   });
 });

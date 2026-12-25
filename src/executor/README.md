@@ -93,7 +93,8 @@ A failed run keeps its graph state, and `queue.redrive()` continues it.
 
 ## Limits for each run
 
-- Turns, output tokens and tokens a day from the agent's record. In the last turn only `finish` is offered.
+- Turns, output tokens and tokens a day from the agent's record. In the last turn only `finish` is offered, and the agent hears that one turn ahead.
+- An agent whose task is to answer a customer hears it while our records show no answer, and cannot report "done" without one the first time. If it ends without one after that, the owner sees the team in the status.
 - 8 tool calls an answer, 12,000 bytes a read result (refused, not cut), 1 correction.
 - The gateway tries a request 4 times. The worker gives the job its own number of attempts.
 

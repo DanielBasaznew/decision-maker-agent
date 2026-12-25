@@ -30,6 +30,14 @@ function askSelectively(draft: string, session: ToolScope["session"]): void {
   if (known) throw new WordingError(`they have told us ${known.id} already; do not ask it again`);
 }
 
+/** Whoever has said yes waits for us. An answer that confirms it and leaves out what the order still needs would let it wait for nothing. */
+function askForTheRest(draft: string, session: ToolScope["session"]): void {
+  if (!/\{\{\s*SAY-accepted\s*\}\}/i.test(draft)) return;
+  const open = session.missingForOrder();
+  if (open.length === 0 || open.some((id) => new RegExp(`\\{\\{\\s*ASK-${id}\\s*\\}\\}`, "i").test(draft))) return;
+  throw new WordingError(`their order still needs ${open.join(", ")}. Ask for that in the same answer, with ${open.slice(0, MOST_QUESTIONS).map((id) => `{{ASK-${id}}}`).join(" ")}`);
+}
+
 export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" | "calendar" | "approvals">): AgentTool[] {
   const message = (service: ExternalService, { text, person, evidence }: { text: string; person: string | null; evidence: string[] }) => ({ service, payload: { person, text }, evidence });
   return [
@@ -56,6 +64,7 @@ export function salesTools({ mail, calendar, approvals }: Pick<Services, "mail" 
       plan: ({ text: draft }, scope) => {
         const { registry, session } = scope;
         askSelectively(draft, session);
+        askForTheRest(draft, session);
         const { text, evidence } = renderMessage(draft, registry, [...session.heldPrices(), ...saidPassages(session.read("prospect", ["finding"]))]);
         return message(mail, { text, person: sender(scope), evidence });
       },
