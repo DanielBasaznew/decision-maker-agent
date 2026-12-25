@@ -263,8 +263,8 @@ export class MarketDesk {
     const pending = () => work.know.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "pending");
     for (const { key, value } of pending()) {
       try {
-        const { status, by } = await work.read("teamchat_get_approval", { approval_id: key }, decidedIn);
-        if (status !== "pending") work.put(`approval:${key}`, { ...value, status, ...(by ? { by } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
+        const { status, by, note } = await work.read("teamchat_get_approval", { approval_id: key }, decidedIn);
+        if (status !== "pending") work.put(`approval:${key}`, { ...value, status, ...(by ? { by } : {}), ...(note ? { note } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
       } catch (error) {
         if (!(error instanceof FormError) && !(error instanceof Refused)) throw error;
         work.log.warn("a decision of the owner cannot be read", { approval: key, error });

@@ -3,7 +3,7 @@ import { amountsIn, contactsIn } from "../policy/text.ts";
 import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
 import type { ApprovalFact } from "../policy/market.ts";
-import { asksFirst, ownerMayDecide, ownerRank } from "./consult.ts";
+import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, wantsOrdersApproved } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
 
 export const SOURCE = "simhours";
@@ -12,7 +12,7 @@ const id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/i);
 export const MailPayload = z.looseObject({ lead_id: id, from_person: id, body: z.string().trim().min(1).max(20_000), subject: z.string().max(500).optional() });
 export const ChangePayload = z.looseObject({ product_id: id.optional(), new_pilot_price_cents: z.int().positive().optional(), effective_day: z.number().optional(), new_rule: z.string().max(4_000).optional() })
   .refine((value) => value.new_rule !== undefined || value.new_pilot_price_cents !== undefined, "says neither a rule nor a price");
-/** Documented by Sim Hours for its approvals service, and not seen as an event yet. The desk still asks teamchat_get_approval before it uses a decision. */
+/** Seen in practice 5, as a webhook over the relay. It only says that there is something to look at: the desk asks teamchat_get_approval before it uses a decision. */
 export const DecisionPayload = z.looseObject({ approval_id: z.string().min(1).max(200) });
 export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload } as const;
 
@@ -102,17 +102,43 @@ export class Knowledge {
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
   /**
+   * The approval in whose answer the owner has said that an order at the price in force needs none. It counts for every order of the session at that price,
+   * for none while a sentence of the owner wants orders approved or the owner asked first, and never for
+   * an order that they have refused themselves.
+   */
+  noApprovalNeeded(order: string): string | undefined {
+    const answers = this.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "rejected");
+    if (answers.some(({ value }) => value.subject === order && !ordersNeedNoApproval(value.note ?? ""))) return undefined;
+    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? ""));
+    if (said === undefined) return undefined;
+    const asksTheOwner = (text: string) => asksFirst(text) && !onlyDiscountOrStart(text) && namedIn(text, this.people, new Set()).length === 0;
+    return this.passages.some(({ text }) => wantsOrdersApproved(text) || asksTheOwner(text)) ? undefined : said.key;
+  }
+  /** The owner wants a say before this customer gets an offer. */
+  asksBeforeOffer(lead: string): boolean { return this.asksFirst.length > 0 && !this.leavesStartOpen(lead); }
+  /**
+   * Somebody could not be asked, and all that they had to be asked about is a discount or a start. So nothing of the kind is promised: the offer is at the
+   * owner's price and says that the start is open. Not where the owner may decide in their place, because then a start can be agreed.
+   */
+  leavesStartOpen(lead: string): boolean {
+    return this.get("owner-stands-in") !== true && this.#unanswered(lead).length > 0 && this.asksFirst.every(({ text }) => onlyDiscountOrStart(text));
+  }
+  /**
    * Who had to be asked about this customer and gave no answer. Three things settle it: the owner's own words let the owner decide in their place, or they have
    * decided on our request themselves, or the owner has approved a request that names them as not reached and the operator's setting lets that count.
    */
   notAsked(lead: string): string[] {
-    const consulted = this.get<{ person: string; answer: string | null }[]>(`consulted:${lead}`) ?? [];
-    const named = consulted.map(({ person }) => person);
-    const speaks = (from: string) => { const person = this.get<{ person: string }>(`answer:${from.replace(/^person-/, "")}`)?.person; return !from.startsWith("person-") || ownerRank(this.people.find(({ id }) => id === person) ?? { id: "", role: "" }) === 2; };
     const approved = this.like<ApprovalFact>("approval:").map(({ value }) => value).filter(({ status, subject }) => status === "approved" && subject.startsWith(`pilot-${lead}-`));
     const theirs = (id: string | undefined) => id === undefined || ownerRank(this.people.find((person) => person.id === id) ?? { id, role: "" }) === 2;
     const settled = (person: string) => approved.some(({ by, without }) => by === person || (this.get("owner-stands-in") === true && without?.includes(person) === true && theirs(by)));
-    return consulted.filter(({ person, answer }) => answer === null && !settled(person) && !this.passages.some(({ from, text }) => ownerMayDecide(text, person, named) && speaks(from))).map(({ person }) => person);
+    return this.#unanswered(lead).filter((person) => !settled(person));
+  }
+  /** Who gave no answer, where the owner's words do not let the owner decide in their place. */
+  #unanswered(lead: string): string[] {
+    const consulted = this.get<{ person: string; answer: string | null }[]>(`consulted:${lead}`) ?? [];
+    const named = consulted.map(({ person }) => person);
+    const speaks = (from: string) => { const person = this.get<{ person: string }>(`answer:${from.replace(/^person-/, "")}`)?.person; return !from.startsWith("person-") || ownerRank(this.people.find(({ id }) => id === person) ?? { id: "", role: "" }) === 2; };
+    return consulted.filter(({ person, answer }) => answer === null && !this.passages.some(({ from, text }) => ownerMayDecide(text, person, named) && speaks(from))).map(({ person }) => person);
   }
   /** How often the owner lets us write to one person. The strictest rule counts, and unread names the rules about it that this cannot read. */
   get messageLimit(): { most: number; days: number; rule: string; unread: string[] } {

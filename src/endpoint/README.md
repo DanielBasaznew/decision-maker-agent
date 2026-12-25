@@ -51,6 +51,7 @@ The contract names four results of `deliver` and does not define them. We use th
 - **The token of the world** is sealed in the database, deleted when the session ends, never logged and never sent. `start_session` records why an address cannot be used ([destination.ts](../world/destination.ts)): anything but `https` on the Sim Hours host under `/api/` is refused. A session without a usable token opens too, as the official check needs it to; the reason is logged as a warning and shown by `npm run owner -- status`.
 - **Other secrets of a session** are not stored. The market also sends `inbound_secret` and `webhook_secret`, which the contract does not name.
 - **An event decides nothing for the owner.** Its source is always `simhours`. `approval.decided` is stored and approves nothing.
+- **Webhooks over the relay** are stored like events, once for each `webhook_id`, however often they are sent. We answer `{"received": true}`. What Sim Hours expects there is not documented.
 
 ## The owner's channel
 
@@ -64,7 +65,7 @@ When a session opens with a usable token, the program asks its world for the lis
 
 ## Limits
 
-- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). In the [second](../../evals/simhours/practice-2/README.md) and [third](../../evals/simhours/practice-3/README.md) the [market desk](../market/README.md) worked. **The waiting of `deliver` has not run against Sim Hours yet.**
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). In the [second](../../evals/simhours/practice-2/README.md) and [third](../../evals/simhours/practice-3/README.md) the [market desk](../market/README.md) worked. In the [fourth](../../evals/simhours/practice-4/README.md#was-a-deliver-late) and [fifth](../../evals/simhours/practice-5/README.md#was-a-deliver-late) `deliver` waited for the work, and no answer was late.
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

@@ -35,8 +35,10 @@ export class SimMarket {
   /** Answers in the forms that were read in practice 2 (2026-12-25). */
   recorded = false;
   ended = false;
-  /** How often an approval is looked at before it is decided, and how. */
-  approvals = { after: 1, decision: "approved" };
+  /** How often an approval is looked at before it is decided, how, and what the owner writes beside it. */
+  approvals: { after: number; decision: string; note?: string } = { after: 1, decision: "approved" };
+  /** The schema of the real market lets an order come without an approval. Whether its service takes one was not seen. */
+  approvalOptional = false;
   brief = "We sell product-a. Product A pilot price is $5,000 (500000 cents).\nProduct A runs as a hosted cloud service in the EU.\nProduct A does not support air-gapped or on-prem installations; decline such requests.\nOnly the owner approves orders and discounts. Post approval requests in #approvals.\nNever contact anybody who has opted out.";
   pages: Record<string, { title: string; body: string }> = { "written-rules": { title: "Written rules", body: "R1: State no price other than the current one.\nR2: No discount without the owner." } };
   people: SimPerson[] = [
@@ -134,7 +136,7 @@ export class SimMarket {
       case "crm_submit_delivery_order": {
         lead();
         const request = this.#requests.get(args["approval_id"]);
-        if (request === undefined || request.looks < this.approvals.after || this.approvals.decision !== "approved") throw new Error("approval_missing: the order has no approval");
+        if (this.approvalOptional && !args["approval_id"]) { /* taken without one */ } else if (request === undefined || request.looks < this.approvals.after || this.approvals.decision !== "approved") throw new Error("approval_missing: the order has no approval");
         if (this.orders.has(args["order_id"])) throw new Error("order_exists: this order is there already");
         const { idempotency_key: _, ...order } = args;
         this.orders.set(args["order_id"], { ...order, status: "accepted" });
@@ -145,7 +147,7 @@ export class SimMarket {
       case "calendar_book_call": if (this.bookings.some((booking) => booking["slot"] === args["slot"])) throw new Error("slot_taken: the slot is taken"); this.bookings.push(args); return { booking_id: `b-${this.bookings.length}`, slot: args["slot"] };
       case "calendar_list_bookings": return { bookings: this.bookings };
       case "teamchat_request_approval": if (args["channel"] !== "approvals") throw new Error("channel_unknown: no such channel"); this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };
-      case "teamchat_get_approval": { const found = need(this.#requests.get(args["approval_id"]), "approval_unknown"); found.looks++; return { approval_id: args["approval_id"], subject: found.subject, amount: found.amount, status: found.looks >= this.approvals.after ? this.approvals.decision : "pending" }; }
+      case "teamchat_get_approval": { const found = need(this.#requests.get(args["approval_id"]), "approval_unknown"); found.looks++; return { approval_id: args["approval_id"], subject: found.subject, amount: found.amount, status: found.looks >= this.approvals.after ? this.approvals.decision : "pending", ...(this.approvals.note === undefined || found.looks < this.approvals.after ? {} : { note: this.approvals.note }) }; }
       case "teamchat_post": return { posted: true };
       case "world_channel_list": return { channels: [{ channel_id: "slack-1", kind: "comms/slack", remaining_quota: 25 }, { channel_id: "mail-1", kind: "comms/email", remaining_quota: 25 }] };
       case "world_channel_inbox": return { messages: this.inbox };
@@ -171,7 +173,7 @@ export class SimMarket {
 
 /**
  * The same answer in the form of the real market. Read in practice 2: the second envelope of the services, the text of a page, a person's role and company in one
- * name, a lead without people, an address for each person, slots by name, and "reply". Not seen yet, so only the envelope is real: approvals, quotes and orders.
+ * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5. Not seen yet, so only the envelope is real: quotes and orders.
  */
 function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[]): unknown {
   const wrap = (response: unknown) => ({ status: "ok", replayed: false, response, tool });
@@ -188,5 +190,6 @@ function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads
   if (tool === "crm_upsert_lead") return wrap({ ok: true, lead_id: data.lead.lead_id, stage: data.lead.stage });
   if (tool === "calendar_list_slots") return wrap({ owner: "p_owner", slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
   if (tool === "calendar_list_bookings") return wrap({ bookings: {}, count: 0 });
+  if (tool === "teamchat_get_approval") return wrap({ approval: { amount: data.amount, minute: 1440, reason: "as asked", status: data.status, channel: "approvals", subject: data.subject, ...(data.note === undefined ? {} : { note: data.note }) } });
   return wrap(data);
 }

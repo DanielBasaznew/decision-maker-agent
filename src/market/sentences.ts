@@ -4,7 +4,7 @@ import { callText } from "../sales/calls.ts";
 export const dollars = (cents: number): string => `USD ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })}`;
 
 /** What the runtime fills in. Each value comes from the market's records, never from a model. */
-export interface Values { client: string; product: string; price: string; week: string; slot: string; need: string }
+export interface Values { client: string; product: string; price: string; week: string; slot: string; need: string; /** The week they asked for, while nobody could confirm it. week is empty then. */ asked?: string }
 /**
  * The sentences that only the market needs. All others are the phrases of registries/messages.json. They are in use only while the owner has switched the
  * market on (DEC-22), and RUNBOOK.md lists them.
@@ -17,7 +17,7 @@ export const SENTENCES = {
   stated: () => "This is what our records say.",
   "yes-plain": ({ product }) => `Yes, ${product} does that.`,
   no: ({ product }) => `No, ${product} does not support that, and I do not want to promise it.`,
-  offer: ({ product, price, week }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.`,
+  offer: ({ product, price, week, asked }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.${asked ? ` I cannot confirm a start in ${asked} yet, because our team has to agree to it first.` : ""}`,
   // It says nothing about an earlier offer: whether that one still counts is the owner's decision.
   "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now.`,
   "call-slot": ({ slot }) => `Your call with the owner is booked for ${slot}. If that does not suit you any more, just write.`,
@@ -37,8 +37,8 @@ export const QUESTIONS: Readonly<Record<QuestionId, (values: Values) => string>>
   decision: ({ product, week }) => `Who has to agree to the ${product} pilot on your side, is there a budget or a deadline it has to fit${week ? "" : ", and in which week should it start"}?`,
   deployment: ({ need }) => `You asked: "${need}" Is that a must for your team, or could you work without it? Which deployment model do you require?`,
   next: ({ product }) => `Would you like a call with the owner about ${product}, a pilot, or neither? What would the pilot have to do for you?`,
-  accept: ({ product, price, week }) => `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}. Do you accept this offer as stated? Please answer with yes or no.`,
-  "accept-again": ({ product, price, week }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms. Yes or no?`,
+  accept: ({ product, price, week, asked }) => `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.${asked ? ` A start in ${asked} is not confirmed yet.` : ""} Do you accept this offer as stated? Please answer with yes or no.`,
+  "accept-again": ({ product, price, week, asked }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms.${asked ? ` A start in ${asked} is not confirmed yet.` : ""} Yes or no?`,
 };
 
 export type SentenceId = keyof typeof SENTENCES;

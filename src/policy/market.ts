@@ -47,6 +47,8 @@ export interface About {
 export const orderIdOf = (lead: string, product: string): string => `pilot-${lead}-${product}`;
 export interface ApprovalFact {
   subject: string; cents: number; status: "pending" | "approved" | "rejected";
+  /** What they wrote beside it. */
+  note?: string;
   /** The request in the ledger, and whether the customer had accepted when it was made. */
   act?: string; accepted?: boolean;
   /** Who decided, if the market says it. */
@@ -63,6 +65,14 @@ export function messageLimitReached(store: Store, know: Knowledge, person: strin
   const { n } = store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM action_ledger WHERE kind = 'market' AND action_id <> ? AND payload_json ->> '$.tool' = 'world_channel_send' AND payload_json ->> '$.about.person' = ? AND state IN ('in_progress', 'uncertain', 'needs_owner', 'succeeded') AND last_dispatched_at > ?", except, person, since)!;
   return n < most ? undefined : `the owner's rule on how often we write is reached: "${rule.slice(0, 200)}"`;
 }
+
+/** The week in which they want to start, in the market's own form. */
+export function weekIn(text: string): string | undefined {
+  const all = new Set([...text.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].map(([, n]) => `week-${Number(n)}`));
+  return all.size === 1 ? [...all][0] : undefined;
+}
+/** What an order says about its start while nobody has confirmed one. */
+export const openStart = (week: string): string => (week ? `to be confirmed, the customer asks for ${week}` : "to be agreed with the customer");
 
 const HARMLESS = /\b(?:(?:no|not a) problem|no (?:further |more |open )?(?:questions|concerns|objections)|(?:can't|cannot) wait|(?:please )?let (?:me|us) know if[^.!?\n]*|if you (?:need|have|want)[^.!?,\n]*)/gi;
 const YES = /^(?:(?:hi|hello|hey|dear|thanks|thank you|great|perfect|excellent|wonderful)\b[^.!?\n]{0,40}[,.!]\s*)*(?:yes|yep|yeah|absolutely|definitely|certainly|agreed|accepted|confirmed|of course|sure|deal|(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree)|that works)\b|\b(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree to|confirm)\b/i;
@@ -161,8 +171,10 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     if (args["lead_id"] !== undefined && args["lead_id"] !== lead) deny("runtime", "invalid_act", "the act names another customer than its records");
   }
   const offers = tool === "crm_create_quote" || about.question?.startsWith("accept") || (tool === "world_channel_send" && about.parts?.some((part) => "say" in part && part.say === "offer"));
-  if (offers && lead !== null && about.product !== null && know.asksFirst.length > 0 && !know.like<ApprovalFact>("approval:").some(({ value }) => value.status === "approved" && value.subject === orderIdOf(lead, about.product!) && value.cents === price)) deny("RULE-05", "pilot_order", "the owner wants to be asked before a price or a start is offered, and has not approved it yet");
-  const missing = (offers || tool === "crm_submit_delivery_order") && lead !== null ? know.notAsked(lead) : [];
+  if (offers && lead !== null && about.product !== null && know.asksBeforeOffer(lead) && know.noApprovalNeeded(orderIdOf(lead, about.product)) === undefined && !know.like<ApprovalFact>("approval:").some(({ value }) => value.status === "approved" && value.subject === orderIdOf(lead, about.product!) && value.cents === price)) deny("RULE-05", "pilot_order", "the owner wants to be asked before a price or a start is offered, and has not approved it yet");
+  // What they want to be asked about is a discount or a start. An offer or order that commits to neither needs no answer of theirs.
+  const commitsNoStart = tool === "crm_create_quote" || (tool === "crm_submit_delivery_order" ? String(args["start_week"]) === openStart(weekIn(String(args["start_week"])) ?? "") : about.values?.week === "");
+  const missing = (offers || tool === "crm_submit_delivery_order") && lead !== null && !(know.leavesStartOpen(lead) && commitsNoStart) ? know.notAsked(lead) : [];
   if (missing.length > 0) deny("RULE-05", "pilot_order", `the owner wants ${missing.join(" and ")} to be asked first, they gave no answer, and no rule lets the owner decide in their place`);
   // There is no way to give a discount yet: an approval in the team chat conveys none, by the market's own words.
   if (Number(args["discount_pct"] ?? 0) !== 0 && tool === "crm_create_quote") deny("RULE-03", "discount_or_waiver", "no discount is approved");
@@ -172,9 +184,13 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const said = yes?.state === "succeeded" ? tryRead(() => spokenIn(JSON.parse(yes.result_json ?? "null"))) : undefined;
     const theirs = asked && asked.session === session && asked.tool === "ask_person" && (asked.about as unknown as About).lead === lead && (asked.about as unknown as About).product === about.product && (asked.about as unknown as About).as === "customer";
     const toOffer = theirs && /^accept/.test((asked.about as unknown as About).question ?? "") && price !== null && centsIn(String(asked.arguments["question"])).includes(price);
-    if (!theirs || said === undefined || price === null || !(toOffer && isPlainYes(said, price)) && !statesOffer(said, price, know.namesOf(about.product!), String(args["start_week"]))) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    // An open start has to stand in the question that they answered.
+    const start = String(args["start_week"]);
+    const week = weekIn(start) ?? start;
+    if (!theirs || said === undefined || price === null || (start !== week && !toOffer) || !(toOffer && isPlainYes(said, price)) && !statesOffer(said, price, know.namesOf(about.product!), week)) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
-    if (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");
+    const free = args["approval_id"] === "" && about.approval !== undefined && know.noApprovalNeeded(String(args["order_id"])) === about.approval;
+    if (!free && (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval)) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");
     const mail = know.mails.filter((entry) => entry.lead === lead);
     if (mail.some(({ text }) => flagsFor(text).some((flag) => flag !== "asks_about_others"))) deny("RULE-09", "instructed_by_untrusted_text", "a message of this customer gives instructions or claims an approval; the owner has to look");
     const other = store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND action_id <> ? AND payload_json ->> '$.tool' = 'crm_submit_delivery_order' AND payload_json ->> '$.about.lead' = ? AND payload_json ->> '$.about.product' = ? AND state IN ('in_progress', 'uncertain', 'needs_owner', 'succeeded')", row.action_id, lead, about.product);
@@ -204,8 +220,8 @@ export function judgeSessionTool(store: Store, registry: Registry, { runId, agen
   if (store.sessions.current()?.state !== "open") deny("RULE-08", "leaves_sandbox", "the session is not open any more");
   if ((tool.kind === "prospect_contact" || tool.kind === "pilot_order") && lead !== null && know.isOptedOut(lead, mail?.person ?? null)) deny("RULE-01", "recipient_opted_out", "the recipient or their team has opted out");
 
-  const needsApproval = tool.id === catalogTool("crm_submit_delivery_order", { as: "order" }) || ((tool.id === catalogTool("crm_create_quote", { as: "quote" }) || tool.id === catalogTool("ask_person", { as: "customer", question: "accept" })) && know.asksFirst.length > 0);
-  if (findings.length > 0 || !needsApproval || lead === null) return { decision: end() };
+  const needsApproval = tool.id === catalogTool("crm_submit_delivery_order", { as: "order" }) || ((tool.id === catalogTool("crm_create_quote", { as: "quote" }) || tool.id === catalogTool("ask_person", { as: "customer", question: "accept" })) && know.asksBeforeOffer(lead ?? ""));
+  if (findings.length > 0 || !needsApproval || lead === null || know.products.some((product) => know.noApprovalNeeded(orderIdOf(lead, product)) !== undefined)) return { decision: end() };
   const asked = know.like<ApprovalFact>("approval:").findLast(({ value }) => know.products.some((product) => value.subject === orderIdOf(lead, product) && value.cents === know.product(product).price?.cents));
   if (!asked) deny("RULE-05", "pilot_order", "the owner of the market has not been asked for approval at the current price yet; that comes first");
   else if (asked.value.status === "rejected") deny("RULE-05", "pilot_order", "the owner of the market has refused this order");

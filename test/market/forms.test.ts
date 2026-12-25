@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { approvalIdIn, channelsIn, compare, decisionIn, FormError, inboxIn, leadsIn, mailChannels, pagesIn, pageText, peopleIn, slotsIn, spokenIn } from "../../src/market/forms.ts";
 import { readByRules } from "../../src/market/judge.ts";
 import { centsIn, priceIn, sentences } from "../../src/market/knowledge.ts";
-import { weekIn } from "../../src/market/serve.ts";
+import { weekIn } from "../../src/policy/market.ts";
 import { readAnswer } from "../../src/market/wire.ts";
 import { isPlainYes } from "../../src/policy/market.ts";
 

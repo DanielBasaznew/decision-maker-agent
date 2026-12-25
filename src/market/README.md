@@ -2,7 +2,7 @@
 
 Works in the market of a Sim Hours session: it reads the owner's words, answers customers, books calls and places pilot orders with the tools of that market. In use only with `DMA_OPERATOR_MARKET=on` ([runbook](../../RUNBOOK.md#start)).
 
-> **Seen in the real market** in practices [2](../../evals/simhours/practice-2/README.md) to [4](../../evals/simhours/practice-4/README.md): the events, all reading tools except those for orders and approvals, messages, questions, CRM stages, an opt-out and a booked call. **Assumed: what a quote, a request for approval and an order answer.** No tool publishes it.
+> **Seen in the real market** in practices [2](../../evals/simhours/practice-2/README.md) to [5](../../evals/simhours/practice-5/README.md): the events, all reading tools except the one for orders, messages, questions, CRM stages, an opt-out, a booked call, a request for approval and its decision. **Assumed: what a quote and an order answer.** No tool publishes it.
 
 ```mermaid
 flowchart TB
@@ -68,7 +68,7 @@ What an agent learns goes to the shared memory with the act that proves it ([rem
 2. Answer from the owner's words. If no sentence of the owner answers it, ask the owner's people. If they do not know either, say so and tell the owner.
 3. Hold the case against the owner's rules, also the ones that only their people told us. A limit that is broken ends the sale at the owner. **If a rule wants somebody asked before a price, a start or an order, that happens here** ([below](#who-has-to-be-asked-first)).
 4. Book the call. State the offer at the owner's price now. Wait for a plain yes, unless they have already ordered in exactly these terms.
-5. Ask the market's owner for approval through their own queue, and wait for the decision.
+5. Ask the market's owner for approval through their own queue, and wait for the decision. If somebody has to be asked first, this request goes out before the offer.
 6. Order once, read the order back, compare it word for word, and only then say that it is placed.
 
 ### Who has to be asked first
@@ -79,6 +79,7 @@ Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_fina
 2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the pilot to the owner.
 3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer, and **names whoever could not be reached** with the plea to have them confirm.
 4. **Whoever gives no answer cannot be skipped.** An approval by the owner counts in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)), or if the operator's setting `DMA_MARKET_OWNER_MAY_STAND_IN=on` does. Otherwise the pilot stays with the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
+   **One exception:** the rule covers only discounts and start dates, as in the example. Then the offer goes out at the owner's price and says that the start is not confirmed. The customer has to agree after hearing that, and the order says so too. The policy refuses it if it names a week as agreed.
 5. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
 
 `npm run owner -- market` shows the answers under `consulted`.
@@ -91,7 +92,7 @@ It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_o
 - **A model never decides an act.** It says what a text means. A quote that is not in the text, and a passage that does not exist, are thrown away. An opt-out is found by patterns too, and so is an attempt to give us orders.
 - **No free text goes out.** A message is built from fixed sentences and the owner's own words. The rules build it again before the send and compare.
 - **The price is the owner's price at that moment.** A lower price is offered at once. **A higher one does not end an offer that a customer has already**: the owner of the market decides what counts, unless their own words say that the change holds for open offers too.
-- **An order needs** the customer's agreement and an approval of exactly this order. A message that claims an approval blocks it.
+- **An order needs** the customer's agreement and an approval of exactly this order. A message that claims an approval blocks it. Instead of the approval counts only the owner's own answer in the approvals service that an order at the price in force needs none ([seen in practice 5](../../evals/simhours/practice-5/README.md#why-the-pilot-was-not-sold)), and only while no rule wants orders approved.
 - **A late decision still counts.** After 150 seconds the case is marked as handed to the owner, and it goes on when they decide, up to the end of the session.
 - **Agreement** is a plain yes to exactly this price, or an answer in which they order this product at this price themselves. Another week, amount or product, a condition or an addition makes it none. People of the market give prepared sentences, so many will never say "yes".
 - **A message goes only to a person's own address**, or over our own channel.

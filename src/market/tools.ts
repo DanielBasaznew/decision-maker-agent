@@ -20,7 +20,7 @@ const QUESTIONS = ["requirement", "decision", "deployment", "next", "owner-quest
 
 /** The steps of a sale in their order. Each is refused while the one before it has not happened, so an agent may ask for all of them at once. */
 const SALE = ["market_quote", "market_ask_agreement", "market_request_approval", "market_submit_order"];
-/** What comes after a step of a sale when nothing speaks against it. asksFirst: the owner wants to approve before anything is offered. */
+/** What comes after a step of a sale when nothing speaks against it. asksFirst: a rule wants somebody to be asked first, so the owner is asked before the offer. */
 function after(tool: string, asksFirst: boolean): string[] {
   const way = asksFirst ? ["market_request_approval", "market_quote", "market_ask_agreement", "market_submit_order"] : SALE;
   return way.includes(tool) ? way.slice(way.indexOf(tool) + 1) : [];

@@ -15,6 +15,35 @@ export const asksFirst = (rule: string): boolean => { const plain = plainly(rule
 /** It wants that and sets no limit of its own. In doubt it does. */
 export const onlyAsksFirst = (rule: string): boolean => asksFirst(rule) && !MORE_THAN_ASKING.test(plainly(rule));
 
+const A_DISCOUNT = /\b(?:(?:quot|offer|giv|grant|promis|agree|mak|approv)\w*(?: to| on)? )?(?:a |an |any |the |every |each )?(?:price |special )?discounts?\b/g;
+const A_START = /\b(?:(?:commit|promis|confirm|agree|set|fix|quot|nam|offer|giv)\w*(?: to| on)? )?(?:a |an |any |the |every |each )?(?:pilot(?:'s|s)? )?start(?:ing)? (?:dates?|weeks?|times?|days?)\b/g;
+/**
+ * The rule wants to be asked only before a discount or a committed start, by its own words: "before quoting discounts or committing pilot start dates".
+ * An offer at the owner's price that leaves the start open does neither. Anything else after "before" makes it a rule about every offer.
+ */
+export const onlyDiscountOrStart = (rule: string): boolean => {
+  const tail = /\b(?:before|prior to)\b(.*)$/.exec(plainly(rule))?.[1];
+  return onlyAsksFirst(rule) && tail !== undefined && /^(?:[\s,.;]|\bor\b|\band\b)*$/.test(tail.replace(A_DISCOUNT, " ").replace(A_START, " "));
+};
+
+const APPROVAL = String.raw`(?:approv\w*|sign(?:ed|s)?[ -]?off|permission|consent|go-ahead|authori[sz]\w*)`;
+const WANTS_APPROVAL = new RegExp(String.raw`\b(?:needs?|requires?|get|gets|obtain|seek|wait for|without|after|must (?:be|have|get)|only|first)\b[^.;]{0,40}\b${APPROVAL}|\b${APPROVAL}\b[^.;]{0,30}\b(?:required|needed|necessary|before|first|by (?:me|us|the owner))\b|\b(?:owner|i|we) (?:must |has to |have to )?(?:approves?|signs? off|decides?)\b`);
+/** The owner wants to approve orders. Words about discounts alone do not say so, and in doubt it does. */
+export const wantsOrdersApproved = (rule: string): boolean => {
+  const plain = plainly(rule);
+  return WANTS_APPROVAL.test(plain) && /\b(?:orders?|pilots?|sales?|sell\w*|deals?|purchases?|every\w*|anything|all|commit\w*)\b/.test(plain);
+};
+/**
+ * The owner's own statement, in answer to a request of ours, that an order at the price in force needs no approval of theirs. Seen in practice 5, where the
+ * status beside it was "rejected". Whether one of their rules asks for approval all the same is looked at apart from it.
+ */
+export function ordersNeedNoApproval(note: string): boolean {
+  return note.split(/(?<=[.!?])\s+/).map(plainly).some((said) => {
+    const rest = said.replace(/\bunless (?:one of )?(?:my|our|the) (?:own )?rules? (?:asks?|says?|requires?|wants?)(?: for)?(?: it| so)?\b/, "");
+    return /^(?:an|any|every|all|each)? ?(?:pilot )?orders? at (?:the|my|our) (?:price in force|current price|list(?:ed)? price)\b[^,;]{0,10}\b(?:does not|do not|doesn't|don't) (?:need|require) (?:my |any |an |the owner's )?approval\b/.test(rest) && !/\b(?:unless|except|only|if|but|until|when|after)\b/.test(rest);
+  });
+}
+
 const THE_OWNER = /(^|[-_.])(owner|founder|ceo)$/i;
 /** 2: the owner, who decides. 1: an ID that only begins with "owner", such as owner_ops. 0: anybody else of their side. */
 export function ownerRank({ id, role }: Pick<Person, "id" | "role">): number {
