@@ -159,7 +159,8 @@ export class ModelGateway {
         const ending = endingOf(answer.stopReason);
         // An unknown ending is a failed attempt, like an answer that was lost: another one can be whole. Asking again as before cannot repair a cut or a filter.
         if (ending === "abnormal") throw new AttemptFailure(notWhole(ending, answer.stopReason), { processed: "maybe", retryable: true, status: 200 });
-        const empty = ending === "normal" && !answer.text.trim() && answer.toolCalls.length === 0;
+        // "tool_calls" without a call is no such case: the caller can say what is missing, which helps more than the same request again.
+        const empty = answer.stopReason?.toLowerCase() === "stop" && !answer.text.trim() && answer.toolCalls.length === 0;
         const pause = this.#finish(id, model, { state: "ok", ...costs(model, answer.usage), reportedModel: answer.reportedModel, httpStatus: 200, ...(ending === "normal" ? {} : { error: notWhole(ending, answer.stopReason) }), health: empty ? "down" : "up" }, fields);
         this.#log.info("model call", { ...fields, outcome: "ok", stop: answer.stopReason, input_tokens: answer.usage?.inputTokens ?? null, total_tokens: answer.usage?.totalTokens ?? null });
         // Nothing to work with and no reason given: worth another attempt, unlike an answer that was cut off or withheld.

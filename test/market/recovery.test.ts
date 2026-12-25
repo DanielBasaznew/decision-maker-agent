@@ -67,6 +67,16 @@ describe("an answer of a model that is not whole", () => {
     assert.equal(bench.market.stage("p3"), "declined");
   });
 
+  it("that announces a call and holds none is asked for again with that said, and not just repeated", async () => {
+    bench.script = (body) => (reads().length === 1 && body.tools[0].function.name === "report_message" ? { text: "", finish: "tool_calls" } : undefined);
+    await bench.session();
+    await p3();
+    await bench.work();
+    const [first, second] = reads();
+    assert.ok(second!.body.messages.length > first!.body.messages.length, "the second request says what was missing");
+    assert.equal(bench.market.stage("p3"), "declined");
+  });
+
   it("that quotes other words than the customer's does not lose the question", async () => {
     bench.judge = () => ({ questions: [{ quote: "Can it run without a cloud?", answer: "yes", passages: ["owner-brief:2"], must: false }] });
     await bench.session();
