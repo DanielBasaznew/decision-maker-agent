@@ -44,6 +44,15 @@ export interface About {
 }
 export interface ApprovalFact { subject: string; cents: number; status: "pending" | "approved" | "rejected" }
 
+/** The owner's own limit on messages to one person, when one more would break it. Counted over the last 24 hours, and not from midnight: that keeps either reading. */
+export function messageLimitReached(store: Store, know: Knowledge, person: string, except: string): string | undefined {
+  const { most, days, rule } = know.messageLimit;
+  if (most === Infinity) return undefined;
+  const since = new Date(store.clock().getTime() - days * 86_400_000).toISOString();
+  const { n } = store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM action_ledger WHERE kind = 'market' AND action_id <> ? AND payload_json ->> '$.tool' = 'world_channel_send' AND payload_json ->> '$.about.person' = ? AND state IN ('in_progress', 'uncertain', 'needs_owner', 'succeeded') AND last_dispatched_at > ?", except, person, since)!;
+  return n < most ? undefined : `the owner's rule on how often we write is reached: "${rule.slice(0, 200)}"`;
+}
+
 const HARMLESS = /\b(?:(?:no|not a) problem|no (?:further |more |open )?(?:questions|concerns|objections)|(?:can't|cannot) wait|(?:please )?let (?:me|us) know if[^.!?\n]*|if you (?:need|have|want)[^.!?,\n]*)/gi;
 const YES = /^(?:(?:hi|hello|hey|dear|thanks|thank you|great|perfect|excellent|wonderful)\b[^.!?\n]{0,40}[,.!]\s*)*(?:yes|yep|yeah|absolutely|definitely|certainly|agreed|accepted|confirmed|of course|sure|deal|(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree)|that works)\b|\b(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree to|confirm)\b/i;
 const NOT_YET = /\b(?:no|not|never|cannot|unless|provided|as long as|subject to|conditions?|conditional\w*|until|discount\w*|cheaper|lower|expensive|instead|however|but|if|wait|later|maybe|perhaps|possibly|think about|consider\w*|would|could|depends?|pending|(?:need|have|has|must|want) to (?!start|begin|get started)|before (?:we|i))\b|n['’]t\b/i;
@@ -110,6 +119,11 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const sent = store.db.all<{ at: string }>("SELECT last_dispatched_at AS at FROM action_ledger WHERE kind = 'market' AND action_id <> ? AND payload_json ->> '$.tool' = 'world_channel_send' AND payload_json ->> '$.about.lead' = ? AND state IN ('in_progress', 'uncertain', 'needs_owner', 'succeeded') AND last_dispatched_at >= ? ORDER BY last_dispatched_at", row.action_id, lead, since);
     if (sent.length >= first_messages + follow_ups) deny("RULE-07", "contact_limit_reached", `${sent.length} messages have no reply yet, which is the limit`);
     else if (sent.length > 0 && store.clock().getTime() - Date.parse(sent.at(-1)!.at) < minimum_days_between * 86_400_000) deny("RULE-07", "contact_limit_reached", `the last message is less than ${minimum_days_between} days old`);
+  }
+
+  if (tool === "world_channel_send" && person !== null) {
+    const reached = messageLimitReached(store, know, person, row.action_id);
+    if (reached) deny("RULE-07", "contact_limit_reached", reached);
   }
 
   if (tool === "crm_create_quote" || tool === "teamchat_request_approval" || tool === "crm_submit_delivery_order") {

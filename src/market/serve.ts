@@ -1,6 +1,6 @@
 import { flagsFor } from "../context/untrusted.ts";
 import { NotAuthorizedError } from "../errors.ts";
-import { decisionOf, isPlainYes, type About, type ApprovalFact } from "../policy/market.ts";
+import { decisionOf, isPlainYes, messageLimitReached, type About, type ApprovalFact } from "../policy/market.ts";
 import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
@@ -21,6 +21,11 @@ const MOST_OFFERS = 3;
 
 interface Message { lead: string; person: string; product: string; as: "answer" | "first"; mail: string | null; subject: string; parts: Part[]; evidence: string[]; values?: Values }
 
+/** Holds what the customer cannot learn otherwise. An offer is also stated in the question whether they accept it, and thanks can be left out. */
+const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
+/** How soon a message that has to wait is tried again, in real time. */
+const LATER_MS = 15_000;
+
 /** A refusal that another form of the same message cannot change. */
 const FINAL_NO = /opt|suppress|quota|limit|stop|kill|closed|ended|over|block|forbid|permission|not_allowed|duplicate/i;
 
@@ -29,6 +34,12 @@ export async function tell(work: Work, step: string, { lead, person, product, as
   const { know } = work;
   const channel = mailChannel(know.channels);
   if (!know.works("channels") || !channel) throw new Refused("the market has shown no mail channel that can be read");
+  const own = work.idOf(lead, step);
+  const reached = work.store.actions.get(own) ? undefined : messageLimitReached(work.store, know, person, own);
+  if (reached) {
+    if (as === "answer" && isNeeded(parts)) throw work.wait("market:next-day", reached, LATER_MS);
+    throw new Refused(reached);
+  }
   const body = render(parts, values, work.registry);
   const refs = [...new Set(evidence.map((id) => id.split(":")[0]!))].filter((id) => /^[a-z0-9][a-z0-9._-]{0,99}$/.test(id) && know.pages.some((page) => page.id === id)).slice(0, 32);
   const forms = [

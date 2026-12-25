@@ -139,6 +139,19 @@ describe("a lost answer is not a failure", () => {
     assert.deepEqual([stateOf(), service.calls, service.effects], ["succeeded", 2, 1]);
   });
 
+  it("a refusal after a lost answer settles the act only when the service answers for every attempt", async () => {
+    for (const everyAttempt of [false, true]) {
+      use({ idempotencyWindowMs: null });
+      const send = service.send.bind(service);
+      service.faults = ["lose_answer"];
+      await assert.rejects(perform(), ActionUncertainError);
+      service.send = async () => { throw new NotAppliedError("not possible", { retryable: false, everyAttempt }); };
+      await assert.rejects(perform());
+      assert.equal(stateOf(), everyAttempt ? "failed" : "uncertain");
+      service.send = send;
+    }
+  });
+
   it("a service that never answers counts as unknown at the deadline", async () => {
     use({ settleMs: 1000 });
     service.faults = ["hang"];

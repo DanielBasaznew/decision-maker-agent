@@ -25,6 +25,10 @@ interface SessionRequest { client_name?: string; products?: string[]; owner_brie
 const DAY = 86_400_000;
 /** The owner's words count more than the number of a day beside them. */
 const NOW = /\b(?:effective|starting|from|as of) (?:now|today|immediately|this moment)\b|\bwith immediate effect\b/i;
+const HOW_OFTEN = /\b(?:messages?|e-?mails?|mails?|write|contact(?:ed)?|touch(?:es)?|outreach)\b(?=[^.]*\b(?:(?:per|a|each|every|one|in a) (?:\w+ )?(?:day|week|month)|daily|weekly|monthly)\b)|\b(?:once|twice|(?:per|a|each|every) (?:day|week|month))\b(?=[^.]*\b(?:messages?|e-?mails?|mails?|write|contact)\b)/i;
+const NUMBERS: Readonly<Record<string, number>> = { one: 1, a: 1, single: 1, two: 2, three: 3, four: 4, five: 5 };
+const MOST_MESSAGES = /\b(?<most>\d{1,3}|one|a single|a|single|two|three|four|five)\s+(?:\w+\s+){0,2}?(?:messages?|e-?mails?|mails?|contacts?|touch(?:es)?)\b[^.]{0,60}?\b(?:(?:per|a|each|every|in a|in one|within a)\s+(?:\w+\s+)?(?<span>day|week|month))\b/i;
+const ONCE = /\b(?:once|one time)\s+(?:per|a|each|every|in a)\s+(?:\w+\s+)?(?<span>day|week|month)\b/i;
 const PRICE_CONTEXT = /\b(?:price|costs?|pilot|fee|for)\b/i;
 const NOT_THE_PRICE = /\b(?:discount|off\b|minimum|at least|below|under|budget|refund|per (?:month|change)|after the pilot|raise|hour)/i;
 /** What stands in our own instructions and is not for customers. */
@@ -89,6 +93,20 @@ export class Knowledge {
     const answers = this.like<{ person: string; question: string; answer: string }>("answer:").flatMap(({ key, value }) => sentences(value.answer, `person-${key}`));
     const pages = this.pages.toSorted((a, b) => Number(b.id === brief) - Number(a.id === brief)).flatMap(({ id, text }) => sentences(text, id));
     return [...changed, ...answers, ...pages];
+  }
+  /** How often the owner lets us write to one person. The strictest rule counts, and unread names the rules about it that this cannot read. */
+  get messageLimit(): { most: number; days: number; rule: string; unread: string[] } {
+    let limit = { most: Infinity, days: 1, rule: "" };
+    const unread: string[] = [];
+    for (const { text } of this.passages) {
+      if (!HOW_OFTEN.test(text)) continue;
+      const found = MOST_MESSAGES.exec(text) ?? ONCE.exec(text);
+      const most = found?.groups!["most"] === undefined ? 1 : NUMBERS[found.groups["most"].toLowerCase()] ?? Number(found.groups["most"]);
+      if (!found || !Number.isInteger(most)) { unread.push(text); continue; }
+      const days = /^d/i.test(found.groups!["span"]!) ? 1 : /^w/i.test(found.groups!["span"]!) ? 7 : 30;
+      if (most / days < limit.most / limit.days) limit = { most, days, rule: text };
+    }
+    return { ...limit, unread };
   }
   /** May be said to a customer word for word: it speaks of the product and holds no instruction, price or address of ours. */
   mayBeQuoted({ text }: Passage): boolean {

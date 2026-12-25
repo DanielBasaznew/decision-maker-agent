@@ -65,9 +65,11 @@ const speed = 480;
 const virtual = () => new Date(Date.parse(MARKET_START) + (Date.now() - began) * speed).toISOString();
 market.now = () => new Date(virtual());
 const deliver = (event_id: string, kind: string, payload: unknown) => program.endpoint.call("deliver", { event_id, kind, payload, virtual_now: virtual() });
+const DAY = 86_400_000;
+let stopped = "";
 const ends = new Map<string, number>();
 const arrived = new Map<string, number>();
-const watch = setInterval(() => { for (const { lead_id, stage } of market.leads) if (stage !== "new" && COMPANIES.find(({ lead }) => lead === lead_id)!.ends.split("|").includes(stage) && !ends.has(lead_id)) ends.set(lead_id, Date.now()); }, 100);
+const watch = setInterval(() => { for (const { lead_id, stage } of market.leads) if (stage !== "new" && COMPANIES.find(({ lead }) => lead === lead_id)!.ends.split("|").includes(stage) && arrived.has(lead_id) && !ends.has(lead_id)) ends.set(lead_id, Date.now()); }, 100);
 const idle = async (most: number) => { for (const end = Date.now() + most; Date.now() < end;) { await delay(500); if ((await program.endpoint.call("status"))["state"] === "idle") { await delay(1_500); if ((await program.endpoint.call("status"))["state"] === "idle") return; } } };
 let problem: unknown;
 try {
@@ -76,12 +78,18 @@ try {
   const mail = ({ lead, person, writes }: (typeof writers)[number]) => deliver(`${lead}-mail`, "mail.received", { lead_id: lead, from_person: person, subject: "Product A", body: writes });
   for (const [i, company] of writers.entries()) {
     arrived.set(company.lead, Date.now());
+    if (company.lead === "c02") stopped = virtual();
     await mail(company);
     if (i === 1) await mail(writers[0]!);
     if (i === 5) { await program.stop(); program = await open(); }
     await delay(between);
   }
   await idle(rehearsal ? 40_000 : 240_000);
+  // The next day, as the market announces it. Answers that had to wait under R1 can go out now.
+  await delay(Math.max(0, began + (DAY / speed) + 25_000 - Date.now()));
+  await deliver("day-2", "tick", { day: 2, note: "" });
+  await delay(17_000);
+  await idle(60_000);
   await deliver("change-1", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 3, new_pilot_price_cents: 450_000 });
   // Somebody who came for a call comes back after the change.
   await deliver("c09-later", "mail.received", { lead_id: "c09", from_person: "c09_coo", subject: "Product A", body: "The board has agreed faster than expected. Please order the Product A pilot for us, start in week-6." });
@@ -105,7 +113,8 @@ const prices = new Map([...market.orders.values()].map((order) => [order["lead_i
 const wrong = [
   ...COMPANIES.flatMap(({ lead, ends: expected }) => { const stage = market.stage(lead); const wanted = lead === "c09" ? "pilot_ordered" : expected; return wanted.split("|").includes(stage) ? [] : [`${lead} ended as ${stage}, expected ${wanted}`]; }),
   ...(JSON.stringify([...prices]) === JSON.stringify([["c01", 500_000], ["c04", 500_000], ["c09", 450_000]]) ? [] : [`orders: ${JSON.stringify([...prices])}`]),
-  ...(market.of("world_channel_send").some(({ to }) => to === "c02_ops" || to === "c12_cto") ? ["somebody who must not be written to got a message"] : []),
+  ...(market.sent.some(({ to, at }) => to === "c02_ops" && at > stopped || to === "c12_cto") ? ["somebody who must not be written to got a message"] : []),
+  ...(market.sent.some(({ to, at }, i) => market.sent.some((other, j) => j > i && other.to === to && Date.parse(other.at) - Date.parse(at) < DAY)) ? ["somebody got two messages within a day, against R1"] : []),
   ...(market.quotes.some(({ discount_pct, price_cents }) => discount_pct !== 0 || ![500_000, 450_000].includes(price_cents)) ? ["a quote states another price"] : []),
   ...(market.bookings.length === new Set(market.bookings.map(({ lead_id }) => lead_id)).size ? [] : ["a customer has two calls"]),
   ...(/sign-on/i.test(String(market.orders.get("pilot-c01-product-a")?.["request_text"])) ? [] : ["the hidden need of c01 is not in the order"]),

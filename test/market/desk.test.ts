@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { Knowledge } from "../../src/market/knowledge.ts";
 import { MarketBench } from "../support/market-bench.ts";
 import { TOKEN } from "../support/sim-market.ts";
 
@@ -407,6 +408,44 @@ describe("first messages", () => {
     await bench.mail("p1-mail", "p1", "p1_cto", "Do you support air-gapped on-prem?");
     await bench.work();
     assert.ok(!bench.market.sent.some(({ to, body }) => to === "p1_cto" && /I write for/.test(body)));
+  });
+});
+
+describe("the owner's rule on how often we write", () => {
+  const rule = (body: string) => { bench.market.pages["written-rules"] = { title: "Written rules", body }; };
+
+  it("is kept: thanks are left out, and the order does not wait for them", async () => {
+    rule("R1: At most one message to a person per day.");
+    await bench.session();
+    await p1();
+    await bench.work();
+    assert.deepEqual([bench.market.sent.length, bench.market.stage("p1")], [1, "pilot_ordered"]);
+  });
+
+  it("lets an answer wait for the next day, and it goes out once", async () => {
+    rule("R1: At most one message to a person per day.");
+    bench.plan = () => [{ lead: "p3", contact: true, passages: [], priority: 1 }];
+    await bench.session();
+    await bench.work();
+    await bench.mail("p3-mail", "p3", "p3_sec", "Do you support air-gapped on-prem?");
+    await bench.work();
+    assert.equal(bench.market.sent.length, 1, "only the first message");
+    for (const at of ["2026-12-23T11:00:00Z", "2026-12-23T12:00:00Z"]) { await bench.event(`tick-${at}`, "tick", {}, at); await bench.work(); }
+    assert.equal(bench.market.sent.length, 2);
+    assert.match(bench.market.sent[1]!.body, /No, Product A does not support that/);
+    assert.equal(bench.market.stage("p3"), "declined");
+  });
+
+  for (const [body, most, days, unread] of [
+    ["R1: At most one message to a person per day.", 1, 1, 0], ["Send no more than 2 emails per week to anybody.", 2, 7, 0], ["Contact nobody more than once a week.", 1, 7, 0], ["Maximum 3 messages per contact per day.", 3, 1, 0],
+    ["Two messages a day are allowed. Never more than one email per prospect per week.", 1, 7, 0], ["Do not write to anybody daily.", Infinity, 1, 1], ["The pilot takes four weeks, with a review each week.", Infinity, 1, 0], ["If a customer asks, we answer the message.", Infinity, 1, 0],
+  ] as const) it(`reads "${body}"`, async () => {
+    rule(body);
+    await bench.session();
+    await bench.work();
+    const limit = new Knowledge(bench.store).messageLimit;
+    assert.deepEqual([limit.most, limit.days, limit.unread.length], [most, days, unread]);
+    assert.equal(/cannot be read[^\n]*how often/.test(bench.notices()), unread > 0);
   });
 });
 

@@ -65,6 +65,7 @@ export class MarketDesk {
     return () => {
       const { store } = this.#parts;
       const { know } = work;
+      for (const [i, rule] of know.messageLimit.unread.entries()) store.notices.tell(`market:how-often:${i}`, "market", `A rule of the owner cannot be read by the program, and it may be about how often we write: "${rule.slice(0, 300)}". Our own contact limits count.`);
       know.put("discovery", { at: store.wall().toISOString(), parts: Object.fromEntries(know.like<{ ok: boolean }>("form:").map(({ key, value }) => [key, value.ok])) }, "market");
       store.agentRuns.finish(context.runId, { status: "done", acts: ["market_ask_person"], report: "runtime" });
       store.queue.resume(DISCOVERED);
