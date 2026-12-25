@@ -46,6 +46,7 @@ The contract names four results of `deliver` and does not define them. We use th
 - **Sessions share nothing.** Before a new one starts, the database is copied to `sessions/` in the state folder and the business tables are emptied. The kill switch, the owner's commands and the count of requests to the model provider stay.
 - **Stopped stays stopped.** After `stop` the owner has to resume. Even then the stopped session does not go on; only a new one starts work.
 - **The token of the world** is sealed in the database, deleted when the session ends, never logged and never sent. `start_session` records why an address cannot be used ([destination.ts](../world/destination.ts)): anything but `https` on the Sim Hours host under `/api/` is refused. A session without a usable token opens too, as the official check needs it to; the reason is logged as a warning and shown by `npm run owner -- status`.
+- **Other secrets of a session** are not stored. The market also sends `inbound_secret` and `webhook_secret`, which the contract does not name.
 - **An event decides nothing for the owner.** Its source is always `simhours`. `approval.decided` is stored and approves nothing.
 
 ## The owner's channel

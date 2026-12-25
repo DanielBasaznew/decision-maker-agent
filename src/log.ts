@@ -31,6 +31,9 @@ export class SecretRegistry {
   }
 }
 
+/** Whether something under this name is a credential, whatever it holds. */
+export const isSecretName = (key: string): boolean => SENSITIVE_KEY.test(key);
+
 export function redact(value: unknown, secrets: SecretRegistry, seen = new WeakSet<object>()): unknown {
   if (typeof value === "string") return secrets.scrub(value);
   if (value === null || typeof value !== "object") return value;

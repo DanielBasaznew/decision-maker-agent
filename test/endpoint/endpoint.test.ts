@@ -230,6 +230,15 @@ describe("sessions", () => {
     assert.deepEqual(await call("status"), { state: "idle" });
   });
 
+  it("stores no secret that the market sends beside the token, and keeps the rest of the world", async () => {
+    const world = { ...start().world, inbound_url: "https://simhours.10academy.org/api/hooks/runs/invented", inbound_secret: "invented-inbound-secret", webhook_secret: "invented-webhook-secret" };
+    await call("start_session", start("run-1", { world }));
+    assert.deepEqual(await call("start_session", start("run-1", { world })), { accepted: true });
+    const kept = JSON.parse(bench.store.sessions.current()!.request_json).world;
+    assert.deepEqual([kept.inbound_url, kept.inbound_secret, kept.webhook_secret, kept.operator_token], [world.inbound_url, "[REDACTED]", "[REDACTED]", undefined]);
+    for (const name of readdirSync(bench.dir).filter((entry) => entry.startsWith("operator.db"))) assert.ok(!/invented-(inbound|webhook)-secret/.test(readFileSync(join(bench.dir, name), "latin1")), name);
+  });
+
   it("keep the token sealed, and record why a world cannot be used", async () => {
     await call("start_session", start());
     const { store, box } = bench;

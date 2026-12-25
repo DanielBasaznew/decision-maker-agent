@@ -1,6 +1,6 @@
 import { MARKET_SOURCE, MARKET_WORKFLOW } from "../jobs/market.ts";
 import type { WorkLoop } from "../jobs/loop.ts";
-import type { Logger } from "../log.ts";
+import { isSecretName, REDACTED, type Logger } from "../log.ts";
 import type { Registry } from "../registry/load.ts";
 import { shapeOf } from "../relay/items.ts";
 import type { SecretBox } from "../secrets.ts";
@@ -99,8 +99,10 @@ export class Endpoint {
     const { store, loop, box, log } = this.#options;
     const { sessions, killSwitch } = store;
     const { run_id: runId, world, ...rest } = input;
-    // The token is left out, so no copy of it, not even a hash, stays with the answer.
-    const request = { ...rest, run_id: runId, world: { ...world, operator_token: undefined } };
+    // The token is left out, so no copy of it, not even a hash, stays with the answer. The market also sends secrets that the contract does not name.
+    const secrets = Object.entries(world).filter(([name]) => isSecretName(name));
+    for (const [, value] of secrets) if (typeof value === "string") log.registerSecret(value);
+    const request = { ...rest, run_id: runId, world: { ...world, ...Object.fromEntries(secrets.map(([name]) => [name, REDACTED])), operator_token: undefined } };
     const earlier = this.#repeat(runId, "start_session", runId, request);
     if (earlier) return earlier as OutputOf<"start_session">;
     // The simulation has given this start up. Opening it now would end the session that may have replaced it.
