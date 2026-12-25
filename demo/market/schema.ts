@@ -26,6 +26,8 @@ export const Prospect = z.strictObject({
   need: text,
   /** What the pilot should cover, in their words. */
   scope: text,
+  /** The OpenAPI description that they send, from demo/delivery/specs/. Without it, the sample of demo/openapi-audit. */
+  document: slug.optional(),
   /** The most they pay, in US dollars. They tell it only when asked. */
   budget: z.int().min(0),
   /** What is true about them, in the words they use when somebody asks for it. What the listings leave out is hidden. */

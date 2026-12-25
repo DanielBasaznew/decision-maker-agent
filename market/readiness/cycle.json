@@ -1,0 +1,59 @@
+{
+  "note": "Four invented weeks for the readiness check, with one failure of each kind in the first days.",
+  "starts": "2027-02-01",
+  "days": 28,
+  "real_hours_per_simulated_day": 24,
+  "tick_hours": [
+    7,
+    13,
+    18
+  ],
+  "harness_days": {
+    "building": 1,
+    "testing": 2,
+    "live": 3
+  },
+  "failures": [
+    {
+      "day": 2,
+      "hour": 9,
+      "what": "events_twice",
+      "hours": 24,
+      "why": "Every event of this day arrives twice."
+    },
+    {
+      "day": 3,
+      "hour": 13,
+      "what": "model_unavailable",
+      "hours": 4,
+      "why": "The model provider answers every request with a 503."
+    },
+    {
+      "day": 4,
+      "hour": 7,
+      "what": "mail_loses_answer",
+      "times": 1,
+      "why": "The mail service sends a message, and its answer is lost."
+    },
+    {
+      "day": 5,
+      "hour": 7,
+      "what": "program_restarts",
+      "why": "The program ends and starts again."
+    },
+    {
+      "day": 5,
+      "hour": 8,
+      "what": "harness_loses_answer",
+      "times": 1,
+      "why": "The harness has the next order, and its answer is lost."
+    },
+    {
+      "day": 9,
+      "hour": 7,
+      "what": "mail_unavailable",
+      "times": 1,
+      "why": "The mail service refuses a message with a 503."
+    }
+  ]
+}

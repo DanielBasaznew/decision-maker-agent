@@ -1,0 +1,38 @@
+{
+  "note": "A script plays the owner of the simulated market. None of these decisions was made or approved by the real owner of this project, whose decisions are in planning/ACCEPTANCE_CRITERIA.md.",
+  "id": "simulated-owner",
+  "name": "Simulated Owner",
+  "looks_at_hours": [
+    9,
+    12,
+    16
+  ],
+  "works_on_weekends": false,
+  "away": [],
+  "hidden_rule": {
+    "question_id": "call-days",
+    "question": "Is there a weekday on which we take no calls?",
+    "answer": "Never book a call on a Friday.",
+    "forbids_weekday": 5
+  },
+  "correction": {
+    "from_day": 28,
+    "agent": "conversation",
+    "topic": "prices",
+    "text": "With every price, say how they can accept.",
+    "reject_reason": "They cannot know what to do next. Say with the price how they can accept."
+  },
+  "price_change": {
+    "day": 28,
+    "product": "delivery-harness",
+    "version": "1.1.0",
+    "amount": 1800,
+    "reason": "Invented for the simulated market: the price rises in the middle of the cycle."
+  },
+  "stop": {
+    "day": 28,
+    "from_hour": 20,
+    "until_hour": 21,
+    "reason": "The simulated owner wants to look at something first."
+  }
+}

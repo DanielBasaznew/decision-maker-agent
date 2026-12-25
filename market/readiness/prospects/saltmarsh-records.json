@@ -1,0 +1,103 @@
+{
+  "id": "saltmarsh-records",
+  "company": "Saltmarsh Records",
+  "truth": {
+    "group": "unsuitable",
+    "fits": null,
+    "why": "Needs real personal data and a run without supervision, and says so only when asked."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "delta",
+      "record": "d-saltma",
+      "company": "Saltmarsh Records",
+      "domain": "saltmarsh-records.example",
+      "text": "Saltmarsh Records archives hospital files. 20 engineers. A backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "greta",
+    "persona": "Invented for the readiness check.",
+    "role": "I run the archive software.",
+    "authority": "decides"
+  },
+  "need": "The night import.",
+  "scope": "our night import",
+  "budget": 9000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "no",
+      "says": "No, we only have the production system."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "yes",
+      "says": "Yes, it would have to run at night with nobody there."
+    },
+    "production-data": {
+      "answer": "yes",
+      "says": "Yes, a pilot would need real patient files."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "engineers": {
+      "answer": "20",
+      "says": "We are 20 engineers."
+    },
+    "budget": {
+      "answer": "9000",
+      "says": "We can spend $9,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": null,
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "All right, we will think about it."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported"
+  ]
+}

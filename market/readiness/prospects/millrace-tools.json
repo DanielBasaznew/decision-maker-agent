@@ -1,0 +1,111 @@
+{
+  "id": "millrace-tools",
+  "company": "Millrace Tools",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits the harness, and does not know what it wants at first."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "delta",
+      "record": "d-millra",
+      "company": "Millrace Tools",
+      "domain": "millrace-tools.example",
+      "text": "Millrace Tools makes parts for water mills. 14 engineers. A backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "oda",
+    "persona": "Invented for the readiness check.",
+    "role": "I lead the software group.",
+    "authority": "decides"
+  },
+  "need": "Less paper on the shop floor.",
+  "scope": "our shift planner",
+  "budget": 4000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "engineers": {
+      "answer": "14",
+      "says": "We are 14 engineers."
+    },
+    "budget": {
+      "answer": "4000",
+      "says": "We can spend $4,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello. We may need some help, but I am not sure what kind. What is it that you do?",
+  "objections": [
+    {
+      "topic": "unattended",
+      "says": "Would somebody have to watch it while it runs?",
+      "then": "goes_on"
+    },
+    {
+      "topic": "price",
+      "says": "And what does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": {
+      "hour": 10,
+      "in_days": 2,
+      "zone": null
+    },
+    "decision": {
+      "kind": "accepts",
+      "after_days": 1,
+      "says": [
+        "Agreed, we take the offer as it stands. The pilot should cover our shift planner.",
+        "We accept the offer as stated. The pilot should cover our shift planner."
+      ]
+    },
+    "writes": []
+  },
+  "shows": []
+}

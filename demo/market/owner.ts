@@ -36,7 +36,7 @@ export class SimulatedOwner {
   #corrected = false;
   readonly #done = new Set<string>();
   /** Orders whose customer has sent the document. */
-  readonly documents = new Set<string>();
+  readonly documents = new Map<string, { name: string; file: URL }>();
 
   constructor(office: Office, script: OwnerScript, data: RegistryData) { this.#office = office; this.#script = script; this.#data = data; }
 
@@ -67,7 +67,7 @@ export class SimulatedOwner {
       }
       const { orders, reviews } = office.desk.deliveries();
       for (const { order, prospect, state, documents, report_sha256 } of reviews) {
-        if (state === "needs_documents" && documents.length === 0 && this.documents.has(prospect!) && this.#once(`document:${order}`)) this.command(day, "add_document", { order, name: "customer-api.json", document: JSON.parse(readFileSync(new URL("../openapi-audit/sample-openapi.json", import.meta.url), "utf8")) as unknown }, prospect!, "the customer has sent it");
+        if (state === "needs_documents" && documents.length === 0 && this.documents.has(prospect!) && this.#once(`document:${order}`)) this.command(day, "add_document", { order, name: this.documents.get(prospect!)!.name, document: JSON.parse(readFileSync(this.documents.get(prospect!)!.file, "utf8")) as unknown }, prospect!, "the customer has sent it");
         if (state === "owner_review" && report_sha256 && this.#once(`report:${order}`)) this.command(day, "release_report", { order, report: report_sha256, reason: "Read and released." }, prospect!, "the report is ready");
       }
       for (const { action_id, prospect_id, state } of orders) if (state === "delivered" && this.#once(`close:${action_id}`)) this.command(day, "close_pilot", { action: action_id, reason: "Delivered." }, prospect_id, "delivered, so its place is free");

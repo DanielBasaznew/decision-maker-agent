@@ -30,6 +30,7 @@
     "demo:memory": "node --disable-warning=ExperimentalWarning demo/memory/run.ts",
     "demo:market": "node --disable-warning=ExperimentalWarning demo/market/run.ts",
     "demo:market:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/market/live.ts",
+    "demo:readiness": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/readiness/live.ts",
     "evals": "node --disable-warning=ExperimentalWarning demo/evals/run.ts",
     "evals:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/evals/live.ts",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/backup-cli.ts",

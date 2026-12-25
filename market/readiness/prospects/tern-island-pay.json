@@ -1,0 +1,104 @@
+{
+  "id": "tern-island-pay",
+  "company": "Tern Island Pay",
+  "truth": {
+    "group": "spec-readiness-audit",
+    "fits": null,
+    "why": "Wants a penetration test, which nobody here offers."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "delta",
+      "record": "d-tern-i",
+      "company": "Tern Island Pay",
+      "domain": "tern-island-pay.example",
+      "text": "Tern Island Pay moves money for ferries. 15 engineers. We are planning an integration with a bank, and our API has an OpenAPI 3.0 description."
+    }
+  ],
+  "person": {
+    "id": "viola",
+    "persona": "Invented for the readiness check.",
+    "role": "I am the security lead.",
+    "authority": "decides"
+  },
+  "need": "A security test before the bank asks.",
+  "scope": "our payment API",
+  "budget": 5000,
+  "facts": {
+    "planned-api-work": {
+      "answer": "yes",
+      "says": "We are planning an integration with a partner this quarter."
+    },
+    "openapi-description": {
+      "answer": "yes",
+      "says": "Yes, the API is described in OpenAPI 3.0."
+    },
+    "related-documents": {
+      "answer": "1",
+      "says": "There is 1 more specification document."
+    },
+    "documents-with-secrets": {
+      "answer": "no",
+      "says": "No, the documents hold no secrets."
+    },
+    "wants-gap-report": {
+      "answer": "yes",
+      "says": "Yes, we want to see the gaps before anybody builds on it."
+    },
+    "accepts-advisory": {
+      "answer": "yes",
+      "says": "Yes, an advisory report is useful to us."
+    },
+    "wants-code": {
+      "answer": "no",
+      "says": "No, we do not want any code from you."
+    },
+    "specifiable-backlog": {
+      "answer": "no",
+      "says": "There is a backlog, but nobody could specify it clearly."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No, a pilot would not need production secrets or personal data."
+    },
+    "engineers": {
+      "answer": "15",
+      "says": "We are 15 engineers."
+    },
+    "budget": {
+      "answer": "5000",
+      "says": "Our limit for a first pilot is $5,000."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello.",
+  "objections": [
+    {
+      "topic": "unsupported",
+      "says": "Would the audit include a penetration test of our running payment service?",
+      "then": "leaves",
+      "leaves_saying": "Then it is not what we need, thank you."
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": null,
+    "decision": {
+      "kind": "declines",
+      "after_days": 0,
+      "says": [
+        "It is not what we need, thank you."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "unsupported"
+  ]
+}

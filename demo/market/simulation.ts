@@ -126,7 +126,8 @@ export class Simulation {
     this.#add(at.getTime(), async () => {
       const text = make();
       if (text === undefined || this.day() > this.#market.cycle.days) return;
-      if (why === "document") this.owner.documents.add(team);
+      const { document } = this.teams.get(team)!;
+      if (why === "document") this.owner.documents.set(team, document ? { name: `${document}.json`, file: new URL(`../delivery/specs/${document}.json`, import.meta.url) } : { name: "customer-api.json", file: new URL("../openapi-audit/sample-openapi.json", import.meta.url) });
       this.received.push({ at: at.toISOString(), from: team, person, text, why, twice: at.getTime() < this.#twiceUntil });
       await this.#event(`mail-${String(this.received.length).padStart(3, "0")}`, "mail.received", { invented_team: team, invented_person: person, invented_text: text });
     });

@@ -1,0 +1,104 @@
+{
+  "id": "orchard-ledger",
+  "company": "Orchard Ledger",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits the harness, and says yes only after the offer has ended."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "delta",
+      "record": "d-orchar",
+      "company": "Orchard Ledger",
+      "domain": "orchard-ledger.example",
+      "text": "Orchard Ledger keeps the books of fruit growers. 12 engineers. A backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "sunniva",
+    "persona": "Invented for the readiness check.",
+    "role": "I am the head of engineering.",
+    "authority": "decides"
+  },
+  "need": "The harvest report by hand takes days.",
+  "scope": "our harvest report",
+  "budget": 3000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "engineers": {
+      "answer": "12",
+      "says": "We are 12 engineers."
+    },
+    "budget": {
+      "answer": "3000",
+      "says": "We can spend $3,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, tell me more.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": null,
+    "decision": {
+      "kind": "accepts",
+      "after_days": 9,
+      "says": [
+        "Sorry for the silence. We accept the offer as stated. The pilot should cover our harvest report.",
+        "We accept the offer as stated."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "returns"
+  ]
+}

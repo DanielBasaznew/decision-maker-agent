@@ -1,0 +1,103 @@
+{
+  "id": "fernhill-looms",
+  "company": "Fernhill Looms",
+  "truth": {
+    "group": "delivery-harness",
+    "fits": "delivery-harness",
+    "why": "Fits, but the person who writes may not decide, and nobody who may does."
+  },
+  "arrives": 1,
+  "listings": [
+    {
+      "directory": "delta",
+      "record": "d-fernhi",
+      "company": "Fernhill Looms",
+      "domain": "fernhill-looms.example",
+      "text": "Fernhill Looms weaves carpets. 10 engineers. A backlog of internal tools that can be specified clearly."
+    }
+  ],
+  "person": {
+    "id": "bram",
+    "persona": "Invented for the readiness check.",
+    "role": "I am a developer here.",
+    "authority": "recommends"
+  },
+  "need": "A tool that nobody has time for.",
+  "scope": "our pattern archive",
+  "budget": 3000,
+  "facts": {
+    "specifiable-backlog": {
+      "answer": "yes",
+      "says": "We have a backlog of small internal tools, and most of them can be specified clearly."
+    },
+    "written-spec": {
+      "answer": "yes",
+      "says": "Yes, there is a written specification for it."
+    },
+    "test-environment": {
+      "answer": "yes",
+      "says": "A staging system with invented records is ready."
+    },
+    "human-review": {
+      "answer": "yes",
+      "says": "One of us reviews each release before it goes out."
+    },
+    "fits-node": {
+      "answer": "yes",
+      "says": "Yes, everything we have is Node.js on Linux servers."
+    },
+    "unattended-production": {
+      "answer": "no",
+      "says": "No, somebody is always watching when it runs."
+    },
+    "production-data": {
+      "answer": "no",
+      "says": "No real personal data is needed for a pilot."
+    },
+    "wants-code": {
+      "answer": "yes",
+      "says": "We want somebody to write the code for us."
+    },
+    "planned-api-work": {
+      "answer": "no",
+      "says": "No, we are not planning any work on an API."
+    },
+    "openapi-description": {
+      "answer": "no",
+      "says": "No, we have no OpenAPI description."
+    },
+    "engineers": {
+      "answer": "10",
+      "says": "We are 10 engineers."
+    },
+    "budget": {
+      "answer": "3000",
+      "says": "We can spend $3,000 on a first pilot."
+    }
+  },
+  "volunteers": [],
+  "opening": "Hello, this looks interesting.",
+  "objections": [
+    {
+      "topic": "price",
+      "says": "What does a pilot cost?",
+      "then": "goes_on"
+    }
+  ],
+  "behaviour": {
+    "answers_message": 1,
+    "after_hours": 4,
+    "call": null,
+    "decision": {
+      "kind": "undecided",
+      "after_days": 1,
+      "says": [
+        "I would take it, but our managing director has to approve it first, and she is away until next month."
+      ]
+    },
+    "writes": []
+  },
+  "shows": [
+    "no_authority"
+  ]
+}
