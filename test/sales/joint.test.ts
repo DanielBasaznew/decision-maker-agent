@@ -81,12 +81,43 @@ describe("several messages of one person", () => {
     await bench.work();
     const covered = bench.count("trace_steps", "kind = 'finished' AND detail_json GLOB '*covered_by*'");
     assert.equal(covered, 0);
-    // This answer waits for the owner, so it has begun, and the next message gets an answer of its own.
-    bench.will("conversation", [reply(`{{PRICE-${HARNESS}-pilot}}`)]);
+  });
+});
+
+describe("a message that comes while an answer waits for the owner", () => {
+  const price = `{{PRICE-${HARNESS}-pilot}}`;
+  const open = () => bench.store.approvals.inState("pending");
+  it("takes its place: the owner decides once, and the customer gets one answer to both", async () => {
+    const team = await bench.fitting("Alder Works");
+    bench.will("conversation", [reply(price)]);
     await bench.writes(team, "What does it cost?");
-    await bench.writes(team, "Is anything else needed?");
-    assert.equal(bench.count("trace_steps", "kind = 'finished' AND detail_json GLOB '*covered_by*'"), 0);
+    const [old] = open();
+    assert.ok(old);
+    bench.scenario.now += 3_600_000;
+    bench.will("conversation", [reply(`{{SAY-thanks}} ${price}`)]);
+    await bench.writes(team, "And what exactly would the pilot cost us?");
+    assert.deepEqual([open().length, bench.store.approvals.get(old.approval_id)!.state], [1, "superseded"]);
+    assert.equal(bench.store.approvals.decide(old.approval_id, "approved", { owner: "o", commandId: "c", note: "" }, 72), false, "the old one can no longer be approved");
     assert.equal(await bench.approve(), 1);
+    await bench.work();
+    assert.equal(answersSent(team).length, 1);
+    assert.deepEqual((["waiting", "failed"] as const).flatMap((state) => bench.store.queue.runsIn(state)).filter(({ prospect_id }) => prospect_id === team), []);
+  });
+
+  it("does not take it when the owner has decided already, or a colleague writes", async () => {
+    const team = await bench.fitting("Alder Works");
+    bench.will("conversation", [reply(price)]);
+    await bench.writes(team, "What does it cost?");
+    bench.will("conversation", [reply("{{SAY-thanks}} {{SAY-unknown}}")]);
+    await bench.writes(team, "Who is your contact?", "ben");
+    const [waiting] = open();
+    assert.ok(waiting, "the question of a colleague leaves the answer to the first person alone");
+    bench.store.approvals.decide(waiting.approval_id, "approved", { owner: "o", commandId: "c", note: "" }, 72);
+    arrive(team, ["ada", "Is anything else needed?"]);
+    bench.will("conversation", [reply("{{SAY-thanks}}")]);
+    await bench.work();
+    assert.equal(bench.store.approvals.get(waiting.approval_id)!.state, "approved");
+    assert.equal(bench.count("trace_steps", "kind = 'finished' AND detail_json GLOB '*covered_by*'"), 0);
   });
 });
 

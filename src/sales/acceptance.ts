@@ -53,6 +53,8 @@ const BESIDE = {
   ].join("|")}) (.+?)[.!]*$`, "i"),
 };
 const GREETING = /^(?:hi|hello|hey|dear|good (?:morning|afternoon|evening))(?: (?!we\b|i\b)[\p{L}'-]+){0,3}[,!]/iu;
+/** "Agreed, we take it." At the start of a sentence it only repeats the yes. Elsewhere ("as agreed with Ben") it may speak of other terms. */
+const AGREED = /^agreed(?:[,!]\s+|[.!]*$)/i;
 /** Everything from here on was written by somebody else, or was sent before. */
 const FORWARDED = /^\s*(?:-{2,}.*(?:original|forwarded).*|(?:fwd?|fw|from|re)\s*:.*|.*\bwrote:?)\s*$/i;
 
@@ -70,7 +72,7 @@ function ownSentences(message: string): string[] {
 }
 const around = (sentence: string) => sentence.replace(HARMLESS, "").replace(ACCEPTS, " ");
 const withoutScope = (rest: string) => rest.replace(SCOPE, (scope) => (FREE.test(scope.replace(/[.!]+$/, "").trim()) ? "" : scope));
-const unclear = (rest: string) => (withoutScope(rest.trim().replace(GREETING, "")).toLowerCase().match(/[\p{L}\u2026'][\p{L}'-]*/gu) ?? []).filter((word) => !AROUND.has(word));
+const unclear = (rest: string) => (withoutScope(rest.trim().replace(GREETING, "").trim().replace(AGREED, "")).toLowerCase().match(/[\p{L}\u2026'][\p{L}'-]*/gu) ?? []).filter((word) => !AROUND.has(word));
 
 /** True for a sentence that is known to change nothing about the yes beside it. */
 function isHarmless(sentence: string): boolean {
