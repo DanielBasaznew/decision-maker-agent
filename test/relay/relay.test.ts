@@ -27,6 +27,31 @@ async function answered(item: ReturnType<typeof relayItem>) {
 }
 
 describe("the relay connector", () => {
+  it("brings the answer of a finished event, or of one that takes too long, before the deadline of its message, and lets a status through meanwhile", async () => {
+    await bench.remove();
+    const over = new AbortController();
+    bench = new EndpointBench({ over: over.signal, endOf: (id) => (bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", id)?.state === "succeeded" ? "p3: handed_to_owner" : undefined) });
+    bench.work = async ({ event: { eventId }, signal }) => { await delay(eventId === "quick" ? 500 : 60_000, signal); signal.throwIfAborted(); };
+    connect();
+    bench.loop.start();
+    const session = relayItem("call", "start_session", start());
+    relay.enqueue(session);
+    await answered(session);
+    const quick = relayItem("call", "deliver", event("quick"));
+    const status = relayItem("call", "status");
+    relay.enqueue(quick);
+    await until(() => bench.store.queue.runsIn("running").length === 1);
+    relay.enqueue(status);
+    assert.deepEqual((await answered(status)).output, { state: "working" });
+    assert.equal(relay.repliesFor(quick.message_id).length, 0, "the event is still being worked on");
+    assert.deepEqual((await answered(quick)).output, { event_id: "quick", status: "handled", summary: "p3: handed_to_owner" });
+    const slow = relayItem("call", "deliver", event("slow"), { deadlineMs: Date.now() + 11_500 });
+    relay.enqueue(slow);
+    const reply = await answered(slow);
+    assert.equal(reply.output?.["status"], "accepted");
+    assert.ok(reply.at < (slow["deadline_ms"] as number) - 8_000);
+  });
+
   it("answers the calls of a contract check, each stored before it is acknowledged", async () => {
     relay.onAck = (id) => assert.ok(bench.store.inbox.get("relay", id), "acknowledged before it was stored");
     connect();
