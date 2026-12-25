@@ -1,0 +1,274 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Dock Appointments API",
+    "version": "0.9.0",
+    "description": "Invented example. Books a time at a loading dock."
+  },
+  "servers": [
+    {
+      "url": "https://docks.coldstore.example"
+    }
+  ],
+  "paths": {
+    "/docks": {
+      "get": {
+        "operationId": "getDocks",
+        "security": [
+          {
+            "partnerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Docks",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "description": "No valid key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments": {
+      "get": {
+        "operationId": "getAppointment",
+        "security": [
+          {
+            "partnerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Appointments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Appointment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "bookAppointment",
+        "security": [
+          {
+            "partnerKey": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "dock": "7",
+                "at": "tomorrow morning"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The time is taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "operationId": "getAppointment",
+        "security": [
+          {
+            "partnerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One appointment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Gone"
+          }
+        }
+      }
+    },
+    "/appointments/{id}/check-in": {
+      "post": {
+        "operationId": "checkIn",
+        "security": [
+          {
+            "driverApp": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checked in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "callbacks": {
+          "dockFree": {
+            "{$request.body#/notify_url}": {
+              "post": {
+                "responses": {
+                  "200": {
+                    "description": "ok"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/carriers": {
+      "$ref": "carriers.json#/paths/~1carriers"
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "partnerKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Partner-Key"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "Appointment": {
+        "type": "object",
+        "required": [
+          "id",
+          "dock"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dock": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AppointmentState"
+          }
+        }
+      }
+    }
+  }
+}

@@ -50,6 +50,11 @@ const HELP = `npm run owner -- <command>
   close-pilot <action> [reason]        gives back the place of a finished pilot
   lift-opt-out <prospect> <person|all> [reason]`;
 
+function readDocument(file: string): unknown {
+  const text = readFileSync(file, "utf8");
+  try { return JSON.parse(text) as unknown; } catch { throw new Error(`${basename(file)} is not JSON. The audit reads JSON only, so ask the customer for it, or convert a YAML file first`); }
+}
+
 const show = (value: unknown) => console.log(JSON.stringify(value, null, 2));
 
 async function run([command, ...rest]: string[]): Promise<void> {
@@ -121,7 +126,7 @@ async function run([command, ...rest]: string[]): Promise<void> {
       else send("release_report", { order: first, report: review.report_sha256, reason: words(others) });
     } else if (command === "document") {
       if (!others[0]) throw new Error("name the file");
-      send("add_document", { order: first, name: basename(others[0]), document: JSON.parse(readFileSync(others[0], "utf8")) as unknown });
+      send("add_document", { order: first, name: basename(others[0]), document: readDocument(others[0]) });
     } else if (command === "decline") send("decline_order", { order: first, reason: words(others) });
     else if (command === "again") send("start_again", { prospect: first, reason: words(others) });
     else if (command === "continue") send("continue_run", { run: first, reason: words(others) });

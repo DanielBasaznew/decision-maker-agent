@@ -35,7 +35,7 @@ One agent, one gate and one ledger serve both products. The registry names the c
 | --- | --- | --- |
 | Product | The first: our Week 2 harness builds it | The second: an audit report |
 | Order | `submit_order`, signed, only to this machine | A row in `reviews` |
-| Work | The harness | The owner adds the customer's documents. Code prepares the [report](report.ts), which separates what OpenAPI requires from our advice. |
+| Work | The harness | The owner adds the customer's documents. Code prepares the [report](report.ts): a recommendation, the changes in their order, and what OpenAPI requires apart from our advice. |
 | Delivered | The harness says `live` | The owner released the report, named by its hash |
 | Repeat | Never sent blindly, see below | The same row |
 
@@ -59,5 +59,6 @@ The owner's commands are `deliveries`, `report`, `document`, `release`, `decline
 - What the harness builds was not tested here. The check with Week 2 covers its door, its order service and its answers.
 - A customer hears three things about an order: that it is placed, delivered, or has a problem. The last one is sent after the owner has the report under `notices`. That says nothing about whether the owner has read it.
 - The customer's document reaches the owner by hand. Files in a message have no known form yet.
-- The report covers the eight checks of the [demonstration](../../demo/openapi-audit/README.md), JSON only. It is the owner who judges what matters.
+- The report covers the eight checks of the [demonstration](../../demo/openapi-audit/README.md), JSON only. What stands in another file, a callback or a webhook is listed as not checked, and a document without an operation is never called ready. It is the owner who judges what matters.
+- A document that seems to hold a credential is refused and not stored, and so is a document beyond the number that the price covers.
 - A pilot's place stays taken until the owner closes it, also after delivery.

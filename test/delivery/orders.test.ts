@@ -285,6 +285,17 @@ describe("an order that the owner completes", () => {
     assert.ok(desk().pipeline().plan.owner_has_to_look.some(({ why }) => /delivery of order .* failed/.test(why)));
   });
 
+  it("takes no document with a credential, and no more documents than the price covers", async () => {
+    const order = await ordered();
+    const secret = `ghp_${"a1B2".repeat(9)}`;
+    const refused = send("add_document", { order, name: "leaky.json", document: { ...DOCUMENT, "x-token": secret } });
+    assert.match(refused.note, /leaky\.json seems to hold a credential at #\/x-token\. It was not stored/);
+    assert.ok(!JSON.stringify([refused, review(), bench.store.db.all("SELECT * FROM owner_commands")]).includes(secret), "it is written down nowhere");
+    for (const name of ["a", "b", "c", "a"]) assert.equal(send("add_document", { order, name, document: DOCUMENT }).result, "done");
+    assert.match(send("add_document", { order, name: "d", document: DOCUMENT }).note, /covers 3 document\(s\), and this would be number 4/);
+    assert.equal(review().documents.length, 3);
+  });
+
   it("is forgotten with the customer: neither the document nor the report nor the order stays in the queue", async () => {
     const order = await ordered();
     send("add_document", { order, name: "a", document: DOCUMENT });
