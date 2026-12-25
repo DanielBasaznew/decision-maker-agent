@@ -1,10 +1,23 @@
-import { NotAuthorizedError, WaitError } from "../errors.ts";
+import { WaitError } from "../errors.ts";
+import type { Assignment, TaskPayload } from "../executor/agent-run.ts";
+import type { AgentTool } from "../executor/tools.ts";
 import { marketWorkflow, MARKET_WORKFLOW } from "../jobs/market.ts";
-import type { RunContext, Workflow } from "../jobs/worker.ts";
+import { AGENT_WORKFLOW, type RunContext, type Workflow } from "../jobs/worker.ts";
+import { ProspectId } from "../memory/schema.ts";
+import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
+import { WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
+import type { Agent } from "../registry/schema.ts";
+import { resumeNextDay } from "../schedule/scheduler.ts";
+import { fingerprint } from "../util.ts";
+import { marketAssignment } from "./assignment.ts";
 import { askOwner, askOwnerSide, ownerSide, readMarket, valuesFor } from "./discover.ts";
-import { inboxIn } from "./forms.ts";
+import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
+import { decidedIn, FormError, inboxIn } from "./forms.ts";
 import { Knowledge, READERS, type Mail } from "./knowledge.ts";
-import { giveUp, outcomeOf, sendLater, serveMail, tell, type Closed, type Outcome } from "./serve.ts";
+import { APPROVAL_MS, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
+import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
+import { marketTools, openLeads, PLANNING } from "./tools.ts";
+import type { MarketPayload } from "./wire.ts";
 import { Refused, Work, type MarketParts } from "./work.ts";
 
 const DISCOVERY = "market_discovery";
@@ -13,6 +26,15 @@ const FIRST = "market_first";
 const LOOK = "market_look";
 const MAIL = "market_mail";
 const GIVE_UP = "market_give_up";
+/** Looks what follows when an agent has done its part. */
+const NEXT = "market_next";
+/** The end of a mail that agents have worked on, and what is left of it when they cannot go on. */
+const CLOSE = "market_close";
+/** Asks the market what its owner has decided. */
+const DECISIONS = "market_decisions";
+/** More parts than this make no sense for one mail. Then the fixed order ends it. */
+const MOST_PARTS = 16;
+const DECISIONS_MS = 10_000;
 /** The source of the tasks that the desk gives itself. */
 const OWN = "market";
 const DISCOVERED = "market:discovered";
@@ -28,9 +50,15 @@ const AGAIN_AFTER_MS = [10_000, 45_000];
 /** How often the choice of first messages is asked for again while no model answers. */
 const PLAN_AGAIN_MS = 300_000;
 
+interface Part { agent: string; step: string; at: string }
+
 /**
- * Works in the market of a session: it reads the market first, then answers each mail up to a result that the market can show. Every step is an act in the ledger,
- * so a run that starts again goes on where it stopped. Which step comes next is decided by code; a model only says what a text means.
+ * Connects the market of a session with the agents. It reads the market first. Then each mail becomes a task of the agent whose record has the tool for the next
+ * step, and that agent works on it in the shared executor, like in every other task (src/executor/). When its part is done, the desk looks at the records and
+ * hands the case to the agent that comes next, until nothing is open. serve.ts knows what a case needs; the agents read, judge, choose and act.
+ *
+ * Code alone does what needs no judgement: a plain opt-out, a mail that comes twice, a change of the owner, the end of a mail. Where no agent can go on, for
+ * example because no model answers, the same steps are done in their fixed order, and that is said openly.
  */
 export class MarketDesk {
   readonly #parts: MarketParts;
@@ -39,16 +67,26 @@ export class MarketDesk {
   constructor(parts: MarketParts) { this.#parts = parts; }
 
   get workflows(): Record<string, Workflow> {
-    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp };
+    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp, [NEXT]: this.#next, [CLOSE]: this.#end, [DECISIONS]: this.#decisions };
   }
+  /** For the executor: the tools of a market, and what a task in it needs beside the agent's record. */
+  get tools(): AgentTool[] { return marketTools(this.#parts); }
+  get assignment(): (task: TaskPayload, agentId: string, context: RunContext) => Assignment { return marketAssignment(this.#parts); }
+  /** Called in the transaction that ends the run of an agent. */
+  afterRun(runId: string, { market }: TaskPayload): void { this.#task(NEXT, `next:${runId}`, 8, market); }
+  get #withAgents(): boolean { return this.#parts.agents !== false; }
 
   /** Makes the tasks that follow from the state of the session. Called at each turn of the worker, and a task with the same name exists once. */
   sync(): void {
     const { store } = this.#parts;
     if (store.killSwitch.current() || !this.#parts.access()) return;
     const know = new Knowledge(store);
+    const standsIn = this.#parts.ownerStandsIn === true;
+    if ((know.get("owner-stands-in") ?? false) !== standsIn) know.put("owner-stands-in", standsIn, "the operator's settings");
     this.#recover();
+    resumeNextDay(store);
     if (!know.get("discovery")) { this.#task(DISCOVERY, "discovery", 20); return; }
+    if (this.#withAgents) for (const { key, value } of know.like<ApprovalFact>("approval:")) if (value.status === "pending") this.#task(DECISIONS, `decision:${key}`, 8, { approval: key });
     this.#task(LOOK, `look:${Math.floor(store.wall().getTime() / LOOK_MS)}`, 1);
   }
 
@@ -61,13 +99,16 @@ export class MarketDesk {
     const now = store.wall().getTime();
     const failed = store.db.all<{ run: string; workflow: string; error: string | null; event_id: string; failures: number; at: string }>(
       `SELECT r.run_id AS run, r.workflow, r.last_error AS error, e.event_id, COUNT(*) AS failures, MAX(j.updated_at) AS at FROM runs r JOIN inbound_events e ON e.id = r.event JOIN jobs j ON j.run_id = r.run_id AND j.state = 'failed'
-       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
+       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP, NEXT, CLOSE, DECISIONS].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
+    // An agent whose run has failed is not asked again. What it has done is in the ledger, so the desk looks at the case and goes on from there.
+    for (const { run, payload } of store.db.all<{ run: string; payload: string }>("SELECT r.run_id AS run, e.payload_json AS payload FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.workflow = ? AND r.state = 'failed' AND e.payload_json ->> '$.market' IS NOT NULL", AGENT_WORKFLOW)) this.#task(NEXT, `next:${run}`, 8, { ...(JSON.parse(payload) as TaskPayload).market, failed: true });
     for (const { run, workflow, error, event_id: eventId, failures, at } of failed) {
       const pause = AGAIN_AFTER_MS[failures - 1] ?? (workflow === DISCOVERY ? AGAIN_AFTER_MS.at(-1) : undefined);
       if (pause !== undefined) { if (Date.parse(at) + pause <= now) store.queue.redrive(run); continue; }
       store.db.tx(() => store.notices.tell(`market:failed:${run}`, "market", `Work of the kind ${workflow} (${eventId}) has failed ${failures} times and does not go on by itself: ${(error ?? "no reason").slice(0, 300)}`));
-      const mail = workflow === GIVE_UP ? undefined : new Knowledge(store).mails.find((entry) => entry.eventId === eventId);
-      if (mail) this.#task(GIVE_UP, `give-up:${eventId}`, 5, { mail, why: error ?? "" });
+      const about = workflow === NEXT || workflow === CLOSE ? store.db.get<{ mail: string | null }>("SELECT payload_json ->> '$.mail' AS mail FROM inbound_events WHERE event_id = ? AND source = ?", eventId, OWN)?.mail ?? "" : eventId;
+      const mail = workflow === GIVE_UP ? undefined : mailOf(store, about);
+      if (mail) this.#task(GIVE_UP, `give-up:${mail.eventId}`, 5, { mail, why: error ?? "" });
     }
   }
 
@@ -124,14 +165,138 @@ export class MarketDesk {
       const fields = form.error.issues.map(({ path, code }) => `${path.join(".") || "payload"}: ${code}`).join("; ").slice(0, 300);
       return () => { store.notices.tell(`market:form:${kind}:${eventId}`, "market", `Event ${eventId} of the kind ${kind} has a form that cannot be read (${fields}). It is kept, and nothing was done about it.`); };
     }
-    // Whoever waits for a decision asks the market itself, so the event only wakes them.
-    if (kind === "approval.decided") return () => { store.queue.resume("market:approval"); };
+    // The event only says that there is something to look at. What was decided is asked of the market itself.
+    if (kind === "approval.decided") {
+      if (this.#withAgents) await this.#askDecisions(new Work(this.#parts, context, "market_request_approval", null));
+      return () => { store.queue.resume(MARKET_APPROVAL); };
+    }
     if (kind === "owner.changed") return this.#changed(context);
-    const mail = new Knowledge(store).mails.find((entry) => entry.eventId === eventId)!;
-    return this.#serve(context, mail);
+    return this.#arrived(context, mailOf(store, eventId)!);
   };
 
-  #mail: Workflow = async (context) => { this.#afterDiscovery(); return this.#serve(context, context.event.payload as Mail); };
+  #mail: Workflow = async (context) => { this.#afterDiscovery(); return this.#arrived(context, context.event.payload as Mail); };
+
+  /** A mail goes to the agents, unless fixed rules answer it alone: who only wants no more messages gets that at once, and so does who has said so before. */
+  async #arrived(context: RunContext, mail: Mail): Promise<() => void> {
+    const { store } = this.#parts;
+    const know = new Knowledge(store);
+    if (!this.#withAgents || know.products.length === 0 || WANTS_NO_MESSAGES.test(mail.text) || know.get(`optout:${mail.lead}/${mail.person}`)) return this.#serve(context, mail);
+    await this.#afterEarlier(mail);
+    new Work(this.#parts, context, "market_send_reply", mail.lead);
+    const goOn = await this.#following(mail);
+    return () => { goOn(); store.agentRuns.finish(context.runId, { status: "done", summary: "The agents have it.", report: "runtime" }); };
+  }
+
+  /** One message of a customer after the other. An earlier one that only waits for the owner holds nothing up. */
+  async #afterEarlier(mail: Mail): Promise<void> {
+    const { store } = this.#parts;
+    const { mails } = new Knowledge(store);
+    const earlier = mails.slice(0, mails.findIndex(({ eventId }) => eventId === mail.eventId)).filter(({ lead }) => lead === mail.lead);
+    const isOpen = ({ eventId }: Mail) => new Knowledge(store).get(`closed:${eventId}`) === undefined;
+    for (const each of earlier) if (isOpen(each) && (await standingOf(this.#parts, each)).state !== "undecided") throw new WaitError(`market:busy:${mail.lead}`, "another message of this customer is being worked on", () => isOpen(each));
+  }
+
+  /** Looks at the records and gives the case to whoever comes next. Returns what is to be written with the end of this run. */
+  async #following(mail: Mail, failed = false): Promise<() => void> {
+    const { store, registry, log } = this.#parts;
+    const know = new Knowledge(store);
+    if (know.get(`closed:${mail.eventId}`)) return () => {};
+    const standing = await standingOf(this.#parts, mail);
+    const close = (why: string | null) => () => { if (why) log.warn("the fixed order ends the work on a mail", { event: mail.eventId, why }); this.#task(CLOSE, `close:${mail.eventId}`, 8, { mail: mail.eventId, why }); };
+    if (standing.state === "done") return close(null);
+    const [step] = standing.steps as [Step];
+    const parts = know.get<Part[]>(`parts:${mail.eventId}`) ?? [];
+    const last = parts.at(-1);
+    const name = [step.tool, step.name, step.person].filter(Boolean).join(" ");
+    const agent = registry().agents.find(({ id }) => id === agentFor(registry(), step));
+    if (failed) return close(`the run of the agent ${last?.agent} has failed at ${name}`);
+    if (last?.step === name) return close(`the agent ${last.agent} has ended its part and left ${name} open`);
+    if (!agent) return close(`no active agent has the tool ${step.tool}`);
+    if (parts.length >= MOST_PARTS) return close(`${parts.length} parts have not ended it`);
+    return () => {
+      know.put(`parts:${mail.eventId}`, [...parts, { agent: agent.id, step: name, at: store.wall().toISOString() } satisfies Part], "desk");
+      this.#give(agent, `${mail.eventId}:${parts.length + 1}`, { instruction: `Work on the message of this customer (event ${mail.eventId}) as far as your tools go. What is open now stands in the case.`, about: { source: mail.source, eventId: mail.eventId } }, mail.lead, { work: "mail", mail: mail.eventId });
+    };
+  }
+
+  /** The task of one agent, in the workflow that every other task of an agent has. */
+  #give(agent: Agent, name: string, task: Pick<TaskPayload, "instruction" | "about">, lead: string | null, market: NonNullable<TaskPayload["market"]>): void {
+    const trigger = (market.work === "first" && market.n > 0 ? ["follow_up_due"] : ["inbound_reply", "pilot_agreed", "new_prospect", "task_assigned"]).find((each) => agent.triggers.includes(each));
+    if (!trigger) throw new Error(`nothing in the record of ${agent.id} lets it begin with this`);
+    // One run at a time for a customer. An ID of the market that is none in our form still gets a name of its own.
+    const prospect = lead === null ? null : ProspectId.safeParse(lead).success ? lead : `lead-${fingerprint([lead]).slice(0, 12)}`;
+    this.#parts.store.queue.accept({ source: OWN, eventId: `agent:${name}`, kind: "agent_task", payload: { agent: agent.id, trigger, prospect, ...task, market } satisfies TaskPayload }, { workflow: AGENT_WORKFLOW, maxAttempts: 3 });
+  }
+
+  /** After the part of an agent: the next agent, or the end. */
+  #next: Workflow = async ({ event }) => {
+    const { failed, ...market } = event.payload as NonNullable<TaskPayload["market"]> & { failed?: boolean };
+    const { store } = this.#parts;
+    if (market.work === "mail") {
+      const mail = mailOf(store, market.mail);
+      return mail ? this.#following(mail, failed) : () => {};
+    }
+    const know = new Knowledge(store);
+    return () => {
+      if (market.work === "plan") { const plan = know.get<string[]>("plan"); if (plan) this.#planned(plan); else this.#task(OUTREACH, `plan:rules:${event.eventId}`, 5, { rules: true }); }
+      else if (know.get(`${FIRST_DONE}${market.lead} ${market.n}`) === undefined) this.#task(FIRST, `rules:${event.eventId}`, 8, { lead: market.lead, n: market.n, rules: true });
+    };
+  };
+
+  /** Writes the end of a mail. What no agent has done of it is done here, and the owner hears of that. */
+  #end: Workflow = async (context) => {
+    const { mail: eventId, why } = context.event.payload as { mail: string; why: string | null };
+    const { store } = this.#parts;
+    const mail = mailOf(store, eventId)!;
+    const work = new Work(this.#parts, context, "market_send_reply", mail.lead, { about: { source: mail.source, eventId } });
+    const closed = await this.#alone(work, mail.lead, () => serveMail(work, mail));
+    const own = store.agentRuns.steps(context.runId).filter(({ kind, detail }) => kind === "tool" && detail["status"] === "done" && !/^crm_(?:upsert|record)/.test(String(detail["tool"]))).length;
+    const commit = this.#close(context, mail, closed);
+    return () => {
+      if (why !== null) store.notices.tell(`market:rules:${eventId}`, "market", `The agents did not end the work on the message ${eventId} of ${mail.lead}: ${why}. Fixed rules went on with it and did ${own} acts.`, mail.lead);
+      commit();
+    };
+  };
+
+  /** Asks the market about each request that is open, and writes down what its owner has decided. Returns those that are still open. */
+  async #askDecisions(work: Work): Promise<{ key: string; value: ApprovalFact }[]> {
+    const pending = () => work.know.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "pending");
+    for (const { key, value } of pending()) {
+      try {
+        const { status, by } = await work.read("teamchat_get_approval", { approval_id: key }, decidedIn);
+        if (status !== "pending") work.put(`approval:${key}`, { ...value, status, ...(by ? { by } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
+      } catch (error) {
+        if (!(error instanceof FormError) && !(error instanceof Refused)) throw error;
+        work.log.warn("a decision of the owner cannot be read", { approval: key, error });
+      }
+    }
+    return pending();
+  }
+
+  /** Follows one request for a while. After that the customer hears that their request is with the owner, and each look at the market goes on asking. */
+  #decisions: Workflow = async (context) => {
+    const { store } = this.#parts;
+    const { approval } = context.event.payload as { approval: string };
+    const work = new Work(this.#parts, context, "market_request_approval", null);
+    const open = (await this.#askDecisions(work)).find(({ key }) => key === approval);
+    store.queue.resume(MARKET_APPROVAL);
+    const row = open?.value.act === undefined ? undefined : store.actions.get(open.value.act);
+    const about = row && (JSON.parse(row.payload_json) as MarketPayload).about;
+    const mail = typeof about?.["mail"] === "string" ? mailOf(store, about["mail"]) : undefined;
+    if (mail) store.queue.resume(`market:busy:${mail.lead}`);
+    if (open && row && mail) {
+      if (store.wall().getTime() - Date.parse(row.first_sent_at!) <= APPROVAL_MS) throw work.wait(`market:decision:${approval}`, "the owner of the market has not decided yet", DECISIONS_MS);
+      const of = new Work(this.#parts, context, "market_send_reply", mail.lead, { about: { source: mail.source, eventId: mail.eventId } });
+      if (!of.know.isOptedOut(mail.lead, mail.person)) await this.#alone(of, mail.lead, () => { const own = new Case(of, mail); own.unreached = open.value.without ?? []; return own.leaveUndecided(open.value.accepted === true); });
+    }
+    return () => { store.agentRuns.finish(context.runId, { status: "done", summary: open ? "The owner has not decided yet." : "The owner has decided.", report: "runtime" }); };
+  };
+
+  /** Whom the lead agent has chosen gets a first message, each in a run of its own. */
+  #planned(chosen: readonly string[]): void {
+    new Knowledge(this.#parts.store).put("planned", true, "desk");
+    for (const lead of chosen) this.#task(FIRST, `first:${lead}`, 8, { lead, n: 0 });
+  }
 
   async #serve(context: RunContext, mail: Mail): Promise<() => void> {
     const work = new Work(this.#parts, context, "market_send_reply", mail.lead);
@@ -143,13 +308,14 @@ export class MarketDesk {
     const { store } = this.#parts;
     return () => {
       new Knowledge(store).put(`closed:${mail.eventId}`, closed, "desk");
+      store.queue.resume(`market:busy:${mail.lead}`);
       store.agentRuns.finish(context.runId, { status: "done", summary: closed.result, report: "runtime", ...(closed.none ? { no_reply: closed.none } : {}) });
     };
   }
 
   #giveUp: Workflow = async (context) => {
     const { mail, why } = context.event.payload as { mail: Mail; why: string };
-    const work = new Work(this.#parts, context, "market_send_reply", mail.lead);
+    const work = new Work(this.#parts, context, "market_send_reply", mail.lead, { about: { source: mail.source, eventId: mail.eventId } });
     return this.#close(context, mail, await this.#alone(work, mail.lead, () => giveUp(work, mail, why)));
   };
 
@@ -181,37 +347,36 @@ export class MarketDesk {
   #outreach: Workflow = async (context) => {
     const work = new Work(this.#parts, context, "market_set_policy", null);
     const { know } = work;
-    const open = know.leads.filter(({ id, stage }) => /^(new|)$/.test(stage) && !know.isOptedOut(id, null));
-    const decided = open.length === 0 || !know.works("channels") || know.products.length === 0 ? [] : await work.judged("plan", (judge) => judge.plan(context.runId, open, context.signal), true);
+    const open = openLeads(know);
+    const asks = open.length > 0 && know.works("channels") && know.products.length > 0;
+    const lead = work.registry.agents.find(({ status, tools }) => status === "active" && tools.some(({ tool }) => tool === PLANNING));
+    if (asks && lead && this.#withAgents && !(context.event.payload as { rules?: boolean }).rules) return () => {
+      this.#give(lead, context.event.eventId, { instruction: "Decide whom of the pipeline we write to first, and in which order." }, null, { work: "plan" });
+      this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: "The lead agent plans the first messages.", report: "runtime" });
+    };
+    const decided = !asks ? [] : await work.judged("plan", (judge) => judge.plan(context.runId, open, context.signal), true);
     const plan = decided ?? [];
     const chosen = plan.filter(({ contact }) => contact).map(({ lead }) => lead);
     return () => {
       // Without an answer of a model the question stays open, and #look asks it again.
-      if (decided) know.put("planned", true, "desk");
-      for (const lead of chosen) this.#task(FIRST, `first:${lead}`, 8, { lead, n: 0 });
+      if (decided) this.#planned(chosen);
       this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: `${chosen.length} of ${open.length} customers get a first message`, report: "runtime" });
     };
   };
 
-  /** A first message or a reminder. Looks first whether it is still wanted. */
+  /** A first message or a reminder. Looks first whether it is still wanted. The agent that writes to customers sends it, or fixed rules when it cannot. */
   #first: Workflow = async (context) => {
-    const { lead, n } = context.event.payload as { lead: string; n: number };
-    const work = new Work(this.#parts, context, "market_send_outreach", lead);
-    const { know } = work;
-    const finish = (summary: string) => () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
-    const person = personOf(know, lead);
-    if (!person || know.mails.some((mail) => mail.lead === lead) || outcomeOf(know, lead) || know.isOptedOut(lead, person)) return finish("no message is wanted any more, or nobody is known there");
-    const [product] = know.products as [string];
-    const quote = know.passages.find((passage) => know.pages.some(({ id }) => id === passage.from) && know.mayBeQuoted(passage) && passage.text.toLowerCase().includes(know.product(product).name.toLowerCase()) && /\s/.test(passage.text) && passage.text.length > 40);
-    return this.#alone(work, lead, async () => { try {
-      const parts = n === 0 ? [{ say: "hello" }, { say: "from-client" }, { say: "about" }, ...(quote ? [{ quote: quote.text, from: quote.from }] : []), { say: "interest" }, { say: "goodbye" }] : [{ say: "follow-up" }, { say: "about" }, { say: "interest" }, { say: "goodbye" }];
-      const sent = await tell(work, "message", { lead, person, product, as: "first", mail: null, subject: `${know.product(product).name} for your team`, parts, evidence: quote ? [quote.id] : [] });
-      if (sent && n === 0) await work.act("stage contacted", "crm_upsert_lead", { lead_id: lead, stage: "contacted", reason: "First message sent. No answer yet." }, { as: "record", lead });
-    } catch (error) {
-      if (!(error instanceof Refused) && !(error instanceof NotAuthorizedError)) throw error;
-      return finish(`nothing was sent: ${error.message}`.slice(0, 300));
-    }
-    return finish(n === 0 ? "first message sent" : "reminder sent"); });
+    const { lead, n, rules } = context.event.payload as { lead: string; n: number; rules?: boolean };
+    const work = new Work(this.#parts, context, "market_send_outreach", lead, { about: { source: OWN, eventId: n === 0 ? `first:${lead}` : `reminder-${n}:${lead}` } });
+    const finish = (summary: string) => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
+    const stop = notWanted(work.know, lead);
+    if (stop) return () => finish(stop);
+    const agent = work.registry.agents.find(({ status, tools }) => status === "active" && tools.some(({ tool }) => tool === "market_send_outreach"));
+    if (agent && this.#withAgents && !rules) return () => {
+      this.#give(agent, `${n === 0 ? "first" : `reminder-${n}`}:${lead}`, { instruction: n === 0 ? "Write the first message to this team." : "Send this team the reminder that is due." }, lead, { work: "first", lead, n });
+      finish("The agent that writes to customers has it.");
+    };
+    return this.#alone(work, lead, async () => { const note = await firstMessage(work, lead, n, usualQuote(work.know)); return () => finish(note); });
   };
 
   /** Looks for what arrives without an event: words in an inbox, silence, parts of the market that were down, and the state of orders. */
@@ -246,28 +411,23 @@ export class MarketDesk {
       const last = sent.at(-1);
       return last && sent.length <= follow_ups && store.clock().getTime() - Date.parse(last.at) >= minimum_days_between * DAY ? [{ id, n: sent.length }] : [];
     });
+    if (this.#withAgents) await this.#askDecisions(work).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the decisions of the owner cannot be read now", { error }); });
     return () => {
       for (const mail of arrived) { know.put(`inbox:${mail.eventId}`, mail, "world_channel_inbox"); this.#task(MAIL, mail.eventId, 8, mail); }
       // Who waits without a time asks again, because a decision may have come without its event.
-      if (store.db.get("SELECT 1 FROM runs r WHERE r.state = 'waiting' AND r.waiting_for = 'market:approval' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id AND j.state = 'pending')")) store.queue.resume("market:approval");
-      if (!know.get("planned") && know.works("channels") && !this.#isOpen(OUTREACH)) this.#task(OUTREACH, `plan:${Math.floor(store.wall().getTime() / PLAN_AGAIN_MS)}`, 5);
+      if (store.db.get(`SELECT 1 FROM runs r WHERE r.state = 'waiting' AND r.waiting_for = '${MARKET_APPROVAL}' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id AND j.state = 'pending')`)) store.queue.resume(MARKET_APPROVAL);
+      if (!know.get("planned") && know.works("channels") && !this.#isPlanning()) this.#task(OUTREACH, `plan:${Math.floor(store.wall().getTime() / PLAN_AGAIN_MS)}`, 5);
       for (const { id, n } of silent) this.#task(FIRST, `reminder-${n}:${id}`, 8, { lead: id, n });
       store.agentRuns.finish(context.runId, { status: later + arrived.length + silent.length > 0 ? "done" : "nothing_to_do", report: "runtime" });
     };
   };
 
-  /** Work of this kind is still going on or waiting. It is not begun a second time beside itself. */
-  #isOpen(workflow: string): boolean { return this.#parts.store.db.get("SELECT 1 FROM runs WHERE workflow = ? AND state IN ('queued', 'running', 'waiting')", workflow) !== undefined; }
+  /** The plan is still being made or waits. It is not begun a second time beside itself. */
+  #isPlanning(): boolean { return this.#parts.store.db.get("SELECT 1 FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.state IN ('queued', 'running', 'waiting') AND (r.workflow = ? OR coalesce(e.payload_json ->> '$.market.work', e.payload_json ->> '$.work') = 'plan')", OUTREACH) !== undefined; }
 
   #afterDiscovery(): void {
     const { store } = this.#parts;
     if (new Knowledge(store).get("discovery")) return;
     throw new WaitError(DISCOVERED, "the market is being read first", () => new Knowledge(store).get("discovery") === undefined);
   }
-}
-
-/** Somebody there whom we may write to: whoever the CRM names, or else somebody of that company. */
-export function personOf(know: Knowledge, lead: string): string | undefined {
-  const record = know.leads.find(({ id }) => id === lead);
-  return record?.people.find((id) => !know.isOptedOut(lead, id)) ?? (record?.company ? know.people.find(({ company }) => company.toLowerCase() === record.company.toLowerCase())?.id : undefined);
 }

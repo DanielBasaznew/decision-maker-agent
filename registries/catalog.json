@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -97,6 +97,12 @@
       "date": "2026-12-25",
       "by": "daniel-basaznew",
       "reason": "Step 19: the ten tools with which agents act in the market of a Sim Hours session (DEC-22). No other tool, source or limit changed."
+    },
+    {
+      "version": "1.15.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "ADR-15: tools with which agents read, check and plan in a market, the three context sources of a market, and the memory sources that count there too."
     }
   ],
   "repositories": [
@@ -370,6 +376,30 @@
       "status": "implemented",
       "step": 19,
       "session_market": true
+    },
+    {
+      "id": "market_report_reading",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_check_rules",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_plan_outreach",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
     }
   ],
   "conditions": [
@@ -575,7 +605,8 @@
       "memory_scope": "operational",
       "untrusted": true,
       "status": "implemented",
-      "step": 8
+      "step": 8,
+      "session_market": "also"
     },
     {
       "id": "pilot_specification",
@@ -607,7 +638,8 @@
       "memory_scope": "prospect",
       "untrusted": true,
       "status": "implemented",
-      "step": 8
+      "step": 8,
+      "session_market": "also"
     },
     {
       "id": "prospect_sources",
@@ -632,6 +664,33 @@
       "untrusted": true,
       "status": "implemented",
       "step": 8
+    },
+    {
+      "id": "market_case",
+      "source_of_truth": "The session, the owner's price and the action ledger, read by src/market/",
+      "memory_scope": null,
+      "untrusted": false,
+      "session_market": "only",
+      "status": "implemented",
+      "step": 19
+    },
+    {
+      "id": "market_talk",
+      "source_of_truth": "Mails of the session and answers in the action ledger",
+      "memory_scope": null,
+      "untrusted": true,
+      "session_market": "only",
+      "status": "implemented",
+      "step": 19
+    },
+    {
+      "id": "market_owner_words",
+      "source_of_truth": "The pages of the market, the owner's changes and the answers of their people",
+      "memory_scope": null,
+      "untrusted": true,
+      "session_market": "only",
+      "status": "implemented",
+      "step": 19
     }
   ],
   "triggers": [

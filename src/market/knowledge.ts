@@ -2,6 +2,7 @@ import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
 import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
+import type { ApprovalFact } from "../policy/market.ts";
 import { asksFirst, ownerMayDecide, ownerRank } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
 
@@ -100,12 +101,18 @@ export class Knowledge {
   }
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
-  /** Who had to be asked about this customer and gave no answer, unless the owner's own words let the owner decide in their place. */
+  /**
+   * Who had to be asked about this customer and gave no answer. Three things settle it: the owner's own words let the owner decide in their place, or they have
+   * decided on our request themselves, or the owner has approved a request that names them as not reached and the operator's setting lets that count.
+   */
   notAsked(lead: string): string[] {
     const consulted = this.get<{ person: string; answer: string | null }[]>(`consulted:${lead}`) ?? [];
     const named = consulted.map(({ person }) => person);
     const speaks = (from: string) => { const person = this.get<{ person: string }>(`answer:${from.replace(/^person-/, "")}`)?.person; return !from.startsWith("person-") || ownerRank(this.people.find(({ id }) => id === person) ?? { id: "", role: "" }) === 2; };
-    return consulted.filter(({ person, answer }) => answer === null && !this.passages.some(({ from, text }) => ownerMayDecide(text, person, named) && speaks(from))).map(({ person }) => person);
+    const approved = this.like<ApprovalFact>("approval:").map(({ value }) => value).filter(({ status, subject }) => status === "approved" && subject.startsWith(`pilot-${lead}-`));
+    const theirs = (id: string | undefined) => id === undefined || ownerRank(this.people.find((person) => person.id === id) ?? { id, role: "" }) === 2;
+    const settled = (person: string) => approved.some(({ by, without }) => by === person || (this.get("owner-stands-in") === true && without?.includes(person) === true && theirs(by)));
+    return consulted.filter(({ person, answer }) => answer === null && !settled(person) && !this.passages.some(({ from, text }) => ownerMayDecide(text, person, named) && speaks(from))).map(({ person }) => person);
   }
   /** How often the owner lets us write to one person. The strictest rule counts, and unread names the rules about it that this cannot read. */
   get messageLimit(): { most: number; days: number; rule: string; unread: string[] } {

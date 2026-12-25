@@ -28,6 +28,8 @@ export interface TaskInput {
   exceptRun?: string;
   /** The messages to answer, when there are several. None of them may be missing. */
   answers?: readonly { source: string; eventId: string }[];
+  /** Work in the market of a session: the items of the sources that only such a session has. */
+  market?: Readonly<Record<string, readonly Item[]>>;
 }
 
 export type Reading = { items: Item[] } | { turns: Turn[] };
@@ -66,7 +68,11 @@ const productFacts = (pick: (product: Product, session: AgentSession) => object)
  * How each registered context source is read. A recipe can use any of them, and none of them knows which agent it serves.
  * Everything from memory goes through the session, so an agent's record decides what it gets.
  */
+const ofMarket = (id: string): Reader => (_, { market }) => ({ items: [...(market?.[id] ?? [])] });
 export const READERS: Readonly<Record<string, Reader>> = {
+  market_case: ofMarket("market_case"),
+  market_talk: ofMarket("market_talk"),
+  market_owner_words: ofMarket("market_owner_words"),
   // Without the owner's name: a model does not need it, and a provider may keep what it is sent.
   owner_goal: ({ registry: { owner } }) => ({ items: [must("owner", json({ version: owner.version, ...owner.goal }))] }),
   owner_rules: ({ registry, agent }) => ({

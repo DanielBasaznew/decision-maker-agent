@@ -192,6 +192,20 @@ export function openPilots(store: Store, product: string, except: string | null,
  * How each condition of the catalog is recognised. What then happens is not decided here: rules.json gives the outcome. A
  * condition that a rule uses and that is missing here stops the program.
  */
+/** The limits of tokens and money that are used up. day: the simulated day whose limit it is, so the next one has room again. null: a new day does not help. */
+export function overBudget(store: Store, registry: Registry, agent: Agent, now: number | string | Date): { text: string; day: string | null }[] {
+  const { goal, limits: { model } } = registry.owner;
+  const day = new Date(now).toISOString().slice(0, 10);
+  const used = store.modelCalls.used(day, goal.cycle_weeks * 7, agent.id);
+  return [
+    { over: used.agentTokens > agent.budget.tokens_per_day, text: `${agent.id} has used ${used.agentTokens} tokens today`, day },
+    { over: used.dayTokens > model.tokens_per_day, text: `all agents have used ${used.dayTokens} tokens today`, day },
+    { over: used.cycleTokens > model.tokens_per_cycle, text: `${used.cycleTokens} tokens are used in this cycle`, day: null },
+    { over: used.dayUsd > model.paid_usd_per_day, text: "more money is spent today than allowed", day: null },
+    { over: used.cycleUsd > model.paid_usd_per_cycle, text: "more money is spent in this cycle than allowed", day: null },
+  ].flatMap(({ over, ...rest }) => (over ? [rest] : []));
+}
+
 export const CONDITIONS: Readonly<Record<string, Condition>> = {
   recipient_opted_out: { authority: "rule_exception", reads: MESSAGE, check: ({ act, message, memory, received }) => {
     const optOuts = memory.optOuts(act.scope!);
@@ -290,12 +304,7 @@ export const CONDITIONS: Readonly<Record<string, Condition>> = {
   } },
 
   budget_exceeded: { authority: "paid_model_spend", reads: ANY, check: ({ store, registry, agent, now }) => {
-    const { goal, limits: { model } } = registry.owner;
-    const used = store.modelCalls.used(new Date(now).toISOString().slice(0, 10), goal.cycle_weeks * 7, agent.id);
-    const over = [
-      used.agentTokens > agent.budget.tokens_per_day && `${agent.id} has used ${used.agentTokens} tokens today`, used.dayTokens > model.tokens_per_day && `all agents have used ${used.dayTokens} tokens today`,
-      used.cycleTokens > model.tokens_per_cycle && `${used.cycleTokens} tokens are used in this cycle`, used.dayUsd > model.paid_usd_per_day && "more money is spent today than allowed", used.cycleUsd > model.paid_usd_per_cycle && "more money is spent in this cycle than allowed",
-    ].filter((text) => text !== false);
+    const over = overBudget(store, registry, agent, now).map(({ text }) => text);
     return over.length > 0 ? found(over.join("; "), "model_calls") : none;
   } },
 

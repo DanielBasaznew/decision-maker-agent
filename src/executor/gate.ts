@@ -2,6 +2,7 @@ import type { ActionSpec } from "../store/actions.ts";
 import type { Agent } from "../registry/schema.ts";
 import type { Registry } from "../registry/load.ts";
 import type { CatalogTool } from "./tools.ts";
+import type { TaskPayload } from "./agent-run.ts";
 
 /** A proposal that has passed the fixed checks: the agent has this tool, and the input matches its schema. */
 export interface ProposedCall {
@@ -14,6 +15,8 @@ export interface ProposedCall {
   input: Record<string, unknown>;
   /** The product of the task, if it names one. */
   product: string | null;
+  /** The work in a market session that the task is about. */
+  market?: NonNullable<TaskPayload["market"]>;
   /** What would be sent, word for word. Absent for a tool that reaches nobody. */
   act?: ActionSpec;
   registry: Registry;

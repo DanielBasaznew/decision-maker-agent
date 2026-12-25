@@ -1,4 +1,4 @@
-import { loadCaptureConfig, loadConfig, loadEndpointConfig, loadMarketConfig, loadModelConfig } from "./config.ts";
+import { loadCaptureConfig, loadConfig, loadEndpointConfig, loadMarketConfig, mayStandIn, loadModelConfig } from "./config.ts";
 import { Logger } from "./log.ts";
 import { OpenAiTransport } from "./model/http.ts";
 import { startEndpoint } from "./program.ts";
@@ -22,7 +22,7 @@ try {
   // With a relay on this machine, as in the tests, nothing of Sim Hours is reached, not even the world that a session names.
   const reachesSimHours = transport.transport === "relay" && new URL(transport.url).hostname === SIM_HOURS_HOST;
   installOfflineGuard([...(reachesSimHours ? [SIM_HOURS_HOST] : []), ...(model ? [new URL(provider.base_url).hostname] : [])]);
-  const running = await startEndpoint(config, transport, log, { capture, market, ...(model ? { transport: new OpenAiTransport(provider.base_url, model.key) } : {}) });
+  const running = await startEndpoint(config, transport, log, { capture, market, ownerStandsIn: mayStandIn(process.env), ...(model ? { transport: new OpenAiTransport(provider.base_url, model.key) } : {}) });
   const end = (signal: string) => {
     log.info("stopping", { signal });
     running.stop().then(() => log.info("stopped"), (error: unknown) => { log.error("the stop failed", { error }); process.exitCode = 1; });

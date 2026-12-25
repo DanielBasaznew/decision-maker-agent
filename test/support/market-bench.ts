@@ -10,18 +10,28 @@ import { assembleOperator, type Operator } from "../../src/operator.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { SecretBox } from "../../src/secrets.ts";
 import { Store } from "../../src/store/store.ts";
+import { readDataBlocks } from "../../src/context/untrusted.ts";
 import { KEY, MockProvider, type Reply } from "./mock-provider.ts";
 import { MARKET_START, SimMarket, TOKEN } from "./sim-market.ts";
 import { State } from "./state.ts";
 
 export { MarketDesk };
+/** Read once: the tests change no record of it. */
+const REGISTRY = loadRegistry("registries");
 type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated"; passages: string[]; must: boolean }[] }>;
 export const NOTHING = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, questions: [] };
 
-/** What stands in the request to the model: the passages with their IDs, and the text that is judged. */
-export function asked(body: any): { tool: string; passages: { id: string; text: string }[]; message: string } {
+/**
+ * What stands in the request to the model: the passages with their IDs, the text that is judged, and what the answer has to be. An agent of the executor is
+ * shown what is open, and its part in this script is to call exactly that.
+ */
+export function asked(body: any): { tool: string; passages: { id: string; text: string }[]; message: string; open?: string } {
   const [system, user] = body.messages.map((message: any) => String(message.content));
-  return { tool: body.tools[0].function.name, passages: [...system.matchAll(/^\[([^\]\s]+)\] (.*)$/gm)].map(([, id, text]: string[]) => ({ id: id!, text: text! })), message: user };
+  const found = { passages: [...system.matchAll(/^\[([^\]\s]+)\] (.*)$/gm)].map(([, id, text]: string[]) => ({ id: id!, text: text! })) };
+  const open = /^(?:Open now: .*|The owner has been asked for approval.*)$/m.exec(system)?.[0];
+  if (open === undefined) return { tool: body.tools[0].function.name, ...found, message: user };
+  const talk = readDataBlocks(system).get("market_talk") ?? "";
+  return { tool: /market_\w+/.exec(open)![0], ...found, message: talk.replace(/^(?:TO READ|THE CASE):\n/m, ""), open };
 }
 
 /**
@@ -29,6 +39,10 @@ export function asked(body: any): { tool: string; passages: { id: string; text: 
  * test: a wait takes no time.
  */
 export class MarketBench {
+  /** true: the agents work, as in the program. false: the fixed order alone, as before ADR-15. */
+  agents = process.env["MARKET_BY_RULES"] === undefined;
+  /** The setting of the operator, as in the program. */
+  ownerStandsIn = false;
   readonly state = new State();
   readonly market = new SimMarket();
   readonly provider = new MockProvider();
@@ -59,10 +73,23 @@ export class MarketBench {
     this.open();
     return this;
   }
+  /** An agent that does exactly what is open, one tool at a time. */
+  agent = (open: string, { tool, passages, message }: { tool: string; passages: { id: string; text: string }[]; message: string }): { name: string; args: unknown }[] => {
+    if (tool === "market_ask_person") return [...open.matchAll(/market_ask_person: ask (\S+) the question "([^"]+)"/g)].map(([, person, question]) => ({ name: tool, args: { person, question } }));
+    const args = tool === "market_report_reading" ? { ...NOTHING, ...this.judge(message, passages) }
+      : tool === "market_check_rules" ? { rules: this.rules(message, passages).map((hit) => ({ demands: "what it says", verdict: "broken", ...hit })) }
+      : tool === "market_plan_outreach" ? { customers: this.plan() } : tool === "market_send_outreach" ? { passage: passages[0]?.id ?? null } : tool === "market_send_reply" ? { passages: [] } : {};
+    const more = /Call in the same turn, after it: ([\w, ]+)\./.exec(open)?.[1]?.split(", ") ?? [];
+    return [{ name: tool, args }, ...more.map((name) => ({ name, args: {} }))];
+  };
   #answer(body: any): Reply {
-    const { tool, passages, message } = asked(body);
+    const { tool, passages, message, open } = asked(body);
+    // As many tokens as a request of this length has, and an answer with some thinking. So the limits of the agents count here as they do in the program.
+    const prompt = Math.ceil(JSON.stringify(body).length / 4);
+    const usage = { prompt_tokens: prompt, completion_tokens: 600, total_tokens: prompt + 600 };
+    if (open !== undefined) return { usage, toolCalls: this.agent(open, { tool, passages, message }).map(({ name, args }) => ({ name, arguments: JSON.stringify(args) })) };
     const args = tool === "plan_outreach" ? { customers: this.plan() } : tool === "check_rules" ? { rules: this.rules(message, passages).map((hit) => ({ demands: "what it says", verdict: "broken", ...hit })) } : { ...NOTHING, ...this.judge(message, passages) };
-    return { toolCalls: [{ name: tool, arguments: JSON.stringify(args) }] };
+    return { usage, toolCalls: [{ name: tool, arguments: JSON.stringify(args) }] };
   }
 
   /** Again after close(): as after a restart. */
@@ -75,11 +102,13 @@ export class MarketBench {
       return session?.state === "open" && session.world_token ? { session: session.run_id, url: session.world_url, token: box.open(session.world_token) } : null;
     };
     this.operator = assembleOperator({
-      store: this.store, registry: () => loadRegistry("registries"), tools: [], sandbox: [], transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: "0".repeat(64), log,
-      gateway: { sleep: async (ms) => { this.state.wall! += ms; } }, market: { access, onRead: (read) => this.reads.push(read), timeoutMs: 2_000 },
+      store: this.store, registry: () => REGISTRY, tools: [], sandbox: [], transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: "0".repeat(64), log,
+      gateway: { sleep: async (ms) => { this.state.wall! += ms; } }, market: { access, onRead: (read) => this.reads.push(read), timeoutMs: 2_000, agents: this.agents, ownerStandsIn: this.ownerStandsIn },
     });
-    this.endpoint = new Endpoint({ store: this.store, registry: () => loadRegistry("registries"), loop: { hold: async (_, fn) => fn(), wake: () => {} }, box, log, identity: { name: "operator", version: "0" }, readable: Object.keys(READERS), worldProblem: () => null });
+    this.endpoint = new Endpoint({ store: this.store, registry: () => REGISTRY, loop: { hold: async (_, fn) => fn(), wake: () => {} }, box, log, identity: { name: "operator", version: "0" }, readable: Object.keys(READERS), worldProblem: () => null });
   }
+  /** From now on the fixed order works alone. For what only it does, such as one more request after an answer that cannot be used. */
+  byRules(): void { this.agents = false; this.close(); this.open(); }
   close(): void { this.store.close(); }
   async remove(): Promise<void> { try { this.close(); } catch { /* closed already */ } this.market.stop(); this.provider.stop(); this.state.remove(); }
 

@@ -45,7 +45,7 @@ export interface OperatorParts {
   /** false: nothing is started by the time, the goal or a changed record. For tests and demonstrations of something else. */
   schedule?: boolean;
   /** Works in the market of a Sim Hours session (src/market/). It replaces readers and the schedule of our own business. Default: none. */
-  market?: Pick<MarketParts, "access" | "onRead" | "timeoutMs">;
+  market?: Pick<MarketParts, "access" | "onRead" | "timeoutMs" | "ownerStandsIn" | "agents">;
   /** Told after the end of a week of the cycle is stored, for example to keep a snapshot. A failure of it is logged and changes nothing. */
   onWeekOver?: (week: number) => void;
 }
@@ -65,15 +65,17 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
   const gatewayOf = (current: Registry) => new ModelGateway({ registry: current, store, transport, log }, gateway);
+  const marketDesk = market && new MarketDesk({ store, registry, actions, gateway: gatewayOf, log, ...market });
+  const afterOwn = afterRun(store, registry);
   const executor = new AgentExecutor({
-    store, registry, gate, actions, log, tools: new Toolbox(tools), onFinished: afterRun(store, registry),
-    gateway: gatewayOf,
+    store, registry, gate, actions, log, tools: new Toolbox([...tools, ...marketDesk?.tools ?? []]), gateway: gatewayOf,
+    onFinished: (runId, task) => { if (task.market) marketDesk?.afterRun(runId, task); else afterOwn(runId, task.prospect); },
+    ...(marketDesk ? { assignment: marketDesk.assignment } : {}),
   });
   const tracking = new DeliveryTracking({ store, registry, channels, actions });
   const scheduler = new Scheduler({ store, registry, onWeekOver: (week) => {
     try { onWeekOver?.(week); } catch (error) { log.error("what follows the end of a week failed", { week, error }); }
   } });
-  const marketDesk = market && new MarketDesk({ store, registry, actions, gateway: gatewayOf, log, ...market });
   const worker = new Worker({ store, log, workflows: {
     ...tracking.workflows, ...scheduler.workflows,
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),

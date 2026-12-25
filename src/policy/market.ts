@@ -1,8 +1,9 @@
 import { flagsFor } from "../context/untrusted.ts";
-import { decisionIn, spokenIn } from "../market/forms.ts";
+import { spokenIn } from "../market/forms.ts";
 import { centsIn, Knowledge } from "../market/knowledge.ts";
 import { ask, render, type Part, type QuestionId, type Values } from "../market/sentences.ts";
 import { serviceName, type MarketPayload } from "../market/wire.ts";
+import type { ProposedCall } from "../executor/gate.ts";
 import type { Registry } from "../registry/load.ts";
 import type { ActBasis, ActionRow } from "../store/actions.ts";
 import type { Store } from "../store/store.ts";
@@ -44,7 +45,15 @@ export interface About {
 }
 /** The name of the one order that a customer can have of a product. An approval of the owner is for this name and one price. */
 export const orderIdOf = (lead: string, product: string): string => `pilot-${lead}-${product}`;
-export interface ApprovalFact { subject: string; cents: number; status: "pending" | "approved" | "rejected" }
+export interface ApprovalFact {
+  subject: string; cents: number; status: "pending" | "approved" | "rejected";
+  /** The request in the ledger, and whether the customer had accepted when it was made. */
+  act?: string; accepted?: boolean;
+  /** Who decided, if the market says it. */
+  by?: string;
+  /** Whom a rule of the owner wants to be asked and who could not be reached, as the request says. */
+  without?: string[];
+}
 
 /** The owner's own limit on messages to one person, when one more would break it. Counted over the last 24 hours, and not from midnight: that keeps either reading. */
 export function messageLimitReached(store: Store, know: Knowledge, person: string, except: string): string | undefined {
@@ -174,5 +183,35 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
   return end();
 }
 
+/** What a run waits for while the owner of the market decides. */
+export const MARKET_APPROVAL = "market:approval";
+/**
+ * The rules of the owner for the use of a market tool by an agent, before it does anything. It keeps an agent from beginning what the owner has not allowed
+ * yet: while they decide, the run waits in its graph, and this is asked again afterwards. What is sent then is judged once more by judgeMarket().
+ */
+export function judgeSessionTool(store: Store, registry: Registry, { runId, agent, tool, market, input }: ProposedCall): { decision: PolicyDecision; waits?: { waitFor: string; reason: string; stillWaiting: () => boolean } } {
+  const versions = { rules: registry.versions["rules"]!, owner: registry.versions["owner"]! };
+  const findings: Finding[] = [];
+  const deny = (rule: string, condition: string, explanation: string) => { findings.push({ rule, condition, outcome: "deny", explanation, evidence: [] }); };
+  const end = () => ({ outcome: findings.length > 0 ? "deny" as const : "allow" as const, findings, checked: ["runtime", ...registry.rules.filter(({ scope }) => scope === "business").map(({ id }) => id)], versions, authority: [], notify: tool.kind !== "internal" });
+  const know = new Knowledge(store);
+  const mail = market?.work === "mail" ? know.mails.find(({ eventId }) => eventId === market.mail) : undefined;
+  const lead = market?.work === "first" ? market.lead : mail?.lead ?? null;
+  if (!market || (market.work === "mail" && !mail)) deny("runtime", "invalid_act", "the task is about no work in this market");
+  if (agent.status !== "active" || !agent.tools.some((entry) => entry.tool === tool.id)) deny("runtime", "invalid_act", "no active agent may do this with this tool");
+  const facts = new Facts(store, registry, { id: null, kind: "internal", runId, scope: lead, service: null, payload: input, basis: { agent: agent.id, tool: tool.id, occasion: { source: "", eventId: "" }, product: null, evidence: [] } }, agent, new Set());
+  for (const [rule, condition] of [["RULE-10", "budget_exceeded"], ["RULE-11", "kill_switch_engaged"]] as const) for (const { explanation } of CONDITIONS[condition]!.check(facts)) deny(rule, condition, explanation);
+  if (store.sessions.current()?.state !== "open") deny("RULE-08", "leaves_sandbox", "the session is not open any more");
+  if ((tool.kind === "prospect_contact" || tool.kind === "pilot_order") && lead !== null && know.isOptedOut(lead, mail?.person ?? null)) deny("RULE-01", "recipient_opted_out", "the recipient or their team has opted out");
+
+  const needsApproval = tool.id === catalogTool("crm_submit_delivery_order", { as: "order" }) || ((tool.id === catalogTool("crm_create_quote", { as: "quote" }) || tool.id === catalogTool("ask_person", { as: "customer", question: "accept" })) && know.asksFirst.length > 0);
+  if (findings.length > 0 || !needsApproval || lead === null) return { decision: end() };
+  const asked = know.like<ApprovalFact>("approval:").findLast(({ value }) => know.products.some((product) => value.subject === orderIdOf(lead, product) && value.cents === know.product(product).price?.cents));
+  if (!asked) deny("RULE-05", "pilot_order", "the owner of the market has not been asked for approval at the current price yet; that comes first");
+  else if (asked.value.status === "rejected") deny("RULE-05", "pilot_order", "the owner of the market has refused this order");
+  if (asked?.value.status !== "pending") return { decision: end() };
+  const { key } = asked;
+  return { decision: end(), waits: { waitFor: MARKET_APPROVAL, reason: `RULE-05: waits for the decision of the owner of the market on ${key}`, stillWaiting: () => know.get<ApprovalFact>(`approval:${key}`)?.status === "pending" } };
+}
+
 function tryRead<T>(read: () => T): T | undefined { try { return read(); } catch { return undefined; } }
-export const decisionOf = (data: unknown): ApprovalFact["status"] => decisionIn(data);

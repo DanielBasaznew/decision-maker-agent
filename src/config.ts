@@ -58,9 +58,20 @@ export function loadCaptureConfig(env: Record<string, string | undefined>): bool
  * (DEC-22). Off unless the owner says so in the settings. It needs a model, and a session that is only recorded has none of it.
  */
 export function loadMarketConfig(env: Record<string, string | undefined>): boolean {
+  if (mayStandIn(env) && (env["DMA_OPERATOR_MARKET"]?.trim() || "off") === "off") throw new ConfigError("DMA_MARKET_OWNER_MAY_STAND_IN is on, and DMA_OPERATOR_MARKET is off");
   const mode = env["DMA_OPERATOR_MARKET"]?.trim() || "off";
   if (mode !== "on" && mode !== "off") throw new ConfigError(`DMA_OPERATOR_MARKET must be "on" or "off"`);
   if (mode === "on" && !loadModelConfig(env)) throw new ConfigError("DMA_OPERATOR_MARKET is on, so DMA_OPERATOR_MODEL has to be on too");
+  return mode === "on";
+}
+
+/**
+ * Whether the approval of the owner of a market also counts for people whom their brief wants to be asked and who cannot be reached. Their request names those
+ * people. Off: such a pilot stays with the owner, because no rule of theirs says that they decide in the place of others.
+ */
+export function mayStandIn(env: Record<string, string | undefined>): boolean {
+  const mode = env["DMA_MARKET_OWNER_MAY_STAND_IN"]?.trim() || "off";
+  if (mode !== "on" && mode !== "off") throw new ConfigError(`DMA_MARKET_OWNER_MAY_STAND_IN must be "on" or "off"`);
   return mode === "on";
 }
 

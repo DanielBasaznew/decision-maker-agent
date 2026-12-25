@@ -163,7 +163,10 @@ function parse(text: string): Record<string, unknown> {
 function runtimeFor(run: AgentRun, doing: Doing) {
   return createMiddleware({
     name: "Runtime",
-    wrapModelCall: (request, handler) => {
+    // Work whose end follows from the records needs no closing report, so no model is asked for one.
+    ...(run.endsByRecords ? { beforeModel: { canJumpTo: ["end" as const], hook: async () => { await run.look(); return run.isDone ? { jumpTo: "end" as const } : undefined; } } } : {}),
+    wrapModelCall: async (request, handler) => {
+      await run.look();
       const { system, mustFinish } = run.beginTurn(turnsIn(request.messages) + 1);
       return handler({
         ...request,
@@ -172,7 +175,7 @@ function runtimeFor(run: AgentRun, doing: Doing) {
           const reading = message.additional_kwargs["reading"] as { tool: string; input: Record<string, unknown> } | undefined;
           return reading ? new ToolMessage({ tool_call_id: (message as ToolMessage).tool_call_id, content: run.readAgain(reading) }) : message;
         }),
-        ...(mustFinish ? { tools: [] } : {}),
+        tools: mustFinish ? [] : request.tools.filter((entry) => run.offers(String(entry.name))),
       });
     },
     // handler is never called. LangChain would run the tool itself, and hand an error such as "wait for the owner" to the model.
@@ -217,7 +220,8 @@ const RunState = Annotation.Root({
  */
 function graphFor(run: AgentRun, runId: string, gateway: ModelGateway, saver: BaseCheckpointSaver, doing: Doing) {
   const model = new GatewayChatModel(gateway, run, runId, doing);
-  const review = ({ messages, corrections }: typeof RunState.State) => {
+  const review = async ({ messages, corrections }: typeof RunState.State) => {
+    await run.look();
     const lastCall = messages.findLastIndex((message) => keptIn(message));
     const reported = messages.slice(lastCall).find((message): message is ToolMessage => message instanceof ToolMessage && message.name === FINISH);
     const happened = new Set(messages.flatMap((message) => (message.additional_kwargs["happened"] ? [(message as ToolMessage).name!] : [])));

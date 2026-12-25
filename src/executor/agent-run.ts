@@ -3,7 +3,8 @@ import { businessKey } from "../actions/identity.ts";
 import { ActionFailedError, type ActionRunner } from "../actions/runner.ts";
 import { assembleContext } from "../context/assemble.ts";
 import { fence, neutralise } from "../context/untrusted.ts";
-import { NotAuthorizedError, PermanentError } from "../errors.ts";
+import { NotAuthorizedError, PermanentError, ToolRefusal } from "../errors.ts";
+import type { Item } from "../context/sources.ts";
 import { REPLY, type RunContext } from "../jobs/worker.ts";
 import { MemoryError } from "../memory/memory.ts";
 import { ProspectId } from "../memory/schema.ts";
@@ -30,6 +31,8 @@ export const TaskPayload = z.strictObject({
   about: z.strictObject({ source: z.string(), eventId: z.string() }).optional(),
   /** Earlier messages of the same person that this task answers as well. */
   also: z.array(z.strictObject({ source: z.string(), eventId: z.string() })).optional(),
+  /** Work in the market of a session: one mail, the choice of whom to write to first, or one message that nobody asked for. */
+  market: z.discriminatedUnion("work", [z.strictObject({ work: z.literal("mail"), mail: z.string() }), z.strictObject({ work: z.literal("plan") }), z.strictObject({ work: z.literal("first"), lead: z.string(), n: z.int() })]).optional(),
 });
 export type TaskPayload = z.infer<typeof TaskPayload>;
 
@@ -49,6 +52,23 @@ export type Outcome = z.infer<typeof Outcome>;
  */
 export type RunResult = Outcome & { unconfirmed: string[]; turns: number; report: "agent" | "runtime" };
 export const FINISH = "finish";
+
+/**
+ * What a task in the market of a session has beside the agent's own record: src/market/assignment.ts makes it. What is still to do follows from the records and
+ * not from what the agent says, so its work can end without a report, and it cannot end while something of it is open.
+ */
+export interface Assignment {
+  /** Reads the records again. Called before each question to it. */
+  look(): Promise<void>;
+  /** Items for the context sources that only a market has, by the ID of the source. */
+  sources(): Readonly<Record<string, readonly Item[]>>;
+  /** What this agent still has to do now. undefined: nothing, so its run ends and no model is asked again. */
+  open(): string | undefined;
+  /** Whether a tool is of use now. One that is not is left out of the request, and the policy decides about every use all the same. */
+  offers(tool: string): boolean;
+  /** The agent cannot go on, and something else will: its run ends instead of failing. */
+  goesOnWithout(error: unknown): boolean;
+}
 
 /** The agent used all turns its record allows. Trying again would only use as many again. */
 export class TurnLimitError extends PermanentError {}
@@ -80,27 +100,43 @@ export class AgentRun {
   #context: RunContext;
   #deps: { store: Store; tools: Toolbox; gate: ToolGate; actions: ActionRunner };
   #scope: ToolScope;
+  #assignment: Assignment | undefined;
 
-  constructor(task: TaskPayload, session: AgentSession, context: RunContext, deps: { store: Store; tools: Toolbox; gate: ToolGate; actions: ActionRunner }) {
+  constructor(task: TaskPayload, session: AgentSession, context: RunContext, deps: { store: Store; tools: Toolbox; gate: ToolGate; actions: ActionRunner }, assignment?: Assignment) {
     this.session = session;
     this.turnLimit = session.agent.budget.turns_per_task;
     this.#task = task;
+    this.#assignment = assignment;
     this.#context = context;
     this.#deps = deps;
     this.#scope = { session, registry: session.registry, runId: context.runId, event: task.about ?? { source: context.event.source, eventId: context.event.eventId }, also: task.also ?? [] };
   }
 
-  /** The tools in the agent's record that exist. The others are named in the trace. */
+  /** The tools in the agent's record that exist and belong to this kind of task. The others are named in the trace. */
   tools(): AgentTool[] {
-    return this.session.agent.tools.flatMap(({ tool }) => this.#deps.tools.get(tool) ?? []);
+    return this.session.agent.tools.flatMap(({ tool }) => this.#toolFor(tool) ?? []);
   }
+  /** Work in a market has the tools of that market, and work for our own business has ours. Neither reaches into the other. */
+  #toolFor(id: string): AgentTool | undefined {
+    const tool = this.#deps.tools.get(id);
+    return tool && (tool.does === "session") === (this.#assignment !== undefined) ? tool : undefined;
+  }
+
+  /** True for work whose end follows from the records. */
+  get endsByRecords(): boolean { return this.#assignment !== undefined; }
+  /** Reads what is open. Before the first question to it, and again after each tool. */
+  async look(): Promise<void> { await this.#assignment?.look(); }
+  /** Our records show that nothing of this task is left for this agent. */
+  get isDone(): boolean { this.#stillOurs(); return this.#assignment !== undefined && this.#assignment.open() === undefined; }
+  offers(tool: string): boolean { return this.#assignment?.offers(tool) ?? true; }
+  goesOnWithout(error: unknown): boolean { return this.#assignment?.goesOnWithout(error) ?? false; }
 
   /** Before each model call: checks the lease and the turns, and builds the context again from the current records. */
   beginTurn(turn: number): { system: string; mustFinish: boolean } {
     this.#stillOurs();
     if (turn > this.turnLimit) throw new TurnLimitError(`${this.session.agent.id} used all ${this.turnLimit} turns of this task without a result`);
     const mustFinish = turn === this.turnLimit;
-    const context = assembleContext(this.session, { instruction: this.#task.instruction, exceptRun: this.#context.runId, ...(this.#task.product ? { productId: this.#task.product } : {}), ...(this.#task.also && this.#task.about ? { answers: [...this.#task.also, this.#task.about] } : {}) });
+    const context = assembleContext(this.session, { instruction: this.#task.instruction, exceptRun: this.#context.runId, ...(this.#task.product ? { productId: this.#task.product } : {}), ...(this.#task.also && this.#task.about ? { answers: [...this.#task.also, this.#task.about] } : {}), ...(this.#assignment ? { market: this.#assignment.sources() } : {}) });
     this.trace("context", {
       turn, sha256: context.sha256, size: context.size, warnings: context.warnings, compacted: context.compaction.applied,
       sections: context.sections.map(({ source, trust, status, estimatedTokens, included, shortened, excluded }) => ({ source, trust, status, estimatedTokens, included, shortened: shortened.length, excluded: excluded.length })),
@@ -128,7 +164,7 @@ export class AgentRun {
     };
     if (call.position >= MAX_CALLS_PER_TURN) return refuse(`only ${MAX_CALLS_PER_TURN} calls are allowed at a time`);
     const allowed = agent.tools.find((entry) => entry.tool === call.name);
-    const tool = this.#deps.tools.get(call.name);
+    const tool = this.#toolFor(call.name);
     if (!allowed || !tool) return refuse(`${agent.id} has no tool with this name`);
     if (call.rejected !== undefined) return refuse(call.rejected);
     // The real model writes "null" as a word for a value it leaves out. Where the tool allows none, the word is read as it stands.
@@ -141,7 +177,7 @@ export class AgentRun {
     const ask = (act?: ActionSpec): Record<string, unknown> | undefined => {
       const { store, gate } = this.#deps;
       const verdict = store.queue.fenced(this.#context.lease, () => gate.decide({
-        runId: this.#context.runId, agent, prospect, tool: entry, tier: allowed.tier, input, product: this.#task.product ?? null, ...(act ? { act } : {}), registry,
+        runId: this.#context.runId, agent, prospect, tool: entry, ...(this.#task.market ? { market: this.#task.market } : {}), tier: allowed.tier, input, product: this.#task.product ?? null, ...(act ? { act } : {}), registry,
       }));
       if (verdict.verdict !== "allow") throw new NotNow(verdict);
       return verdict.policy;
@@ -177,12 +213,16 @@ export class AgentRun {
 
   /** The task is to answer a customer, and our records show no message to them yet. */
   #owesAnswer(): boolean {
-    return this.#task.trigger === REPLY && this.session.owesAnswer();
+    return this.#task.trigger === REPLY && this.#assignment === undefined && this.session.owesAnswer();
   }
 
   /** Compares what the agent says with what happened. Returns the result, or what the agent has to correct. */
   review(outcome: unknown, { happened, turns, corrections, cutOff }: { happened: ReadonlySet<string>; turns: number; corrections: number; cutOff: boolean }): { result: RunResult } | { correct: string } {
     this.#stillOurs();
+    if (this.isDone) {
+      this.trace("review", { result: "done", by: "records" });
+      return { result: { status: "done", summary: "Our records show that this agent's part of the work is done.", open_points: [], acts: [...happened], unconfirmed: [], turns, report: "runtime" } };
+    }
     const mayCorrect = corrections < CORRECTIONS && turns < this.turnLimit;
     const parsed = Outcome.safeParse(outcome);
     if (!parsed.success) {
@@ -198,6 +238,8 @@ export class AgentRun {
     const names = unconfirmed.map((act) => act.slice(0, 64));
     this.trace("review", { result: parsed.data.status, unconfirmed: names, correct: names.length > 0 && mayCorrect });
     if (names.length > 0 && mayCorrect) return { correct: `You listed ${names.join(", ")} under acts, but our records show that it did not happen in this run. Do what is still possible, or call ${FINISH} again and say truthfully what is open.` };
+    const open = this.#assignment?.open();
+    if (open !== undefined && parsed.data.status !== "blocked" && mayCorrect) return { correct: `Your part is not finished. ${open}` };
     if (parsed.data.status === "done" && mayCorrect && this.#owesAnswer()) return { correct: "Nobody has answered their message yet. Answer it now, or call finish with the status blocked and say why no answer is possible." };
     return { result: { ...parsed.data, acts, unconfirmed: names, turns, report: "agent" } };
   }
@@ -247,6 +289,12 @@ export class AgentRun {
       });
       return { status: "done", content: `Done. ${note}` };
     }
+    if (tool.does === "session") {
+      const policy = ask();
+      const note = await tool.work(input, this.#context, this.session);
+      this.trace("tool", { tool: tool.id, tier, status: "done", does: "session", policy });
+      return { status: "done", content: `Done. ${note}` };
+    }
     const { spec, service, evidence } = this.#planned(tool, input);
     const { actionId, externalId, replayed } = await actions.perform(runId, lease, spec, service, signal, () => ask(spec));
     this.trace("tool", { tool: tool.id, tier, status: "done", does: "act", action: actionId, occasion: spec.key, evidence, external_id: externalId, replayed });
@@ -289,7 +337,7 @@ class NotNow extends Error {
 
 /** Refusals that say what was wrong with this one call. Everything else stops the run, and the worker decides what happens. */
 function canReact(error: unknown): error is Error {
-  return [AccessError, MemoryError, ActionConflictError, ActionFailedError, NotAuthorizedError, WordingError].some((type) => error instanceof type);
+  return [ToolRefusal, AccessError, MemoryError, ActionConflictError, ActionFailedError, NotAuthorizedError, WordingError].some((type) => error instanceof type);
 }
 
 function noNullWords(value: unknown): unknown {

@@ -1,4 +1,4 @@
-import { NotAuthorizedError, TimedWaitError } from "../errors.ts";
+import { NotAuthorizedError, TimedWaitError, WaitError } from "../errors.ts";
 import type { ProposedCall, ToolGate, Verdict } from "../executor/gate.ts";
 import type { Registry } from "../registry/load.ts";
 import { withoutName } from "../schedule/corrections.ts";
@@ -6,9 +6,9 @@ import { actionId, type ActBasis, type ActionRow } from "../store/actions.ts";
 import { approvalKey, proposalHash, type ApprovalRow, type Proposal } from "../store/approvals.ts";
 import type { RunState } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
-import { newWording, openPilots, Facts, type Act } from "./conditions.ts";
+import { newWording, openPilots, overBudget, Facts, type Act } from "./conditions.ts";
 import { checkPolicy, evaluate, type PolicyDecision } from "./decision.ts";
-import { judgeMarket } from "./market.ts";
+import { judgeMarket, judgeSessionTool } from "./market.ts";
 import { wordingHash } from "./text.ts";
 
 export const capacityKey = (product: string): string => `capacity:${product}`;
@@ -39,6 +39,13 @@ export class PolicyGate implements ToolGate {
   decide(call: ProposedCall): Verdict {
     const registry = this.#current(call.registry.versions);
     const { runId, agent, prospect, tool, product, act } = call;
+    // A use in the market of a session is judged by the records of that market, and each act that it leads to is judged again in authorize().
+    if (tool.session_market) {
+      const { decision, waits } = judgeSessionTool(this.#store, registry, call);
+      const policy = inTrace(decision);
+      if (decision.outcome === "deny") return { verdict: "refuse", reason: reasons(decision), policy };
+      return waits ? { verdict: "wait", ...waits, policy } : { verdict: "allow", policy };
+    }
     const basis: ActBasis = act?.basis ?? { agent: agent.id, tool: tool.id, occasion: { source: "", eventId: "" }, product, evidence: [] };
     const proposed: Act = act
       ? { id: actionId(act.kind, act.scope, act.key), kind: act.kind, runId, scope: act.scope === "owner" ? null : act.scope, service: act.service, payload: act.payload, basis }
@@ -74,7 +81,11 @@ export class PolicyGate implements ToolGate {
     if (!basis) throw new NotAuthorizedError("nobody is on record as having proposed this act");
     if (row.kind === "market") {
       const judged = judgeMarket(this.#store, registry, row);
-      if (judged.outcome !== "allow") throw new NotAuthorizedError(reasons(judged));
+      if (judged.outcome !== "allow") {
+        // Only the limit of tokens of this simulated day stands against it. The customer's case is not over for that: it goes on with the next day.
+        const day = judged.findings.every(({ condition }) => condition === "budget_exceeded") ? this.#dayUsedUp(registry, basis.agent) : null;
+        throw day === null ? new NotAuthorizedError(reasons(judged)) : new WaitError(`budget:${day}`, reasons(judged), () => this.#dayUsedUp(registry, basis.agent) === day);
+      }
       this.#store.agentRuns.addStep(row.run_id, "authorized", { action: row.action_id, tool: basis.tool, approval: null, policy: inTrace(judged), notify: judged.notify });
       return;
     }
@@ -95,6 +106,12 @@ export class PolicyGate implements ToolGate {
     }
     agentRuns.addStep(row.run_id, "authorized", { action: row.action_id, tool: basis.tool, approval: approval?.approval_id ?? null, policy: inTrace(decision), notify: decision.notify });
   };
+
+  /** The simulated day whose limit of tokens is used up. null: there is room, or a new day does not help. */
+  #dayUsedUp(registry: Registry, agent: string): string | null {
+    const over = overBudget(this.#store, registry, registry.agent(agent), this.#store.clock());
+    return over.every(({ day }) => day !== null) ? over[0]?.day ?? null : null;
+  }
 
   /**
    * Closes requests whose time is over or whose records have changed, and wakes what waited for them or for a place that is

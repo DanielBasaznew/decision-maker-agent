@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { MarketBench, NOTHING } from "../support/market-bench.ts";
 import { FALLBACK, PRIMARY, type Reply } from "../support/mock-provider.ts";
@@ -23,6 +24,7 @@ const until = async (done: () => boolean) => { for (let i = 0; !done() && i < 30
 
 describe("an answer of a model that is not whole", () => {
   for (const finish of ["length", "MAX_TOKENS"]) it(`is not used although it came with HTTP 200 and its JSON is valid (${finish}), and is asked for once more with less thinking`, async () => {
+    bench.byRules();
     // As a list that ended early: the question is gone, and what is left says that they want an order.
     bench.script = (body) => (reads().length === 1 && body.tools[0].function.name === "report_message" ? { ...report({ wants_order: true }), finish } : undefined);
     await bench.session();
@@ -58,6 +60,7 @@ describe("an answer of a model that is not whole", () => {
   });
 
   it("with a field missing is not used; the second request names the field", async () => {
+    bench.byRules();
     const { opt_out: _, ...rest } = NOTHING;
     bench.script = (body) => (reads().length === 1 && body.tools[0].function.name === "report_message" ? { toolCalls: [{ name: "report_message", arguments: JSON.stringify({ ...rest, wants_order: true }) }] } : undefined);
     await bench.session();
@@ -68,6 +71,7 @@ describe("an answer of a model that is not whole", () => {
   });
 
   it("that announces a call and holds none is asked for again with that said, and not just repeated", async () => {
+    bench.byRules();
     bench.script = (body) => (reads().length === 1 && body.tools[0].function.name === "report_message" ? { text: "", finish: "tool_calls" } : undefined);
     await bench.session();
     await p3();
@@ -181,14 +185,16 @@ describe("somebody who never answers", () => {
     await p1();
     await p1("p1-more", "One more thing: we decide alone.");
     await p3();
+    // As the lanes of the work loop: one of them is stuck with p1 for seconds of real time.
     let over = false;
-    // As the lanes of the work loop: this one is stuck with p1 for two seconds of real time.
-    const stuck = bench.operator.runNext().then(() => { over = true; });
-    assert.equal(await bench.operator.runNext(), "waiting", "the same customer again");
-    assert.match(String(bench.store.db.get<{ w: string }>("SELECT waiting_for AS w FROM runs WHERE state = 'waiting'")!.w), /^market:busy:p1$/);
-    assert.equal(await bench.operator.runNext(), "succeeded");
-    assert.deepEqual([bench.market.stage("p3"), over], ["declined", false]);
-    await stuck;
+    const lanes = [1, 2, 3].map(async () => { while (!over) if (await bench.operator.runNext() === undefined) await delay(5); });
+    for (let i = 0; i < 1_500 && bench.market.stage("p3") !== "declined"; i++) await delay(5);
+    const states = bench.store.db.all<{ state: string; waiting_for: string | null }>("SELECT state, waiting_for FROM runs WHERE state IN ('running', 'waiting')");
+    over = true;
+    assert.equal(bench.market.stage("p3"), "declined");
+    assert.ok(states.some(({ waiting_for: what }) => what === "market:busy:p1"), "the second message of the same customer waits");
+    assert.ok(states.some(({ state }) => state === "running"), "and the first is still stuck");
+    await Promise.all(lanes);
     bench.market.fault = () => undefined;
     await bench.work(120_000);
     assert.ok(bench.report.mails.every((mail) => mail.open === undefined));

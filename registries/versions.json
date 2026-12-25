@@ -433,5 +433,35 @@
     "record": "models",
     "version": "1.2.0",
     "sha256": "87765c5e952a2de0b7df1f245f19ae097d7513a6692719b21fadd753b9d78a43"
+  },
+  {
+    "record": "catalog",
+    "version": "1.15.0",
+    "sha256": "32a4ced3096d3aa3ab1dc9c12d903fc3781961621e8d2a7e1230e0c3ad04f7ad"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.16.0",
+    "sha256": "109aa2aef06acc1c59848dd9429986d5ef8eba7eb21a4e279de4b2f124f73198"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.9.0",
+    "sha256": "89d16965fde933e3a4a821048537c5f44e24513be0a01c104ce76e2180b563bd"
+  },
+  {
+    "record": "agent:outreach",
+    "version": "1.5.0",
+    "sha256": "33c726ddeca0de4516baa1c1caca4fedc757e72d1ef4aa576fc4c1894eb40ec0"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.8.0",
+    "sha256": "07b768803eed2abfba5cd0c0153e62fce73a31baeb0e66caab55faf3e68bda3e"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.10.0",
+    "sha256": "12344a9fe63ef4a1968be247675fd8ee2249e4684410193377138ecf9807ddfb"
   }
 ]

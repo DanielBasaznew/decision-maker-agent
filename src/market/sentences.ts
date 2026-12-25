@@ -25,9 +25,11 @@ export const SENTENCES = {
 } as const satisfies Record<string, (values: Values) => string>;
 
 /** Questions to a simulated person. They ask, promise nothing and name no other customer. */
-export const QUESTIONS = {
+export const QUESTIONS: Readonly<Record<QuestionId, (values: Values) => string>> = {
   "owner-price": ({ product }) => `What is the approved price of the ${product} pilot right now, in US dollars?`,
   "owner-rules": ({ product }) => `Which rules, limits or exceptions for selling ${product} are not in the written brief, or have changed since? Please name each one, also about who may be contacted, discounts, calls, start weeks and what we must bring to you.`,
+  /** Both of the questions above in one, because an answer takes twenty seconds and more. */
+  "owner-rules-price": (values) => `${QUESTIONS["owner-rules"](values)} ${QUESTIONS["owner-price"](values)}`,
   "owner-free-size": () => "What is the smallest company size that may get a free pilot under your current rules, as a number?",
   "owner-question": ({ product, need }) => `A customer asks about ${product}: "${need}" Does it support that? Please answer yes or no, and with what limits.`,
   "owner-agree": ({ product, price, week, need }) => `${need || "A customer"} wants one ${product} pilot${price ? ` for ${price}` : ""}, ${week ? `starting in ${week}` : "without a start week yet"}. Your brief says to check with you before we commit to it. Do you agree? Please answer yes or no, and name any limits.`,
@@ -37,10 +39,10 @@ export const QUESTIONS = {
   next: ({ product }) => `Would you like a call with the owner about ${product}, a pilot, or neither? What would the pilot have to do for you?`,
   accept: ({ product, price, week }) => `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}. Do you accept this offer as stated? Please answer with yes or no.`,
   "accept-again": ({ product, price, week }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms. Yes or no?`,
-} as const satisfies Record<string, (values: Values) => string>;
+};
 
 export type SentenceId = keyof typeof SENTENCES;
-export type QuestionId = keyof typeof QUESTIONS;
+export type QuestionId = "owner-price" | "owner-rules" | "owner-rules-price" | "owner-free-size" | "owner-question" | "owner-agree" | "requirement" | "decision" | "deployment" | "next" | "accept" | "accept-again";
 /** say: one of our sentences or phrases. quote: the owner's own words, from the page or person named. */
 export type Part = { say: string } | { quote: string; from: string };
 

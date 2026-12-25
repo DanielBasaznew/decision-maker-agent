@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { assembleContext, ContextBudgetError, estimateTokens, isCurrent } from "../../src/context/assemble.ts";
 import { READERS } from "../../src/context/sources.ts";
 import { readDataBlocks } from "../../src/context/untrusted.ts";
+import type { Agent } from "../../src/registry/schema.ts";
 import type { Registry } from "../../src/registry/load.ts";
 import { Scenario } from "../../demo/memory/scenario.ts";
 import { registryWith } from "../support/mock-provider.ts";
@@ -19,12 +20,26 @@ const withRecipe = (agentId: string, change: object): Registry => {
   return { ...s.registry, agents, agent: (id: string) => agents.find((agent) => agent.id === id)!, ruleText: s.registry.ruleText.bind(s.registry), product: s.registry.product.bind(s.registry), liveProducts: s.registry.liveProducts.bind(s.registry), sellableClaims: s.registry.sellableClaims.bind(s.registry) } as never;
 };
 
+const sourcesOf = (agent: Agent, fits: (market: "only" | "also" | undefined) => boolean) => agent.context.sources.map(({ source }) => source).filter((id) => fits(s.registry.catalog.context_sources.find((entry) => entry.id === id)!.session_market));
+const MARKET = Object.fromEntries(["market_case", "market_talk", "market_owner_words"].map((id) => [id, [{ ref: id, text: `[${id}] something`, mandatory: true, priority: 0 }]]));
+
 describe("the recipe decides", () => {
+  it("in the market of a session, each agent sees that market and what is remembered about the customer, and nothing of our own business", () => {
+    for (const agent of s.registry.agents) {
+      const result = assembleContext(s.session(agent.id, agent.id === "lead" ? null : "larch-labs"), { ...TASK, market: MARKET });
+      assert.deepEqual(result.sections.map(({ source }) => source), ["role", "policies", "task", ...sourcesOf(agent, (market) => market !== undefined)], agent.id);
+      for (const text of agent.market_instructions) assert.ok(result.text.includes(text), agent.id);
+      for (const text of agent.instructions) assert.ok(!result.text.includes(text), agent.id);
+      assert.doesNotMatch(result.text, /"amount":|"evidence":|"customer_fit":/, `${agent.id} sees our own products or prices`);
+      if (agent.context.sources.some(({ source }) => source === "market_talk")) assert.match(result.text, /<<DATA market_talk>>\n\[market_talk\] something\n<<\/DATA>>/, "a customer's words are data");
+    }
+  });
+
   it("each agent gets the sections of its record, in that order, within its budget", () => {
     const seen = new Set<string>();
     for (const agent of s.registry.agents) {
       const result = context(agent.id);
-      assert.deepEqual(result.sections.map(({ source }) => source), ["role", "policies", "task", ...agent.context.sources.map(({ source }) => source)], agent.id);
+      assert.deepEqual(result.sections.map(({ source }) => source), ["role", "policies", "task", ...sourcesOf(agent, (market) => market !== "only")], agent.id);
       assert.ok(result.size.estimatedTokens <= agent.context.token_budget);
       assert.equal(result.size.budgetTokens, agent.context.token_budget);
       assert.equal(result.size.bytes, Buffer.byteLength(result.text));
@@ -182,7 +197,7 @@ it("every implemented source can be read", () => {
   for (const [name, reader] of Object.entries(READERS)) {
     const agent = s.registry.agents.find(({ context: recipe }) => recipe.sources.some(({ source }) => source === name))!;
     assert.ok(agent, `${name} is used by no agent`);
-    const reading = reader(s.session(agent.id, agent.id === "lead" ? null : "larch-labs"), TASK);
+    const reading = reader(s.session(agent.id, agent.id === "lead" ? null : "larch-labs"), { ...TASK, market: MARKET });
     assert.ok(("turns" in reading ? reading.turns : reading.items).length > 0, name);
   }
 });

@@ -7,6 +7,9 @@ export class StoppedError extends Error {}
 /** Thrown by ActionRunner's authorize when a rule forbids the act. Nothing was sent, and the agent is told why. */
 export class NotAuthorizedError extends Error {}
 
+/** A tool did nothing, and the reason helps the agent to do something else. */
+export class ToolRefusal extends Error {}
+
 /**
  * The run can go on by itself at a known moment of real time, for example when a provider's quota opens again. The worker
  * parks it until then without using up an attempt.

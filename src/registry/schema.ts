@@ -200,6 +200,8 @@ export const AgentSchema = z.strictObject({
   role: text,
   goal: z.strictObject({ statement: text, measures: z.array(slug).min(1) }),
   instructions: texts,
+  /** What the agent does in the market of a Sim Hours session, in place of the instructions above. */
+  market_instructions: texts,
   model: z.strictObject({
     profile: slug,
     /** A model's hidden thinking counts against it too. */
@@ -275,10 +277,10 @@ export const CatalogSchema = z.strictObject({
     /** Where a local copy is expected, relative to this repository. Used only to verify evidence. */
     local_path: text,
   })),
-  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, /** Its message may be a genuine reply to a prospect (RULE-07). Without it, the message always counts as a contact of ours. */ replies: z.literal(true).optional(), /** It tells customers about events of their orders and nothing else, so the contact limit does not hold it back (RULE-07). */ transactional: z.literal(true).optional(), /** Only the desk of a Sim Hours session uses it (src/market/). No agent is offered it by the executor. */ session_market: z.literal(true).optional(), ...runtime })),
+  tools: z.array(z.strictObject({ id: slug, kind: z.enum(ACTION_KINDS), minimum_tier: tier, /** Its message may be a genuine reply to a prospect (RULE-07). Without it, the message always counts as a contact of ours. */ replies: z.literal(true).optional(), /** It tells customers about events of their orders and nothing else, so the contact limit does not hold it back (RULE-07). */ transactional: z.literal(true).optional(), /** Only a task in the market of a Sim Hours session has it (src/market/tools.ts). */ session_market: z.literal(true).optional(), ...runtime })),
   conditions: z.array(z.strictObject({ id: slug, meaning: text, ...runtime })),
   context_sources: z.array(z.strictObject({
-    id: slug, source_of_truth: text, memory_scope: z.enum(MEMORY_SCOPES).nullable(), untrusted: z.boolean(), ...runtime,
+    id: slug, source_of_truth: text, memory_scope: z.enum(MEMORY_SCOPES).nullable(), untrusted: z.boolean(), /** For work in the market of a session: only there, or there too. Without it, never. */ session_market: z.enum(["only", "also"]).optional(), ...runtime,
   })),
   triggers: z.array(z.strictObject({ id: slug, ...runtime })),
   delivery_channels: z.array(z.strictObject({ id: slug, description: text, ...runtime })),

@@ -27,7 +27,7 @@ export interface EndpointOptions {
    * With it, deliver answers after the work on its event, as the relay's documentation wants it, and not only after storing it. endOf says how the work on an
    * event ended, and undefined while it goes on. over: the program ends, so nobody waits any more.
    */
-  answerAfterWork?: { endOf: (eventId: string) => { status: "handled" | "deferred"; summary: string } | undefined; over: AbortSignal };
+  answerAfterWork?: { endOf: (eventId: string) => { status: "handled" | "deferred" | "accepted"; summary: string } | undefined; over: AbortSignal };
   /** Told when a session has opened whose world can be reached. It is not waited for. */
   onWorld?: (world: { runId: string; url: string; token: string }) => void;
   /** Told about each call after its answer is settled, also when it was refused. It may not throw. */

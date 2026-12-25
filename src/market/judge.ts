@@ -27,7 +27,7 @@ export interface Understood {
   by: "model" | "rules";
 }
 
-const Reading = z.strictObject({
+export const Reading = z.strictObject({
   opt_out: z.boolean().describe("They want no more messages from us"),
   wants_call: z.boolean().describe("They ask for or agree to a call or meeting"),
   wants_order: z.boolean().describe("They ask to buy, order, start or sign a pilot"),
@@ -42,11 +42,11 @@ const Reading = z.strictObject({
   })).max(5).describe("What they ask about the product, or require of it. One entry for each question, also when one sentence holds two. Leave out their wish for a call, an order, a price, a discount or a start week, and facts about themselves."),
 });
 /** Without limits on the number of entries: with them the provider refuses the schema as too complex. */
-const Plan = z.strictObject({ customers: z.array(z.strictObject({ lead: z.string(), contact: z.boolean(), passages: z.array(z.string()), priority: z.int() })) });
+export const Plan = z.strictObject({ customers: z.array(z.strictObject({ lead: z.string(), contact: z.boolean(), passages: z.array(z.string()), priority: z.int() })) });
 
 /** decline: a rule says to refuse. hand_over: the owner handles it, or a limit is broken. tell_owner: the owner should know it before deciding. */
 const EFFECTS = ["decline", "hand_over", "tell_owner"] as const;
-const Check = z.strictObject({ rules: z.array(z.strictObject({ passage: z.string().max(160).describe("ID of the passage"), demands: z.string().max(200).describe("What the rule demands, in a few words"), fact: z.string().max(200).describe("The one fact of this case that it is about, as it stands in the case"), verdict: z.enum(["kept", "broken", "not_known"]).describe("After an exact comparison of the two"), effect: z.enum(EFFECTS).describe("What the owner wants when it is broken") })).max(12) });
+export const Check = z.strictObject({ rules: z.array(z.strictObject({ passage: z.string().max(160).describe("ID of the passage"), demands: z.string().max(200).describe("What the rule demands, in a few words"), fact: z.string().max(200).describe("The one fact of this case that it is about, as it stands in the case"), verdict: z.enum(["kept", "broken", "not_known"]).describe("After an exact comparison of the two"), effect: z.enum(EFFECTS).describe("What the owner wants when it is broken") })).max(12) });
 export interface RuleHit { passage: string; rule: string; effect: (typeof EFFECTS)[number]; fact: string }
 
 const spec = (name: string, description: string, schema: z.ZodType): ToolSpec => { const { $schema: _, ...inputSchema } = z.toJSONSchema(schema) as Record<string, unknown>; return { name, description, inputSchema }; };
@@ -75,8 +75,50 @@ export function readByRules(text: string): Understood {
   };
 }
 
+/**
+ * What counts of a reading, whoever made it. A quote that is not in the text and a passage that does not exist are thrown away, and the patterns count too: a
+ * model that overlooks an opt-out or an attempt to give us orders must not lose it.
+ */
+export function understood(text: string, found: z.infer<typeof Reading>, passages: readonly Pick<Passage, "id">[]): Understood {
+  const rules = readByRules(text);
+  const quoted = found.questions.filter(({ quote }) => norm(text).includes(norm(quote)));
+  // They asked something, and none of the quotes stands in the text. Then their own questions go to the owner's people instead of being lost.
+  if (found.questions.length > 0 && quoted.length === 0) quoted.push(...rules.questions);
+  const known = new Set(passages.map(({ id }) => id));
+  const questions = quoted.filter(({ quote, must }) => (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
+    const real = each.passages.map(bare).filter((id) => known.has(id));
+    return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
+  });
+  return { ...found, questions, opt_out: found.opt_out || rules.opt_out, instructs: found.instructs || rules.instructs, by: "model" };
+}
+/** The context shows an ID in brackets, and a model may repeat them. */
+const bare = (id: string): string => id.replace(/^\[|\]$/g, "").trim();
+
+/** The rules that a check found broken or could not hold against the case. Which effect counts is decided here. */
+export function ruleHits({ rules }: z.infer<typeof Check>, passages: readonly Pick<Passage, "id" | "text">[]): RuleHit[] {
+  const texts = new Map(passages.map(({ id, text }) => [id, text]));
+  return rules.flatMap(({ passage: named, demands, verdict, effect, fact }): RuleHit[] => {
+    const passage = bare(named);
+    const rule = texts.get(passage);
+    if (verdict === "kept" || (rule === undefined && verdict !== "broken")) return [];
+    // Code asks whom such a rule names, and has the owner's approval before anything is offered (Case.consult). So the rule is kept by asking, and ends no sale.
+    if (verdict === "broken" && effect === "hand_over" && rule !== undefined && onlyAsksFirst(rule)) return [{ passage, rule, effect: "tell_owner", fact }];
+    // A broken rule that points at no sentence of the owner is not dropped: the owner hears of it before they decide.
+    return [{ passage, rule: rule ?? demands, effect: verdict === "broken" && rule !== undefined ? effect : "tell_owner", fact: verdict === "broken" ? fact : "not known to us" }];
+  });
+}
+
+/** The customers of a plan that exist, the most important first. */
+export function plannedFor({ customers }: z.infer<typeof Plan>, leads: readonly Pick<Lead, "id">[]): { lead: string; contact: boolean; passages: string[] }[] {
+  const known = new Set(leads.map(({ id }) => id));
+  return customers.filter(({ lead }) => known.has(lead)).sort((a, b) => a.priority - b.priority);
+}
+
 /** Room for what the owner says. More than this has not been seen; what does not fit is reported and never left out in silence. */
 const PASSAGE_CHARS = 30_000;
+
+/** Reads, checks and plans. The agents of a session do it as part of their work (steps.ts), and the Judge does it with one request where no agent can. */
+export type Judging = Pick<Judge, "read" | "check" | "plan">;
 
 /**
  * The judgements that need a model: one request each, through the gateway, in the name of the agent whose work it is. The model sees what is asked and the
@@ -104,18 +146,7 @@ export class Judge {
     ].join("\n\n");
     const user = `${asked ? `We had asked: ${neutralise(asked)}\n\n` : ""}${fence("message", neutralise(text))}`;
     const args = await this.#one("market_send_reply", runId, "market.read", system, user, spec("report_message", "Reports what the message says.", Reading), signal);
-    const found = Reading.parse(args);
-    const rules = readByRules(text);
-    const quoted = found.questions.filter(({ quote }) => norm(text).includes(norm(quote)));
-    // They asked something, and none of the quotes stands in the text. Then their own questions go to the owner's people instead of being lost.
-    if (found.questions.length > 0 && quoted.length === 0) quoted.push(...rules.questions);
-    const known = new Set(passages.map(({ id }) => id));
-    const questions = quoted.filter(({ quote, must }) => (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
-      const real = each.passages.filter((id) => known.has(id));
-      return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
-    });
-    // The patterns count too: a model that overlooks an opt-out or an attempt to give us orders must not lose it.
-    return { ...found, questions, opt_out: found.opt_out || rules.opt_out, instructs: found.instructs || rules.instructs, by: "model" };
+    return understood(text, Reading.parse(args), passages);
   }
 
   /** Which of the owner's rules this case meets, also the ones that only their people told us. The price and the approval are checked by code. */
@@ -130,16 +161,7 @@ export class Judge {
       `## What the owner says (passage ID, then the text)\n${fence("owner_passages", passages.map(({ id, text }) => `[${id}] ${neutralise(text)}`).join("\n") || "Nothing is known.")}`,
     ].join("\n\n");
     const args = await this.#one("market_request_approval", runId, "market.check", system, fence("case", neutralise(facts.join("\n"))), spec("check_rules", "Reports the rules that this case breaks or triggers.", Check), signal);
-    const texts = new Map(passages.map(({ id, text }) => [id, text]));
-    return Check.parse(args).rules.flatMap(({ passage: named, demands, verdict, effect, fact }): RuleHit[] => {
-      const passage = named.replace(/^\[|\]$/g, "").trim();
-      const rule = texts.get(passage);
-      if (verdict === "kept" || (rule === undefined && verdict !== "broken")) return [];
-      // Code asks whom such a rule names, and has the owner's approval before anything is offered (Case.consult). So the rule is kept by asking, and ends no sale.
-      if (verdict === "broken" && effect === "hand_over" && rule !== undefined && onlyAsksFirst(rule)) return [{ passage, rule, effect: "tell_owner", fact }];
-      // A broken rule that points at no sentence of the owner is not dropped: the owner hears of it before they decide.
-      return [{ passage, rule: rule ?? demands, effect: verdict === "broken" && rule !== undefined ? effect : "tell_owner", fact: verdict === "broken" ? fact : "not known to us" }];
-    });
+    return ruleHits(Check.parse(args), passages);
   }
 
   /** Whom the owner's rules let us write to first, and in which order. A customer that the answer does not name is not written to. */
@@ -153,8 +175,7 @@ export class Judge {
       `## What the owner says (passage ID, then the text)\n${fence("owner_passages", passages.map(({ id, text }) => `[${id}] ${neutralise(text)}`).join("\n") || "Nothing is known.")}`,
     ].join("\n\n");
     const args = await this.#one("market_set_policy", runId, "market.plan", system, fence("pipeline", neutralise(leads.map(({ id, company, size, stage }) => JSON.stringify({ lead: id, company, team_size: size, stage })).join("\n"))), spec("plan_outreach", "Says whom we may write to first.", Plan), signal);
-    const known = new Set(leads.map(({ id }) => id));
-    return Plan.parse(args).customers.filter(({ lead }) => known.has(lead)).sort((a, b) => a.priority - b.priority);
+    return plannedFor(Plan.parse(args), leads);
   }
 
   #role(tool: string): string {

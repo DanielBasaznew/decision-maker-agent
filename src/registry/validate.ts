@@ -240,7 +240,7 @@ function checkAgent(agent: Agent, { owner, rules, catalog, products }: RegistryD
   }
   if (hasAmount(agent)) problems.push(`${at} states a dollar amount; prices come only from product records`);
   // An agent serves every product. Naming one in its record would make a new product need an agent change.
-  const words = JSON.stringify([agent.role, agent.goal.statement, agent.instructions]);
+  const words = JSON.stringify([agent.role, agent.goal.statement, agent.instructions, agent.market_instructions]);
   for (const product of products) if (words.includes(product.id) || words.includes(product.name)) problems.push(`${at} names product ${product.id}; agents must work from the product record`);
   return problems;
 }

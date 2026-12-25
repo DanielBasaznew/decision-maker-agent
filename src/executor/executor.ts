@@ -9,7 +9,8 @@ import { ModelBudgetError, ModelFinalError, ModelRetryableError } from "../model
 import type { ModelGateway } from "../model/gateway.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
-import { AgentRun, TaskPayload, TurnLimitError } from "./agent-run.ts";
+import { errorMessage } from "../util.ts";
+import { AgentRun, TaskPayload, TurnLimitError, type Assignment } from "./agent-run.ts";
 import type { ToolGate } from "./gate.ts";
 import { advance } from "./graph.ts";
 import { LeasedSaver } from "./saver.ts";
@@ -29,7 +30,9 @@ export interface ExecutorOptions {
   actions: ActionRunner;
   log: Logger;
   /** Called in the transaction that ends a run with a result. */
-  onFinished?: (runId: string, prospect: string | null) => void;
+  onFinished?: (runId: string, task: TaskPayload) => void;
+  /** Makes what a task in the market of a session needs beside the agent's record. */
+  assignment?: (task: TaskPayload, agentId: string, context: RunContext) => Assignment;
 }
 
 /**
@@ -51,7 +54,7 @@ export class AgentExecutor {
     const { task, session, gateway } = this.#open(context);
     const agent = session.agent;
 
-    const run = new AgentRun(task, session, context, { store, tools, gate, actions });
+    const run = new AgentRun(task, session, context, { store, tools, gate, actions }, task.market && this.#options.assignment?.(task, agent.id, context));
     const generation = queue.fenced(lease, () => {
       const { row, first } = agentRuns.start(runId, agent.id, task.prospect);
       if (row.agent_id !== agent.id || row.prospect_id !== task.prospect) throw new PermanentError(`run ${runId} belongs to another agent or prospect`);
@@ -76,6 +79,10 @@ export class AgentExecutor {
     }));
 
     const end = await advance(run, runId, gateway, saver, signal).catch((error: unknown) => {
+      if (!signal.aborted && run.goesOnWithout(error)) {
+        log.warn("the agent cannot go on, and its work goes on without it", { run_id: runId, agent: agent.id, error });
+        return { result: { status: "blocked" as const, summary: `The agent could not go on: ${errorMessage(error).slice(0, 300)}`, open_points: [], acts: [], unconfirmed: [], turns: 0, report: "runtime" as const } };
+      }
       const result = onlyReportMissing(error, context) ? run.resultFromRecords(error) : undefined;
       // The scheduler lets it go on when the next simulated day has come.
       if (!result && error instanceof ModelBudgetError && error.day !== null) throw new WaitError(`budget:${error.day}`, error.message, () => store.clock().toISOString().slice(0, 10) <= error.day!);
@@ -92,7 +99,7 @@ export class AgentExecutor {
       agentRuns.finish(runId, end.result);
       const { status, acts, unconfirmed, turns, report } = end.result;
       run.trace("finished", { status, unconfirmed, turns, report, ...(report === "runtime" ? { acts, notify: true } : {}) });
-      this.#options.onFinished?.(runId, task.prospect);
+      this.#options.onFinished?.(runId, task);
     };
   };
 
@@ -104,6 +111,7 @@ export class AgentExecutor {
     this.#options.tools.check(registry);
     // Refuses an unknown or paused agent.
     const session = new AgentSession(this.#options.memory?.(registry) ?? new Memory(this.#options.store, registry), { agentId: task.agent, prospect: task.prospect });
+    if (task.market && !this.#options.assignment) throw new PermanentError("a task in a market needs a session with a market");
     if (!session.agent.triggers.includes(task.trigger)) throw new PermanentError(`${task.agent} is not started by ${task.trigger}`);
     return { task, session, gateway: this.#options.gateway(registry) };
   }

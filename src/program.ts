@@ -47,6 +47,8 @@ export interface ProgramOptions {
   capture?: boolean;
   /** Works in the market of the session (src/market/), and not on our own business. */
   market?: boolean;
+  /** The approval of its owner counts for people whom their brief wants to be asked and who cannot be reached. Default: no. */
+  ownerStandsIn?: boolean;
   /** For tests, which have no world. */
   describeWorld?: typeof describeWorldPatiently;
   /** For tests, which have a world on this machine. */
@@ -56,7 +58,7 @@ export interface ProgramOptions {
 export interface OpenOperator { store: Store; registry: () => Registry; services: Services; channels: Channels; operator: Operator; close: () => void }
 
 /** The operator on the state in this folder, with local services only. The endpoint and the owner's command line both use it. */
-export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" | "registryDir">, log: Logger, { readers = {}, transport = NO_MODEL, market = false, worldProblem: problem = worldProblem }: ProgramOptions = {}): OpenOperator {
+export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" | "registryDir">, log: Logger, { readers = {}, transport = NO_MODEL, market = false, ownerStandsIn = false, worldProblem: problem = worldProblem }: ProgramOptions = {}): OpenOperator {
   const registry = registryReader(registryDir);
   checkPolicy(registry());
   const ownerKey = localKey(stateDir, "owner");
@@ -65,7 +67,7 @@ export function openOperator({ stateDir, registryDir }: Pick<Config, "stateDir" 
   const { services, close } = openLocalServices(stateDir, () => store.sessions.current()?.run_id ?? "");
   // The harness is not connected: Sim Hours has given us no access to a world for an order (src/delivery/README.md).
   const channels = byName(new FactoryChannel({ access: () => null, clock: store.clock, wall: store.wall }), new OwnerReviewChannel(store));
-  const operator = assembleOperator({ store, registry, tools: [...coreTools(services), ...salesTools(services), ...pilotTools(services, channels)], sandbox: [...SERVICE_NAMES, ...Object.keys(channels)], channels, transport, ownerKey, log, readers, ...(market ? { market: marketOf(store, stateDir, log, problem) } : {}),
+  const operator = assembleOperator({ store, registry, tools: [...coreTools(services), ...salesTools(services), ...pilotTools(services, channels)], sandbox: [...SERVICE_NAMES, ...Object.keys(channels)], channels, transport, ownerKey, log, readers, ...(market ? { market: { ...marketOf(store, stateDir, log, problem), ownerStandsIn } } : {}),
     onWeekOver: (week) => { if (snapshotWeek(store, registry(), stateDir, week)) log.info("the memory of the week is kept", { week }); } });
   return { store, registry, services, channels, operator, close: () => { store.close(); close(); } };
 }

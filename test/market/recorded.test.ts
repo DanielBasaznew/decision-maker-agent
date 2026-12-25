@@ -257,11 +257,12 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     }
   });
 
-  it("tries to reach them although the market lists neither, and then offers nothing, asks for no approval, and still books the call", async () => {
+  it("tries to reach them although the market lists neither, asks for them where approvals are asked for, and offers nothing even when the owner alone approves", async () => {
     await sell();
     const tried = bench.market.calls.filter(({ tool, args, ok }) => tool === "ask_person" && !ok && /Do you agree/.test(args["question"])).map(({ args }) => args["persona_id"]);
     assert.deepEqual(tried, ["owner_ops", "owner_finance"]);
-    assert.deepEqual([bench.market.stage("p1"), committed(), bench.market.orders.size, at("teamchat_request_approval")], ["handed_to_owner", -1, 0, -1]);
+    assert.deepEqual([bench.market.stage("p1"), committed(), bench.market.orders.size], ["handed_to_owner", -1, 0]);
+    assert.match(reason(), /owner_ops could not be reached, and your brief wants them to be asked; please have them confirm.*owner_finance could not be reached/);
     assert.match(bench.market.history.at(-1)!.reason, /wants owner_ops and owner_finance to be asked.*no rule lets the owner decide.*booked for p-d1-1000/);
     assert.equal(bench.market.bookings.length, 1);
     assert.match(bench.market.sent.at(-1)!.body, /The owner decides about it.*\nYour call with the owner is booked for day 1 at 10:00/s);
@@ -330,7 +331,7 @@ describe("how the work on an event ended", () => {
   afterEach(() => bench.remove());
   const end = (id: string) => endOfWork(bench.store, id);
 
-  it("is not said while the customer's sale waits for the owner, also for their next message", async () => {
+  it("is accepted, and never handled, while the customer's sale waits for the owner, also for their next message", async () => {
     bench.market.approvals.after = 100;
     bench.judge = (message) => ({ wants_order: /order product/i.test(message) });
     assert.equal(end("p1-mail"), undefined);
@@ -339,7 +340,8 @@ describe("how the work on an event ended", () => {
     await bench.work();
     await bench.mail("p1-more", "p1", "p1_cto", "Any news?");
     await bench.work(400_000);
-    assert.deepEqual([end("p1-mail"), end("p1-more")], [undefined, undefined]);
+    const waiting = { status: "accepted", summary: "The work goes on when the owner has decided on pilot-p1-product-a." };
+    assert.deepEqual([end("p1-mail"), end("p1-more")], [waiting, waiting]);
     assert.ok(bench.report.mails.find(({ mail }) => mail === "p1-more")!.open === undefined, "the second message itself is done");
     bench.market.approvals.after = 1;
     await bench.work(100_000);

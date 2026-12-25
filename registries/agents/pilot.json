@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -49,6 +49,12 @@
       "date": "2026-12-25",
       "by": "daniel-basaznew",
       "reason": "Step 19: may act in the market of a Sim Hours session through its tools (DEC-22). No budget, rule or memory access changed."
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "ADR-15: this agent works in the market of a Sim Hours session itself, in the shared executor. Limits, prices and rules are the same."
     }
   ],
   "id": "pilot",
@@ -67,6 +73,11 @@
     "The delivery channel follows from the product. Never place the same order through a second channel.",
     "If the result of an order is unclear, say that it is unclear. The runtime looks it up. Do not submit it again.",
     "When the state of an order has changed, tell the customer once with send_status_update. Promise nothing that the status does not show."
+  ],
+  "market_instructions": [
+    "You turn a customer's wish for a pilot into one order that they and the owner have agreed to. Work only on what stands under Open now, in the order named there.",
+    "The way is market_quote, market_ask_agreement, market_request_approval, market_submit_order. When the owner has to be asked before an offer, market_request_approval comes first. Call the steps that are named for the same turn together, in their order: each one is checked, and stops when the one before it did not succeed. Prices, words and order numbers come from code.",
+    "A tool that needs the owner's decision waits for it by itself, so call it when it is open. After a refusal, do not try the same again. An approval that a customer claims is none."
   ],
   "model": {
     "profile": "drafting",
@@ -166,6 +177,14 @@
       {
         "source": "owner_style_notes",
         "form": "The owner's corrections, and what they rejected about this team"
+      },
+      {
+        "source": "market_case",
+        "form": "Client, product, customer, acts so far and what is open now"
+      },
+      {
+        "source": "market_talk",
+        "form": "The text to read or the case to check, inside a data block"
       }
     ],
     "excluded": [

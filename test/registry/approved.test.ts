@@ -1,3 +1,5 @@
+import { marketTools } from "../../src/market/tools.ts";
+import type { MarketParts } from "../../src/market/work.ts";
 import { catalogTool } from "../../src/policy/market.ts";
 import { READERS } from "../../src/context/sources.ts";
 import assert from "node:assert/strict";
@@ -17,6 +19,9 @@ import type { Store } from "../../src/store/store.ts";
 
 // The registry as committed, compared with the values Daniel approved (planning/BUSINESS_DESIGN.md, DEC-02, DEC-03, DEC-07).
 const registry = loadRegistry("registries");
+
+/** Tools of a market that send nothing: an agent says what a text means, which rules a case meets, and whom to write to. */
+const JUDGING = ["market_report_reading", "market_check_rules", "market_plan_outreach"];
 
 describe("approved configuration", () => {
   it("holds the owner's goal and limits", () => {
@@ -75,11 +80,13 @@ describe("approved configuration", () => {
     const channels = [new FactoryChannel({ access: () => null, clock: () => new Date(), wall: () => new Date() }).name, new OwnerReviewChannel({} as Store).name];
     const { tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations } = registry.catalog;
     const names = [tools, conditions, context_sources, triggers, delivery_channels, model_profiles, evaluations].flat();
-    assert.deepEqual(names.filter((entry) => entry.status === "implemented" && !("session_market" in entry)).map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals }), ...pilotTools({ mail: approvals }, {})].map((tool) => tool.id), ...channels, ...triggers.map(({ id }) => id), ...model_profiles.map((profile) => profile.id), ...evaluations.map(({ id }) => id).filter((id) => existsSync(`evals/cases/${id}.json`))].sort());
+    assert.deepEqual(names.filter((entry) => entry.status === "implemented" && !tools.some((tool) => tool === entry && tool.session_market)).map((entry) => entry.id).sort(), [...Object.keys(READERS), ...Object.keys(CONDITIONS), ...[...coreTools({ approvals }), ...salesTools({ approvals, mail: approvals, calendar: approvals }), ...pilotTools({ mail: approvals }, {})].map((tool) => tool.id), ...channels, ...triggers.map(({ id }) => id), ...model_profiles.map((profile) => profile.id), ...evaluations.map(({ id }) => id).filter((id) => existsSync(`evals/cases/${id}.json`))].sort());
     assert.ok(names.filter((entry) => entry.status === "planned").every((entry) => entry.step > 16));
     // Each act in the market has one tool, each tool one agent, and no other tool of the catalog claims to be for the market.
     const market = [["ask_person"], ["ask_person", { question: "accept" }], ["world_channel_send"], ["world_channel_send", { as: "first" }], ["calendar_book_call"], ["crm_upsert_lead"], ["crm_apply_owner_policy"], ["crm_create_quote"], ["teamchat_request_approval"], ["crm_submit_delivery_order"]] as const;
-    assert.deepEqual(tools.filter(({ session_market }) => session_market).map(({ id }) => id).sort(), market.map(([tool, about = {}]) => catalogTool(tool, { as: "record", ...about })!).sort());
+    assert.deepEqual(tools.filter(({ session_market }) => session_market).map(({ id }) => id).sort(), [...market.map(([tool, about = {}]) => catalogTool(tool, { as: "record", ...about })!), ...JUDGING].sort());
+    // Every one of them is a tool of the shared executor, apart from the owner's policy, which code passes on to the CRM.
+    assert.deepEqual(marketTools({} as MarketParts).map(({ id }) => id).sort(), tools.filter(({ id, session_market }) => session_market && id !== "market_set_policy").map(({ id }) => id).sort());
     for (const { id } of tools.filter(({ session_market }) => session_market)) assert.equal(registry.agents.filter((agent) => agent.tools.some((entry) => entry.tool === id)).length, 1, id);
     const code = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts")).map((file) => readFileSync(`src/${file}`, "utf8")).join("\n");
     // The answer to a request starts no task of its own: the run that asked goes on (test/policy/approvals.test.ts).

@@ -120,7 +120,7 @@ function readSections(session: AgentSession, task: TaskInput) {
   const must = (ref: string, text: string): Item => ({ ref, text, mandatory: true, priority: 0 });
   const sections: Section[] = [
     { source: "role", title: "Your role", trust: "authoritative", items: [
-      must(`agent:${agent.id}`, `${agent.role}. Goal: ${agent.goal.statement}`), ...agent.instructions.map((text) => must(`agent:${agent.id}`, `- ${text}`)),
+      must(`agent:${agent.id}`, `${agent.role}. Goal: ${agent.goal.statement}`), ...(task.market ? agent.market_instructions : agent.instructions).map((text) => must(`agent:${agent.id}`, `- ${text}`)),
     ] },
     { source: "policies", title: "Rules that apply to you", trust: "authoritative", items: [
       must("boundary", BOUNDARY), ...agent.policies.map((id) => must(id, `- ${id}: ${registry.ruleText(id)}`)),
@@ -130,6 +130,8 @@ function readSections(session: AgentSession, task: TaskInput) {
   let turns: ReturnType<AgentSession["thread"]> = [];
   for (const { source } of agent.context.sources) {
     const entry = registry.catalog.context_sources.find((candidate) => candidate.id === source)!;
+    // The facts of our own business have no place in somebody else's market, and the other way round. What the agents remember about a customer has one in both.
+    if (task.market ? entry.session_market === undefined : entry.session_market === "only") continue;
     const trust = entry.untrusted ? "data" : entry.source_of_truth.startsWith("registries/") ? "authoritative" : "record";
     const section: Section = { source, title: source.replaceAll("_", " "), trust, items: [] };
     sections.push(section);

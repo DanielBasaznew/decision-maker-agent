@@ -25,6 +25,16 @@ const PLANNED_BY = /^(?:owner|rules|discovery_strategy|product:.*)$/;
 
 interface WeekOver { week: number; from: string; until: string }
 
+const tellUsedUp = ({ notices }: Store, what: string) => notices.tell(what, "budget_used", `Your limit of model tokens for ${what.slice(7)} is reached. The work goes on with the next simulated day.`);
+/** Work that the limit of tokens of a simulated day has stopped goes on with the next one. In a market, where nothing else starts by itself, the desk calls it. */
+export function resumeNextDay(store: Store): void {
+  for (const { waiting_for: what } of store.queue.runsIn("waiting")) {
+    if (!what?.startsWith("budget:")) continue;
+    tellUsedUp(store, what);
+    if (what.slice(7) < store.clock().toISOString().slice(0, 10)) store.queue.resume(what);
+  }
+}
+
 /**
  * Starts work that no message starts: it follows from the time, from a change of the owner's records, from a failure, or from the
  * goal. Everything is worked out from the records in one transaction and named after its cause, so it does not matter how often
@@ -136,10 +146,7 @@ export class Scheduler {
     for (const { action, prospect, product, ended } of expiredOffers(new Memory(this.#store, registry))) {
       notices.tell(`offer:${action}:${product}`, "offer_expired", `The offer of ${product} to ${prospect} ended on ${ended.slice(0, 10)} without an acceptance.`, prospect);
     }
-    for (const run of this.#store.queue.runsIn("waiting")) {
-      const day = /^budget:(.+)$/.exec(run.waiting_for ?? "")?.[1];
-      if (day !== undefined && day < clock().toISOString().slice(0, 10)) this.#store.queue.resume(run.waiting_for!);
-    }
+    resumeNextDay(this.#store);
   }
 
   // ---- Failures and limits -----------------------------------------------------------------------
@@ -170,7 +177,7 @@ export class Scheduler {
     }
     for (const { waiting_for: what, run_after } of db.all<{ waiting_for: string; run_after: string | null }>(
       "SELECT waiting_for, MIN(j.run_after) AS run_after FROM runs r LEFT JOIN jobs j ON j.run_id = r.run_id AND j.state = 'pending' WHERE r.state = 'waiting' AND ((waiting_for GLOB 'model:*' AND waiting_for NOT GLOB 'model:*:paused') OR waiting_for GLOB 'budget:*') GROUP BY waiting_for")) {
-      if (what.startsWith("budget:")) notices.tell(what, "budget_used", `Your limit of model tokens for ${what.slice(7)} is reached. The work goes on with the next simulated day.`);
+      if (what.startsWith("budget:")) tellUsedUp(this.#store, what);
       else if (run_after !== null && Date.parse(run_after) > wall().getTime() + LONG_WAIT_MS) notices.tell(`${what}:${run_after}`, "quota_used", `The limit of the model provider is reached. The work goes on by itself at ${run_after}, in real time.`);
     }
   }

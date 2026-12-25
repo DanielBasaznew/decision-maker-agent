@@ -84,7 +84,7 @@ describe("acts in the market", () => {
     const said = (reply: string) => bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", JSON.stringify({ reply }), id);
     const order = (accepted = id) => attempt("crm_submit_delivery_order", { order_id: "pilot-p1-product-a", lead_id: "p1", product_id: "product-a", price_cents: 500_000, client_name: "c", request_text: "r", start_week: "week-2", approval_id: "apr-1" }, { as: "order", accepted, approval: "apr-1" });
     for (const reply of ["Yes.", "We want a Product A pilot in week-2.", "We want a Product A pilot in week-3 at $5,000.", "We want a Product A pilot at $4,000.", "We want a Product A pilot at $5,000, but with SSO."]) { said(reply); assert.match(await order(), /no plain yes/, reply); }
-    const { id: owners } = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'owner-rules'")!;
+    const { id: owners } = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'owner-rules-price'")!;
     bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", JSON.stringify({ reply: "We want a Product A pilot in week-2 at $5,000." }), owners);
     assert.match(await order(owners), /no plain yes/, "words of the owner's side are not the customer's");
     said("We want a Product A pilot in week-2 at $5,000.");

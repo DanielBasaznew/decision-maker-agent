@@ -126,6 +126,11 @@ export function decisionIn(data: unknown): "pending" | "approved" | "rejected" {
   if (/^(pending|open|requested|waiting)$/.test(said)) return "pending";
   throw new FormError("the status of the approval is none that is known");
 }
+/** The decision, and who made it if the answer says so. What Sim Hours announces names them under "by"; what the approval itself shows has not been seen. */
+export function decidedIn(data: unknown): { status: ReturnType<typeof decisionIn>; by?: string } {
+  const by = pick(inside(data, "approval"), "by", "decided_by", "approved_by");
+  return { status: decisionIn(data), ...(by ? { by } : {}) };
+}
 /** What a person said. */
 export function spokenIn(data: unknown): string {
   if (typeof data === "string" && data.trim() !== "") return data.trim();

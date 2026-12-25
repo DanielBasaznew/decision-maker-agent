@@ -111,7 +111,8 @@ export function ownerSide(people: readonly Person[], leads: readonly Lead[], cli
 
 /**
  * Asks the owner's people for the rules that the brief leaves out, and for the price, because "pages can be out of date: check with the people". What they
- * say is kept word for word as the owner's words of this session.
+ * say is kept word for word as the owner's words of this session. The owner gets both questions in one, because an answer takes 20 seconds and more. The price
+ * is asked again on its own only when no page states it, or when their answer names an amount that cannot be read as this price.
  */
 export async function askOwnerSide(work: Work): Promise<void> {
   const { know } = work;
@@ -120,14 +121,18 @@ export async function askOwnerSide(work: Work): Promise<void> {
   else work.put("asked", true, "desk");
   // An answer takes 20 seconds and more, and meanwhile the market answers nothing else. So each of them is asked once, about all products.
   const all = know.products.map((id) => know.product(id).name).join(" and ");
-  if (all) for (const person of people) await askOwner(work, person.id, "owner-rules", { ...valuesFor(work, know.products[0]!), product: all }, null, "owner-rules", FIRST);
+  const oneProduct = know.products.length === 1;
+  for (const [i, person] of all ? people.entries() : []) { const question = oneProduct && i === 0 ? "owner-rules-price" : "owner-rules"; await askOwner(work, person.id, question, { ...valuesFor(work, know.products[0]!), product: all }, null, question, FIRST); }
   for (const productId of know.products) {
     const [owner] = people;
     if (!owner) continue;
     const { name } = know.product(productId);
     // A page can be old, so its price is checked with them, unless they have just named it.
     const corrected = know.like<{ person: string; answer: string }>("answer:").map(({ value }) => priceIn(sentences(value.answer, value.person), productId, name)).find((each) => each !== undefined);
-    const said = corrected ? undefined : await askOwner(work, owner.id, "owner-price", valuesFor(work, productId), productId, "owner-price", FIRST);
+    const heard = know.like<{ person: string; question: string; answer: string }>("answer:").find(({ value }) => value.person === owner.id && value.question === "owner-rules-price")?.value.answer;
+    const known = know.product(productId).price?.cents;
+    const settled = heard !== undefined && known !== undefined && centsIn(heard).every((cents) => cents === known);
+    const said = corrected || settled ? undefined : await askOwner(work, owner.id, "owner-price", valuesFor(work, productId), productId, "owner-price", FIRST);
     const found = corrected ?? (said === undefined ? undefined : priceIn([{ id: "answer", from: owner.id, text: said }], productId, name, true) ?? single(said));
     if (found) work.put(`owner-price:${productId}`, { cents: found.cents, since: work.store.clock().toISOString(), source: `answer of ${owner.id}` } satisfies Price, "ask_person");
     else if (know.product(productId).price === null) work.tell(`price:${productId}`, "market", `Nobody has stated one clear price for ${productId}. No offer, quote or order is made until the owner's price is known.`);

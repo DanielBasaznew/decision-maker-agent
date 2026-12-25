@@ -1,6 +1,7 @@
 import * as z from "zod";
 import type { ExternalService } from "../actions/service.ts";
 import { PermanentError } from "../errors.ts";
+import type { RunContext } from "../jobs/worker.ts";
 import type { AgentSession } from "../memory/session.ts";
 import type { Registry } from "../registry/load.ts";
 import type { RegistryData } from "../registry/schema.ts";
@@ -56,10 +57,20 @@ export interface ActTool<I extends z.ZodObject = z.ZodObject> extends Common<I> 
   plan(input: z.infer<I>, scope: ToolScope): { payload: unknown; evidence?: string[]; service: ExternalService };
 }
 
-export type AgentTool = ReadTool | RecordTool | ActTool;
+/**
+ * Works in the market of a session (src/market/tools.ts). One use may need several acts, such as a booking and the stage in the CRM. Each of them goes through
+ * ActionRunner, which asks the policy again before it is sent, and code names each act after the mail it follows from. So a use that is repeated finds what it
+ * has done in the ledger. Returns a note for the agent, and throws ToolRefusal when nothing was done.
+ */
+export interface SessionTool<I extends z.ZodObject = z.ZodObject> extends Common<I> {
+  does: "session";
+  work(input: z.infer<I>, context: RunContext, session: AgentSession): Promise<string>;
+}
+
+export type AgentTool = ReadTool | RecordTool | ActTool | SessionTool;
 
 /** Gives a tool's functions the type of its input. */
-export function defineTool<I extends z.ZodObject>(tool: ReadTool<I> | RecordTool<I> | ActTool<I>): AgentTool {
+export function defineTool<I extends z.ZodObject>(tool: ReadTool<I> | RecordTool<I> | ActTool<I> | SessionTool<I>): AgentTool {
   return tool as unknown as AgentTool;
 }
 
@@ -85,7 +96,8 @@ export class Toolbox {
     for (const { id, does } of this.#tools.values()) {
       const entry = registry.catalog.tools.find((candidate) => candidate.id === id);
       if (!entry) throw new PermanentError(`tool ${id} is not in the catalog`);
-      if ((entry.kind === "internal") === (does === "act")) throw new PermanentError(`tool ${id} is ${entry.kind} in the catalog, so it cannot be a "${does}" tool`);
+      if ((entry.session_market === true) !== (does === "session")) throw new PermanentError(`tool ${id} is ${entry.session_market ? "" : "not "}for a market session in the catalog, so it cannot be a "${does}" tool`);
+      if (does !== "session" && (entry.kind === "internal") === (does === "act")) throw new PermanentError(`tool ${id} is ${entry.kind} in the catalog, so it cannot be a "${does}" tool`);
     }
   }
 }
