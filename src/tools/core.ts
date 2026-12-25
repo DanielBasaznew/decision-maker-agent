@@ -42,7 +42,7 @@ export function coreTools({ approvals }: { approvals: ExternalService }): AgentT
       record: ({ findings, not_stated }, { session, runId, event, also }) => {
         const { saved, known, refused, view } = session.recordFindings(findings, runId, event, also);
         const list = (name: string, items: string[]) => (items.length > 0 ? ` ${name}: ${items.join("; ")}.` : "");
-        const skipped = session.factsToFind().map(({ id }) => id).filter((id) => !not_stated.includes(id) && !findings.some(({ fact }) => fact === id));
+        const skipped = session.factsToFind().filter(({ state }) => state !== "known").map(({ id }) => id).filter((id) => !not_stated.includes(id) && !findings.some(({ fact }) => fact === id));
         const missing = session.factsToFind().filter(({ state }) => state !== "known").map(({ id }) => id);
         return `${list("Saved", saved)}${list("Known before", known)}${list("NOT saved", refused)}${list("You said nothing about these; look for them again", skipped)} The team is now ${view.stage}${view.products.length > 0 ? ` for ${view.products.join(", then ")}` : ""}.${list("Still unknown", missing)}`.trim();
       },

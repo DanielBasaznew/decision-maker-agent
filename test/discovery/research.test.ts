@@ -32,11 +32,19 @@ describe("findings", () => {
     await bench.found("Fennel Pike");
     const other = await bench.found("Quarry Street");
     const foreign = bench.discovery.originals(other)[0]!.id;
-    const { saved, refused, view } = bench.finds(TEAM, [...GOOD_FINDINGS, { fact: "budget", answer: "9000", quote: "our budget is 9000 dollars" }, { fact: "mood", answer: "yes", quote: "We are 12 engineers" }, { ...size(12), source: foreign }, { ...size(12), source: "mem_unknown" }]);
+    const { saved, refused, view } = bench.finds(TEAM, [...GOOD_FINDINGS, { fact: "budget", answer: "9000", quote: "our budget is 9000 dollars" }, { fact: "mood", answer: "yes", quote: "We are 12 engineers" }, { ...size(12), source: foreign }, { fact: "budget", answer: "9000", quote: "our budget is 9000 dollars", source: "mem_unknown" }]);
     assert.deepEqual(saved, ["engineers", "specifiable-backlog"]);
-    assert.deepEqual(refused, ["budget: the quote does not stand word for word in that source", "mood: there is no such fact in the strategy", ...Array(2).fill("engineers: the source is not a text about this team")]);
+    assert.deepEqual(refused, ["budget: the quote does not stand word for word in that source", "mood: there is no such fact in the strategy", "engineers: the source is not a text about this team", "budget: the source is not a text about this team"]);
     assert.equal(view.stage, "qualified");
     assert.deepEqual(bench.scenario.memory.entries({ prospect: other, kinds: ["finding"] }), []);
+  });
+
+  it("count by their exact words when the agent names the text wrongly", async () => {
+    await bench.found("Fennel Pike");
+    const [size, ...rest] = GOOD_FINDINGS;
+    const { saved, refused } = bench.finds(TEAM, [{ ...size!, source: "null" }, ...rest.map((finding) => ({ ...finding, source: "mail/mail-009" }))]);
+    assert.deepEqual([saved, refused], [["engineers", "specifiable-backlog"], []]);
+    for (const { source } of bench.scenario.memory.entries({ prospect: TEAM, kinds: ["finding"] })) assert.match(source, /^event directory\/alpha\//, "the record names the real text");
   });
 
   it("the same findings again change nothing", async () => {
