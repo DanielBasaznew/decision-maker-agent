@@ -36,6 +36,9 @@ function merge(into: string, others: readonly string[]) {
 export const VARIANTS: Record<string, (data: RegistryData) => void> = {
   "conversation-160k": budget(160_000),
   "conversation-240k": budget(240_000),
+  /** With a shared limit that the sum of all agents fits into, so that no agent can take the tokens of another. */
+  "conversation-240k-shared-600k": (data) => { budget(240_000)(data); data.owner.limits.model.tokens_per_day = 600_000; },
+  "conversation-320k-shared-700k": (data) => { budget(320_000)(data); data.owner.limits.model.tokens_per_day = 700_000; },
   /** A: one agent does everything. */
   "one-agent": merge("lead", ["research", "outreach", "conversation", "pilot"]),
   /**
