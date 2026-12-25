@@ -57,7 +57,7 @@ No reader and no adapter exists yet for the events and tools of the market. So t
 2. Terminal 1: `DMA_OPERATOR_CAPTURE=on npm run operator 2>&1 | tee -ia data/runtime/operator.log`
 3. Terminal 2: `npm run owner -- resume "practice 1, only recorded"`. Otherwise Sim Hours is told that the operator is `stopped`, and it may end the run early.
 4. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"only_records": { "ready": true, "tells_sim_hours": "idle" }`. `ready_to_work` is always `false` here.
-5. Start the practice session on the Sim Hours page.
+5. On the Sim Hours page, run the health check of `decision-maker-agent-relay` (not the harness of Week 2). A run needs a check that passed, and one fails while the operator does not run. Then start **The Market Week practice run** with that agent, not the final run.
 6. Watch `npm run owner -- events`: the kinds of events, their form, and `world_tools`. The tools are asked for up to ten times in about seven minutes, and again after a restart.
 7. At the end: [export](#after-a-market-run), then `Ctrl-C` in terminal 1.
 
