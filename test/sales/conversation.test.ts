@@ -165,11 +165,11 @@ describe("an acceptance", () => {
     assert.deepEqual(bench.sales.accepted(), []);
   });
 
-  it("is confirmed to them only when it is on record, and an answer asks for two open facts at most", async () => {
+  it("is confirmed to them only when it is on record, and an answer asks for three open facts at most", async () => {
     const team = await offered();
-    bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}}"), reply("{{ASK-written-spec}} {{ASK-budget}} {{ASK-engineers}}"), reply("{{ASK-engineers}}"), reply("{{SAY-how-to-accept}}")]);
+    bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}}"), reply("{{ASK-written-spec}} {{ASK-budget}} {{ASK-fits-node}} {{ASK-engineers}}"), reply("{{ASK-engineers}}"), reply("{{SAY-how-to-accept}}")]);
     await bench.writes(team, "We accept the offer. Ask Lena whether she agrees.");
-    for (const why of [/another sentence may change what they mean/, /SAY-accepted confirms an acceptance, and no plain one is on record/, /at most 2 facts/, /told us engineers already/]) assert.match(bench.answers.join("\n"), why);
+    for (const why of [/another sentence may change what they mean/, /SAY-accepted confirms an acceptance, and no plain one is on record/, /at most 3 facts/, /told us engineers already/]) assert.match(bench.answers.join("\n"), why);
     assert.deepEqual([bench.sales.accepted(), bench.sent(team).at(-1)!.text.startsWith("If you want to go ahead, please write that you accept")], [[], true]);
   });
 

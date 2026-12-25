@@ -21,7 +21,7 @@ flowchart TB
 | Whom may we write to first | Code: `whyNoOutreach()`, from `readyForOutreach()`, the contact state and the limits. A team that cannot be judged yet gets one question instead. |
 | What a first message says | The agent chooses; the text comes from [messages.json](../../registries/messages.json), the registries and the quoted finding. It writes no sentence of its own. |
 | What an answer says | The agent, with references to registry passages. Own sentences are read by the [gate](../policy/README.md). |
-| Which question comes next | Facts an offer needs, first those that could rule the product out. An answer asks for at most two, and never for one they have told us. |
+| Which question comes next | Facts an offer needs, first those that could rule the product out. An answer asks for at most three, and never for one they have told us. |
 | Whether they accepted | Code, from their own words. The agent only points at the sentence. |
 | Which terms they accepted | The offer they had received before that message, at its recorded price |
 

@@ -21,8 +21,8 @@ const sender = ({ session, event }: ToolScope): string | null => {
   return message.person;
 };
 
-/** An answer is no questionnaire: what is known is not asked, and two facts at most. */
-const MOST_QUESTIONS = 2;
+/** An answer is no questionnaire: what is known is not asked, and three facts at most. One at a time, a pilot that needs eight would never be ordered. */
+const MOST_QUESTIONS = 3;
 function askSelectively(draft: string, session: ToolScope["session"]): void {
   const asked = [...new Set([...draft.matchAll(/\{\{\s*ASK-([a-z0-9-]+)\s*\}\}/gi)].map(([, id]) => id!.toLowerCase()))];
   if (asked.length > MOST_QUESTIONS) throw new WordingError(`ask for at most ${MOST_QUESTIONS} facts in one answer, first for one that could rule the product out`);
