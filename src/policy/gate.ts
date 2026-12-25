@@ -8,6 +8,7 @@ import type { RunState } from "../store/queue.ts";
 import type { Store } from "../store/store.ts";
 import { newWording, openPilots, Facts, type Act } from "./conditions.ts";
 import { checkPolicy, evaluate, type PolicyDecision } from "./decision.ts";
+import { judgeMarket } from "./market.ts";
 import { wordingHash } from "./text.ts";
 
 export const capacityKey = (product: string): string => `capacity:${product}`;
@@ -71,6 +72,12 @@ export class PolicyGate implements ToolGate {
     }
     const basis = JSON.parse(row.basis_json ?? "null") as ActBasis | null;
     if (!basis) throw new NotAuthorizedError("nobody is on record as having proposed this act");
+    if (row.kind === "market") {
+      const judged = judgeMarket(this.#store, registry, row);
+      if (judged.outcome !== "allow") throw new NotAuthorizedError(reasons(judged));
+      this.#store.agentRuns.addStep(row.run_id, "authorized", { action: row.action_id, tool: basis.tool, approval: null, policy: inTrace(judged), notify: judged.notify });
+      return;
+    }
     const act: Act = { id: row.action_id, kind: row.kind, runId: row.run_id, scope: row.scope === "owner" ? null : row.scope, service: row.service, payload: JSON.parse(row.payload_json), basis };
     const decision = evaluate(this.#store, registry, act, this.#sandbox);
     if (decision.outcome === "deny") throw new NotAuthorizedError(reasons(decision));

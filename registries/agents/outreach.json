@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -25,6 +25,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 16: corrections of the owner reach every agent. No tool, tier, budget or memory access changed."
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "Step 19: may act in the market of a Sim Hours session through its tools (DEC-22). No budget, rule or memory access changed."
     }
   ],
   "id": "outreach",
@@ -68,6 +74,10 @@
     },
     {
       "tool": "send_message",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "market_send_outreach",
       "tier": "act_and_notify"
     }
   ],

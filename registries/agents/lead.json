@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -49,6 +49,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 18: a forecast rests on everything that is under way. In the market run of Step 17 it counted only the teams that were ready on the day of planning, and was far too low. No tool, tier, budget or memory access changed."
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "Step 19: may act in the market of a Sim Hours session through its tools (DEC-22). No budget, rule or memory access changed."
     }
   ],
   "id": "lead",
@@ -94,6 +100,10 @@
     },
     {
       "tool": "ask_owner",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "market_set_policy",
       "tier": "act_and_notify"
     }
   ],

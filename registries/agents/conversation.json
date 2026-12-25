@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -91,6 +91,12 @@
       "date": "2026-12-25",
       "by": "daniel-basaznew",
       "reason": "Readiness check with the real model: it repeated the price in up to four answers in a row, and each waited for the owner; and it left a no of the customer unrecorded. No tool, tier, budget or memory access changed."
+    },
+    {
+      "version": "1.15.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "Step 19: may act in the market of a Sim Hours session through its tools (DEC-22). No budget, rule or memory access changed."
     }
   ],
   "id": "conversation",
@@ -162,6 +168,18 @@
     {
       "tool": "refer_to_owner",
       "tier": "act_and_notify"
+    },
+    {
+      "tool": "market_send_reply",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "market_book_call",
+      "tier": "act_and_notify"
+    },
+    {
+      "tool": "market_record",
+      "tier": "act"
     }
   ],
   "policies": [

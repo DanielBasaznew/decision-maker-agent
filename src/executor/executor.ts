@@ -59,7 +59,7 @@ export class AgentExecutor {
       const available = run.tools().map((tool) => tool.id);
       run.trace(first ? "started" : "resumed", {
         agent: agent.id, trigger: task.trigger, event: `${context.event.source}/${context.event.eventId}`, prospect: task.prospect,
-        versions, tools: available, tools_not_built: agent.tools.map((entry) => entry.tool).filter((tool) => !available.includes(tool)),
+        versions, tools: available, tools_not_built: agent.tools.map((entry) => entry.tool).filter((tool) => !available.includes(tool) && !session.registry.catalog.tools.some(({ id, session_market }) => id === tool && session_market)),
       });
       if (!agentRuns.isIntact(runId)) {
         agentRuns.discardGraph(runId);

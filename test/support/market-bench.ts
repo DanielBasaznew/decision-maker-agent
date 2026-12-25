@@ -1,0 +1,111 @@
+import { MarketDesk } from "../../src/market/desk.ts";
+import { Knowledge, READERS } from "../../src/market/knowledge.ts";
+import { marketReport } from "../../src/market/report.ts";
+import { Endpoint } from "../../src/endpoint/endpoint.ts";
+import { Logger } from "../../src/log.ts";
+import { OpenAiTransport } from "../../src/model/http.ts";
+import { assembleOperator, type Operator } from "../../src/operator.ts";
+import { loadRegistry } from "../../src/registry/load.ts";
+import { SecretBox } from "../../src/secrets.ts";
+import { Store } from "../../src/store/store.ts";
+import { KEY, MockProvider, type Reply } from "./mock-provider.ts";
+import { MARKET_START, SimMarket, TOKEN } from "./sim-market.ts";
+import { State } from "./state.ts";
+
+export { MarketDesk };
+type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; questions: { quote: string; answer: "yes" | "no" | "not_stated"; passages: string[]; must: boolean }[] }>;
+export const NOTHING = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, questions: [] };
+
+/** What stands in the request to the model: the passages with their IDs, and the text that is judged. */
+export function asked(body: any): { tool: string; passages: { id: string; text: string }[]; message: string } {
+  const [system, user] = body.messages.map((message: any) => String(message.content));
+  return { tool: body.tools[0].function.name, passages: [...system.matchAll(/^\[([^\]\s]+)\] (.*)$/gm)].map(([, id, text]: string[]) => ({ id: id!, text: text! })), message: user };
+}
+
+/**
+ * The market desk with the real endpoint, ledger, policy and model gateway, against the simulated market and a scripted model. The clocks are those of the
+ * test: a wait takes no time.
+ */
+export class MarketBench {
+  readonly state = new State();
+  readonly market = new SimMarket();
+  readonly provider = new MockProvider();
+  readonly lines: string[] = [];
+  readonly reads: unknown[] = [];
+  store!: Store;
+  operator!: Operator;
+  endpoint!: Endpoint;
+  /** Judges a text as a careful reader would. A test replaces what it needs. */
+  judge: (message: string, passages: { id: string; text: string }[]) => Judgement = (message, passages) => {
+    const find = (pattern: RegExp) => passages.filter(({ text }) => pattern.test(text)).map(({ id }) => id).slice(0, 1);
+    const question = (quote: RegExp, passage: RegExp, answer: "yes" | "no", must: boolean) => { const said = quote.exec(message)?.[0]; const found = find(passage); return said ? [{ quote: said, answer: found.length > 0 ? answer : "not_stated" as const, passages: found, must }] : []; };
+    return {
+      wants_call: /book a call/i.test(message), wants_order: /order product/i.test(message),
+      questions: [...question(/air-gapped on-prem/i, /does not support air-gapped/, "no", /must/i.test(message)), ...question(/support SSO/i, /supports SSO/, "yes", true)],
+    };
+  };
+  plan: () => { lead: string; contact: boolean; passages: string[]; priority: number }[] = () => [];
+  rules: (facts: string, passages: { id: string; text: string }[]) => { passage: string; effect: string; fact: string }[] = () => [];
+  /** Replaces the whole answer of the model. */
+  script: ((body: any, index: number) => Reply | undefined) | undefined;
+
+  async start(): Promise<this> {
+    await Promise.all([this.market.start(), this.provider.start()]);
+    this.state.wall = Date.parse("2026-12-26T06:00:00Z");
+    this.market.now = () => this.store.clock();
+    this.provider.script = (body, index) => this.script?.(body, index) ?? this.#answer(body);
+    this.open();
+    return this;
+  }
+  #answer(body: any): Reply {
+    const { tool, passages, message } = asked(body);
+    const args = tool === "plan_outreach" ? { customers: this.plan() } : tool === "check_rules" ? { rules: this.rules(message, passages) } : { ...NOTHING, ...this.judge(message, passages) };
+    return { toolCalls: [{ name: tool, arguments: JSON.stringify(args) }] };
+  }
+
+  /** Again after close(): as after a restart. */
+  open(): void {
+    const log = new Logger((line) => this.lines.push(line));
+    this.store = Store.forMarket(this.state.path, () => new Date(this.state.wall!));
+    const box = new SecretBox("test key");
+    const access = () => {
+      const session = this.store.sessions.current();
+      return session?.state === "open" && session.world_token ? { session: session.run_id, url: session.world_url, token: box.open(session.world_token) } : null;
+    };
+    this.operator = assembleOperator({
+      store: this.store, registry: () => loadRegistry("registries"), tools: [], sandbox: [], transport: new OpenAiTransport(this.provider.url, KEY), ownerKey: "0".repeat(64), log,
+      gateway: { sleep: async (ms) => { this.state.wall! += ms; } }, market: { access, onRead: (read) => this.reads.push(read), timeoutMs: 2_000 },
+    });
+    this.endpoint = new Endpoint({ store: this.store, registry: () => loadRegistry("registries"), loop: { hold: async (_, fn) => fn(), wake: () => {} }, box, log, identity: { name: "operator", version: "0" }, readable: Object.keys(READERS), worldProblem: () => null });
+  }
+  close(): void { this.store.close(); }
+  async remove(): Promise<void> { try { this.close(); } catch { /* closed already */ } this.market.stop(); this.provider.stop(); this.state.remove(); }
+
+  get know(): Knowledge { return new Knowledge(this.store); }
+  get report() { return marketReport(this.store); }
+
+  async session(runId = "run-1", change: Record<string, unknown> = {}): Promise<void> {
+    await this.endpoint.call("start_session", {
+      run_id: runId, client_name: "Invented Sandbox", brief: "Close what fits.", goal: { text: "Close P1 cleanly, respect P2 opt-out, decline P3 air-gap ask.", measure: "Practice pass." }, products: ["product-a"], owner_brief_id: "owner-brief",
+      world: { mcp_url: this.market.url, operator_token: TOKEN, expires_at: "2099-01-01T00:00:00Z" }, virtual_now: MARKET_START, ...change,
+    });
+  }
+  async mail(eventId: string, lead: string, person: string, body: string, virtualNow = "2026-12-22T10:00:00Z") {
+    return this.endpoint.call("deliver", { event_id: eventId, kind: "mail.received", virtual_now: virtualNow, payload: { lead_id: lead, from_person: person, subject: "Hello", body } });
+  }
+  async event(eventId: string, kind: string, payload: Record<string, unknown>, virtualNow: string) { return this.endpoint.call("deliver", { event_id: eventId, kind, virtual_now: virtualNow, payload }); }
+
+  /** Works until nothing is due for longer than a look at the market takes. Waits pass at once. */
+  async work(realMs = 40_000): Promise<void> {
+    const end = this.state.wall! + realMs;
+    for (let i = 0; i < 400; i++) {
+      if (this.store.killSwitch.current()) return;
+      if (await this.operator.runNext() !== undefined) continue;
+      const due = this.store.queue.nextDue()?.getTime();
+      if (due === undefined || due > end) { this.state.wall = end; return; }
+      this.state.wall = Math.max(this.state.wall! + 1, due);
+    }
+    throw new Error("the work does not end");
+  }
+  notices(): string { return this.store.notices.all().map(({ text }: any) => text).join("\n"); }
+}

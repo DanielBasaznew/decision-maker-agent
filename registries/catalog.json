@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.13.0",
+  "version": "1.14.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -91,6 +91,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 18: the evaluations that agents name exist in evals/cases/. No tool, source or limit changed."
+    },
+    {
+      "version": "1.14.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "Step 19: the ten tools with which agents act in the market of a Sim Hours session (DEC-22). No other tool, source or limit changed."
     }
   ],
   "repositories": [
@@ -284,6 +290,86 @@
       "transactional": true,
       "status": "implemented",
       "step": 15
+    },
+    {
+      "id": "market_ask_person",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_ask_agreement",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_send_outreach",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_send_reply",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_book_call",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_record",
+      "kind": "internal",
+      "minimum_tier": "act",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_set_policy",
+      "kind": "internal",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_quote",
+      "kind": "prospect_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_request_approval",
+      "kind": "owner_contact",
+      "minimum_tier": "act_and_notify",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
+    },
+    {
+      "id": "market_submit_order",
+      "kind": "pilot_order",
+      "minimum_tier": "await_approval",
+      "status": "implemented",
+      "step": 19,
+      "session_market": true
     }
   ],
   "conditions": [

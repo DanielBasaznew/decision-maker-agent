@@ -42,6 +42,7 @@ The contract names four results of `deliver` and does not define them. We use th
 ## What is kept safe
 
 - **Stored before acknowledged.** The relay does not offer an acknowledged message again, so after a restart we go on with what has no answer, and send answers that did not arrive.
+- **Repeated events.** Sim Hours sends some events twice, the second time at a later `virtual_now`. The first answer is returned, no work is repeated, and business time goes on.
 - **Late calls.** A `start_session` after its deadline is refused, because it could end the session that replaced it. A late event is stored, and a late stop always counts.
 - **Sessions share nothing.** Before a new one starts, the database is copied to `sessions/` in the state folder and the business tables are emptied. The kill switch, the owner's commands and the count of requests to the model provider stay.
 - **Stopped stays stopped.** After `stop` the owner has to resume. Even then the stopped session does not go on; only a new one starts work.
@@ -53,23 +54,15 @@ The contract names four results of `deliver` and does not define them. We use th
 
 `npm run owner -- status`, `requests`, `notices`, `approve`, `reject`, `stop`, `resume`, `weekly` and more ([runbook](../../RUNBOOK.md)); without a command it lists them. It signs with `owner.key` in the state folder, which is made on first use and which only your user can read. **Whoever can read that file is the owner.** No agent, tool or event gets it. It works while the operator runs.
 
-## Where the real market will fit
+## Where the market fits
 
-| Boundary | Now | Later |
-| --- | --- | --- |
-| [`EventReader`](../jobs/market.ts): payload of one kind of event to a prospect's message | None in the program. The tests use an invented form. An event that nobody can read is stored, its form (never its content) is logged, and the owner is told once. | One for each kind, once real payloads have been seen. `RunQueue.resume("reader:<kind>")` then releases the stored events. |
-| [`Services`](../services/local.ts): mail, calendar, approvals | Local services with their own records | A [`WorldService`](../world/client.ts) with one `WorldToolBinding` for each tool, which states only what that tool guarantees |
-| Pipeline | Our own database | The same, plus an adapter if the market keeps one |
-| Models | The gateway's transport, only with `DMA_OPERATOR_MODEL=on` and the owner's approval | The same |
-
-A call invitation will be a message through the calendar service, so every rule about messages covers it and the ledger needs no new kind for it.
+With `DMA_OPERATOR_MARKET=on` the [market desk](../market/README.md) reads the events and works with the tools of the session's world. With the switch off, events are stored, their form (never their content) is logged, and the owner is told once.
 
 When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them. It asks up to ten times, because the token may not work at once. With `DMA_OPERATOR_CAPTURE=on` the program also keeps every call and begins no work at all ([runbook](../../RUNBOOK.md#first-practice-session-only-record)).
 
 ## Limits
 
-- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). No agent has worked in one yet.
-- A repeated event with a later `virtual_now` gets its first answer and does not move business time. The next new event does.
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). The market desk has worked only in a simulated market.
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

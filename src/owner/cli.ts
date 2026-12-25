@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { loadConfig } from "../config.ts";
 import { Logger } from "../log.ts";
 import { health } from "../ops/health.ts";
+import { marketReport } from "../market/report.ts";
 import { activity, events, jobs, usage } from "../ops/observe.ts";
 import { openOperator } from "../program.ts";
 import { installOfflineGuard } from "../safety/offline-guard.ts";
@@ -27,6 +28,7 @@ const HELP = `npm run owner -- <command>
   activity [count]                     the newest steps of the agents
   usage [day]                          tokens and requests against each limit, and failures of the model
   events                               what Sim Hours has sent, the form of what cannot be read yet, and the tools of its world
+  market                               the market of the session: prices, each customer, approvals, orders, unclear acts
   schedule                             what starts by itself and when, and what waits for a limit
   corrections                          what you want the agents to do differently
   correct <agent>|all <topic> <text>   tells an agent how to work from now on; the same topic again replaces it
@@ -85,6 +87,7 @@ async function run([command, ...rest]: string[]): Promise<void> {
     else if (command === "activity") console.log(activity(store, first === "" ? 20 : Math.min(1_000, Math.max(1, Math.floor(Number(first)) || 20))).join("\n") || "no agent has worked yet");
     else if (command === "usage") show(usage(store, registry(), first || undefined));
     else if (command === "events") show(events(store, config.stateDir));
+    else if (command === "market") show(marketReport(store));
     else if (command === "status") show(desk.status());
     else if (command === "requests") show(desk.requests());
     else if (command === "notices") show({ reported: desk.reported(), acts: desk.notices() });

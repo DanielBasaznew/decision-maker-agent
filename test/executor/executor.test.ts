@@ -36,7 +36,7 @@ describe("one executor for all five agents", () => {
       const agent = registry.agent(id);
       const system = systemOf(body(i));
       assert.ok(system.includes(agent.instructions[0]!) && system.includes(`Task of the ${id}`));
-      assert.deepEqual(offered(body(i)), [...agent.tools.map(({ tool }) => tool).filter((tool) => !NOT_MOCKED.includes(tool)), "finish"]);
+      assert.deepEqual(offered(body(i)), [...agent.tools.map(({ tool }) => tool).filter((tool) => !NOT_MOCKED.includes(tool) && !tool.startsWith("market_")), "finish"]);
       assert.equal(body(i).max_tokens, agent.model.max_output_tokens);
       assert.equal(body(i).reasoning_effort, agent.model.reasoning_effort ?? registry.models.models[0]!.reasoning_effort);
       assert.deepEqual([bench.record(runs[i]!).agent_id, bench.result(runs[i]!).status], [id, "done"]);

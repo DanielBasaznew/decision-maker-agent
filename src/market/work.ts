@@ -1,0 +1,166 @@
+import { ActionFailedError, ActionUncertainError, type ActionRunner } from "../actions/runner.ts";
+import { NotAuthorizedError, StoppedError, TimedWaitError, WaitError } from "../errors.ts";
+import type { RunContext } from "../jobs/worker.ts";
+import type { Logger } from "../log.ts";
+import type { ModelGateway } from "../model/gateway.ts";
+import { agentWith, catalogTool, type About } from "../policy/market.ts";
+import type { Registry } from "../registry/load.ts";
+import { actionId } from "../store/actions.ts";
+import type { Store } from "../store/store.ts";
+import type { WorldAccess } from "../world/client.ts";
+import { READ_ONLY_TOOLS } from "../world/read-only.ts";
+import { FormError } from "./forms.ts";
+import { Judge } from "./judge.ts";
+import { Knowledge } from "./knowledge.ts";
+import { marketService, serviceName, withMarket, type MarketPayload } from "./wire.ts";
+
+export interface MarketParts {
+  store: Store;
+  registry: () => Registry;
+  actions: ActionRunner;
+  gateway: (registry: Registry) => ModelGateway;
+  log: Logger;
+  /** The world of the current session, or null when it is over or its token cannot be used. */
+  access: () => (WorldAccess & { session: string }) | null;
+  /** Told about each answer to a tool that only reads, for the evidence of the session. */
+  onRead?: (read: { tool: string; arguments: Record<string, unknown>; answer: unknown }) => void;
+  timeoutMs?: number;
+}
+
+/** The market said no to this one act. It did not happen, and nobody sends it again as it is. */
+export class Refused extends Error {}
+/** The market is down for a while. */
+class Outage extends Error {}
+const AGAIN_MS = 5_000;
+const EVIDENCE = 8;
+
+/** What one run of the market can do: read, act through the ledger, and ask a model. A run that starts again finds what it has done and goes on after it. */
+export class Work {
+  readonly store: Store;
+  readonly registry: Registry;
+  readonly know: Knowledge;
+  readonly log: Logger;
+  readonly #parts: MarketParts;
+  readonly #context: RunContext;
+  readonly #judge: Judge;
+
+  /** tool: the tool of the catalog whose holder does this work. */
+  constructor(parts: MarketParts, context: RunContext, tool: string, lead: string | null) {
+    this.#parts = parts;
+    this.#context = context;
+    this.store = parts.store;
+    this.registry = parts.registry();
+    this.know = new Knowledge(parts.store);
+    this.log = parts.log.child({ run_id: context.runId });
+    const agent = agentWith(this.registry, tool);
+    this.fenced(() => { const { first } = this.store.agentRuns.start(context.runId, agent, lead); this.store.agentRuns.addStep(context.runId, first ? "started" : "resumed", { agent, trigger: context.event.kind, versions: this.registry.versions, prospect: lead, event: `${context.event.source}/${context.event.eventId}`, market: true }); });
+    this.#judge = new Judge(parts.gateway(this.registry), this.registry, this.know, this.store.clock().toISOString().slice(0, 10), (count) => this.tell("passages", "market", `${count} sentences of the owner's pages do not fit into a request to the model and were left out of it.`));
+  }
+
+  fenced<T>(write: () => T): T { return this.store.queue.fenced(this.#context.lease, write); }
+  put(key: string, value: unknown, source: string): void { this.fenced(() => this.know.put(key, value, source)); }
+  tell(name: string, topic: string, text: string, lead: string | null = null): void { this.fenced(() => this.store.notices.tell(`market:${name}`, topic, text, ...(lead ? [lead] as const : []))); }
+  assertRunning(): void { this.#context.signal.throwIfAborted(); }
+  get lastAttempt(): boolean { return this.#context.lastAttempt; }
+  get runId(): string { return this.#context.runId; }
+
+  /** Several reads over one connection. Only tools that change nothing. */
+  async reading<T>(work: (read: (tool: string, args?: Record<string, unknown>) => Promise<unknown>) => Promise<T>): Promise<T> {
+    const world = this.#world();
+    return withMarket(world, { timeoutMs: this.#parts.timeoutMs ?? 20_000, signal: this.#context.signal }, (call) => work(async (tool, args = {}) => {
+      if (!READ_ONLY_TOOLS.has(tool)) throw new Error(`${tool} is not a tool that only reads`);
+      this.#context.signal.throwIfAborted();
+      const answer = await call(tool, args);
+      this.#parts.onRead?.({ tool, arguments: args, answer });
+      if (answer.ok) return answer.data;
+      if (/unavailable|outage|time_?out|temporar|busy|rate_limit|too_many/i.test(answer.code)) throw new Outage(`${tool}: ${answer.code}`);
+      throw new Refused(`${tool}: ${answer.code}: ${answer.message}`.slice(0, 300));
+    }));
+  }
+
+  /** One read. While the service is down, the run waits. */
+  async read<T>(tool: string, args: Record<string, unknown>, form: (data: unknown) => T): Promise<T> {
+    try {
+      return form(await this.reading((read) => read(tool, args)));
+    } catch (error) {
+      if (error instanceof Refused || error instanceof FormError) throw error;
+      this.#context.signal.throwIfAborted();
+      throw this.wait(`market:${tool}`, error instanceof Outage ? error.message : `${tool} gave no answer`);
+    }
+  }
+
+  /**
+   * One act. step names it within what the run is about, so the same step of a run that starts again is the same act. It throws Refused when the market
+   * said no, NotAuthorizedError when a rule forbids it, and waits when the result is open. undefined: nobody can find out what became of it, and it is not repeated.
+   */
+  async act(step: string, tool: string, args: Record<string, unknown>, about: Partial<About> & { as: About["as"] }, evidence: string[] = [], origin?: string): Promise<{ id: string; result: unknown } | undefined> {
+    const { event, runId, lease, signal } = this.#context;
+    const full: About = { lead: null, person: null, product: null, mail: null, ...about };
+    const listed = catalogTool(tool, full);
+    const agent = agentWith(this.registry, listed);
+    const key = `${origin ?? `${event.source}/${event.eventId}`} ${step}`;
+    const scope = full.lead ?? "owner";
+    const world = this.#world();
+    const payload = { session: world.session, tool, arguments: args, about: full as unknown as Record<string, unknown> } satisfies MarketPayload;
+    const trace = (status: string, action: string | null, reason?: string) => this.fenced(() => this.store.agentRuns.addStep(runId, "tool", { tool, status, does: "act", agent, action, occasion: key, evidence: evidence.slice(0, EVIDENCE), ...(reason ? { reason } : {}) }));
+    const known = this.store.actions.get(actionId("market", scope, key));
+    // It happened with the content it had then. A price or a reason that has changed since does not make it another act.
+    if (known?.state === "succeeded") return { id: known.action_id, result: JSON.parse(known.result_json ?? "null") as unknown };
+    if (known?.state === "failed") throw new Refused(known.last_error ?? "refused");
+    if (known?.state === "needs_owner") return undefined;
+    try {
+      const done = await this.#parts.actions.perform(runId, lease, {
+        kind: "market", scope, key, service: serviceName(tool), payload, registryVersions: this.registry.versions,
+        basis: { agent, tool: listed ?? tool, occasion: { source: event.source, eventId: event.eventId }, product: full.product, evidence },
+      }, marketService(tool, this.#parts.access, this.#parts.timeoutMs ?? 45_000), signal);
+      trace("done", done.actionId);
+      return { id: done.actionId, result: done.result };
+    } catch (error) {
+      if (error instanceof ActionFailedError) { trace("failed", null, error.message.slice(0, 300)); throw new Refused(error.message); }
+      if (error instanceof NotAuthorizedError) { trace("refused", null, error.message.slice(0, 300)); throw error; }
+      if (error instanceof ActionUncertainError) throw this.wait(`market:${tool}`, error.message);
+      if (error instanceof WaitError) {
+        trace("failed", null, "the result is unknown, and it is not repeated");
+        this.tell(`unclear:${key}`, "market", `${tool} for ${scope} got no clear answer, and it is not repeated.`, full.lead);
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
+  /** Another message of the same customer has led to a request that is still being worked on, for example while the owner decides. */
+  isUnderWay({ lead, eventId }: { lead: string; eventId: string }): boolean {
+    const open = this.store.db.all<{ event_id: string }>("SELECT e.event_id FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.state = 'waiting' AND r.run_id <> ? AND r.workflow IN ('market', 'market_mail')", this.runId).map(({ event_id }) => event_id);
+    return this.know.mails.some((mail) => mail.lead === lead && mail.eventId !== eventId && open.includes(mail.eventId)) && this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_create_quote'", lead) !== undefined;
+  }
+
+  /** The ledger's ID of a step of this run. */
+  idOf(scope: string, step: string): string { return actionId("market", scope, `${this.#context.event.source}/${this.#context.event.eventId} ${step}`); }
+
+  /** The judgement of a model, kept so that a run that starts again does not ask twice. undefined: no model answered. */
+  async judged<T>(step: string, ask: (judge: Judge) => Promise<T>): Promise<T | undefined> {
+    const { event, runId, signal } = this.#context;
+    const key = `judged:${event.source}/${event.eventId} ${step}`;
+    const known = this.know.get<{ value: T }>(key);
+    if (known) return known.value;
+    try {
+      const value = await ask(this.#judge);
+      this.fenced(() => { this.know.put(key, { value }, "model"); this.store.agentRuns.addStep(runId, "model", { ...this.#judge.last, purpose: step, turn: 1 }); });
+      return value;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (error instanceof StoppedError) throw error;
+      this.log.warn("no judgement of a model; fixed patterns decide", { step, error });
+      this.tell("model", "market", "A model did not answer in time, so fixed patterns read a message of a customer. Open questions go to the owner.");
+      return undefined;
+    }
+  }
+
+  wait(what: string, why: string, ms = AGAIN_MS): TimedWaitError { return new TimedWaitError(what, why.slice(0, 300), new Date(this.store.wall().getTime() + ms)); }
+
+  #world(): WorldAccess & { session: string } {
+    const world = this.#parts.access();
+    if (!world) throw new Refused("no session with a usable world is open");
+    return world;
+  }
+}

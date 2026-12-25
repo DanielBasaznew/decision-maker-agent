@@ -1,0 +1,69 @@
+import { NotAppliedError, type ExternalService, type ServiceRequest } from "../actions/service.ts";
+import type { Receipt } from "../store/actions.ts";
+import { errorMessage } from "../util.ts";
+import { withWorld, type WorldAccess } from "../world/client.ts";
+
+/** What a tool of the market said. The form {ok, data, error, grade} was seen on 2026-12-25; an answer without it is taken as plain data. */
+export type Answer = { ok: true; data: unknown } | { ok: false; code: string; message: string };
+export type Call = (tool: string, args: Record<string, unknown>) => Promise<Answer>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const parsed = (text: string): unknown => { try { return JSON.parse(text) as unknown; } catch { return undefined; } };
+
+export function readAnswer(result: { isError?: unknown; structuredContent?: unknown; content?: unknown }): Answer {
+  const text = (Array.isArray(result.content) ? result.content : []).map((part: { text?: unknown }) => (typeof part.text === "string" ? part.text : "")).join("\n");
+  const body = isRecord(result.structuredContent) ? result.structuredContent : parsed(text);
+  if (isRecord(body) && typeof body["ok"] === "boolean") {
+    if (body["ok"] && result.isError !== true) return { ok: true, data: body["data"] ?? null };
+    const error = isRecord(body["error"]) ? body["error"] : {};
+    return { ok: false, code: String(error["code"] ?? "error"), message: String(error["message"] ?? "").slice(0, 400) };
+  }
+  if (result.isError === true) return { ok: false, code: "error", message: text.slice(0, 400) };
+  return { ok: true, data: body ?? text };
+}
+
+/** Several calls over one connection. */
+export async function withMarket<T>(access: WorldAccess, { timeoutMs, signal }: { timeoutMs: number; signal: AbortSignal }, work: (call: Call) => Promise<T>, connected?: () => void): Promise<T> {
+  return withWorld(access, { timeoutMs, signal }, (client) => work(async (tool, args) =>
+    readAnswer(await client.callTool({ name: tool, arguments: args }, undefined, { timeout: timeoutMs, signal }) as Parameters<typeof readAnswer>[0])), connected);
+}
+
+/** The service is down for a while. Everything else in an answer with ok: false is a refusal: the market says itself that it did not do it. */
+const OUTAGE = /unavailable|outage|time_?out|temporar|busy|rate_limit|too_many|internal/i;
+const AGAIN_MS = 8_000;
+
+export interface MarketPayload { session: string; tool: string; arguments: Record<string, unknown>; about: Record<string, unknown> }
+/** The only tool of the market that acts and takes no idempotency key. */
+export const WITHOUT_KEY: ReadonlySet<string> = new Set(["ask_person"]);
+export const serviceName = (tool: string): string => `market:${tool}`;
+
+/** One tool of the market behind the action ledger. A repeated key is safe where the tool's own schema says so, and nowhere else. */
+export function marketService(tool: string, access: () => (WorldAccess & { session: string }) | null, timeoutMs = 45_000): ExternalService {
+  const keyed = !WITHOUT_KEY.has(tool);
+  return {
+    name: serviceName(tool), ...(keyed ? { idempotency: { windowMs: null } } : {}),
+    async send({ idempotencyKey, payload, signal }: ServiceRequest): Promise<Receipt> {
+      const { session, tool: named, arguments: args } = payload as MarketPayload;
+      const world = access();
+      if (!world || world.session !== session) throw new NotAppliedError("the session of this act is over", { retryable: false });
+      if (named !== tool) throw new NotAppliedError("the act names another tool", { retryable: false });
+      let connected = false;
+      try {
+        const answer = await withMarket(world, { timeoutMs, signal }, (call) => call(tool, keyed ? { ...args, idempotency_key: idempotencyKey } : args), () => { connected = true; });
+        if (answer.ok) return { externalId: idIn(answer.data), result: answer.data };
+        const said = `${answer.code}: ${answer.message}`;
+        if (OUTAGE.test(answer.code)) throw new NotAppliedError(said, { retryable: true, retryAfterMs: AGAIN_MS });
+        throw new NotAppliedError(said, { retryable: false });
+      } catch (error) {
+        if (error instanceof NotAppliedError || connected) throw error;
+        throw new NotAppliedError(`the market cannot be reached: ${errorMessage(error).replaceAll(world.token, "[token]").slice(0, 300)}`, { retryable: true, retryAfterMs: AGAIN_MS });
+      }
+    },
+  };
+}
+
+function idIn(data: unknown): string | undefined {
+  if (!isRecord(data)) return undefined;
+  const found = Object.entries(data).find(([key, value]) => /(^|_)id$/.test(key) && typeof value === "string");
+  return found ? String(found[1]).slice(0, 200) : undefined;
+}

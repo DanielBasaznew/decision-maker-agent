@@ -4,6 +4,8 @@ import type { Channels } from "./delivery/channel.ts";
 import { DeliveryTracking } from "./delivery/tracking.ts";
 import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
 import { Toolbox, type AgentTool } from "./executor/tools.ts";
+import { MarketDesk } from "./market/desk.ts";
+import type { MarketParts } from "./market/work.ts";
 import { MARKET_WORKFLOW, marketWorkflow, MESSAGE_WORKFLOW, messageWorkflow, type EventReader } from "./jobs/market.ts";
 import { Worker } from "./jobs/worker.ts";
 import type { Logger } from "./log.ts";
@@ -41,6 +43,8 @@ export interface OperatorParts {
   sendTimeoutMs?: number;
   /** false: nothing is started by the time, the goal or a changed record. For tests and demonstrations of something else. */
   schedule?: boolean;
+  /** Works in the market of a Sim Hours session (src/market/). It replaces readers and the schedule of our own business. Default: none. */
+  market?: Pick<MarketParts, "access" | "onRead" | "timeoutMs">;
   /** Told after the end of a week of the cycle is stored, for example to keep a snapshot. A failure of it is logged and changes nothing. */
   onWeekOver?: (week: number) => void;
 }
@@ -55,22 +59,25 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, schedule = true, onWeekOver }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, market, schedule = !market, onWeekOver }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
+  const gatewayOf = (current: Registry) => new ModelGateway({ registry: current, store, transport, log }, gateway);
   const executor = new AgentExecutor({
     store, registry, gate, actions, log, tools: new Toolbox(tools), onFinished: afterRun(store, registry),
-    gateway: (current) => new ModelGateway({ registry: current, store, transport, log }, gateway),
+    gateway: gatewayOf,
   });
   const tracking = new DeliveryTracking({ store, registry, channels, actions });
   const scheduler = new Scheduler({ store, registry, onWeekOver: (week) => {
     try { onWeekOver?.(week); } catch (error) { log.error("what follows the end of a week failed", { week, error }); }
   } });
+  const marketDesk = market && new MarketDesk({ store, registry, actions, gateway: gatewayOf, log, ...market });
   const worker = new Worker({ store, log, workflows: {
     ...tracking.workflows, ...scheduler.workflows,
     [AGENT_WORKFLOW]: executor.workflow, [MARKET_WORKFLOW]: marketWorkflow(store, readers), [MESSAGE_WORKFLOW]: messageWorkflow(store, registry),
     [LISTING_WORKFLOW]: listingWorkflow(store, registry), [OWNER_ANSWER_WORKFLOW]: ownerAnswerWorkflow(store, registry), [FOLLOW_UP_WORKFLOW]: followUpWorkflow(store, registry),
+    ...marketDesk?.workflows,
   }, ...options });
   /** What new work can follow from. While it is the same, there is nothing to look for, so an idle operator only reads this. */
   const state = () => [store.db.version(), store.clock().getTime(), Math.floor(store.wall().getTime() / LOOK_AGAIN_MS)].join();
@@ -82,9 +89,10 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
     tracking.sync();
     try {
       if (schedule) scheduler.sync();
+      marketDesk?.sync();
     } catch (error) {
       // It is one transaction, so nothing of it was kept. Work that is queued already must not wait for it.
-      log.error("the scheduler failed; queued work goes on", { error });
+      log.error("the search for new work failed; queued work goes on", { error });
     }
     looked = { state: state(), registry: current };
   };

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { exportTrace } from "../executor/trace.ts";
+import { marketReport, marketTalk } from "../market/report.ts";
 import { renderMemory } from "../memory/files.ts";
 import { Memory } from "../memory/memory.ts";
 import type { Registry } from "../registry/load.ts";
@@ -58,10 +59,12 @@ export async function exportEvidence({ stateDir, database = join(stateDir, "oper
           return { at: last_dispatched_at!, team: scope, from: "operator", person: person ?? null, tool: (JSON.parse(basis_json ?? "null") as ActBasis | null)?.tool ?? null, action: action_id, text };
         }),
         ...memory.prospects().flatMap((team) => memory.thread(team).filter(({ direction }) => direction === "received").map((turn) => ({ at: turn.at, team, from: "prospect", person: turn.person, text: turn.text }))),
+        ...marketTalk(store),
       ].sort((a, b) => a.at.localeCompare(b.at)));
       lines("events.jsonl", db.all<{ event_id: string; kind: string; received_at: string; duplicate_count: number; payload_json: string }>("SELECT event_id, kind, received_at, duplicate_count, payload_json FROM inbound_events WHERE source = 'simhours' ORDER BY id").map(({ payload_json, ...row }) => ({ ...row, payload: (JSON.parse(payload_json) as { payload: unknown }).payload })));
       json("event-forms.json", events(store, stateDir));
       json("acts.json", db.all<Record<string, unknown>>("SELECT action_id, kind, scope, state, attempts, external_id, last_error, first_dispatched_at, last_dispatched_at FROM action_ledger ORDER BY rowid"));
+      json("market.json", marketReport(store));
       json("owner.json", {
         approvals: db.all("SELECT approval_id, action_id, state, requested_at, expires_at, decided_at, decided_by, note FROM approvals ORDER BY rowid"),
         commands: db.all("SELECT command_id, name, result, note, at FROM owner_commands ORDER BY rowid"), notices: store.notices.all(),

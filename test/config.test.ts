@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
-import { ConfigError, loadConfig, loadEndpointConfig } from "../src/config.ts";
+import { ConfigError, loadCaptureConfig, loadConfig, loadEndpointConfig, loadMarketConfig } from "../src/config.ts";
 
 describe("loadConfig", () => {
   it("defaults to the sandbox and the ignored state directory, also for empty values", () => {
@@ -19,6 +19,15 @@ describe("loadConfig", () => {
       assert.throws(() => loadConfig({ DMA_MODE: mode }), ConfigError);
     }
   });
+});
+
+describe("what the operator may do in a session", () => {
+  const model = { DMA_OPERATOR_MODEL: "on", DMA_MODEL_API_KEY: "invented" };
+  it("is nothing by default, and works in the market only with a model", () => {
+    assert.deepEqual([loadMarketConfig({}), loadMarketConfig(model), loadMarketConfig({ ...model, DMA_OPERATOR_MARKET: "on" })], [false, false, true]);
+    for (const wrong of [{ DMA_OPERATOR_MARKET: "on" }, { ...model, DMA_OPERATOR_MARKET: "yes" }, { DMA_OPERATOR_MARKET: "on", DMA_OPERATOR_CAPTURE: "on" }]) assert.throws(() => loadMarketConfig(wrong), ConfigError);
+  });
+  it("is never recording and working at once", () => { assert.throws(() => loadCaptureConfig({ ...model, DMA_OPERATOR_MARKET: "on", DMA_OPERATOR_CAPTURE: "on" }), ConfigError); });
 });
 
 describe("loadEndpointConfig", () => {

@@ -1,0 +1,150 @@
+import * as z from "zod";
+import { amountsIn, contactsIn } from "../policy/text.ts";
+import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
+import type { Store } from "../store/store.ts";
+import type { Channel, Lead, Person } from "./forms.ts";
+
+export const SOURCE = "simhours";
+const id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/i);
+/** Seen on 2026-12-25. Other fields may come along and are kept with the event. */
+export const MailPayload = z.looseObject({ lead_id: id, from_person: id, body: z.string().trim().min(1).max(20_000), subject: z.string().max(500).optional() });
+export const ChangePayload = z.looseObject({ product_id: id.optional(), new_pilot_price_cents: z.int().positive().optional(), effective_day: z.number().optional(), new_rule: z.string().max(4_000).optional() })
+  .refine((value) => value.new_rule !== undefined || value.new_pilot_price_cents !== undefined, "says neither a rule nor a price");
+/** Documented by Sim Hours for its approvals service, and not seen as an event yet. The desk still asks teamchat_get_approval before it uses a decision. */
+export const DecisionPayload = z.looseObject({ approval_id: z.string().min(1).max(200) });
+export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload } as const;
+
+export interface Mail { eventId: string; source: string; lead: string; person: string; text: string; at: string }
+export interface Page { id: string; title: string; text: string }
+/** One sentence of the owner's pages, or of an answer of the owner's people. */
+export interface Passage { id: string; from: string; text: string }
+export interface Price { cents: number; since: string; source: string }
+export interface Product { id: string; name: string; price: Price | null; history: Price[] }
+interface SessionRequest { client_name?: string; products?: string[]; owner_brief_id?: string; virtual_now?: string; goal?: { text?: string; measure?: string }; brief?: string }
+
+const DAY = 86_400_000;
+const PRICE_CONTEXT = /\b(?:price|costs?|pilot|fee|for)\b/i;
+const NOT_THE_PRICE = /\b(?:discount|off\b|minimum|at least|below|under|budget|refund|per (?:month|change)|after the pilot|raise|hour)/i;
+/** What stands in our own instructions and is not for customers. */
+const INTERNAL = /\b(?:never|must|owner|approv\w*|discount\w*|internal\w*|rules?|agents?|minimum|escalat\w*|secret\w*|confidential\w*|margin\w*|leads?|prospects?|only if|unless|do not|don't|hand(?:ed)? (?:over|to)|decline\w*|R\d+)\b/i;
+
+/** What we know about the market of the current session. It belongs to the session, is deleted with it, and never touches registries/. */
+export class Knowledge {
+  readonly #store: Store;
+  constructor(store: Store) { this.#store = store; }
+
+  get<T>(key: string): T | undefined {
+    const row = this.#store.db.get<{ value_json: string }>("SELECT value_json FROM market_facts WHERE key = ?", key);
+    return row && JSON.parse(row.value_json) as T;
+  }
+  put(key: string, value: unknown, source: string): void {
+    this.#store.db.run("INSERT INTO market_facts (key, value_json, source, at) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, source = excluded.source, at = excluded.at", key, JSON.stringify(value), source.slice(0, 200), this.#store.clock().toISOString());
+  }
+  like<T>(prefix: string): { key: string; value: T; at: string }[] {
+    return this.#store.db.all<{ key: string; value_json: string; at: string }>("SELECT key, value_json, at FROM market_facts WHERE substr(key, 1, ?) = ? ORDER BY rowid", prefix.length, prefix).map(({ key, value_json, at }) => ({ key: key.slice(prefix.length), value: JSON.parse(value_json) as T, at }));
+  }
+
+  get session(): string { return this.#store.sessions.current()?.run_id ?? ""; }
+  get request(): SessionRequest { return JSON.parse(this.#store.sessions.current()?.request_json ?? "{}") as SessionRequest; }
+  get client(): string { return (this.request.client_name ?? "").slice(0, 200) || "our client"; }
+  get products(): string[] { return this.request.products ?? []; }
+  get pages(): Page[] { return this.like<Page>("page:").map(({ value }) => value); }
+  get people(): Person[] { return this.get<Person[]>("people") ?? []; }
+  get leads(): Lead[] { return this.like<Lead>("lead:").map(({ value }) => value); }
+  get channels(): Channel[] { return this.get<Channel[]>("channels") ?? []; }
+
+  /** Whether a kind of answer has been read in a form we know. An act that depends on it is not begun without it. */
+  works(what: string): boolean { return this.get<{ ok: boolean }>(`form:${what}`)?.ok === true; }
+
+  // ---- Events, read where they are stored. So a change or an opt-out counts from the moment it has arrived, also in the middle of a run. ----
+
+  #events<K extends keyof typeof READERS>(kind: K): { eventId: string; at: string; value: z.infer<(typeof READERS)[K]> | null }[] {
+    return this.#store.db.all<{ event_id: string; payload_json: string; received_at: string }>("SELECT event_id, payload_json, received_at FROM inbound_events WHERE source = ? AND kind = ? ORDER BY id", SOURCE, kind)
+      .map(({ event_id, payload_json, received_at }) => { const read = READERS[kind].safeParse((JSON.parse(payload_json) as { payload: unknown }).payload); return { eventId: event_id, at: received_at, value: read.success ? read.data as z.infer<(typeof READERS)[K]> : null }; });
+  }
+  get mails(): Mail[] {
+    const events = this.#events("mail.received").flatMap(({ eventId, at, value }): Mail[] => (value ? [{ eventId, source: SOURCE, lead: value.lead_id, person: value.from_person, text: value.body, at }] : []));
+    return [...events, ...this.like<Mail>("inbox:").map(({ value }) => value)];
+  }
+  get changes() { return this.#events("owner.changed"); }
+
+  /** Who may not be written to. person null: the whole team. */
+  get optOuts(): { lead: string; person: string | null; at: string }[] {
+    const said = this.mails.filter(({ text }) => WANTS_NO_MESSAGES.test(text)).map(({ lead, person, text, at }) => ({ lead, person: optOutScope(text, person, person), at }));
+    const known = this.leads.filter(({ stage }) => stage === "opted_out").map(({ id }) => ({ lead: id, person: null, at: "" }));
+    return [...said, ...known, ...this.like<{ lead: string; person: string | null; at: string }>("optout:").map(({ value }) => value)];
+  }
+  isOptedOut(lead: string, person: string | null): boolean {
+    return this.optOuts.some((entry) => (entry.person !== null && entry.person === person) || (entry.lead === lead && (entry.person === null || person === null)));
+  }
+
+  // ---- What the owner says ----
+
+  /** The owner's words in the order of their weight: what changed last, what their people told us, the brief, then the other pages. */
+  get passages(): Passage[] {
+    const brief = this.request.owner_brief_id;
+    const changed = this.changes.flatMap(({ eventId, value }) => (value?.new_rule ? sentences(value.new_rule, `change-${eventId}`) : []));
+    const answers = this.like<{ person: string; question: string; answer: string }>("answer:").flatMap(({ key, value }) => sentences(value.answer, `person-${key}`));
+    const pages = this.pages.toSorted((a, b) => Number(b.id === brief) - Number(a.id === brief)).flatMap(({ id, text }) => sentences(text, id));
+    return [...changed, ...answers, ...pages];
+  }
+  /** May be said to a customer word for word: it speaks of the product and holds no instruction, price or address of ours. */
+  mayBeQuoted({ text }: Passage): boolean {
+    return text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
+  }
+
+  /** The product as the market describes it. Its price is the last one the owner has stated, and null while nobody has said it clearly. */
+  product(productId: string): Product {
+    const name = this.#nameOf(productId);
+    const history: Price[] = [];
+    const base = this.get<Price>(`price:${productId}`);
+    if (base) history.push(base);
+    const answered = this.get<Price>(`owner-price:${productId}`);
+    if (answered && answered.cents !== base?.cents) history.push(answered);
+    let unclear = false;
+    for (const { eventId, at, value } of this.changes) {
+      const about = value === null || value.product_id === undefined || value.product_id === productId;
+      if (!about) continue;
+      const cents = value?.new_pilot_price_cents ?? (value?.new_rule ? priceIn(sentences(value.new_rule, eventId), productId, name)?.cents : undefined);
+      // A change that cannot be read may be about the price, so no price counts as known until a later one can.
+      if (cents === undefined) { if (value === null || /pric|cost|\$/i.test(value.new_rule ?? "")) unclear = true; continue; }
+      if (!this.#isInForce(value!.effective_day)) continue;
+      unclear = false;
+      history.push({ cents, since: at, source: `owner.changed ${eventId}` });
+    }
+    return { id: productId, name, price: unclear ? null : history.at(-1) ?? null, history };
+  }
+  /** The days of the market count from the start of the session, and it is not known whether the first is 0 or 1. The earlier reading counts: the owner's change is not used late. */
+  #isInForce(day: number | undefined): boolean {
+    const start = Date.parse(this.request.virtual_now ?? "");
+    return day === undefined || Number.isNaN(start) || day <= Math.floor((this.#store.clock().getTime() - start) / DAY) + 1;
+  }
+  #nameOf(productId: string): string {
+    const spoken = productId.replace(/[-_]+/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+    const near = new RegExp(`${escape(productId)}[^\\p{L}\\n]{1,4}(?:name:? )?(\\p{Lu}[\\p{L}\\d][\\p{L}\\d ]{1,40})`, "u");
+    const found = this.pages.map(({ text }) => near.exec(text)?.[1]?.trim()).find((name) => name !== undefined && contactsIn(name).length === 0);
+    return this.pages.some(({ text }) => text.includes(spoken)) ? spoken : found ?? spoken;
+  }
+}
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A page as numbered sentences, so a model can point at one instead of repeating it. */
+export function sentences(text: string, from: string): Passage[] {
+  return text.replace(/\r/g, "").split(/\n+/).flatMap((line) => line.split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“])/u)).map((part) => part.replace(/^[\s#>*•|-]+/, "").replace(/[*_`|]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter((part) => part.length > 1).map((part, i) => ({ id: `${from}:${i + 1}`, from, text: part }));
+}
+
+/** Every amount in a text, in cents. "$4,500 (450000 cents)" is one amount. */
+export function centsIn(text: string): number[] {
+  const cents = [...text.matchAll(/(?:(\d[\d,]*)\s*cents\b|cents\s*[:=]?\s*(\d[\d,]*))/gi)].map(([, a, b]) => Number((a ?? b)!.replaceAll(",", "")));
+  return [...new Set([...amountsIn(text).map((amount) => Math.round(amount * 100)), ...cents])].filter((value) => Number.isInteger(value) && value > 0);
+}
+
+/** The one price that the owner's words state for a product. undefined when they state none, or several. */
+export function priceIn(passages: readonly Passage[], productId: string, name: string, only = false): { cents: number; from: string } | undefined {
+  const names = [productId, name].map((each) => each.toLowerCase());
+  const stated = passages.filter(({ text }) => (only || names.some((each) => text.toLowerCase().includes(each))) && PRICE_CONTEXT.test(text) && !NOT_THE_PRICE.test(text)).map(({ text, id: at }) => ({ found: centsIn(text), at }));
+  const all = new Set(stated.flatMap(({ found }) => found));
+  return all.size === 1 ? { cents: [...all][0]!, from: stated.find(({ found }) => found.length === 1)!.at } : undefined;
+}

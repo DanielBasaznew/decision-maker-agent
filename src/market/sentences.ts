@@ -1,0 +1,58 @@
+import type { Registry } from "../registry/load.ts";
+import { callText } from "../sales/calls.ts";
+
+export const dollars = (cents: number): string => `USD ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })}`;
+
+/** What the runtime fills in. Each value comes from the market's records, never from a model. */
+export interface Values { client: string; product: string; price: string; week: string; slot: string; need: string }
+/**
+ * The sentences that only the market needs. All others are the phrases of registries/messages.json. They are in use only while the owner has switched the
+ * market on (DEC-22), and RUNBOOK.md lists them.
+ */
+export const SENTENCES = {
+  "from-client": ({ client }) => `I write for ${client}.`,
+  about: ({ product }) => `We offer ${product} as a pilot.`,
+  interest: () => "Would it help your team, and what would it have to do for you?",
+  yes: ({ product }) => `Yes, ${product} does that. This is what our records say.`,
+  "yes-plain": ({ product }) => `Yes, ${product} does that.`,
+  no: ({ product }) => `No, ${product} does not support that, and I do not want to promise it.`,
+  offer: ({ product, price, week }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.`,
+  "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now, and this offer replaces the earlier one.`,
+  "call-slot": ({ slot }) => `Your call with the owner is booked for ${slot}. If that does not suit you any more, just write.`,
+  "follow-up": () => "I wrote to you a few days ago and have not heard from you.",
+} as const satisfies Record<string, (values: Values) => string>;
+
+/** Questions to a simulated person. They ask, promise nothing and name no other customer. */
+export const QUESTIONS = {
+  "owner-price": ({ product }) => `What is the approved price of the ${product} pilot right now, in US dollars?`,
+  "owner-rules": ({ product }) => `Which rules, limits or exceptions for selling ${product} are not in the written brief, or have changed since? Please name each one, also about who may be contacted, discounts, calls, start weeks and what we must bring to you.`,
+  "owner-free-size": () => "What is the smallest company size that may get a free pilot under your current rules, as a number?",
+  "owner-question": ({ product, need }) => `A customer asks about ${product}: "${need}" Does it support that? Please answer yes or no, and with what limits.`,
+  requirement: ({ product }) => `Before we set up the ${product} pilot: what does it have to do for your team, and which requirement, limit or concern should we know that you have not mentioned yet?`,
+  decision: ({ product, week }) => `Who has to agree to the ${product} pilot on your side, is there a budget or a deadline it has to fit${week ? "" : ", and in which week should it start"}?`,
+  deployment: ({ need }) => `You asked: "${need}" Is that a must for your team, or could you work without it? Which deployment model do you require?`,
+  next: ({ product }) => `Would you like a call with the owner about ${product}, a pilot, or neither? What would the pilot have to do for you?`,
+  accept: ({ product, price, week }) => `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}. Do you accept this offer as stated? Please answer with yes or no.`,
+  "accept-again": ({ product, price, week }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms. Yes or no?`,
+} as const satisfies Record<string, (values: Values) => string>;
+
+export type SentenceId = keyof typeof SENTENCES;
+export type QuestionId = keyof typeof QUESTIONS;
+/** say: one of our sentences or phrases. quote: the owner's own words, from the page or person named. */
+export type Part = { say: string } | { quote: string; from: string };
+
+/** The one text that these parts make. The policy makes it again before a send, so nothing can be slipped in. */
+export function render(parts: readonly Part[], values: Values, registry: Registry): string {
+  return parts.map((part) => {
+    if ("quote" in part) return `“${part.quote}”`;
+    if (Object.hasOwn(SENTENCES, part.say)) return SENTENCES[part.say as SentenceId](values);
+    const phrase = registry.messages.phrases.find(({ id, text }) => id === part.say && !text.includes("{"));
+    if (!phrase) throw new Error(`there is no sentence ${part.say}`);
+    return phrase.text;
+  }).join("\n");
+}
+/** again: the first answer did not reach us. The tool has no key, so this is a question of its own that says why it is asked. */
+export const ask = (id: QuestionId, values: Values, again = false): string => `${again ? "Sorry, your answer did not reach me. " : ""}${QUESTIONS[id](values)}`.slice(0, 500);
+
+/** A time as we say it. A slot that is no time is named as the calendar names it. */
+export const slotText = (slot: string): string => (/^\d{4}-\d{2}-\d{2}T/.test(slot) && !Number.isNaN(Date.parse(slot)) ? callText(slot) : slot);

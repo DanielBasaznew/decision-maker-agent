@@ -53,6 +53,17 @@ export function loadCaptureConfig(env: Record<string, string | undefined>): bool
   return mode === "on";
 }
 
+/**
+ * Whether the operator works in the market of a Sim Hours session: it asks its people, writes to its customers, books, and orders under the rules of the owner
+ * (DEC-22). Off unless the owner says so in the settings. It needs a model, and a session that is only recorded has none of it.
+ */
+export function loadMarketConfig(env: Record<string, string | undefined>): boolean {
+  const mode = env["DMA_OPERATOR_MARKET"]?.trim() || "off";
+  if (mode !== "on" && mode !== "off") throw new ConfigError(`DMA_OPERATOR_MARKET must be "on" or "off"`);
+  if (mode === "on" && !loadModelConfig(env)) throw new ConfigError("DMA_OPERATOR_MARKET is on, so DMA_OPERATOR_MODEL has to be on too");
+  return mode === "on";
+}
+
 const RELAY_URL = `https://${SIM_HOURS_HOST}/api/mcp/relay`;
 
 /** Settings of the operator program only. There is no default for a secret, and no message repeats one. */

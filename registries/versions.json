@@ -398,5 +398,35 @@
     "record": "agent:conversation",
     "version": "1.14.0",
     "sha256": "b2ae1d4362de657d5d240b320ce72ef0fecd106a0fbcf409515158246f58ca37"
+  },
+  {
+    "record": "catalog",
+    "version": "1.14.0",
+    "sha256": "eebe31295e25ed12c10482c8b57dd06ea37b7a6182630652a3795f168759f3b5"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.15.0",
+    "sha256": "111e22bf0bfaa39b2b400d6419fd93e0e567df209ad51d573bae1e96d2884c82"
+  },
+  {
+    "record": "agent:lead",
+    "version": "1.8.0",
+    "sha256": "419614a7e9bd56d3a2d3716f7c08c72745725e218a21438d0cd6d67857ae50fa"
+  },
+  {
+    "record": "agent:outreach",
+    "version": "1.4.0",
+    "sha256": "cef5c7aa2c2dcfbd6466f9d982a54510df9530fbff7a5f51c16e5d1300fcfed7"
+  },
+  {
+    "record": "agent:pilot",
+    "version": "1.7.0",
+    "sha256": "f6baf029d0f245ad7c2af612860bf5bc74e2db15049aec474b312d52a72b5f1b"
+  },
+  {
+    "record": "agent:research",
+    "version": "1.9.0",
+    "sha256": "4c60cdd9490240c664764a745f55cfeb89b930b06a1e393a7428f92b41ee4d8a"
   }
 ]
