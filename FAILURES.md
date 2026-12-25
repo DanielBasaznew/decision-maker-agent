@@ -77,6 +77,21 @@ On 2026-12-25, before the second practice. Evidence: [evals/market-desk](evals/m
 | With both models down, an air-gap question went to the owner instead of getting its "no" | [test of 120 minutes](test/market/window.test.ts) | Such a question waits up to four minutes for a model |
 | When both models were blocked, a run would have waited for the one asked last, perhaps until the next day | writing the test | It waits for the one that is free first |
 
+## Found when the failure handling was checked
+
+On 2026-12-25, after our tutor's advice on cut-off answers and forgotten customers. [Before and after](evals/market-desk/README.md#repeated-runs-with-faults) in repeated runs.
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| A cut-off answer that happened to be valid JSON was used. What stood behind the cut, such as an order, was lost without a trace | test with a written fault | How an answer ended is checked before anything in it is read |
+| A mail whose work had failed for good was never taken up again | reading | It begins again by itself, and then goes to the owner |
+| One customer whose service did not answer held up all others | test with a service that hangs | Four customers at once, and one run for each |
+| A message that the market refused counted as an answer, and a stage that the CRM refused as reached | reading | Only what the market confirmed counts. Everything else is named under `mails` |
+| A later message that waited for a model could drop a sale | test | Only earlier messages count as "under way" |
+| A new, higher price ended an offer that a customer already had | reading, and Daniel's condition | The owner of the market decides. A lower price is offered at once |
+| **An opt-out did not reach the CRM if that was down for a moment.** After the wait the run took its own opt-out for an older one. Nobody was written to | the repeated runs with faults, 4 of 576 customers | It goes on where it stopped |
+| `health` asked for `resume` again after a contract check, although nothing was left to resume | [replay of the check](test/market/readiness.test.ts) | It says that this stop ends with the next session |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.

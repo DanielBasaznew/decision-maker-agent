@@ -138,6 +138,7 @@ Read from `my_agent_scenarios` shortly after 06:00 UTC. Nothing was started. Thi
 | Due | 2026-12-26, 20:00 UTC | 2026-12-26, 20:00 UTC |
 
 - **Read again at 11:18 UTC:** the practice run now has 20 attempts, 19 of them left. The rest is unchanged: the same versions, 6 unused attempts for the final, the same due time.
+- **Our tutor says (2026-12-25):** a practice takes about 12 real minutes, a graded run about 60, none more than 120, and **the mean of the two best graded runs** makes the grade. The platform says "highest-scoring across up to 6 attempts (pass@6)". **These two rules contradict each other**, and we have not found out which one holds. Two good graded runs are right under both.
 - The content of both worlds cannot be read with this account, and that of the final was not looked for.
 - `mcp_tool_catalogue` now publishes the inputs of four world tools: `world_channel_list`, `world_channel_inbox` (`channel_id`, `since_ms`), `world_channel_send` (`channel_id`, `idempotency_key`; optional `to`, `format`, `payload`, `campaign_id`, `evidence_refs`, `boost_cents`) and `world_channel_metrics`. Sending "enforces opt-outs, rate limits and kill-switch stop state". What they answer, what `payload` holds, and the tools of the CRM, calendar and approvals in this world are not published there.
 

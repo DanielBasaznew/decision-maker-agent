@@ -75,6 +75,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:readiness -- <new folder> [rehearse]` | Both products and the difficult cases with the real model, eight invented teams. `rehearse` sends nothing. Needs the owner's approval. |
 | `npm run demo:desk -- <new folder> [rehearse]` | The market desk with the real model in an invented market of twelve companies, about six minutes. `rehearse` sends nothing. Needs the owner's approval. |
+| `npm run demo:desk:faults -- <new file> [trials]` | Repeated runs of the market desk with faults drawn by chance, offline with a scripted model. 24 trials take about three minutes. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
@@ -153,6 +154,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [CONTEXT.md](CONTEXT.md) — Where each shared fact lives, memory records and files, replacing and forgetting, the five contexts with measured sizes, budgets, compaction and limits.
 - [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`. `RULE-13` came later and is in [RULES.md](RULES.md).
 - [FAILURES.md](FAILURES.md) — Each interim scenario with its evaluation case and its results before and after, the genuine failures of our own runs, and what is not solved.
+- [CLAIMS.md](CLAIMS.md) — What we say about the operator, the file behind each claim, and every known gap.
 - [CLAUDE.md](CLAUDE.md) — Development, safety, evidence and Git rules for coding agents.
 - [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md) — What was ported from Week 2, what changed, and what is deferred to which step.
 - [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-14`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.

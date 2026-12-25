@@ -59,21 +59,33 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
 2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-2`
 3. Terminal 1: start it with both switches, as above.
-4. Terminal 2: `npm run owner -- resume "practice 2"`. Otherwise Sim Hours is told that the operator is `stopped`.
-5. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem.
-6. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2), then start the run with that agent. **Read twice which run you start:** practice has 20 attempts, the final run 6.
+4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 2"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+6. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
 7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
-8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1.
+8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
+
+**While the operator runs, do not change `registries/`, pull or switch the branch.** It reads these files at each call, and an older program cannot read newer ones: then every call fails.
 
 While it runs, you decide nothing: the owner of the market is a person of the simulation and is asked in its team chat. You can stop everything at any time with `npm run owner -- stop "why"`. **That ends the session for good.**
 
 ### Time and requests
 
-Sim Hours ends a run after 120 real minutes at most. In our [test of such a run](test/market/window.test.ts), with a mail every two minutes, two outages, a used-up quota and a restart, 60 customers were served in time with 125 requests. The two models allow 480 and 200 a day. The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`.
+A practice takes about 12 real minutes and a graded run about 60, by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model:
+
+| Length | What happened in it | Requests, first and second model |
+| ---: | --- | ---: |
+| 12 minutes | The recorded practice, the first model away for two minutes | 8 and 7 |
+| 60 minutes | 34 customers, six of them at once | 63 and 0 |
+| 120 minutes | 60 customers, two outages, a used-up quota, a restart | 72 and 53 |
+
+So several graded runs fit into one day. The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`. That counts only what this operator has sent, and not what tests with the same key have used.
+
+How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-assigned-runs-2026-12-25). Plan two good ones.
 
 ### The sentences a customer can get
 
-They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Read them once before a run: if one should be different, say so.
+They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market.
 
 ### Only record
 
@@ -96,7 +108,7 @@ They stand in [sentences.ts](src/market/sentences.ts), and only the market uses 
 | Open work and what it waits for | `npm run owner -- jobs` |
 | The newest steps of the agents | `npm run owner -- activity 30` |
 | Events of Sim Hours, and those that nobody can read | `npm run owner -- events` |
-| **The market:** `parts` that can be read, prices, customers with their stage, approvals, orders | `npm run owner -- market` |
+| **The market:** `parts` that can be read, prices, customers with their stage, approvals, orders, and under `mails` who was answered, or why not | `npm run owner -- market` |
 | Our own customers, plan, questions for you (not the market's) | `npm run owner -- pipeline` |
 | Tokens, requests, quota and failures of the model | `npm run owner -- usage` |
 | What starts by itself, and when | `npm run owner -- schedule` |

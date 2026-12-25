@@ -39,7 +39,9 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 | Both models are blocked | The run waits for the one that is free first |
 | Other HTTP 4xx, an owner limit, a request that is too large | `ModelFinalError`, which is a `PermanentError`: the worker fails the run at once |
 | Provider unavailable, answer in the wrong form, cancelled | `ModelRetryableError`: the worker's normal retry applies |
-| Answer in the wrong form | One correction, which counts as a normal call. None if the answer was cut off. |
+| **HTTP 200, but the answer was cut off or withheld** ([ending.ts](ending.ts)) | None of its proposals is used, also if they look whole. The caller is told which it was, and asks again in another way or not at all |
+| **HTTP 200, but an abnormal end or none**, such as `malformed_function_call` | Counts as a failed attempt, like a 503 |
+| Answer in the wrong form, or a call without its arguments | One correction, which counts as a normal call. None if the answer was cut off. |
 
 ### The circuit breaker
 

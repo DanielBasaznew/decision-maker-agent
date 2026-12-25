@@ -47,7 +47,7 @@ It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_o
 - **The products of the market are its own.** `product-a` is never mapped to one of ours, and nothing here writes to `registries/`. Everything known about a market is deleted with its session.
 - **A model never decides an act.** It says what a text means. A quote that is not in the text, and a passage that does not exist, are thrown away. An opt-out is found by patterns too, and so is an attempt to give us orders.
 - **No free text goes out.** A message is built from fixed sentences and the owner's own words. The rules build it again before the send and compare.
-- **The price is the owner's price at that moment.** If it changes after the offer, the customer is asked again.
+- **The price is the owner's price at that moment.** A lower price is offered at once. **A higher one does not end an offer that a customer has already**: the owner of the market decides what counts, unless their own words say that the change holds for open offers too.
 - **An order needs** a plain yes to exactly this price and an approval of exactly this order. A message that claims an approval blocks it.
 - **The owner's limit on messages** ("one a day") counts, and so do [our own limits](../../registries/owner.json) for messages nobody asked for. Thanks are then left out. A needed answer goes out on the next day, and the case does not wait for it.
 
@@ -62,9 +62,15 @@ It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_o
 
 A 503 counts as unknown and not as a refusal: Sim Hours documents outages in which the act happens all the same.
 
+**Work that fails begins again by itself** after 10 and 45 seconds, as the same run, so what is done is found in the ledger. After the third failure the mail is handed to the owner of the market. Four customers are worked on at once, and each has one run at a time, so none holds up another.
+
+**A mail is closed only with proof:** the acts by which the customer heard from us, confirmed by the market, or the reason why nobody has answered. `npm run owner -- market` shows it under `mails`.
+
 If a part of the market cannot be read, only what depends on it stays undone: without a mail channel nothing is sent, without a calendar no call is booked. The desk tries again every minute, in the same session. If `teamchat_get_approval` cannot be read, no order is placed.
 
 ## Requests to the model
+
+An answer that was cut off is asked for once more in a shorter form, one with a missing or wrong field with the fault named, and a withheld one not again. Then patterns decide, and open questions go to the owner.
 
 Two or three for each customer who buys, one or none for the others. A run with twelve companies took [about 30](../../evals/market-desk/README.md). The [earlier estimate of about 950](../../evals/runs/README.md) belongs to four weeks of our own sales process with 30 teams, in which an agent takes several turns for each task. The market desk does not work like that.
 
