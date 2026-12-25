@@ -59,7 +59,7 @@ export class PolicyBench extends AgentBench {
   }
 
   /** An act as the runtime would build it, in a run of its own. */
-  act(kind: Act["kind"], payload: unknown, change: { agent?: string; tool?: string; occasion?: Occasion; prospect?: string | null; product?: string | null; service?: string } = {}): Act {
+  act(kind: Exclude<Act["kind"], "market">, payload: unknown, change: { agent?: string; tool?: string; occasion?: Occasion; prospect?: string | null; product?: string | null; service?: string } = {}): Act {
     const { agent = TOOL[kind][0], tool = TOOL[kind][1], prospect = kind === "approval_request" ? null : TEAM, product = null, service = kind === "pilot_order" ? this.scenario.registry.product(HARNESS).delivery_channel : this.service.name } = change;
     const eventId = `act-${++this.#acts}`;
     const { runId } = this.store.queue.accept({ source: "runtime", eventId, kind: "t", payload: {} }, { workflow: "test", maxAttempts: 1 });

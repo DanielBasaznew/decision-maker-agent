@@ -39,7 +39,7 @@ export const FORMS = {
   message: z.strictObject({ person: z.string().nullable(), text: z.string().trim().min(1).max(8_000) }),
   approval_request: z.record(z.string(), z.string().max(4_000)),
   pilot_order: PilotOrder,
-} satisfies Record<ActionKind, z.ZodType>;
+} satisfies Record<Exclude<ActionKind, "market">, z.ZodType>;
 
 /** What one condition found. explanation is ours: it never repeats what a prospect wrote. evidence names records. */
 export interface Found { explanation: string; evidence: string[] }

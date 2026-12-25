@@ -624,24 +624,76 @@ export const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 15,
+    name: "acts in the market of a session",
+    sql: `
+      -- Built again, because SQLite cannot change a CHECK: "market" is new. Everything else is as before.
+      CREATE TABLE action_ledger_new (
+        action_id              TEXT PRIMARY KEY,
+        kind                   TEXT NOT NULL CHECK (kind IN ('message','approval_request','pilot_order','market')),
+        scope                  TEXT NOT NULL,
+        business_key           TEXT NOT NULL,
+        service                TEXT NOT NULL,
+        payload_json           TEXT NOT NULL,
+        request_sha256         TEXT NOT NULL,
+        registry_versions_json TEXT NOT NULL,
+        run_id                 TEXT NOT NULL REFERENCES runs(run_id),
+        state                  TEXT NOT NULL CHECK (state IN ('pending','in_progress','succeeded','failed','uncertain','needs_owner')),
+        attempts               INTEGER NOT NULL DEFAULT 0,
+        first_dispatched_at    TEXT,
+        last_dispatched_at     TEXT,
+        lease_token            TEXT,
+        external_id            TEXT,
+        result_json            TEXT,
+        last_error             TEXT,
+        created_at             TEXT NOT NULL,
+        updated_at             TEXT NOT NULL,
+        basis_json             TEXT,
+        first_sent_at          TEXT,
+        last_sent_at           TEXT,
+        UNIQUE (kind, scope, business_key),
+        CHECK ((state = 'in_progress') = (lease_token IS NOT NULL)),
+        CHECK (state = 'pending' OR attempts > 0)
+      ) STRICT;
+      INSERT INTO action_ledger_new (rowid, action_id, kind, scope, business_key, service, payload_json, request_sha256, registry_versions_json, run_id, state, attempts, first_dispatched_at, last_dispatched_at, lease_token, external_id, result_json, last_error, created_at, updated_at, basis_json, first_sent_at, last_sent_at)
+        SELECT rowid, action_id, kind, scope, business_key, service, payload_json, request_sha256, registry_versions_json, run_id, state, attempts, first_dispatched_at, last_dispatched_at, lease_token, external_id, result_json, last_error, created_at, updated_at, basis_json, first_sent_at, last_sent_at FROM action_ledger;
+      DROP TABLE action_ledger;
+      ALTER TABLE action_ledger_new RENAME TO action_ledger;
+      CREATE INDEX actions_by_state ON action_ledger(state);
+
+      -- What the market of the current session has told us: its pages, people, customers and prices. Deleted with the session.
+      CREATE TABLE market_facts (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL) STRICT;
+    `,
+  },
 ];
 
 export class MigrationError extends Error {}
 
 /** Brings the database to the newest version. Returns the versions applied now. Nothing is applied when anything fails. */
 export function migrate(db: Db, clock: Clock, migrations: readonly Migration[] = MIGRATIONS): number[] {
-  return db.tx(() => {
-    db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, sha256 TEXT NOT NULL, applied_at TEXT NOT NULL) STRICT");
-    const applied = db.all<{ version: number; sha256: string }>("SELECT version, sha256 FROM schema_migrations ORDER BY version");
-    for (const [index, row] of applied.entries()) {
-      const known = migrations[index];
-      if (known?.version !== row.version) throw new MigrationError(`the database has migration ${row.version}, which this code does not know; use the newer code`);
-      if (sha256Hex(known.sql) !== row.sha256) throw new MigrationError(`migration ${row.version} was changed after it was applied; add a new migration instead`);
-    }
-    return migrations.slice(applied.length).map(({ version, name, sql }) => {
-      db.exec(sql);
-      db.run("INSERT INTO schema_migrations (version, name, sha256, applied_at) VALUES (?, ?, ?, ?)", version, name, sha256Hex(sql), clock().toISOString());
-      return version;
-    });
+  // A table that others refer to can only be built again while SQLite does not follow the references. They are checked before the commit instead.
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    return db.tx(() => apply(db, clock, migrations));
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
+}
+
+function apply(db: Db, clock: Clock, migrations: readonly Migration[]): number[] {
+  db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, sha256 TEXT NOT NULL, applied_at TEXT NOT NULL) STRICT");
+  const applied = db.all<{ version: number; sha256: string }>("SELECT version, sha256 FROM schema_migrations ORDER BY version");
+  for (const [index, row] of applied.entries()) {
+    const known = migrations[index];
+    if (known?.version !== row.version) throw new MigrationError(`the database has migration ${row.version}, which this code does not know; use the newer code`);
+    if (sha256Hex(known.sql) !== row.sha256) throw new MigrationError(`migration ${row.version} was changed after it was applied; add a new migration instead`);
+  }
+  const now = migrations.slice(applied.length).map(({ version, name, sql }) => {
+    db.exec(sql);
+    db.run("INSERT INTO schema_migrations (version, name, sha256, applied_at) VALUES (?, ?, ?, ?)", version, name, sha256Hex(sql), clock().toISOString());
+    return version;
   });
+  if (now.length > 0 && db.get("PRAGMA foreign_key_check")) throw new MigrationError("a migration would leave rows that refer to nothing; nothing was changed");
+  return now;
 }

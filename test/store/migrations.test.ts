@@ -19,7 +19,7 @@ describe("database migrations", () => {
     const again = state.open();
     assert.deepEqual(migrate(again.db, state.clock), []);
     assert.deepEqual(again.db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name),
-      ["action_history", "action_ledger", "agent_runs", "approvals", "closed_pilots", "contract_answers", "deliveries", "delivery_history", "endpoint_messages", "forecasts", "graph_checkpoints", "graph_writes", "heartbeats", "inbound_events", "jobs", "kill_switch", "memory_entries", "memory_tombstones", "model_blocks", "model_breakers", "model_calls", "offers", "owner_commands", "owner_notices", "owner_reports", "pipeline", "pipeline_history", "prospect_controls", "retired_stage_checkpoints", "reviews", "runs", "schedule_state", "schema_migrations", "sessions", "sightings", "trace_steps"]);
+      ["action_history", "action_ledger", "agent_runs", "approvals", "closed_pilots", "contract_answers", "deliveries", "delivery_history", "endpoint_messages", "forecasts", "graph_checkpoints", "graph_writes", "heartbeats", "inbound_events", "jobs", "kill_switch", "market_facts", "memory_entries", "memory_tombstones", "model_blocks", "model_breakers", "model_calls", "offers", "owner_commands", "owner_notices", "owner_reports", "pipeline", "pipeline_history", "prospect_controls", "retired_stage_checkpoints", "reviews", "runs", "schedule_state", "schema_migrations", "sessions", "sightings", "trace_steps"]);
     assert.equal(again.queue.run(run.run_id)?.state, "running");
     assert.equal(again.agentRuns.get(run.run_id)?.agent_id, "pilot");
     assert.equal(again.actions.inState("pending").length, 1);
@@ -33,6 +33,23 @@ describe("database migrations", () => {
     assert.throws(() => migrate(db, state.clock, [...MIGRATIONS, next, broken]), /no such table: nowhere/);
     assert.deepEqual(db.all("SELECT version FROM schema_migrations").length, LATEST);
     assert.deepEqual(migrate(db, state.clock, [...MIGRATIONS, next]), [LATEST + 1]);
+  });
+
+  it("keep every act and its history when the ledger is built again (15), and refuse to leave a row that refers to nothing", () => {
+    const db = new Db(state.path);
+    migrate(db, state.clock, MIGRATIONS.slice(0, 14));
+    const at = "2026-12-24T08:00:00Z";
+    db.run("INSERT INTO inbound_events (source, event_id, kind, payload_json, payload_sha256, received_at) VALUES ('mail', 'e1', 'reply', '{}', 'x', ?)", at);
+    db.run("INSERT INTO runs (run_id, event, workflow, state, created_at, updated_at) VALUES ('r1', 1, 'test', 'succeeded', ?, ?)", at, at);
+    db.run("INSERT INTO action_ledger (action_id, kind, scope, business_key, service, payload_json, request_sha256, registry_versions_json, run_id, state, attempts, created_at, updated_at, basis_json) VALUES ('a1', 'message', 'team', 'k', 'mail', '{}', 'x', '{}', 'r1', 'succeeded', 1, ?, ?, '{\"agent\":\"a\"}')", at, at);
+    db.run("INSERT INTO action_history (action_id, attempt, state, note, at) VALUES ('a1', 1, 'succeeded', 'n', ?)", at);
+    const before = db.all("SELECT * FROM action_ledger");
+    const broken = { version: 15, name: "broken", sql: "DELETE FROM action_ledger" };
+    assert.throws(() => migrate(db, state.clock, [...MIGRATIONS.slice(0, 14), broken]), /refer to nothing/);
+    assert.deepEqual(migrate(db, state.clock, MIGRATIONS.slice(0, 15)), [15]);
+    assert.deepEqual(db.all("SELECT * FROM action_ledger"), before);
+    assert.throws(() => db.run("INSERT INTO action_history (action_id, attempt, state, note, at) VALUES ('nobody', 1, 'succeeded', 'n', ?)", at), /FOREIGN KEY/);
+    db.close();
   });
 
   it("refuse a changed migration and a database written by newer code", () => {

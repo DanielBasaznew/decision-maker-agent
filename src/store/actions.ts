@@ -7,7 +7,8 @@ import { canonicalJson, fingerprint, type Clock } from "../util.ts";
 import type { KillSwitch } from "../safety/kill-switch.ts";
 import type { Db } from "./db.ts";
 
-export const ACTION_KINDS = ["message", "approval_request", "pilot_order"] as const;
+/** market: an act in the market of a session (src/market/). The others are acts of our own business. */
+export const ACTION_KINDS = ["message", "approval_request", "pilot_order", "market"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
 /**
