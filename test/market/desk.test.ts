@@ -122,6 +122,15 @@ describe("the market of a session, from mail to result", () => {
 });
 
 describe("what customers and the owner's people know", () => {
+  it("asks the owner for the other rules alone when they have answered only the price", async () => {
+    person("p_owner").says = (question) => (/approved price/i.test(question) ? "Right now it is $5,000 per pilot." : /not in the written brief/i.test(question) ? "We never sell to teams of fewer than five people." : "I cannot say.");
+    await bench.session();
+    await bench.work();
+    const asked = bench.market.of("ask_person").filter(({ persona_id }) => persona_id === "p_owner").map(({ question }) => String(question));
+    assert.deepEqual(asked.map((question) => [/not in the written brief/.test(question), /approved price/.test(question)]), [[true, true], [true, false]]);
+    assert.ok(bench.know.passages.some(({ text }) => text === "We never sell to teams of fewer than five people."));
+  });
+
   it("asks the owner about a requirement that no page mentions, and repeats their words only as they are", async () => {
     await bench.session();
     await p1();

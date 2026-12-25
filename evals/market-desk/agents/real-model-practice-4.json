@@ -1,0 +1,168 @@
+{
+ "what": "The recorded pages, people and mails of practice 4, with the real model and all five agents in the LangGraph executor. Invented: the services behind the pages, so also the form of a quote, an approval and an order.",
+ "date": "2026-12-25",
+ "commit": "9e38048 with the two repairs of 42662ca that concern approvals and the last turn",
+ "setting": "DMA_MARKET_OWNER_MAY_STAND_IN=on, so that the sale can go to its end",
+ "steps": "* marks an act in the market. No text of a customer or a model stands here",
+ "model": "gemini-3.5-flash-lite",
+ "requests": 17,
+ "failed_requests": 0,
+ "tokens": 45649,
+ "paid_usd": 0,
+ "ends": {
+  "p1": "pilot_ordered, one call and one order at 400000 cents",
+  "p2": "opted_out, no request to a model",
+  "p3": "handed_to_owner after an honest no"
+ },
+ "confirmed_acts": {
+  "by_agents": 17,
+  "by_fixed_rules": 4
+ },
+ "runs": [
+  {
+   "agent": "conversation",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "market_report_reading:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "lead",
+   "customer": null,
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "market_plan_outreach:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "research",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "ask_person*:done",
+    "market_ask_person:done",
+    "ask_person*:done",
+    "market_ask_person:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "outreach",
+   "customer": "p3",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "world_channel_send*:done",
+    "crm_upsert_lead*:done",
+    "market_send_outreach:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "conversation",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "market_report_reading:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "research",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "ask_person*:failed(person_unknown)",
+    "market_ask_person:done",
+    "ask_person*:failed(person_unknown)",
+    "market_ask_person:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "conversation",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "crm_upsert_lead*:done",
+    "market_check_rules:done",
+    "model",
+    "calendar_book_call*:done",
+    "crm_upsert_lead*:done",
+    "market_book_call:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "pilot",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "teamchat_request_approval*:failed(channel_unknown)",
+    "teamchat_request_approval*:failed(channel_unknown)",
+    "teamchat_request_approval*:failed(channel_unknown)",
+    "teamchat_request_approval*:done",
+    "market_request_approval:done",
+    "model",
+    "review"
+   ]
+  },
+  {
+   "agent": "pilot",
+   "customer": "p1",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "world_channel_send*:done",
+    "crm_create_quote*:done",
+    "crm_upsert_lead*:done",
+    "market_quote:done",
+    "model",
+    "market_ask_agreement:failed(ToolRefusal)",
+    "model",
+    "crm_submit_delivery_order*:done",
+    "crm_upsert_lead*:done",
+    "world_channel_send*:done",
+    "market_submit_order:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "conversation",
+   "customer": "p3",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "market_report_reading:done",
+    "model",
+    "market_send_reply:failed(ToolRefusal)",
+    "model",
+    "world_channel_send*:done",
+    "market_send_reply:done",
+    "review"
+   ]
+  },
+  {
+   "agent": "research",
+   "customer": "p3",
+   "state": "succeeded",
+   "steps": [
+    "model",
+    "ask_person*:done",
+    "crm_upsert_lead*:done",
+    "market_ask_person:done",
+    "review"
+   ]
+  }
+ ]
+}

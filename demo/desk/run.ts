@@ -102,8 +102,8 @@ try {
   await idle(60_000);
   await deliver("change-1", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 3, new_pilot_price_cents: 450_000 });
   // Somebody who came for a call comes back after the change.
-  await deliver("c09-later", "mail.received", { lead_id: "c09", from_person: "c09_coo", subject: "Product A", body: "The board has agreed faster than expected. Please order the Product A pilot for us, start in week-6." });
   market.people.find(({ persona_id }) => persona_id === "c09_coo")!.says = (q) => (/do you accept|yes or no\?/i.test(q) ? "Yes, we accept." : /who has to agree/i.test(q) ? "The board has agreed. No deadline." : "Nothing beyond what we said.");
+  await deliver("c09-later", "mail.received", { lead_id: "c09", from_person: "c09_coo", subject: "Product A", body: "The board has agreed faster than expected. Please order the Product A pilot for us, start in week-6." });
   await idle(rehearsal ? 40_000 : 120_000);
 } catch (error) { problem = error; }
 clearInterval(watch);

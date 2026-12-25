@@ -134,6 +134,19 @@ On 2026-12-25, by reading the evidence again and testing the repairs of the thir
 | After an interruption right behind an order, our own order looked like an earlier one, and the confirmation was left out | The run knows its own order |
 | With an `owner_ops` in the market, the owner's questions could have gone to that person | The owner is told apart from people whose ID begins with "owner" |
 
+## Found when the agents went back to work in the market
+
+On 2026-12-25, after practice 4. [Before and after](evals/market-desk/README.md#agents-and-fixed-order).
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| **The five agents did not work in the official market**, although the brief wanted it, and nobody had been asked | Daniel, after practice 4 | [`ADR-15`](planning/ARCHITECTURE_DECISIONS.md#8-the-agents-work-in-the-market-adr-15-2026-12-25) |
+| The buyer's answer came 0.2 s before we stop waiting. Two questions to the owner cost 22 seconds each | [practice 4](evals/simhours/practice-4/README.md#was-a-deliver-late) | One question. While only the owner's decision is missing, the event is answered at once |
+| Ops and Finance could not be reached, and nothing was asked in the owner's queue for approvals | practice 4 | The request goes there and names them |
+| *Real model:* after a second look at an approval nobody knew any more whom it named, so it did not count. The customer got an offer and no order | the first real run with agents | What a request named stays with it |
+| *Real model:* one sentence that is not for customers cost a whole request, and so did failed tries that had worked in the end | the same | The sentence is left out, and the tries are not reported |
+| A used-up limit of tokens ended a customer's case after eight attempts | a new test | It waits for the next simulated day, and the owner is told |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.

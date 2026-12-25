@@ -123,6 +123,9 @@ export async function askOwnerSide(work: Work): Promise<void> {
   const all = know.products.map((id) => know.product(id).name).join(" and ");
   const oneProduct = know.products.length === 1;
   for (const [i, person] of all ? people.entries() : []) { const question = oneProduct && i === 0 ? "owner-rules-price" : "owner-rules"; await askOwner(work, person.id, question, { ...valuesFor(work, know.products[0]!), product: all }, null, question, FIRST); }
+  // Whoever is asked two things at once may answer only the price. Then their other rules are still not known, and they are asked for those alone.
+  const both = know.like<{ person: string; question: string; answer: string }>("answer:").find(({ value }) => value.question === "owner-rules-price")?.value;
+  if (both && sentences(both.answer, both.person).every(({ text }) => centsIn(text).length > 0)) await askOwner(work, both.person, "owner-rules", { ...valuesFor(work, know.products[0]!), product: all }, null, "owner-rules", FIRST);
   for (const productId of know.products) {
     const [owner] = people;
     if (!owner) continue;

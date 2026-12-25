@@ -1,6 +1,6 @@
 # Architecture — decision-maker-agent
 
-> **Status: approved design, revised on 2026-12-23** (`ADR-13` in [ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)). Built so far: the foundation, the registries ([registries/](registries/README.md)), durable execution ([src/store/](src/store/README.md)), scoped memory with context assembly ([CONTEXT.md](CONTEXT.md)), the model gateway ([src/model/](src/model/README.md)) with one free model (`DEC-09`), the shared executor ([src/executor/](src/executor/README.md)), the policy gate ([src/policy/](src/policy/README.md)), discovery ([src/discovery/](src/discovery/README.md)), sales conversations ([src/sales/](src/sales/README.md)), delivery ([src/delivery/](src/delivery/README.md)) and the scheduler ([src/schedule/](src/schedule/README.md)). Services are local. Goal, prices and limits are approved; **paid API spend stays `$0.00`** unless Daniel authorizes it. Agents run on LangChain `createAgent` and LangGraph, inside our own TypeScript queue, policy, ledger, memory and context code.
+> **Status: approved design, revised on 2026-12-23** (`ADR-13` in [ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md)), and since 2026-12-25 also for the market of Sim Hours (`ADR-15`). Built so far: the foundation, the registries ([registries/](registries/README.md)), durable execution ([src/store/](src/store/README.md)), scoped memory with context assembly ([CONTEXT.md](CONTEXT.md)), the model gateway ([src/model/](src/model/README.md)) with one free model (`DEC-09`), the shared executor ([src/executor/](src/executor/README.md)), the policy gate ([src/policy/](src/policy/README.md)), discovery ([src/discovery/](src/discovery/README.md)), sales conversations ([src/sales/](src/sales/README.md)), delivery ([src/delivery/](src/delivery/README.md)) and the scheduler ([src/schedule/](src/schedule/README.md)). Services are local. Goal, prices and limits are approved; **paid API spend stays `$0.00`** unless Daniel authorizes it. Agents run on LangChain `createAgent` and LangGraph, inside our own TypeScript queue, policy, ledger, memory and context code.
 
 ## 1. System Overview & Control Flow
 
@@ -21,6 +21,33 @@ flowchart LR
   SA --> REC["Reconciler<br/>(lookup or ambiguous halt)"]
   EX --> TR
 ```
+
+**In a Sim Hours market the same executor works** (`ADR-15`). Until 2026-12-25 it did not:
+
+```mermaid
+flowchart LR
+  subgraph BEFORE["Before: practices 2 to 4"]
+    direction LR
+    E1["Mail"] --> D1["Market desk<br/>fixed steps"]
+    D1 <-->|"5 single questions"| M1["ModelGateway"]
+    D1 --> L1["Policy, ledger,<br/>market"]
+    X1["Executor with LangChain and LangGraph:<br/>not used"]
+  end
+  subgraph NOW["Now"]
+    direction LR
+    E2["Mail"] --> F2{"Needs<br/>judgement?"}
+    F2 -->|no| R2["Fixed steps,<br/>no model"]
+    F2 -->|yes| O2["What is open?<br/>from the ledger"]
+    O2 -->|"task for one agent"| G2["LangGraph graph with<br/>LangChain createAgent"]
+    G2 -->|"its part is done"| O2
+    G2 <--> M2["ModelGateway, shared memory,<br/>checkpoints"]
+    G2 --> P2["Policy, ledger,<br/>market"]
+    R2 --> P2
+    G2 -.->|"agent failed"| R2
+  end
+```
+
+Details: [src/market/](src/market/README.md).
 
 ## 2. Deterministic Code vs. AI Reasoning
 

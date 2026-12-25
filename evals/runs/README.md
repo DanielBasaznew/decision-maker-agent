@@ -73,6 +73,10 @@ The same 39 cases after the repairs of the [readiness check](../readiness/README
 
 **The third column shows that `pass^k` alone is not enough:** a repair cost half of the pilots, and every case still passed, because the goal is two. The two cases that fail are the new wording and the forecasts ([FAILURES.md](../../FAILURES.md#not-solved)).
 
+### After the agents went to work in the market
+
+[restored-9e38048](restored-9e38048/summary.json): the executor was extended for the market of a session (`ADR-15`). Our own sales with the five agents came out the same as in the readiness check: 0.949, all 27 critical cases, the same two that fail, 8, 5 and 7 pilots, and the same tokens.
+
 ### What is repair, and what is the stand-in
 
 The rules that play the model changed too. They now follow three new messages of the runtime: make a new offer, answer all waiting messages, and count everything under way in a forecast. [stand-in-of-step-17.json](stand-in-of-step-17.json) is the new runtime with the **old** stand-in. The outage, the traces, the count of calls and the failed tasks are just as good, so these are repairs of the runtime. The renewal of an offer (0 of 3) and the forecasts are not: there the model has to act on what it is told, and pilots were fewer (4, 3 and 2), because a late yes is now refused. The real model did act on it, see below.

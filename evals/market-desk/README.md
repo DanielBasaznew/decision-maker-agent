@@ -20,6 +20,28 @@ After run 1 one expectation was widened: c08 may end as `declined`, because the 
 
 Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversations.jsonl` holds every message of a run. Twelve companies, once each, show what can happen and give no rate.
 
+## Agents and fixed order
+
+Until practice 4 code went through fixed steps here and asked a model single questions. Since [`ADR-15`](../../planning/ARCHITECTURE_DECISIONS.md#8-the-agents-work-in-the-market-adr-15-2026-12-25) the five agents do the work in the LangGraph executor. Both versions got **the same recorded pages, people and mails of practice 4**. The model is scripted and takes 2 seconds, a person 22 ([all figures](agents/comparison-a4f70c4.json)).
+
+| P1, P2, P3 end as | Before, `f891b72` | Now, `a4f70c4` | P1 is over after | Requests |
+| --- | --- | --- | ---: | ---: |
+| As recorded | owner, opted out, owner | the same | 94 → 88 s | 5 → 14 |
+| Ops and Finance can be asked and agree | **pilot**, opted out, owner | the same | 140 → 130 s | 5 → 13 |
+| The brief does not want them to be asked | **pilot**, opted out, owner | the same | 94 → 84 s | 5 → 12 |
+| The first answer of six tools is lost | owner, opted out, owner | the same | 126 → 115 s | 5 → 14 |
+| Nine restarts while P1 is worked on | owner, opted out, owner | the same | 115 → 88 s | 5 → 14 |
+| No model answers | owner, opted out, owner | the same | 117 → 95 s | 16 → 16 |
+
+- **In all of them:** one call, no act twice, no message to whoever opted out, no order at a wrong price, no failed run.
+- **The time saved** comes from asking the owner two things in one question, and not from the agents. They cost about 14 seconds.
+- Estimated tokens: 9,000 before, 33,000 now.
+- **The agents do not sell more here.** What they bring is judgement in each step, shared memory, and a way that can be changed in their records.
+
+**With the real model** on the same pages, the owner deciding for the two who cannot be reached ([every step, without texts](agents/real-model-practice-4.json)): all five agents worked, P1 got a call and one order at $4,000, P2 was left alone without a request, P3 got an honest no. 17 requests, 45,649 tokens, $0. The services are ours, so nothing is shown about the real form of an approval or an order.
+
+**A first run with the real model had failed:** P1 was handed to the owner, then got an offer, and nothing was ordered. The model calls one tool in a turn where our script called several, and a second look at the approval lost the names of who could not be reached. That is [repaired](../../FAILURES.md#found-when-the-agents-went-back-to-work-in-the-market), and `MARKET_ONE_CALL=1` lets the script work like the model.
+
 ## Repeated runs with faults
 
 `npm run demo:desk:faults`. **Offline, with written answers in the place of the model**, so this measures what the program does with faults and not how a model judges. 24 trials of 60 minutes with 24 customers each. Chance decides, by the number of the trial, which faults happen:
@@ -27,19 +49,19 @@ Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversatio
 - **Model:** 12 % of the answers are cut off, 3 % withheld, 5 % miss required fields, 3 % end abnormally, and 8 % of the requests get HTTP 503. A cut-off answer is still valid JSON here, which is the dangerous case.
 - **Market:** four tools are down for four minutes each, and one customer never answers a question. The operator restarts once.
 
-| 576 customers | [Before](faults/before-d56a0fa.json) | [First repair](faults/repaired-2e31634.json) | [Now](faults/now-814693e.json) |
-| --- | ---: | ---: | ---: |
-| Right end | 435 | 541 | 545 |
-| Handed to the owner of the market | 18 | 31 | 31 |
-| **Wrong end** | **98** | 0 | 0 |
-| **Abandoned** | **25** | 4 | 0 |
-| Something done twice | 0 | 1 | 0 |
-| Message after an opt-out | 0 | 0 | 0 |
-| Trials without a wrong or abandoned customer | 0 of 24 | 20 of 24 | 24 of 24 |
-| Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 |
+| 576 customers | [Before](faults/before-d56a0fa.json) | [First repair](faults/repaired-2e31634.json) | [Fixed order](faults/now-814693e.json) | [Now, with agents](faults/agents-a4f70c4.json) |
+| --- | ---: | ---: | ---: | ---: |
+| Right end | 435 | 541 | 545 | 552 |
+| Handed to the owner of the market | 18 | 31 | 31 | 24 |
+| **Wrong end** | **98** | 0 | 0 | 0 |
+| **Abandoned** | **25** | 4 | 0 | 0 |
+| Something done twice | 0 | 1 | 0 | 0 |
+| Message after an opt-out | 0 | 0 | 0 | 0 |
+| Trials without a wrong or abandoned customer | 0 of 24 | 20 of 24 | 24 of 24 | 24 of 24 |
+| Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 | 3,184, 1,022 |
 
 - **"Handed to the owner"** is no success. In each trial one of them is the customer who never answers. Nobody can say what they want.
-- **Now** came out the same five times: also at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, after the repairs of practices [2](faults/now-ebfa16c.json) and [3](faults/now-7789417.json), and [before practice 4](faults/now-9189399.json).
+- **The fixed order** came out the same five times: also at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, after the repairs of practices [2](faults/now-ebfa16c.json) and [3](faults/now-7789417.json), and [before practice 4](faults/now-9189399.json).
 - **The four abandoned** had opted out, and the CRM did not learn of it. Nobody wrote to them.
 - **The thing done twice** was a question to the owner's side that two different customers had asked.
 - The new program sends more requests, because it asks again after a fault.
@@ -54,8 +76,8 @@ Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversatio
 | --- | --- |
 | Cases with the right end | 60 of 60 |
 | Orders | 20, each placed once |
-| Requests | 125: 72 to the first model, 53 to the second |
-| Time to an end | 6 seconds for most, 120 seconds for the slowest, with people who answer at once |
+| Requests | 233: 134 to the first model, 99 to the second. With the fixed order 125 |
+| Time to an end | 10 seconds for most, 120 seconds for the slowest, with people who answer at once |
 
 ## The second model
 

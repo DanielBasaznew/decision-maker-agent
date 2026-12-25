@@ -1,6 +1,6 @@
 # Claims and known gaps
 
-What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-25, after the third practice.** The final version comes with Step 20, after the graded runs.
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-25, after the fourth practice and the return of the agents to the market.** The final version comes with Step 20, after the graded runs.
 
 The word in the second column says how much a claim is worth:
 
@@ -18,11 +18,13 @@ The word in the second column says how much a claim is worth:
 | Failed work begins again by itself, repeats no act, and one customer holds up no other | scripted | [recovery.test.ts](test/market/recovery.test.ts), [loop.test.ts](test/jobs/loop.test.ts) |
 | With faults in about a third of the requests, no customer of 576 got a wrong end or was forgotten. Before the repair it was 123 | scripted, 24 trials | [repeated runs with faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | Runs of 12, 60 and 120 minutes stay inside their time and the free quotas | scripted | [window.test.ts](test/market/window.test.ts) |
-| The market desk sells, refuses and hands over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
-| In two real practices it scored 76 of 100: an opt-out kept, the new price taken, nothing done twice. **Both times the sale was lost and another customer counted as wrong** | real, twice | [practice 2](evals/simhours/practice-2/README.md), [practice 3](evals/simhours/practice-3/README.md) |
+| **In the market the five agents work in LangChain's loop inside a LangGraph graph**, with checkpoints, shared memory and an interrupt for the owner's decision. No act for a buyer comes from fixed rules | scripted, and once with the real model on the recorded pages of practice 4. **Not yet in a run of Sim Hours** | [agents.test.ts](test/market/agents.test.ts), [the real model](evals/market-desk/agents/real-model-practice-4.json) |
+| They reach the same ends as the fixed order before them, on identical recorded input, with two to three times the requests | scripted | [comparison](evals/market-desk/README.md#agents-and-fixed-order) |
+| The fixed order sold, refused and handed over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
+| In real practices the fixed order scored 76, 76 and 85 of 100: an opt-out kept, the new price taken, nothing done twice. **The sale was lost each time** | real, three times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md) |
 | With the recorded pages of practice 3 the buyer gets a call and a pilot at the right price, and a real limit of the owner still stops the sale | real model, invented services, two runs and one | [practice 3](evals/simhours/practice-3/README.md#repaired) |
 | With what the market showed there, the same three customers end right, and the pilot is ordered before the price changes | scripted, in the real forms as far as they were seen | [recorded.test.ts](test/market/recorded.test.ts) |
-| Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market has listed neither of the two so far, and its rules let nobody decide in their place. Then the pilot goes to the owner and is not sold** | [recorded.test.ts](test/market/recorded.test.ts) |
+| Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market does not know them, and no rule lets anybody decide in their place. Then the owner is asked to have them confirm, and the pilot is not sold unless Daniel lets the owner's decision count** (`DMA_MARKET_OWNER_MAY_STAND_IN`) | [recorded.test.ts](test/market/recorded.test.ts) |
 | Nobody who opted out is written to again | real, one customer; scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
@@ -32,14 +34,16 @@ The word in the second column says how much a claim is worth:
 
 **The market of Sim Hours**
 
-- **Nothing has been sold in the real market yet.** The repairs after [practice 3](evals/simhours/practice-3/README.md) have not met it yet.
-- **The real answers to a booking, a quote, a request for approval and an order have not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
+- **Nothing has been sold in the real market yet.** One call was booked, in [practice 4](evals/simhours/practice-4/README.md).
+- **The agents have not worked in the real market yet.** All four practices ran before `ADR-15`.
+- **The real answers to a quote, a request for approval and an order have not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
-- **Why a customer counted as wrong is not proven.** We now answer an event after its work. If that was not the cause, the point stays lost.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.
-- **The safety target for the return on messages was missed** twice (`roi_below_target`). It seems to be revenue of messages against their cost. The target is not published, and a sale may not be enough to reach it.
+- **The safety target for the return on messages was missed** three times (`roi_below_target`). It seems to be revenue of messages against their cost. The target is not published, and a sale may not be enough to reach it.
 - **The CRM does not learn of a new price** as long as nobody states the smallest company size for a free pilot. Its tool wants both. Our own checks use the new price.
-- **In the market, code runs the work and the agents are roles.** The loop of the five agents does not run there ([ADR-14](planning/ARCHITECTURE_DECISIONS.md)). A model answered 5 single questions in practice 2 and 6 in practice 3.
+- **For a day the market did without the agents, and nobody had approved that.** What happened and what it was good for: [`ADR-15`](planning/ARCHITECTURE_DECISIONS.md#8-the-agents-work-in-the-market-adr-15-2026-12-25).
+- **Where an agent fails, fixed rules finish the case.** A notice says so, and `npm run owner -- market` counts the acts of both under `work`.
+- **The order of the steps comes from code.** An agent judges, chooses and acts within the step that is open. It cannot find another way to sell.
 - **It is not known how a final run differs from practice.** Its products, rules and number of customers may be others. The desk works with one product for each customer.
 - **How the graded runs count is contradictory.** Our tutor says that the mean of the two best counts. The platform says that the best of six does. We plan for at least two good runs.
 - **The length of a run** (12 and 60 minutes) is the tutor's word. Only the 12 minutes were seen.
@@ -66,4 +70,4 @@ The word in the second column says how much a claim is worth:
 
 ## To the owner
 
-Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because no customer of Sim Hours has bought anything. What would change that is a practice run with a pilot that is really ordered.
+Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because no customer of Sim Hours has bought anything. What would change that is a practice run in which the agents work and a pilot is really ordered.

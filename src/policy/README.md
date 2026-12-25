@@ -35,7 +35,7 @@ Blue is LangGraph. Everything else is ours.
 | [gate.ts](gate.ts) | `decide()` before a tool runs, `authorize()` right before a send, `refresh()` for expired and outdated requests |
 | [decision.ts](decision.ts) | Applies all rules to one act and gives a decision with its reasons |
 | [conditions.ts](conditions.ts) | How each of the 15 conditions is recognised, and from which records |
-| [market.ts](market.ts) | The same rules for acts in a Sim Hours market, where prices and approvals come from [its own owner](../market/README.md) |
+| [market.ts](market.ts) | The same rules for acts in a Sim Hours market, where prices and approvals come from [its own owner](../market/README.md). An agent is judged twice: when it uses a tool of the market, and before each act that follows from it |
 | [offers.ts](offers.ts), [store/offers.ts](../store/offers.ts) | Which terms a customer's agreement refers to |
 | [text.ts](text.ts) | What a message says: prices, discounts, claims, unknown wording |
 | [boundary.ts](../owner/boundary.ts), [desk.ts](../owner/desk.ts) | Who is the owner, and what only they can do |

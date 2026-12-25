@@ -1,0 +1,378 @@
+{
+ "what": "The pages, people, mails and times of practice 4, against the program before and after ADR-15. The model is scripted and takes 2 s, each person 22 s. Quotes, approvals and orders have an assumed form.",
+ "version_before": "f891b72",
+ "version_after": "a4f70c4",
+ "scenarios": {
+  "recorded": "as recorded",
+  "reachable": "Ops and Finance can be asked and agree",
+  "no-line": "the brief does not want them to be asked",
+  "lost": "the first answer of six tools is lost",
+  "crash": "nine restarts while P1 is worked on",
+  "model-down": "no model answers",
+  "stands-in": "as recorded, with DMA_MARKET_OWNER_MAY_STAND_IN=on"
+ },
+ "tokens": "estimated from the length of the requests",
+ "results": [
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "recorded",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 14,
+   "input_tokens": 33064,
+   "deliver": {
+    "p1-mail": "handled after 88 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 12, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 12, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "recorded",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 5,
+   "input_tokens": 9210,
+   "deliver": {
+    "p1-mail": "handled after 94 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 24 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_first 2, market_look 13, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "reachable",
+   "stages": {
+    "p1": "pilot_ordered",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 1,
+   "orders": [
+    "p1 400000"
+   ],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 5,
+   "spent_cents": 35,
+   "requests": 13,
+   "input_tokens": 30690,
+   "deliver": {
+    "p1-mail": "handled after 130 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 11, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 11, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "reachable",
+   "stages": {
+    "p1": "pilot_ordered",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 1,
+   "orders": [
+    "p1 400000"
+   ],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 5,
+   "spent_cents": 35,
+   "requests": 5,
+   "input_tokens": 9288,
+   "deliver": {
+    "p1-mail": "handled after 140 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 24 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_first 2, market_look 13, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "no-line",
+   "stages": {
+    "p1": "pilot_ordered",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 1,
+   "orders": [
+    "p1 400000"
+   ],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 5,
+   "spent_cents": 35,
+   "requests": 12,
+   "input_tokens": 29072,
+   "deliver": {
+    "p1-mail": "handled after 84 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 9, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 9, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "no-line",
+   "stages": {
+    "p1": "pilot_ordered",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 1,
+   "orders": [
+    "p1 400000"
+   ],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 5,
+   "spent_cents": 35,
+   "requests": 5,
+   "input_tokens": 9020,
+   "deliver": {
+    "p1-mail": "handled after 94 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 24 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_first 2, market_look 13, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "lost",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 14,
+   "input_tokens": 33064,
+   "deliver": {
+    "p1-mail": "handled after 115 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 12, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 12, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "lost",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 5,
+   "input_tokens": 9210,
+   "deliver": {
+    "p1-mail": "handled after 126 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 24 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_first 2, market_look 12, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "crash",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 14,
+   "input_tokens": 33064,
+   "deliver": {
+    "p1-mail": "handled after 88 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 12, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 12, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "crash",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 4,
+   "spent_cents": 28,
+   "requests": 5,
+   "input_tokens": 9210,
+   "deliver": {
+    "p1-mail": "handled after 115 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 24 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_first 2, market_look 13, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "model-down",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 0,
+   "messages": 2,
+   "spent_cents": 14,
+   "requests": 16,
+   "input_tokens": 40040,
+   "deliver": {
+    "p1-mail": "handled after 95 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 181 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 5, market 4, market_close 2, market_discovery 1, market_look 13, market_next 5, market_outreach 6",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "f891b72 (fixed order)",
+   "scenario": "model-down",
+   "stages": {
+    "p1": "handed_to_owner",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 0,
+   "orders": [],
+   "twice": 0,
+   "written_to_opted_out": 0,
+   "messages": 2,
+   "spent_cents": 14,
+   "requests": 16,
+   "input_tokens": 28082,
+   "deliver": {
+    "p1-mail": "handled after 117 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "still open after 170 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "market 4, market_discovery 1, market_look 13, market_outreach 3",
+   "failed": 0,
+   "open": 0
+  },
+  {
+   "version": "a4f70c4 (agents)",
+   "scenario": "stands-in",
+   "stages": {
+    "p1": "pilot_ordered",
+    "p2": "opted_out",
+    "p3": "handed_to_owner"
+   },
+   "calls_booked": 1,
+   "quotes": 1,
+   "orders": [
+    "p1 400000"
+   ],
+   "twice": 0,
+   "written_to_opted_out": 1,
+   "messages": 5,
+   "spent_cents": 35,
+   "requests": 14,
+   "input_tokens": 32997,
+   "deliver": {
+    "p1-mail": "handled after 88 s",
+    "p2-optout": "handled after 0 s",
+    "p3-airgap": "handled after 28 s",
+    "p-owner-change": "handled after 22 s"
+   },
+   "runs": "agent 11, market 4, market_close 2, market_discovery 1, market_first 2, market_look 13, market_next 11, market_outreach 1",
+   "failed": 0,
+   "open": 0
+  }
+ ]
+}

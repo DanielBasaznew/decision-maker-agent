@@ -144,6 +144,8 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 
 ## 7. The market desk (`ADR-14`, 2026-12-25)
 
+> **Superseded in part by `ADR-15` (§8).** The fixed steps, the ledger names and the table of further decisions still hold. "Why not the loop of the five agents" does not. The text below is unchanged.
+
 **Decision.** Work in a Sim Hours market is done by a [desk of its own](../src/market/README.md), in which code decides every step and a model only answers single questions about a text. It uses the same queue, action ledger, policy gate, gateway and agents as everything else, and a switch turns it on.
 
 **Why not the loop of the five agents, as for our own products**
@@ -168,3 +170,52 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 | Whoever a rule of the owner names is asked by code, and then the owner's approval comes before the offer (2026-12-25) | Naming the rule in the request was no consultation. An offer with a start week is a commitment already |
 | A 503 counts as unknown | Sim Hours documents outages in which the act happens |
 | `deliver` answers after the work on its event, within its deadline (2026-12-25; until then it answered first) | A phase of Sim Hours ends with the answer to its last event, and a customer is judged by then ([practice 3](../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong)). The work itself stays in the queue, so a restart or a late end loses nothing |
+
+## 8. The agents work in the market (`ADR-15`, 2026-12-25)
+
+**Decision, by Daniel Basaznew after practice 4.** Work that needs judgement in a Sim Hours market is done by the five agents in the shared executor, which is LangChain's `createAgent` inside a LangGraph graph, as everywhere else. The desk reads the market, works out what is open and starts the next agent. Code sells on its own only where an agent has failed, and says so.
+
+### How the market came to leave the executor
+
+| When (UTC) | What | Evidence |
+| --- | --- | --- |
+| 2026-12-23, 15:07 and 15:32 | Daniel prefers LangChain and LangGraph and approves the hybrid of `ADR-13` | §5 |
+| 2026-12-24, 05:34 | For Step 10: "Use LangGraph as the actual agent execution runtime, not merely a documented dependency." | Daniel's brief |
+| 2026-12-25, 09:41 | The brief for the market integration allows technical decisions "independently within approved business and safety policies". It also says: "Exercise all five agents through the actual shared executor and integrated workflows." | Daniel's brief |
+| 10:05 to 10:20 | The desk is built beside the executor | `a115255`, `d45e3ae`, `3e5f8d5` |
+| 11:17 | `ADR-14` is written, after the code | `bac2422` |
+| 11:22 | The report to Daniel names a "market desk". **It does not say that the agents no longer run in the market, and asks for no approval of that** | Report of that day |
+| 11:39 | Daniel approves the sentences for customers and the handling of failures, and nothing about the architecture | Daniel's message |
+| Later the same day | Reports and `CLAIMS.md` say openly that the loop of the five agents does not run there | `CLAIMS.md` at `f891b72` |
+
+**Nobody asked for that change, and no approval of it exists.** It was a choice made while building, against the words of the brief of 09:41, and it should have been put to Daniel first.
+
+### Was it necessary?
+
+**No technical limit was shown.** The reasons in `ADR-14` were estimates. They were checked by building the other way:
+
+| Reason in `ADR-14` | Found now |
+| --- | --- |
+| Time | Not a blocker. With identical recorded input the agents need 88 s for the buyer, the fixed order 94 s. Most of it is people who take 22 s to answer |
+| Requests | True, and affordable: 14 instead of 5 in a recorded practice, 125 instead of 63 in 60 minutes with 34 customers. The first model allows 480 a day |
+| Another owner, other prices | True, and solved with the tables of the desk. The agents see the market's facts and never ours |
+| Certain order of steps | True, and kept: the policy refuses a tool that is not open yet |
+| Free text to customers | Avoided: no tool of the market takes a text that is sent |
+
+**What the desk improved, and what stays:** the order of the steps, the names of acts in the ledger, reading of answers by meaning, sentences instead of free text, consultation, answers within the deadline, and fast ways without a model.
+
+### How it works now
+
+| Decision | Reason |
+| --- | --- |
+| What is open follows from the ledger each time it is looked at, and is stored nowhere ([steps.ts](../src/market/steps.ts)) | A second record of progress beside LangGraph and the ledger could contradict them |
+| Who does a step follows from the agent records: whoever has its tool | An agent is changed in its record and not in code |
+| A new kind of tool, `session`. It does what is open in a market, and may read, note and act in one call, each act through the ledger and the policy | A step such as "book the call" is several acts of the market that belong together. An agent that has to name each one could leave one out |
+| The names of acts are the ones of the fixed order | An agent, a run that starts again and the fixed order can never do the same twice |
+| A run ends when its part is done by the records, without a closing report | That report was a request for each part, and the records know better |
+| A decision of the market's owner is awaited in an interrupt of the graph, and the policy is asked again afterwards | As for our own approvals |
+| A run that fails is not repeated. The fixed order does what is left | A customer waits, and the ledger knows what has happened |
+
+**Cost.** Two to three times as many requests to the model. An agent has more chances to choose badly than a single question had. What it can do wrong is limited to what is open.
+
+**Alternative:** a LangGraph graph around the old desk. Refused: it would use the name and change nothing.
