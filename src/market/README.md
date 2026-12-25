@@ -79,7 +79,7 @@ Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_fina
 2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the pilot to the owner.
 3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer, and **names whoever could not be reached** with the plea to have them confirm.
 4. **Whoever gives no answer cannot be skipped.** An approval by the owner counts in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)), or if the operator's setting `DMA_MARKET_OWNER_MAY_STAND_IN=on` does. Otherwise the pilot stays with the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
-   **One exception:** the rule covers only discounts and start dates, as in the example. Then the offer goes out at the owner's price and says that the start is not confirmed. The customer has to agree after hearing that, and the order says so too. The policy refuses it if it names a week as agreed.
+   **One exception:** the rule covers only discounts and start dates, as in the example. Then the offer goes out at the owner's price and says that the start is not confirmed. The customer has to agree after hearing that, and the order says so too. An answer that still names a week, such as "a pilot starting in week-2", is no agreement: the case goes to the owner. The policy refuses it if it names a week as agreed.
 5. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
 
 `npm run owner -- market` shows the answers under `consulted`.

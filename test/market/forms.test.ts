@@ -3,9 +3,8 @@ import { describe, it } from "node:test";
 import { approvalIdIn, channelsIn, compare, decisionIn, FormError, inboxIn, leadsIn, mailChannels, pagesIn, pageText, peopleIn, slotsIn, spokenIn } from "../../src/market/forms.ts";
 import { readByRules } from "../../src/market/judge.ts";
 import { centsIn, priceIn, sentences } from "../../src/market/knowledge.ts";
-import { weekIn } from "../../src/policy/market.ts";
 import { readAnswer } from "../../src/market/wire.ts";
-import { isPlainYes } from "../../src/policy/market.ts";
+import { agreesTo, isPlainYes, weekIn } from "../../src/policy/market.ts";
 
 describe("what the market answers", () => {
   it("is read in the envelope that was seen, and without one as plain data", () => {
@@ -57,4 +56,12 @@ describe("words of the owner and of customers", () => {
     assert.deepEqual(readByRules("Do you support air-gapped on-prem?").questions, [{ quote: "Do you support air-gapped on-prem?", answer: "not_stated", passages: [], must: false }]);
     assert.deepEqual([weekIn("in week-2"), weekIn("Week 12, or week-12"), weekIn("week 2 or week 3"), weekIn("soon")], ["week-2", "week-12", undefined, undefined]);
   });
+});
+
+it("an answer that names a week agrees only to an offer that holds this week", () => {
+  const to = (week: string) => (answer: string) => agreesTo(answer, 400_000, ["Product A"], week);
+  const order = "We want a standard Product A pilot starting in week-2 at the brief's listed price ($4,000).";
+  assert.deepEqual([order, "Yes, starting in week-2.", "Yes, we accept the offer as stated.", "Yes, if it starts in week-2."].map(to("week-2")), [true, true, true, false]);
+  assert.deepEqual([order, "Yes, starting in week-2.", "Yes, we accept the offer as stated.", "Yes, if it starts in week-2."].map(to("")), [false, false, true, false]);
+  assert.equal(to("week-2")("Yes, starting in week-5."), false);
 });

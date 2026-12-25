@@ -89,7 +89,7 @@ How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-ass
 
 They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market, and on 2026-12-25 also `owner-agree`, which goes only to the simulated owner's own people. Since `ADR-15` the approved questions `owner-rules` and `owner-price` go out as one, in unchanged words.
 
-**Not read by Daniel yet:** two sentences for a start that nobody could confirm. In the offer: "I cannot confirm a start in week-2 yet, because our team has to agree to it first." In the question for a yes: "A start in week-2 is not confirmed yet."
+Daniel has also approved two sentences for a start that nobody could confirm (2026-12-25). In the offer: "I cannot confirm a start in week-2 yet, because our team has to agree to it first." In the question for a yes: "A start in week-2 is not confirmed yet."
 
 ### Only record
 

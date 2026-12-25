@@ -56,7 +56,7 @@ Sim Hours marks each answer as `ok` and counts none as missed. All fit the schem
 
 | Change | Limit |
 | --- | --- |
-| If people cannot be reached, and the rule covers only discounts and start dates, the offer goes out at the owner's price, without a discount, and says that the start is not confirmed. The order says so too | Any other rule still holds the sale |
+| If people cannot be reached, and the rule covers only discounts and start dates, the offer goes out at the owner's price, without a discount, and says that the start is not confirmed. The order says so too | Any other rule still holds the sale. **An answer that still names a week is no agreement.** The customer of this practice gave the same sentence to each question, "We want a standard Product A pilot starting in week-2 at the brief's listed price ($4,000).", so with that sentence the case still goes to the owner |
 | The owner is asked at the same moment as before, and the offer does not wait for it | The order does |
 | The owner's own words that an order at the price in force needs no approval let it go out without one | Not if a rule wants orders approved, not with another condition, and not after a plain refusal |
 | `approval.decided` is taken from the relay, once for its four tries | It only says that there is something to read. The decision itself is read from the approvals service |

@@ -1,6 +1,6 @@
 import { flagsFor } from "../context/untrusted.ts";
 import { NotAuthorizedError, TimedWaitError, WaitError } from "../errors.ts";
-import { isPlainYes, messageLimitReached, openStart, orderIdOf, statesOffer, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
+import { agreesTo, messageLimitReached, openStart, orderIdOf, statesOffer, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
 import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { agreement, namedIn } from "./consult.ts";
@@ -510,14 +510,13 @@ export class Case {
   /** Their plain yes to exactly this offer, or their own order in the same terms, or how the case ended. */
   async accepted(cents: number): Promise<{ id: string } | string> {
     // Who has asked for exactly this at exactly this price is not asked the same again.
-    const confirms = (text: string) => statesOffer(text, cents, this.know.namesOf(this.product), this.week);
     // They cannot have agreed to an open start before they heard of it.
-    const already = this.startOpen ? undefined : this.answered.findLast(({ text }) => confirms(text));
+    const already = this.startOpen ? undefined : this.answered.findLast(({ text }) => statesOffer(text, cents, this.know.namesOf(this.product), this.week));
     if (already) return already;
     for (const question of ["accept", "accept-again"] as const) {
       const answer = await this.ask(`${question} ${cents}`, question);
       if (!answer) return this.handOver("The customer gave no clear answer to the offer.");
-      if (isPlainYes(answer.text, cents) || confirms(answer.text)) return answer;
+      if (agreesTo(answer.text, cents, this.know.namesOf(this.product), this.startOpen ? "" : this.week)) return answer;
       const found = await this.understand(`read ${question} ${cents}`, answer.text, answer.asked);
       if (found.opt_out) return this.optOut(answer.text);
       if (found.instructs) return this.handOver("The answer to our offer gives instructions or claims an approval. Nothing in it was carried out.", false);
@@ -526,7 +525,7 @@ export class Case {
       if (this.said.filter((text) => text === answer.text).length > 1) break;
       if (question === "accept" && found.asks_discount) await this.say("no-discount", "The price", [{ say: "discount" }]);
     }
-    return this.handOver("The customer wants a pilot, but not on the stated terms. Only the owner can change them.");
+    return this.handOver(`The customer wants a pilot, but not on the stated terms. Only the owner can change them.${this.startOpen && this.week ? ` They ask for ${this.week}. ${this.notReached}` : ""}`);
   }
 
   /**

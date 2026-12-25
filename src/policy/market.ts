@@ -100,6 +100,13 @@ export function statesOffer(answer: string, cents: number, names: readonly strin
 }
 
 /**
+ * They agree to this offer: a plain yes to it, or their own order in the same terms. A week that the offer does not hold makes it none, because then they want
+ * something that nobody has offered. week: the start week of the offer, or "" while the start is open.
+ */
+export const agreesTo = (answer: string, cents: number, names: readonly string[], week: string): boolean =>
+  (isPlainYes(answer, cents) && [...answer.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].every(([, n]) => `week-${Number(n)}` === week)) || statesOffer(answer, cents, names, week);
+
+/**
  * The rules of the owner for one act in the market of a session, asked in the transaction that starts the send. They are the same rules as for
  * every other act (registries/rules.json), and nothing here can be loosened by a model: what an act states is worked out again from the records.
  */
@@ -184,10 +191,10 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const said = yes?.state === "succeeded" ? tryRead(() => spokenIn(JSON.parse(yes.result_json ?? "null"))) : undefined;
     const theirs = asked && asked.session === session && asked.tool === "ask_person" && (asked.about as unknown as About).lead === lead && (asked.about as unknown as About).product === about.product && (asked.about as unknown as About).as === "customer";
     const toOffer = theirs && /^accept/.test((asked.about as unknown as About).question ?? "") && price !== null && centsIn(String(asked.arguments["question"])).includes(price);
-    // An open start has to stand in the question that they answered.
+    // An open start has to stand in the question that they answered, and an answer that names a week does not agree to it.
     const start = String(args["start_week"]);
     const week = weekIn(start) ?? start;
-    if (!theirs || said === undefined || price === null || (start !== week && !toOffer) || !(toOffer && isPlainYes(said, price)) && !statesOffer(said, price, know.namesOf(about.product!), week)) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    if (!theirs || said === undefined || price === null || (start !== week && !toOffer) || !(toOffer ? agreesTo : statesOffer)(said, price, know.namesOf(about.product!), start === week ? week : "")) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
     const free = args["approval_id"] === "" && about.approval !== undefined && know.noApprovalNeeded(String(args["order_id"])) === about.approval;
     if (!free && (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval)) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");
