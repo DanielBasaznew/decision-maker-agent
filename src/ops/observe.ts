@@ -49,8 +49,9 @@ export function events(store: Store, stateDir: string) {
   return {
     kinds: kinds.map(({ kind, ...row }) => {
       const waiting = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM runs WHERE waiting_for = ?", `reader:${kind}`)!.n;
+      const queued = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.source = 'simhours' AND e.kind = ? AND r.state = 'queued'", kind)!.n;
       const forms = new Map(db.all<{ p: string }>("SELECT payload_json AS p FROM inbound_events WHERE source = 'simhours' AND kind = ? ORDER BY id LIMIT 200", kind).map(({ p }) => { const form = shapeOf((JSON.parse(p) as { payload: unknown }).payload, 5); return [JSON.stringify(form), form]; }));
-      return { kind, ...row, cannot_be_read: waiting, forms: [...forms.values()] };
+      return { kind, ...row, cannot_be_read: waiting, not_looked_at_yet: queued, forms: [...forms.values()] };
     }),
     ...(calls && existsSync(calls) ? { every_call: calls } : {}),
     world_tools: file && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { tools: WorldTool[] }).tools.map(({ name, input_schema }) => ({ name, input: Object.keys((input_schema as { properties?: object }).properties ?? {}) })) : "none recorded",

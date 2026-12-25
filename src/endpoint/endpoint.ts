@@ -19,6 +19,8 @@ export interface EndpointOptions {
   identity: { name: string; version: string };
   /** The kinds of events that can be worked on. The others are kept. */
   readable: readonly string[];
+  /** The work loop never runs: what is stored stays stored, and status does not say that somebody works on it. */
+  recordsOnly?: boolean;
   /** Told when a session has opened whose world can be reached. It is not waited for. */
   onWorld?: (world: { runId: string; url: string; token: string }) => void;
   /** Told about each call after its answer is settled, also when it was refused. It may not throw. */
@@ -87,6 +89,8 @@ export class Endpoint {
   #status(): OutputOf<"status"> {
     const { queue, killSwitch, wall } = this.#options.store;
     if (killSwitch.current()) return { state: "stopped" };
+    // Sim Hours may wait for the end of the work before its time goes on.
+    if (this.#options.recordsOnly) return { state: "idle" };
     const due = queue.nextDue();
     return { state: queue.runsIn("running").length > 0 || (due && due <= wall()) ? "working" : "idle" };
   }

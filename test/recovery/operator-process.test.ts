@@ -123,6 +123,7 @@ describe("the operator program", () => {
     const program = await operator({ DMA_OPERATOR_CAPTURE: "on" });
     await days();
     assert.deepEqual(work(), [0, 0, 0, 0, 0]);
+    assert.deepEqual(await ask("call", "status"), { state: "idle" }, "Sim Hours would wait for work that nobody does");
     // The sign of life is written every ten seconds, and the first one before the relay is reached.
     let seen = owner("health");
     assert.deepEqual(seen.answer.problems.filter((problem: string) => !problem.startsWith("no connection to the relay")), []);
@@ -130,10 +131,10 @@ describe("the operator program", () => {
     const { status, answer } = seen;
     assert.deepEqual([status, answer.ready_to_work, answer.only_records, answer.program.model], [0, false, { ready: true, tells_sim_hours: "idle" }, "off"]);
     const events = owner("events").answer;
-    assert.deepEqual(events.kinds.map(({ kind, n }: any) => [kind, n]), [["mail.received", 1]]);
+    assert.deepEqual(events.kinds.map(({ kind, n, cannot_be_read, not_looked_at_yet }: any) => [kind, n, cannot_be_read, not_looked_at_yet]), [["mail.received", 1, 0, 1]]);
     const text = readFileSync(events.every_call, "utf8");
     const calls = text.trim().split("\n").map((line) => JSON.parse(line));
-    assert.deepEqual(calls.map(({ tool }) => tool), ["start_session", "deliver", "deliver", "deliver", "deliver"]);
+    assert.deepEqual(calls.map(({ tool }) => tool), ["start_session", "deliver", "deliver", "deliver", "deliver", "status"]);
     assert.deepEqual([calls[0].arguments.world.extra_field, calls[0].arguments.products, calls[1].arguments.payload, calls[4].arguments.payload], ["kept", [{ sku: "p-1" }], { note: "a new day" }, { subject: "invented words", api_token: "[REDACTED]" }]);
     assert.equal(calls[4].answer.status, "deferred");
     for (const secret of [TOKEN, "inner-secret-0001", relay.key]) assert.ok(!text.includes(secret), "a secret stands in the record");
