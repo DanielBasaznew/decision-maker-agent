@@ -1,13 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { LONGEST_MS } from "../endpoint/endpoint.ts";
 import { PULSE_MS, type Pulse } from "./health.ts";
 
 /** level: critical rings the bell. warn is only printed. key: the same thing is told once. */
 export interface Alert { key: string; level: "critical" | "warn"; text: string }
 export interface Look { line: string; session: { run: string; state: string } | null; alerts: Alert[] }
 
-/** An event is held for up to 50 seconds, and Sim Hours waits 60 for its answer. */
+/** When the time of a call is over. An event may be held for as long as Sim Hours waits for it, and every other call has a minute at most. */
 const LATE_MS = 58_000;
 const short = (text: string | null, most = 220) => (text ?? "").replace(/\s+/g, " ").slice(0, most);
 
@@ -45,7 +46,7 @@ export function look(stateDir: string, now: Date): Look {
       if (/^market:(?:form|failed|passages)|^event_kind|model_key/.test(ref)) critical(`notice:${ref}`, short(text, 400));
       else warn(`notice:${ref}`, short(text, 400));
     }
-    for (const { id, tool, at } of all<{ id: string; tool: string | null; at: string }>("SELECT message_id AS id, tool, received_at AS at FROM endpoint_messages WHERE replied_at IS NULL AND received_at < ? AND received_at > ?", ago(LATE_MS), ago(3_600_000))) critical(`late:${id}`, `${tool ?? "a call"} of ${at.slice(11, 19)} has no answer that arrived, and its time is over`);
+    for (const { id, tool, at } of all<{ id: string; tool: string | null; at: string }>("SELECT message_id AS id, tool, received_at AS at FROM endpoint_messages WHERE replied_at IS NULL AND received_at < CASE tool WHEN 'deliver' THEN ? ELSE ? END AND received_at > ?", ago(LONGEST_MS), ago(LATE_MS), ago(3_600_000))) critical(`late:${id}`, `${tool ?? "a call"} of ${at.slice(11, 19)} has no answer that arrived, and its time is over`);
     for (const { id, tool, status } of all<{ id: string; tool: string | null; status: string }>("SELECT message_id AS id, tool, reply_status AS status FROM endpoint_messages WHERE reply_status NOT IN ('accepted', 'duplicate') AND received_at > ?", session?.since ?? ago(3_600_000))) critical(`reply:${id}`, `the relay did not take the answer to ${tool ?? "a call"}: ${short(status, 60)}`);
 
     const calls = all<{ id: number; state: string; error: string | null }>("SELECT id, state, error FROM model_calls WHERE state <> 'open' AND started_at > ? ORDER BY id DESC LIMIT 4", ago(300_000));

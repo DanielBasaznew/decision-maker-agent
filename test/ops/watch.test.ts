@@ -31,10 +31,11 @@ test("a look tells what needs somebody, writes nothing, and is quiet while all i
   store.notices.tell("market:handed:p1", "market", "p1 is handed to the owner of the market");
   store.queue.accept({ source: "simhours", eventId: "e-1", kind: "mail.received", payload: { payload: {} } }, { workflow: "market", maxAttempts: 1 });
   store.db.run("UPDATE runs SET state = 'failed', last_error = 'broken'");
-  for (const [id, seconds] of [["late", 70], ["in-time", 30]] as const) store.db.run("INSERT INTO endpoint_messages (transport, message_id, sha256, tool, sealed_item, received_at) VALUES ('relay', ?, 'x', 'deliver', 'sealed', ?)", id, new Date(Date.now() - seconds * 1_000).toISOString());
+  for (const [id, seconds] of [["late", 125], ["in-time", 102]] as const) store.db.run("INSERT INTO endpoint_messages (transport, message_id, sha256, tool, sealed_item, received_at) VALUES ('relay', ?, 'x', 'deliver', 'sealed', ?)", id, new Date(Date.now() - seconds * 1_000).toISOString());
+  store.db.run("INSERT INTO endpoint_messages (transport, message_id, sha256, tool, sealed_item, received_at) VALUES ('relay', 'late-status', 'x', 'status', 'sealed', ?)", new Date(Date.now() - 70_000).toISOString());
   writePulse(dir, pulse({ relay: { connected: false, sessions_opened: 1, last_error: "gone", last_error_at: "x", in_flight: 0 }, model: "off" }));
   const found = critical();
-  for (const expected of [/kill switch is on/, /"leads" of the market/, /work failed \(market\): broken/, /deliver of .* no answer that arrived/, /no connection to the relay: gone/, /without DMA_OPERATOR_MODEL/]) assert.equal(found.filter((text) => expected.test(text)).length, 1, `${expected}\n${found.join("\n")}`);
+  for (const expected of [/kill switch is on/, /"leads" of the market/, /work failed \(market\): broken/, /deliver of .* no answer that arrived/, /status of .* no answer that arrived/, /no connection to the relay: gone/, /without DMA_OPERATOR_MODEL/]) assert.equal(found.filter((text) => expected.test(text)).length, 1, `${expected}\n${found.join("\n")}`);
   assert.deepEqual(look(dir, new Date()).alerts.filter(({ level }) => level === "warn").map(({ text }) => text), ["p1 is handed to the owner of the market"]);
 });
 

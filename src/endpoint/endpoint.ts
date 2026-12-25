@@ -2,7 +2,7 @@ import { MARKET_SOURCE, MARKET_WORKFLOW } from "../jobs/market.ts";
 import type { WorkLoop } from "../jobs/loop.ts";
 import { isSecretName, REDACTED, type Logger } from "../log.ts";
 import type { Registry } from "../registry/load.ts";
-import { shapeOf } from "../relay/items.ts";
+import { shapeOf, WEBHOOK } from "../relay/items.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
 import type { Store } from "../store/store.ts";
@@ -43,8 +43,8 @@ const HOLD_MS = 5_000;
 const SOON_MS = 10_000;
 /** An answer is on its way this long before the deadline of its call. The relay once needed four seconds to connect again. */
 const SPARE_MS = 10_000;
-/** The guide: never more than this for deliver, whatever the deadline says. */
-const LONGEST_MS = 120_000;
+/** The guide: never more than this for deliver, whatever the deadline says. Practice 4 took an answer after 110 seconds, and practice 5 one after 102. */
+export const LONGEST_MS = 120_000;
 const LOOK_AGAIN_MS = 100;
 
 /**
@@ -71,6 +71,7 @@ export class Endpoint {
   }
 
   async #call(tool: string, args: unknown, info: CallInfo): Promise<Record<string, unknown>> {
+    if (tool === WEBHOOK) return this.#news(args as { event_id: string; kind: string; payload: Record<string, unknown> }, info);
     if (!isTool(tool)) throw new CallRefusedError("unknown_tool", `this operator has no tool ${tool.slice(0, 60)}`);
     const input = TOOLS[tool].input.safeParse(args);
     if (!input.success) {
@@ -170,6 +171,20 @@ export class Endpoint {
     // The form only: names of fields and their types. What stands in them may be somebody's words.
     log.info("event stored", { event: eventId, kind, status: answer.status, ...(kind !== "tick" && !readable.includes(kind) ? { unread_form: shapeOf(payload, 5) } : {}) });
     return answer;
+  }
+
+  /** A service of the market tells us something, such as a decision of its owner. It is kept once, however often it is sent, and worked on like an event. */
+  #news({ event_id: eventId, kind, payload }: { event_id: string; kind: string; payload: Record<string, unknown> }, info: CallInfo): { received: true } {
+    const { store, loop, log, readable } = this.#options;
+    const session = this.#sessionOf(info);
+    if (session?.state !== "open" || (info.runId && info.runId !== session.run_id)) { log.warn("news for no open session; it was not kept", { event: eventId, kind }); return { received: true }; }
+    store.db.tx(() => {
+      if (!readable.includes(kind)) store.notices.tell(`event_kind:${kind.slice(0, 60)}`, "unknown_event", `The market sends news of the kind "${kind.slice(0, 60)}", which this operator cannot read. They are kept, and nothing is done about them. "events" shows their form.`);
+      store.queue.accept({ source: MARKET_SOURCE, eventId, kind, payload: { payload } }, { workflow: MARKET_WORKFLOW, maxAttempts: 5 });
+    });
+    loop.wake();
+    log.info("news of the market stored", { event: eventId, kind, ...(readable.includes(kind) ? {} : { unread_form: shapeOf(payload, 5) }) });
+    return { received: true };
   }
 
   /**

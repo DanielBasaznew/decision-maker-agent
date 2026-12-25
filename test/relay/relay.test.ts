@@ -110,6 +110,20 @@ describe("the relay connector", () => {
     assert.equal(bench.store.sessions.current(), undefined);
   });
 
+  it("keeps the news of a service of the market once, although it is sent four times, and says so when it cannot read it", async () => {
+    await bench.endpoint.call("start_session", start("run-news"));
+    connect();
+    // The form of practice 5: webhook_id is the same in each try, and message_id is not.
+    const news = (id: string, attempt: number, type: string, runId = "run-news") => ({ ...relayItem("webhook", "", {}, { messageId: `msg_${id}.a${attempt}`, runId }), type, webhook_id: id, target: "operator", body: { type, timestamp: "2026-12-25T17:34:42Z", data: { by: "p_owner", note: "Not approved.", approved: false, decision: "rejected", approval_id: "ap_1" } } });
+    const items = [1, 2, 3, 4].map((attempt) => news("evt_1", attempt, "approval.decided"));
+    for (const item of [...items, news("evt_2", 1, "price.guessed"), news("evt_3", 1, "approval.decided", "another-run")]) relay.enqueue(item);
+    await until(() => relay.replies.length >= 6);
+    for (const item of items) assert.deepEqual((await answered(item)).output, { received: true });
+    const kept = bench.store.db.all<{ event_id: string; kind: string }>("SELECT event_id, kind FROM inbound_events WHERE event_id LIKE 'evt%' ORDER BY id");
+    assert.deepEqual(kept.map(({ event_id, kind }) => [event_id, kind]), [["evt_1", "approval.decided"], ["evt_2", "price.guessed"]]);
+    assert.equal(bench.store.db.all("SELECT 1 FROM owner_notices WHERE text LIKE '%price.guessed%'").length, 1);
+  });
+
   it("handles a message once that is offered again because the acknowledgement was lost", async () => {
     await bench.endpoint.call("start_session", start());
     connect();
