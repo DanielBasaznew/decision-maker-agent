@@ -71,8 +71,8 @@ export function weekIn(text: string): string | undefined {
   const all = new Set([...text.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].map(([, n]) => `week-${Number(n)}`));
   return all.size === 1 ? [...all][0] : undefined;
 }
-/** What an order says about its start while nobody has confirmed one. */
-export const openStart = (week: string): string => (week ? `to be confirmed, the customer asks for ${week}` : "to be agreed with the customer");
+/** What an order says about its start while nobody has confirmed one. The week is the customer's own, and it is never written without saying that we have not agreed to it. */
+export const openStart = (week: string): string => (week ? `${week}, requested by the customer, not confirmed yet` : "to be agreed with the customer");
 
 const HARMLESS = /\b(?:(?:no|not a) problem|no (?:further |more |open )?(?:questions|concerns|objections)|(?:can't|cannot) wait|(?:please )?let (?:me|us) know if[^.!?\n]*|if you (?:need|have|want)[^.!?,\n]*)/gi;
 const YES = /^(?:(?:hi|hello|hey|dear|thanks|thank you|great|perfect|excellent|wonderful)\b[^.!?\n]{0,40}[,.!]\s*)*(?:yes|yep|yeah|absolutely|definitely|certainly|agreed|accepted|confirmed|of course|sure|deal|(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree)|that works)\b|\b(?:we|i) (?:hereby |gladly |happily |fully )?(?:accept|agree to|confirm)\b/i;
@@ -105,6 +105,18 @@ export function statesOffer(answer: string, cents: number, names: readonly strin
  */
 export const agreesTo = (answer: string, cents: number, names: readonly string[], week: string): boolean =>
   (isPlainYes(answer, cents) && [...answer.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].every(([, n]) => `week-${Number(n)}` === week)) || statesOffer(answer, cents, names, week);
+
+/** Words that make the start a condition of the order. "Confirmed" as the yes itself is none. */
+const TIES_THE_START = /\b(?:only|must|mandatory|requir\w*|essential|critical|crucial|vital|guarant\w*|confirm\w*|fixed|firm|binding|deadline|latest|has to|have to|needs?|once|when|as soon as|after|before|by week|otherwise|no order|rather)\b/i;
+const SAYS_YES = /^(?:\W*(?:yes|agreed|accepted|confirmed)\b)+|\b(?:we|i) (?:hereby )?confirm (?:the|this|our|that) order\b/i;
+/** They say that they need the week itself, and not only that they would like it. */
+export const tiesTheStart = (answer: string): boolean => { const text = answer.normalize("NFKC").replace(SAYS_YES, " "); return TIES_THE_START.test(text) && /\b(?:week|start\w*|dates?|confirm\w*|until)\b/i.test(text); };
+/**
+ * They let the order go in now with their week as a request that nobody has confirmed. They were told so and asked to say if they need the week confirmed first
+ * (sentences.ts), so a yes, or their own order in the same terms, takes it. Any word that ties the order to the week does not: then nothing is ordered.
+ */
+export const agreesToRequest = (answer: string, cents: number, names: readonly string[], week: string): boolean =>
+  agreesTo(answer, cents, names, week) && !TIES_THE_START.test(answer.normalize("NFKC").replace(SAYS_YES, " "));
 
 /**
  * The rules of the owner for one act in the market of a session, asked in the transaction that starts the send. They are the same rules as for
@@ -191,10 +203,13 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const said = yes?.state === "succeeded" ? tryRead(() => spokenIn(JSON.parse(yes.result_json ?? "null"))) : undefined;
     const theirs = asked && asked.session === session && asked.tool === "ask_person" && (asked.about as unknown as About).lead === lead && (asked.about as unknown as About).product === about.product && (asked.about as unknown as About).as === "customer";
     const toOffer = theirs && /^accept/.test((asked.about as unknown as About).question ?? "") && price !== null && centsIn(String(asked.arguments["question"])).includes(price);
-    // An open start has to stand in the question that they answered, and an answer that names a week does not agree to it.
+    // A start that nobody has confirmed has to stand in the question that they answered, with the very week that the order names as their request.
     const start = String(args["start_week"]);
-    const week = weekIn(start) ?? start;
-    if (!theirs || said === undefined || price === null || (start !== week && !toOffer) || !(toOffer ? agreesTo : statesOffer)(said, price, know.namesOf(about.product!), start === week ? week : "")) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    const requested = weekIn(start);
+    const pending = requested !== undefined && start === openStart(requested);
+    const inQuestion = (asked?.about as unknown as About | undefined)?.values?.asked;
+    const agrees = pending ? (toOffer && inQuestion === requested ? agreesToRequest : undefined) : toOffer ? agreesTo : statesOffer;
+    if (!theirs || said === undefined || price === null || !agrees?.(said, price, know.namesOf(about.product!), pending ? requested : start === requested ? start : "")) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
     const free = args["approval_id"] === "" && about.approval !== undefined && know.noApprovalNeeded(String(args["order_id"])) === about.approval;
     if (!free && (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval)) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");
@@ -233,6 +248,8 @@ export function judgeSessionTool(store: Store, registry: Registry, { runId, agen
   if (!asked) deny("RULE-05", "pilot_order", "the owner of the market has not been asked for approval at the current price yet; that comes first");
   else if (asked.value.status === "rejected") deny("RULE-05", "pilot_order", "the owner of the market has refused this order");
   if (asked?.value.status !== "pending") return { decision: end() };
+  // First the owner is asked who decides about the start, and that is another agent's work. The tool says so instead of waiting here.
+  if (know.asksAuthority(lead)) return { decision: end() };
   const { key } = asked;
   return { decision: end(), waits: { waitFor: MARKET_APPROVAL, reason: `RULE-05: waits for the decision of the owner of the market on ${key}`, stillWaiting: () => know.get<ApprovalFact>(`approval:${key}`)?.status === "pending" } };
 }

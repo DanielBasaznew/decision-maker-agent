@@ -79,10 +79,21 @@ Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_fina
 2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the pilot to the owner.
 3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer, and **names whoever could not be reached** with the plea to have them confirm.
 4. **Whoever gives no answer cannot be skipped.** An approval by the owner counts in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)), or if the operator's setting `DMA_MARKET_OWNER_MAY_STAND_IN=on` does. Otherwise the pilot stays with the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
-   **One exception:** the rule covers only discounts and start dates, as in the example. Then the offer goes out at the owner's price and says that the start is not confirmed. The customer has to agree after hearing that, and the order says so too. An answer that still names a week, such as "a pilot starting in week-2", is no agreement: the case goes to the owner. The policy refuses it if it names a week as agreed.
+   **One exception:** the rule covers only discounts and start dates, as in the example. Then the offer goes out at the owner's price and says that the start is not confirmed. The [next section](#a-start-that-nobody-has-confirmed) says how the sale goes on.
 5. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
 
 `npm run owner -- market` shows the answers under `consulted`.
+
+### A start that nobody has confirmed
+
+The week that a customer asks for and the week that we agree to are two things. `start_week` of the market's order is free text, and nothing published says which of the two it means. So the order says it: `week-2, requested by the customer, not confirmed yet`. Its text adds that they have agreed to no other week.
+
+1. The question for a yes says that the week is not confirmed and would stand in the order as their request, and asks them to say so if they need it confirmed first.
+2. A plain yes places the order, and so does their own order with the same product, price and week. Any word that ties the order to the week ("only", "must", "once confirmed") does not: then the case goes to the owner. Somebody who has called the week a must before has to say a plain yes.
+3. After their yes, and while the owner decides on the approval, the owner is asked once in the session who decides about a start in place of the people who cannot be reached, and whether such an order may go in (`owner-authority`). "Needs no approval" frees the order. A no, or a condition, stops it, also if an approval comes later.
+4. The confirmation tells the customer again that the week is not confirmed, and the owner of the operator gets a notice.
+
+The policy checks points 1 and 2 again before the order goes out ([`agreesToRequest`](../policy/market.ts)) and refuses an order that names the week without saying that it is not confirmed.
 
 It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_owner` or `contacted`.
 

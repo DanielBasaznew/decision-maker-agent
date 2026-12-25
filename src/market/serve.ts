@@ -1,9 +1,9 @@
 import { flagsFor } from "../context/untrusted.ts";
 import { NotAuthorizedError, TimedWaitError, WaitError } from "../errors.ts";
-import { agreesTo, messageLimitReached, openStart, orderIdOf, statesOffer, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
+import { agreesTo, agreesToRequest, messageLimitReached, isPlainYes, openStart, orderIdOf, statesOffer, tiesTheStart, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
 import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
-import { agreement, namedIn } from "./consult.ts";
+import { agreement, deniedBy, namedIn, ownerRank } from "./consult.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
 import { approvalIdIn, compare, decidedIn, FormError, mailChannels, slotsIn, spokenIn } from "./forms.ts";
 import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
@@ -269,8 +269,12 @@ export class Case {
     const owner = ownerSide(this.know.people, this.know.leads, this.know.client)[0];
     const out: Understood["questions"] = [];
     for (const [i, question] of found.questions.entries()) {
-      if (question.answer !== "not_stated" || !owner || flagsFor(question.quote).length > 0) { out.push(question); continue; }
+      if (question.answer !== "not_stated" || flagsFor(question.quote).length > 0) { out.push(question); continue; }
       const values = this.values({ need: clean(question.quote, 200) });
+      // The owner's pages name what must not be claimed. That is an answer, and nobody has to be asked for it.
+      const denial = deniedBy(question.quote, this.know.passages);
+      if (denial) { out.push({ ...question, answer: "no", passages: [denial] }); continue; }
+      if (!owner) { out.push(question); continue; }
       const said = answerBefore(this.work, owner.id, ask("owner-question", values)) ?? await askOwner(this.work, owner.id, "owner-question", values, this.product, `${step} owner-question ${i + 1}`);
       const answer = /^\W*(yes|no)\b/i.exec(said ?? "")?.[1]?.toLowerCase() as "yes" | "no" | undefined;
       const passage = answer === undefined ? undefined : this.know.passages.find(({ from, text }) => from.startsWith("person-") && said!.replace(/\s+/g, " ").includes(text));
@@ -461,6 +465,9 @@ export class Case {
       const { arguments: sent, about } = JSON.parse(placed.payload_json) as { arguments: Record<string, string | number>; about: Partial<About> & { as: About["as"] } };
       return await work.act("order", "crm_submit_delivery_order", sent, about) ? this.finish(orderId, sent) : this.unclear();
     }
+    const stopped = () => (this.know.get(`offered-open:${lead}`) === true && !this.know.leavesStartOpen(lead) ? this.handOver(`The customer has an offer that leaves the start open, and by the owner's words the start has to be settled before an order.${this.week ? ` They ask for ${this.week}.` : ""} ${this.notReached}`) : undefined);
+    const already = await stopped();
+    if (already !== undefined) return already;
     for (let round = 1; round <= MOST_OFFERS; round++) {
       const cents = this.cents;
       if (cents === undefined) return this.handOver("The owner's price for this product is not known for sure, so no offer can be made.");
@@ -479,6 +486,8 @@ export class Case {
         if (before && "problem" in before) return this.handOver(`${before.problem}${this.unreached.length > 0 ? ` ${this.notReached}` : ""}`);
         if (before && this.know.notAsked(lead).length > 0) return this.hold(`The owner has approved the order. ${this.notReached}`, slot, first, evidence);
         if (before && this.withdrawn) return this.stage("declined", "They took their order back while the owner was deciding.");
+        // What the offer says about the start stays as it is for this customer, also when the owner says later who decides.
+        if (this.startOpen) work.put(`offered-open:${lead}`, true, "desk");
         await this.say(`offer ${cents}`, `${values.product}: our offer`, [{ say: "thanks" }, ...(earlier ? [{ say: "new-price" }] : first), { say: "offer" }, ...(slot && !earlier ? [{ say: "call-slot" }] : [])], [...(earlier ? [] : evidence), ...(this.priceFrom ? [this.priceFrom] : [])], values);
         try { await work.act(`quote ${cents}`, "crm_create_quote", { lead_id: lead, product_id: this.product, price_cents: cents, discount_pct: 0, approval_id: "" }, this.about("quote")); await this.stage("proposal_sent", `Offer at the owner's price: ${values.price}.`); } catch (error) {
           if (!(error instanceof Refused)) throw error;
@@ -486,12 +495,18 @@ export class Case {
         }
         const yes = await this.accepted(cents);
         if (typeof yes === "string") return yes;
+        // While they decide, the owner is asked once in the session who decides about a start, and whether an order may go in without a confirmed one.
+        if (!before && this.know.asksAuthority(lead)) {
+          await this.askAuthority(orderId);
+          const ended = await stopped();
+          if (ended !== undefined) return ended;
+        }
         const approval = before ?? await this.approved(orderId, cents, needs, true);
         if ("problem" in approval) return this.handOver(approval.problem);
         if (this.withdrawn) return this.stage("declined", "They took their order back while the owner was deciding.");
         const order = {
           order_id: orderId, lead_id: lead, product_id: this.product, client_name: clean(this.know.leads.find(({ id }) => id === lead)?.company || lead, 200),
-          request_text: clean(`${values.product} pilot. What the customer asked for, in their words: ${[...new Set(this.said)].slice(0, 3).map((text) => `"${clean(text, 600)}"`).join(" ")}`, 2_000),
+          request_text: clean(`${values.product} pilot. ${this.startOpen && this.week ? `The customer asks for a start in ${this.week}. It is not confirmed, and they have agreed to no other week: settle it with them before work starts. ` : ""}What the customer asked for, in their words: ${[...new Set(this.said)].slice(0, 3).map((text) => `"${clean(text, 600)}"`).join(" ")}`, 2_000),
           start_week: this.startOpen ? openStart(this.week) : this.week || openStart(""), price_cents: cents, approval_id: "free" in approval ? "" : approval.id,
         };
         const done = await work.act("order", "crm_submit_delivery_order", order, this.about("order", { accepted: yes.id, approval: approval.id }));
@@ -506,6 +521,13 @@ export class Case {
     return this.handOver("The price changed several times while the customer was deciding.");
   }
 
+  /** Asks the owner about their own rule, because who it names cannot be reached. The answer counts as their words: it can free the order, or stop it. */
+  async askAuthority(orderId: string): Promise<void> {
+    const owner = ownerSide(this.know.people, this.know.leads, this.know.client)[0];
+    if (this.know.noApprovalNeeded(orderId) !== undefined || this.know.like<ApprovalFact>("approval:").some(({ value }) => value.subject === orderId && value.status !== "pending")) return;
+    if (owner && ownerRank(owner) === 2) await askOwner(this.work, owner.id, "owner-authority", valuesFor(this.work, this.product, { need: this.unreached.join(" and ") }), null, "owner-authority", "market/authority");
+    this.work.put("authority-asked", true, "desk");
+  }
   get notReached(): string { return `The owner's brief wants ${this.unreached.join(" and ")} to be asked first. They could not be reached, and no rule lets the owner decide in their place.`; }
   /** The sentence of the owner in which the price stands. */
   get priceFrom(): string | undefined { const from = this.know.product(this.product).price?.source; return this.know.passages.find(({ id }) => id === from)?.id; }
@@ -528,10 +550,15 @@ export class Case {
     for (const question of ["accept", "accept-again"] as const) {
       const answer = await this.ask(`${question} ${cents}`, question);
       if (!answer) return this.handOver("The customer gave no clear answer to the offer.");
-      if (agreesTo(answer.text, cents, this.know.namesOf(this.product), this.startOpen ? "" : this.week)) return answer;
+      const pending = this.startOpen && this.week !== "";
+      // Who has called the week a condition before has to say yes in so many words. Their order in the same words again does not take it back.
+      const tied = pending && this.said.some((text) => text !== answer.text && tiesTheStart(text)) && !isPlainYes(answer.text, cents);
+      if (!tied && (pending ? agreesToRequest : agreesTo)(answer.text, cents, this.know.namesOf(this.product), this.week)) return answer;
       const found = await this.understand(`read ${question} ${cents}`, answer.text, answer.asked);
       if (found.opt_out) return this.optOut(answer.text);
       if (found.instructs) return this.handOver("The answer to our offer gives instructions or claims an approval. Nothing in it was carried out.", false);
+      // The question asked them to say so if they need the week confirmed first. Then their no is about the week, and the owner has to settle it.
+      if (pending && !found.asks_discount && (tiesTheStart(answer.text) || (found.declines && /\b(?:week|start\w*|dates?|confirm\w*|wait)\b|^\W*no\W*$/i.test(answer.text)))) break;
       if (found.declines && !found.wants_order) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They said no to the offer: "${clean(answer.text, 400)}"`); }
       // Somebody who gives the same words to every question gives them a third time too.
       if (this.said.filter((text) => text === answer.text).length > 1) break;
@@ -613,7 +640,9 @@ export class Case {
     work.put(`order:${lead}`, { order: orderId, status: checked }, "crm_get_delivery_order");
     const result = await this.stage("pilot_ordered", `Pilot ordered at ${dollars(Number(price_cents))}, start: ${start_week}. Accepted by the customer. ${order["approval_id"] === "" ? "The owner has said that an order at the price in force needs no approval." : "Approved by the owner."} ${checked}`);
     if (this.startOpen) work.tell(`start:${lead}`, "market", `The pilot of ${lead} is ordered and its start is open${this.week ? `; they ask for ${this.week}` : ""}. ${this.unreached.join(" and ")} could not be reached and has to agree to a start first.`, lead);
-    await this.say("order-confirmed", "Your pilot is ordered", [{ say: "order-confirmed" }]);
+    const requested = weekIn(String(start_week));
+    const pending = requested !== undefined && start_week === openStart(requested);
+    await this.say("order-confirmed", "Your pilot is ordered", [{ say: "order-confirmed" }, ...(pending ? [{ say: "start-requested" }] : [])], [], this.values(pending ? { week: "", asked: requested } : {}));
     return result;
   }
 }

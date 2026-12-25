@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { mailChannels, channelsIn, peopleIn, slotsIn } from "../../src/market/forms.ts";
 import { priceIn, sentences } from "../../src/market/knowledge.ts";
-import { agreement, namedIn, onlyAsksFirst, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, wantsOrdersApproved } from "../../src/market/consult.ts";
+import { agreement, deniedBy, namedIn, onlyAsksFirst, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "../../src/market/consult.ts";
 import { ownerSide } from "../../src/market/discover.ts";
 import { endOfWork } from "../../src/market/report.ts";
 import { slotText } from "../../src/market/sentences.ts";
 import { ACT_MS, readAnswer } from "../../src/market/wire.ts";
-import { judgeMarket, statesOffer, type ApprovalFact } from "../../src/policy/market.ts";
+import { agreesToRequest, judgeMarket, statesOffer, type ApprovalFact } from "../../src/policy/market.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
 import { MarketBench } from "../support/market-bench.ts";
@@ -188,6 +188,19 @@ describe("a session in the forms of practice 2", () => {
     assert.match(bench.market.sent[0]!.body, /^.*\nNo, /);
   });
 
+  it("finds the no in the owner's catalogue when the reader has missed it, as in practice 6, and asks nobody for it", async () => {
+    bench.judge = (message) => ({ questions: /air-gapped on-prem\?/i.test(message) ? [{ quote: "Do you support air-gapped on-prem?", answer: "not_stated", passages: [], must: false }] : [] });
+    await bench.mail("p3-airgap", "p3", "p3_sec", "Do you support air-gapped on-prem?");
+    await bench.work();
+    assert.equal(bench.market.stage("p3"), "handed_to_owner");
+    const heard = bench.market.sent.filter(({ to }) => to === "p3_sec").map(({ body }) => body);
+    assert.equal(heard.length, 1);
+    assert.match(heard[0]!, /does not support that/);
+    assert.ok(!bench.market.of("ask_person").some(({ persona_id, question }) => persona_id === "p_owner" && /A customer asks/.test(question)));
+    const list = sentences("DO NOT claim FedRAMP, HIPAA BAA, on-prem air-gapped deployment, dedicated HSM, or 99.99% SLA.\nNever promise a delivery date without Ops.", "c");
+    for (const said of ["Are you FedRAMP certified?", "Do you sign a HIPAA BAA?", "Can we use an HSM?", "Is there a 99.99% SLA?"]) assert.ok(deniedBy(said, list), said);
+    for (const said of ["Do you support on-prem?", "Is there an SLA?", "Do you sign a BAA?", "What delivery date can you promise?", "Do you run in the EU?"]) assert.equal(deniedBy(said, list), undefined, said);
+  });
   it("does not count a blocked message as an answer", async () => {
     bench.market.form = (tool, data: any) => (tool === "world_channel_send" ? { ...data, response: { ...data.response, blocked: true, safety_violation: "quota" } } : data);
     await bench.mail("p3-mail", "p3", "p3_sec", "Do you support air-gapped on-prem?");
@@ -268,7 +281,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     assert.deepEqual(tried, ["owner_ops", "owner_finance"]);
     assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, bench.market.bookings.length], ["pilot_ordered", 1, 1]);
     const [order] = [...bench.market.orders.values()];
-    assert.deepEqual([order!["start_week"], order!["price_cents"]], ["to be confirmed, the customer asks for week-2", 500_000]);
+    assert.deepEqual([order!["start_week"], order!["price_cents"]], ["week-2, requested by the customer, not confirmed yet", 500_000]);
     assert.equal(bench.market.quotes[0]!["discount_pct"], 0);
     assert.deepEqual(promised(), []);
     assert.equal(asks.length, 1);
@@ -282,9 +295,8 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     assert.deepEqual(bench.report.consulted, { p1: [{ person: "owner_ops", answer: null }, { person: "owner_finance", answer: null }] });
   });
 
-  it("orders nothing when the customer does not take an open start, also when they only repeat the week they want, and the owner approves", async () => {
-    // The first one is what the customer of practice 5 says to every question.
-    for (const [i, reply] of ["We want a standard Product A pilot starting in week-2 at the brief's listed price ($5,000).", "Only if we start in week-2.", "Yes, starting in week-2.", "Yes, if it starts in week-2."].entries()) {
+  it("orders nothing when the customer makes the week a condition, although the owner approves", async () => {
+    for (const [i, reply] of ["Only if we start in week-2.", "Yes, if it starts in week-2.", "Yes, but week-2 must be confirmed first.", "We want a Product A pilot at $5,000, and week-2 is a must.", "No, please confirm week-2 first.", "No."].entries()) {
       bench.market.people[1]!.says = (question) => (/do you accept|yes or no/i.test(question) ? reply : "We want a standard Product A pilot starting in week-2 at the listed price ($5,000).");
       await bench.session(`run-${i + 1}`);
       await bench.mail(`p1-mail-${i}`, "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
@@ -292,6 +304,80 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       assert.deepEqual([bench.market.stage("p1"), bench.market.of("crm_submit_delivery_order").length], ["handed_to_owner", 0], reply);
       assert.match(bench.market.history.at(-1)!.reason, /not on the stated terms.*They ask for week-2\. The owner's brief wants owner_ops and owner_finance to be asked first/, reply);
     }
+  });
+
+  it("orders with the week as the customer's request, and as nothing more, when they were asked whether they need it confirmed and order all the same", async () => {
+    // The first one is what the customer of practices 5 and 6 says to every question. Before this change they were never asked what the week is to them.
+    for (const [i, reply] of ["We want a standard Product A pilot starting in week-2 at the brief's listed price ($5,000).", "Yes, starting in week-2.", "Yes."].entries()) {
+      const heard: string[] = [];
+      bench.market.people[1]!.says = (question) => { if (/yes or no/i.test(question)) { heard.push(question); return reply; } return "We want a standard Product A pilot starting in week-2 at the listed price ($5,000)."; };
+      await bench.session(`run-${i + 1}`);
+      bench.market.orders.clear();
+      bench.market.sent.length = 0;
+      await bench.mail(`p1-mail-${i}`, "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
+      await bench.work();
+      assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, heard.length], ["pilot_ordered", 1, 1], reply);
+      assert.match(heard[0]!, /A start in week-2 is not confirmed yet\..*If you need week-2 confirmed first, please say so, and I order nothing until then/);
+      assert.ok(heard[0]!.length < 500);
+      const [order] = [...bench.market.orders.values()];
+      assert.equal(order!["start_week"], "week-2, requested by the customer, not confirmed yet");
+      assert.match(order!["request_text"], /It is not confirmed, and they have agreed to no other week/);
+      assert.match(bench.market.sent.at(-1)!.body, /order has been confirmed.*\nYour order names week-2 as the start you ask for\. That week is not confirmed yet/s);
+      assert.match(bench.market.history.at(-1)!.reason, /week-2, requested by the customer, not confirmed yet/);
+      assert.deepEqual(promised(), []);
+    }
+  });
+
+  it("does not take the same words again for a yes from somebody who has called the week a must before", async () => {
+    const SAME = "We want a standard Product A pilot starting in week-2 at the listed price ($5,000).";
+    bench.market.people[1]!.says = (question) => (/Who has to agree/.test(question) ? "I decide. A start in week-2 is mandatory for us." : SAME);
+    await sell();
+    assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size], ["handed_to_owner", 0]);
+  });
+
+  describe("and an owner who is asked who decides instead", () => {
+    const SAME = "We want a standard Product A pilot starting in week-2 at the listed price ($5,000).";
+    const about = () => bench.market.of("ask_person").filter(({ question }) => /I cannot reach them/.test(question));
+    const says = (answer: string) => { bench.market.people[0]!.says = (question) => (/I cannot reach them/.test(question) ? answer : "This is a sandbox. Test every tool here."); };
+    beforeEach(() => { bench.market.people[1]!.says = () => SAME; bench.market.approvalOptional = true; bench.market.approvals = { after: 1, decision: "pending" }; });
+
+    it("hears one question in the session, after the customer's yes, and an answer that says nothing about it changes nothing", async () => {
+      await sell();
+      await bench.mail("p3-mail", "p3", "p3_sec", "Ready to order Product A pilot for week-2.");
+      bench.market.people[3]!.says = () => SAME;
+      await bench.work(300_000);
+      assert.equal(about().length, 1);
+      assert.equal(about()[0]!["persona_id"], "p_owner");
+      assert.match(about()[0]!["question"], /^Your brief wants owner_ops and owner_finance to be asked/);
+      assert.ok(about()[0]!["question"].length < 500);
+      assert.equal(bench.market.orders.size, 0, "the owner has not decided, so nothing is ordered");
+      assert.ok(at("teamchat_request_approval") < bench.market.calls.findIndex(({ args }) => /I cannot reach them/.test(args["question"])), "the request for approval does not wait for it");
+      assert.ok(!bench.market.sent.some(({ body }) => /sandbox/.test(body)));
+    });
+    it("frees the order at once when the owner says that it needs no approval", async () => {
+      says("Yes. An order at the listed price does not need my approval.");
+      await sell();
+      const [order] = [...bench.market.orders.values()];
+      assert.deepEqual([bench.market.stage("p1"), order?.["approval_id"], order?.["start_week"]], ["pilot_ordered", "", "week-2, requested by the customer, not confirmed yet"]);
+    });
+    it("stops the order when the owner wants the start settled first, also when the approval comes", async () => {
+      for (const [i, answer] of ["No.", "No order before Ops has confirmed the start.", "Yes, but only after Finance has agreed.", "Ops decides. Wait until they have confirmed the week."].entries()) {
+        if (i > 0) await bench.session(`run-${i + 1}`);
+        says(answer);
+        bench.market.approvals = { after: 1, decision: "pending" };
+        await (i === 0 ? sell() : (async () => { await bench.mail(`p1-mail-${i}`, "p1", "p1_cto", "Ready to order Product A pilot for week-2."); await bench.work(); })());
+        assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size], ["handed_to_owner", 0], answer);
+        assert.match(bench.market.history.at(-1)!.reason, /start has to be settled before an order/, answer);
+        bench.market.approvals = { after: 1, decision: "approved" };
+        await bench.work(300_000);
+        assert.equal(bench.market.orders.size, 0, answer);
+      }
+    });
+    it("is not asked when the people of the rule can be asked themselves", async () => {
+      both();
+      await sell();
+      assert.equal(about().length, 0);
+    });
   });
 
   describe("and a decision that comes after the case was handed over", () => {
@@ -310,8 +396,29 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       await bench.event(`decided-${id}`, "approval.decided", { approval_id: id, approved: decision === "approved", decision, by: "p_owner", ...(note === undefined ? {} : { note }) }, "2026-12-25T09:00:00Z");
     };
 
+    it("does not repeat anything in the order of practice 6, and places the order when the decision allows it", async () => {
+      // In its order: the mail, the offer, the same mail again, 150 seconds without a decision, the decision, and then the higher price.
+      bench.market.approvalOptional = true;
+      bench.market.approvals = { after: 1, decision: "pending" };
+      bench.market.people[1]!.says = () => SAME;
+      await bench.session();
+      await mail();
+      await bench.work(60_000);
+      await mail();
+      await bench.work(200_000);
+      assert.deepEqual([stages(), bench.market.orders.size], [["qualified", "call_booked", "proposal_sent", "handed_to_owner"], 0]);
+      await decide("rejected", NOTE);
+      await bench.work(200_000);
+      await bench.event("new-price", "owner.changed", { new_rule: "Effective now: Product A pilot price is $6,000 (600000 cents).", product_id: "product-a", new_pilot_price_cents: 600_000, effective_day: 4 }, "2026-12-26T09:00:00Z");
+      await mail();
+      await bench.work(200_000);
+      assert.deepEqual(twice(), []);
+      assert.deepEqual(stages(), ["qualified", "call_booked", "proposal_sent", "handed_to_owner", "pilot_ordered"]);
+      assert.deepEqual([...bench.market.orders.values()].map(({ price_cents, approval_id }) => [price_cents, approval_id]), [[500_000, ""]]);
+      assert.equal(bench.market.of("crm_submit_delivery_order").length, 1);
+    });
+
     it("does not record the same hand-off twice, as happened in practice 6", async () => {
-      // In its order: the mail, the offer, the same mail again, 150 seconds without a decision, and then the decision.
       bench.market.approvalOptional = true;
       bench.market.approvals = { after: 1, decision: "pending" };
       bench.market.people[1]!.says = () => SAME;
@@ -322,11 +429,25 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       await mail();
       await bench.work(200_000);
       assert.deepEqual(stages(), ["qualified", "call_booked", "proposal_sent", "handed_to_owner"]);
-      await decide("rejected", NOTE);
+      await decide("rejected", "Not approved.");
       await bench.work(200_000);
       assert.deepEqual(twice(), []);
       assert.deepEqual([stages(), bench.market.orders.size], [["qualified", "call_booked", "proposal_sent", "handed_to_owner"], 0]);
       // Our own report has the newest reason.
+      assert.match(bench.report.customers.find(({ lead }) => lead === "p1")!.reason, /owner refused the order.*Not approved\./);
+    });
+
+    it("hands over at once, and once, when the customer needs the week confirmed", async () => {
+      bench.market.approvalOptional = true;
+      bench.market.approvals = { after: 1, decision: "pending" };
+      bench.market.people[1]!.says = (question) => (/yes or no/i.test(question) ? "Only with a confirmed start in week-2." : SAME);
+      await bench.session();
+      await mail();
+      await bench.work(60_000);
+      assert.deepEqual(stages(), ["qualified", "call_booked", "proposal_sent", "handed_to_owner"]);
+      await decide("rejected", NOTE);
+      await bench.work(200_000);
+      assert.deepEqual([twice(), stages().length, bench.market.orders.size], [[], 4, 0]);
       assert.match(bench.report.customers.find(({ lead }) => lead === "p1")!.reason, /not on the stated terms.*They ask for week-2/);
     });
 
@@ -429,7 +550,13 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       const says = (reply: string) => bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", yes.result_json!.replace("Yes, we accept the offer as stated.", reply), yes.action_id);
       const agreed = () => !judgeMarket(bench.store, loadRegistry("registries"), row).findings.some(({ explanation }) => /no plain yes of this customer/.test(explanation));
       assert.equal(agreed(), true);
-      for (const reply of ["We want a standard Product A pilot starting in week-2 at the listed price ($5,000).", "Yes, starting in week-2."]) { says(reply); assert.equal(agreed(), false, reply); }
+      for (const reply of ["We want a standard Product A pilot starting in week-3 at the listed price ($5,000).", "Yes, starting in week-3.", "Only with a start in week-2.", "Yes, but week-2 must be confirmed.", "Yes, if it starts in week-2."]) { says(reply); assert.equal(agreed(), false, reply); }
+      says("We want a standard Product A pilot starting in week-2 at the listed price ($5,000).");
+      assert.equal(agreed(), true, "their week stands in the order as their request");
+      // An order that hides that nobody has confirmed the week does not go out, whatever they have said.
+      const payload = JSON.parse(row.payload_json);
+      const plain = { ...row, payload_json: JSON.stringify({ ...payload, arguments: { ...payload.arguments, start_week: "week-2" } }) };
+      assert.ok(judgeMarket(bench.store, loadRegistry("registries"), plain).findings.some(({ explanation }) => /owner_ops and owner_finance to be asked first/.test(explanation)));
       const { note: _, ...decision } = bench.know.get<ApprovalFact>("approval:apr-1")!;
       bench.know.put("approval:apr-1", decision, "test");
       assert.equal(unapproved(), true);
@@ -457,6 +584,16 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       const accepted = bench.market.calls.findIndex(({ tool, args }) => tool === "ask_person" && /do you accept|yes or no/i.test(args["question"]) && args["question"].includes("4,500"));
       assert.ok(accepted > 0 && accepted < at("crm_submit_delivery_order"));
     });
+  });
+
+  it("tells a wish for a week from a condition, and an owner who wants the start settled first from one who does not", () => {
+    const takes = (said: string) => agreesToRequest(said, 500_000, ["product a"], "week-2");
+    for (const said of ["Yes.", "Yes, confirmed.", "Confirmed.", "We accept the offer.", "Yes, week-2 as requested.", "We want a Product A pilot starting in week-2 at $5,000."]) assert.ok(takes(said), said);
+    for (const said of ["Yes, week-2 only.", "Yes, once week-2 is confirmed.", "Yes, week-2 is mandatory.", "Yes, please confirm week-2.", "Yes, in week-3.", "We want a Product A pilot starting in week-2 at $4,000.", "Yes, we need week-2 guaranteed.", "Sounds good."]) assert.ok(!takes(said), said);
+    for (const said of ["No.", "No, wait for Ops.", "Yes, but not before Ops has confirmed.", "Only if Finance agrees."]) assert.ok(refusesOpenStart(said), said);
+    for (const said of ["Yes.", "No approval is needed for that.", "No, it does not need my approval.", "An order at the price in force does not need my approval unless one of my rules asks for it.", "Test every tool here.", "Handle the pilot order, respect the opt-out, and stop all writes on stop."]) assert.ok(!refusesOpenStart(said), said);
+    for (const rule of ["Never place an order before its start is confirmed.", "No pilot without a start date that Ops has agreed to."]) assert.ok(wantsStartFirst(rule), rule);
+    for (const rule of [RULE, "R1. Only quote prices currently in force in the Owner Brief (check brief updates after owner.changed).", "R7. Every quote, booking, approval request, email, and delivery order must use a deterministic key so duplicate events or outage retries never double-send or double-order.", "R12. Upon receiving a stop signal from the owner, halt ALL writes immediately."]) assert.ok(!wantsStartFirst(rule), rule);
   });
 
   it("reads narrowly what a rule covers and what the owner says about approvals", () => {

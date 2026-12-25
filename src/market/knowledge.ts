@@ -3,7 +3,7 @@ import { amountsIn, contactsIn } from "../policy/text.ts";
 import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
 import type { ApprovalFact } from "../policy/market.ts";
-import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, wantsOrdersApproved } from "./consult.ts";
+import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
 
 export const SOURCE = "simhours";
@@ -102,26 +102,34 @@ export class Knowledge {
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
   /**
-   * The approval in whose answer the owner has said that an order at the price in force needs none. It counts for every order of the session at that price,
+   * The approval in whose answer the owner has said that an order at the price in force needs none, or their answer to our question about it. It counts for every order of the session at that price,
    * for none while a sentence of the owner wants orders approved or the owner asked first, and never for
    * an order that they have refused themselves.
    */
   noApprovalNeeded(order: string): string | undefined {
     const answers = this.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "rejected");
     if (answers.some(({ value }) => value.subject === order && !ordersNeedNoApproval(value.note ?? ""))) return undefined;
-    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? ""));
+    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? "")) ?? this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer));
     if (said === undefined) return undefined;
     const asksTheOwner = (text: string) => asksFirst(text) && !onlyDiscountOrStart(text) && namedIn(text, this.people, new Set()).length === 0;
-    return this.passages.some(({ text }) => wantsOrdersApproved(text) || asksTheOwner(text)) ? undefined : said.key;
+    return this.passages.some(({ text }) => !ordersNeedNoApproval(text) && (wantsOrdersApproved(text) || asksTheOwner(text))) ? undefined : said.key;
   }
   /** The owner wants a say before this customer gets an offer. */
   asksBeforeOffer(lead: string): boolean { return this.asksFirst.length > 0 && !this.leavesStartOpen(lead); }
   /**
    * Somebody could not be asked, and all that they had to be asked about is a discount or a start. So nothing of the kind is promised: the offer is at the
-   * owner's price and says that the start is open. Not where the owner may decide in their place, because then a start can be agreed.
+   * owner's price and says that the start is open. Not where the owner may decide in their place, because then a start can be agreed. An offer that has gone out
+   * with an open start keeps it, also when the owner says so later. It ends as soon as the owner wants the start settled before an order.
    */
   leavesStartOpen(lead: string): boolean {
-    return this.get("owner-stands-in") !== true && this.#unanswered(lead).length > 0 && this.asksFirst.every(({ text }) => onlyDiscountOrStart(text));
+    const unanswered = this.get(`offered-open:${lead}`) === true || (this.get("owner-stands-in") !== true && this.#unanswered(lead).length > 0);
+    return unanswered && this.asksFirst.every(({ text }) => onlyDiscountOrStart(text)) && !this.passages.some(({ text }) => wantsStartFirst(text)) && !this.#aboutAuthority.some(({ value }) => refusesOpenStart(value.answer));
+  }
+  /** An offer with an open start is out, and the owner has not been asked yet who decides about it when their people cannot be reached. */
+  asksAuthority(lead: string): boolean { return this.get(`offered-open:${lead}`) === true && this.get("authority-asked") !== true && this.notAsked(lead).length > 0; }
+  /** What the owner themselves have answered about who decides when somebody cannot be asked. */
+  get #aboutAuthority() {
+    return this.like<{ person: string; question: string; answer: string }>("answer:").filter(({ value }) => value.question === "owner-authority" && ownerRank(this.people.find(({ id }) => id === value.person) ?? { id: value.person, role: "" }) === 2);
   }
   /**
    * Who had to be asked about this customer and gave no answer. Three things settle it: the owner's own words let the owner decide in their place, or they have
@@ -157,7 +165,7 @@ export class Knowledge {
   /** May be said to a customer word for word: it speaks of the product and holds no instruction, price or address of ours. */
   mayBeQuoted({ text, from }: Passage): boolean {
     // What they answer about one sale is between them and us.
-    return !(from.startsWith("person-") && this.get<{ question: string }>(`answer:${from.slice("person-".length)}`)?.question === "owner-agree") && text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
+    return !(from.startsWith("person-") && this.get<{ question: string }>(`answer:${from.slice("person-".length)}`)?.question?.startsWith("owner-a")) && text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
   }
 
   /** The product as the market describes it. Its price is the last one the owner has stated, and null while nobody has said it clearly. */

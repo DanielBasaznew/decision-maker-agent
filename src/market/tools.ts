@@ -16,7 +16,7 @@ import { Work, type MarketParts } from "./work.ts";
 export const PLANNING = "market_plan_outreach";
 const none = z.strictObject({});
 /** The questions that an agent may choose from. Their words are fixed, and code fills in the product, the price and the week (sentences.ts). */
-const QUESTIONS = ["requirement", "decision", "deployment", "next", "owner-question", "owner-agree"] as const;
+const QUESTIONS = ["requirement", "decision", "deployment", "next", "owner-question", "owner-agree", "owner-authority"] as const;
 
 /** The steps of a sale in their order. Each is refused while the one before it has not happened, so an agent may ask for all of them at once. */
 const SALE = ["market_quote", "market_ask_agreement", "market_request_approval", "market_submit_order"];
@@ -101,7 +101,7 @@ export function marketTools(parts: MarketParts): AgentTool[] {
     }),
     defineTool({
       id: "market_ask_person", does: "session", input: z.strictObject({ person: z.string().max(100).describe("The ID of the person"), question: z.enum(QUESTIONS) }),
-      description: "Asks one person one of the fixed questions and waits for their answer. requirement and decision go to a customer who wants a pilot or a call, deployment to one who needs what we do not have, next to one who has named no wish. owner-question and owner-agree go to people of the owner.",
+      description: "Asks one person one of the fixed questions and waits for their answer. requirement and decision go to a customer who wants a pilot or a call, deployment to one who needs what we do not have, next to one who has named no wish. owner-question, owner-agree and owner-authority go to people of the owner.",
       work: ({ person, question }, context, session) => does(context, session, (each) => each.tool === "market_ask_person" && each.person === person && each.question === question),
     }),
     defineTool({

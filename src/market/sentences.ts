@@ -20,6 +20,7 @@ export const SENTENCES = {
   offer: ({ product, price, week, asked }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.${asked ? ` I cannot confirm a start in ${asked} yet, because our team has to agree to it first.` : ""}`,
   // It says nothing about an earlier offer: whether that one still counts is the owner's decision.
   "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now.`,
+  "start-requested": ({ asked }) => `Your order names ${asked} as the start you ask for. That week is not confirmed yet, because our team has to agree to it first.`,
   "call-slot": ({ slot }) => `Your call with the owner is booked for ${slot}. If that does not suit you any more, just write.`,
   "follow-up": () => "I wrote to you a few days ago and have not heard from you.",
 } as const satisfies Record<string, (values: Values) => string>;
@@ -37,12 +38,16 @@ export const QUESTIONS: Readonly<Record<QuestionId, (values: Values) => string>>
   decision: ({ product, week }) => `Who has to agree to the ${product} pilot on your side, is there a budget or a deadline it has to fit${week ? "" : ", and in which week should it start"}?`,
   deployment: ({ need }) => `You asked: "${need}" Is that a must for your team, or could you work without it? Which deployment model do you require?`,
   next: ({ product }) => `Would you like a call with the owner about ${product}, a pilot, or neither? What would the pilot have to do for you?`,
-  accept: ({ product, price, week, asked }) => `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.${asked ? ` A start in ${asked} is not confirmed yet.` : ""} Do you accept this offer as stated? Please answer with yes or no.`,
-  "accept-again": ({ product, price, week, asked }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms.${asked ? ` A start in ${asked} is not confirmed yet.` : ""} Yes or no?`,
+  "owner-authority": ({ product, need }) => `Your brief wants ${need} to be asked before a start is committed, and I cannot reach them. Who decides about a start in their place? And may a ${product} pilot at your listed price be ordered now, with its start stated as requested and not confirmed? Please answer yes or no to that, and say whether such an order needs your approval.`,
+  /** With asked, they hear what the order would say about the week, and are asked to speak up if the week is a condition for them. */
+  accept: ({ product, price, week, asked }) => (asked
+    ? `Our offer: one ${product} pilot for ${price}. A start in ${asked} is not confirmed yet. We can place the order now and name ${asked} in it as the start you ask for. If you need ${asked} confirmed first, please say so, and I order nothing until then. Do you accept this offer as stated, yes or no?`
+    : `Our offer: one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}. Do you accept this offer as stated? Please answer with yes or no.`),
+  "accept-again": ({ product, price, week, asked }) => `I can only order the pilot after a plain yes. The offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}, without a discount or other terms.${asked ? ` A start in ${asked} is not confirmed yet. The order would name it as the start you ask for. If you need it confirmed first, please say so.` : ""} Yes or no?`,
 };
 
 export type SentenceId = keyof typeof SENTENCES;
-export type QuestionId = "owner-price" | "owner-rules" | "owner-rules-price" | "owner-free-size" | "owner-question" | "owner-agree" | "requirement" | "decision" | "deployment" | "next" | "accept" | "accept-again";
+export type QuestionId = "owner-price" | "owner-rules" | "owner-rules-price" | "owner-free-size" | "owner-question" | "owner-agree" | "owner-authority" | "requirement" | "decision" | "deployment" | "next" | "accept" | "accept-again";
 /** say: one of our sentences or phrases. quote: the owner's own words, from the page or person named. */
 export type Part = { say: string } | { quote: string; from: string };
 

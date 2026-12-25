@@ -163,7 +163,7 @@ describe("the decision of the owner of the market", () => {
     const [request] = bench.market.of("teamchat_request_approval");
     assert.match(request!["reason"], /owner_ops could not be reached, and your brief wants them to be asked; please have them confirm, or say that you decide in their place.*owner_finance could not be reached/);
     assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, bench.market.quotes.length], ["pilot_ordered", 1, 1]);
-    assert.equal([...bench.market.orders.values()][0]!["start_week"], standsIn ? "week-2" : "to be confirmed, the customer asks for week-2");
+    assert.equal([...bench.market.orders.values()][0]!["start_week"], standsIn ? "week-2" : "week-2, requested by the customer, not confirmed yet");
     assert.equal(bench.market.bookings.length, 1, "the call does not depend on it");
     once();
   });

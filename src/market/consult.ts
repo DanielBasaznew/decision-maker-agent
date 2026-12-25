@@ -44,6 +44,13 @@ export function ordersNeedNoApproval(note: string): boolean {
   });
 }
 
+/** The owner wants a start settled before anything is ordered. Then an order that leaves it open may not go in. */
+export const wantsStartFirst = (rule: string): boolean => /\b(?:no|not|never|nothing|wait|hold|don't|only)\b[^.;]{0,60}\b(?:orders?|ordered|pilots?|book\w*|plac\w*)\b[^.;]{0,60}\b(?:before|until|unless|without|once|after|when)\b[^.;]{0,60}\b(?:starts?|weeks?|dates?|ops|finance|confirm\w*|agreed?)\b/.test(plainly(rule));
+/** Their answer to whether an order may go in with its start open is no, or yes only under a condition. "No approval is needed" is none. */
+export const refusesOpenStart = (answer: string): boolean =>
+  (/^\W*no\b(?! (?:objections?|problem|concerns?|issues?)\b)/.test(plainly(answer)) && !/\bno (?:need|approval)\b|\b(?:not|n't) (?:need|require)\b/.test(plainly(answer)))
+  || answer.split(/(?<=[.!?])\s+/).some((said) => !ordersNeedNoApproval(said) && /\b(?:only (?:if|after|when|once)|not (?:before|until|without)|until|unless|wait)\b/.test(plainly(said)) && /\b(?:starts?|weeks?|dates?|ops|finance|confirm\w*|agree\w*|orders?|ordered)\b/.test(plainly(said)));
+
 const THE_OWNER = /(^|[-_.])(owner|founder|ceo)$/i;
 /** 2: the owner, who decides. 1: an ID that only begins with "owner", such as owner_ops. 0: anybody else of their side. */
 export function ownerRank({ id, role }: Pick<Person, "id" | "role">): number {
@@ -82,6 +89,24 @@ export function ownerMayDecide(rule: string, missing: string, named: readonly st
   if (/\b(?:discount\w*|price\w*|refund\w*|budget\w*)\b/.test(rest) && !/\b(?:start\w*|pilots?|orders?|everything|anything)\b/.test(rest)) return false;
   const called = (id: string) => new RegExp(`\\b${id.split(/[-_.]/).filter((part) => part !== "owner").at(-1) ?? id}\\b`).test(text.replace(/[-_]/g, " "));
   return called(missing) || (!named.some(called) && /\b(?:they|them|their|either|both|any(?:one|body)?|some(?:one|body)|people|person|colleagues?)\b/.test(text));
+}
+
+const NOT_CLAIMED = /\b(?:do not|don't|never|must not|cannot|can't) (?:claim|promise|offer|support)\b:?(.*)$/;
+/** Words that say what kind of thing it is and not which. */
+const KIND = /^(?:a|an|any|the|our|we|have|and|or|of|for|with|to|that|deployments?|support|hosting|compliance|compliant|certifications?|certified|dedicated|fully?|environments?|options?|installations?|sla|uptime|baa)$/;
+const inWords = (text: string) => plainly(text).split(/[^\p{L}\d.%]+/u).map((word) => word.replace(/^\.+|\.+$/g, "")).filter(Boolean);
+/**
+ * The sentence of the owner that forbids to claim just what a customer asks about: "DO NOT claim FedRAMP, on-prem air-gapped deployment." Every word that names
+ * the thing has to stand in their question. undefined: none does, and then somebody has to be asked.
+ */
+export function deniedBy(quote: string, passages: readonly { id: string; from: string; text: string }[]): string | undefined {
+  const asked = new Set(inWords(quote));
+  return passages.find(({ text }) => {
+    const list = NOT_CLAIMED.exec(plainly(text))?.[1];
+    // "Do not promise X without/before ..." has a condition, so it is no plain no.
+    if (list === undefined || /\b(?:without|before|unless|until|except|only|if|when)\b/.test(list)) return false;
+    return list.split(/,|;|\bor\b|\band\b/).some((item) => { const names = inWords(item).filter((word) => !KIND.test(word)); return names.length > 0 && !/discount|price|free|refund/.test(item) && names.some((word) => word.length > 2) && names.every((word) => asked.has(word)); });
+  })?.id;
 }
 
 /** What they say to "Do you agree?". unclear goes to the owner word for word, and is never taken for a yes. */

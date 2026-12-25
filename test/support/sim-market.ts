@@ -173,7 +173,7 @@ export class SimMarket {
 
 /**
  * The same answer in the form of the real market. Read in practice 2: the second envelope of the services, the text of a page, a person's role and company in one
- * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5. Not seen yet, so only the envelope is real: quotes and orders.
+ * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5, a quote as in practice 6. Not seen yet, so only the envelope is real: orders.
  */
 function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[]): unknown {
   const wrap = (response: unknown) => ({ status: "ok", replayed: false, response, tool });
@@ -188,6 +188,7 @@ function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads
   if (tool === "crm_list_leads") return wrap({ leads: leads.map((lead) => ({ lead_id: lead.lead_id, ...real(lead) })) });
   if (tool === "crm_get_lead") return wrap({ lead: real(data.lead), lead_id: data.lead.lead_id });
   if (tool === "crm_upsert_lead") return wrap({ ok: true, lead_id: data.lead.lead_id, stage: data.lead.stage });
+  if (tool === "crm_create_quote") return wrap({ ok: true, quote_id: data.quote_id, price_cents: data.price_cents, discount_pct: data.discount_pct });
   if (tool === "calendar_list_slots") return wrap({ owner: "p_owner", slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
   if (tool === "calendar_list_bookings") return wrap({ bookings: {}, count: 0 });
   if (tool === "teamchat_get_approval") return wrap({ approval: { amount: data.amount, minute: 1440, reason: "as asked", status: data.status, channel: "approvals", subject: data.subject, ...(data.note === undefined ? {} : { note: data.note }) } });
