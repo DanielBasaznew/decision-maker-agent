@@ -75,7 +75,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:market:live -- <first or rest>` | Six teams of that market with the real model. **The 40 approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:readiness -- <new folder> [rehearse]` | Both products and the difficult cases with the real model, eight invented teams. `rehearse` sends nothing. Needs the owner's approval. |
-| `npm run demo:desk -- <new folder> [rehearse]` | The market desk with the real model in an invented market of twelve companies, about six minutes. `rehearse` sends nothing. Needs the owner's approval. |
+| `npm run demo:desk -- <new folder> [rehearse]` | The market desk with the real model in an invented market of twelve companies, about six minutes. `rehearse` sends nothing, `--only=c03,c04` takes just these. Needs the owner's approval. |
 | `npm run demo:desk:faults -- <new file> [trials]` | Repeated runs of the market desk with faults drawn by chance, offline with a scripted model. 24 trials take about three minutes. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |

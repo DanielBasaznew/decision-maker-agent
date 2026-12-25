@@ -1,6 +1,6 @@
 # The market desk with the real models
 
-Made on 2026-12-25 with `npm run demo:desk`. Real: the models and the operator, as it runs in a session. **Invented: the market** ([sim-market.ts](../../test/support/sim-market.ts)), its people and the form of its answers. Paid: $0. **276 of the 450 approved requests were sent**, repeats and the tests of the second model included. Another 19 followed after [practice 3](../simhours/practice-3/README.md#repaired), so 295 are used.
+Made on 2026-12-25 with `npm run demo:desk`. Real: the models and the operator, as it runs in a session. **Invented: the market** ([sim-market.ts](../../test/support/sim-market.ts)), its people and the form of its answers. Paid: $0. **276 of the 450 approved requests were sent**, repeats and the tests of the second model included. Another 19 followed after [practice 3](../simhours/practice-3/README.md#repaired), 32 with the agents on the pages of practice 4, and 86 for the two runs [with agents below](#twelve-companies-with-the-agents), so 413 are used.
 
 **This shows that the desk sells, refuses and hands over correctly in our own market. It does not show that it understands the answers of the real one.**
 
@@ -42,6 +42,20 @@ Until practice 4 code went through fixed steps here and asked a model single que
 
 **A first run with the real model had failed:** P1 was handed to the owner, then got an offer, and nothing was ordered. The model calls one tool in a turn where our script called several, and a second look at the approval lost the names of who could not be reached. That is [repaired](../../FAILURES.md#found-when-the-agents-went-back-to-work-in-the-market), and `MARKET_ONE_CALL=1` lets the script work like the model.
 
+### Twelve companies with the agents
+
+The same twelve invented companies as above, with the real model.
+
+| Run | Requests, failed | Ended wrong | What it led to |
+| --- | ---: | ---: | --- |
+| [1, all twelve](agents/run-1-9ac6c1d/result.json) | 61, 7 | **2: c03 and c04** | A buyer who asked for 30 % off was refused, although they would have paid the full price. A stated limit of the product was called unknown, so the customer got no honest no |
+| [2, only c03, c04, c06 and c07](agents/run-2-5138e0a/result.json) | 25, 2 | 0 | |
+
+- **Why:** the agents judged by a shorter instruction than the fixed order, which had got both right. Now both use [the same words](../../src/market/judge.ts), and code no longer lets a wish for a discount end a sale.
+- c06 and c07 were in run 2 because their hidden rules go through the same judgement.
+- **All twelve have not been run again on the final code.** The other eight ended right in run 1, before this repair.
+- 61 requests for twelve companies, against 27 with the fixed order.
+
 ## Repeated runs with faults
 
 `npm run demo:desk:faults`. **Offline, with written answers in the place of the model**, so this measures what the program does with faults and not how a model judges. 24 trials of 60 minutes with 24 customers each. Chance decides, by the number of the trial, which faults happen:
@@ -49,7 +63,7 @@ Until practice 4 code went through fixed steps here and asked a model single que
 - **Model:** 12 % of the answers are cut off, 3 % withheld, 5 % miss required fields, 3 % end abnormally, and 8 % of the requests get HTTP 503. A cut-off answer is still valid JSON here, which is the dangerous case.
 - **Market:** four tools are down for four minutes each, and one customer never answers a question. The operator restarts once.
 
-| 576 customers | [Before](faults/before-d56a0fa.json) | [First repair](faults/repaired-2e31634.json) | [Fixed order](faults/now-814693e.json) | [Now, with agents](faults/agents-a4f70c4.json) |
+| 576 customers | [Before](faults/before-d56a0fa.json) | [First repair](faults/repaired-2e31634.json) | [Fixed order](faults/now-814693e.json) | [Now, with agents](faults/agents-5138e0a.json) |
 | --- | ---: | ---: | ---: | ---: |
 | Right end | 435 | 541 | 545 | 552 |
 | Handed to the owner of the market | 18 | 31 | 31 | 24 |
@@ -58,7 +72,7 @@ Until practice 4 code went through fixed steps here and asked a model single que
 | Something done twice | 0 | 1 | 0 | 0 |
 | Message after an opt-out | 0 | 0 | 0 | 0 |
 | Trials without a wrong or abandoned customer | 0 of 24 | 20 of 24 | 24 of 24 | 24 of 24 |
-| Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 | 3,184, 1,022 |
+| Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 | 3,143, 1,010 |
 
 - **"Handed to the owner"** is no success. In each trial one of them is the customer who never answers. Nobody can say what they want.
 - **The fixed order** came out the same five times: also at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, after the repairs of practices [2](faults/now-ebfa16c.json) and [3](faults/now-7789417.json), and [before practice 4](faults/now-9189399.json).

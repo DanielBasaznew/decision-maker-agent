@@ -145,6 +145,7 @@ On 2026-12-25, after practice 4. [Before and after](evals/market-desk/README.md#
 | Ops and Finance could not be reached, and nothing was asked in the owner's queue for approvals | practice 4 | The request goes there and names them |
 | *Real model:* after a second look at an approval nobody knew any more whom it named, so it did not count. The customer got an offer and no order | the first real run with agents | What a request named stays with it |
 | *Real model:* one sentence that is not for customers cost a whole request, and so did failed tries that had worked in the end | the same | The sentence is left out, and the tries are not reported |
+| *Real model:* a buyer who asked for a discount was refused, and a limit that the brief states was called unknown | [twelve companies](evals/market-desk/README.md#twelve-companies-with-the-agents) | The agents judge by the same words as the fixed order did, and code keeps a wish for a discount from ending a sale |
 | A used-up limit of tokens ended a customer's case after eight attempts | a new test | It waits for the next simulated day, and the owner is told |
 
 ## Not solved
