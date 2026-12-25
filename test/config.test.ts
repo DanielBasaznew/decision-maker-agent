@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
-import { ConfigError, loadCaptureConfig, loadConfig, loadEndpointConfig, loadMarketConfig } from "../src/config.ts";
+import { ConfigError, loadCaptureConfig, loadConfig, loadEndpointConfig, loadMarketConfig, mayStandIn } from "../src/config.ts";
 
 describe("loadConfig", () => {
   it("defaults to the sandbox and the ignored state directory, also for empty values", () => {
@@ -26,6 +26,11 @@ describe("what the operator may do in a session", () => {
   it("is nothing by default, and works in the market only with a model", () => {
     assert.deepEqual([loadMarketConfig({}), loadMarketConfig(model), loadMarketConfig({ ...model, DMA_OPERATOR_MARKET: "on" })], [false, false, true]);
     for (const wrong of [{ DMA_OPERATOR_MARKET: "on" }, { ...model, DMA_OPERATOR_MARKET: "yes" }, { DMA_OPERATOR_MARKET: "on", DMA_OPERATOR_CAPTURE: "on" }]) assert.throws(() => loadMarketConfig(wrong), ConfigError);
+  });
+  it("lets the owner of a market decide for others only when that is switched on, and only in a market", () => {
+    assert.deepEqual([mayStandIn({}), mayStandIn({ DMA_MARKET_OWNER_MAY_STAND_IN: "off" }), mayStandIn({ DMA_MARKET_OWNER_MAY_STAND_IN: "on" })], [false, false, true]);
+    assert.throws(() => mayStandIn({ DMA_MARKET_OWNER_MAY_STAND_IN: "yes" }), ConfigError);
+    assert.throws(() => loadMarketConfig({ ...model, DMA_MARKET_OWNER_MAY_STAND_IN: "on" }), ConfigError);
   });
   it("is never recording and working at once", () => { assert.throws(() => loadCaptureConfig({ ...model, DMA_OPERATOR_MARKET: "on", DMA_OPERATOR_CAPTURE: "on" }), ConfigError); });
 });

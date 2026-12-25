@@ -4,7 +4,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { MarketBench, NOTHING } from "../../test/support/market-bench.ts";
+import { asked, MarketBench, NOTHING } from "../../test/support/market-bench.ts";
 import { fill, virtualFrom } from "../../test/support/market-window.ts";
 import type { Reply } from "../../test/support/mock-provider.ts";
 
@@ -37,9 +37,9 @@ async function trial(seed: number): Promise<Trial> {
     for (const [fault, share] of Object.entries(MODEL)) {
       if ((left -= share) >= 0) continue;
       faults++;
-      const name = body.tools[0].function.name;
+      const name = asked(body).tool;
       // Cut off where a list had begun: valid JSON all the same, and what stood behind it is lost.
-      const short = JSON.stringify(name === "check_rules" ? { rules: [] } : name === "plan_outreach" ? { customers: [] } : NOTHING);
+      const short = JSON.stringify(/check_rules$/.test(name) ? { rules: [] } : /plan_outreach$/.test(name) ? { customers: [] } : /report_reading$/.test(name) || !name.startsWith("market_") ? NOTHING : {});
       if (fault === "http_503") return { status: 503 };
       if (fault === "field_missing") return { toolCalls: [{ name, arguments: '{"opt_out":false}' }] };
       return { toolCalls: [{ name, arguments: short }], finish: fault === "cut_off" ? "length" : fault === "withheld" ? "content_filter" : "malformed_function_call" };

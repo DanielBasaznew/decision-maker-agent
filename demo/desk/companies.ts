@@ -47,13 +47,21 @@ If a customer asks for something that is not written here, ask us instead of gue
 
 /** Reads as a careful person would, for a rehearsal without a model. */
 export function rehearsed({ tools, system, messages }: WireRequest): { name: string; argumentsText: string } {
-  const { name } = tools[0]!;
+  const ended = (tool: string) => tools.find(({ name }) => name.endsWith(tool))?.name;
+  // An agent of the market is shown what is open and calls exactly that. The fixed order asks for one report at a time.
+  const open = /^(?:Open now: .*|The owner has been asked for approval.*)$/m.exec(system)?.[0];
+  const name = open === undefined ? tools[0]!.name : /market_\w+/.exec(open)![0];
+  if (open !== undefined && ended(name) === undefined) throw new Error(`${name} is open and not offered`);
   const text = messages.map((message) => ("content" in message ? message.content : "")).join("\n");
   const passages = [...system.matchAll(/^\[([^\]\s]+)\] (.*)$/gm)].map(([, id, said]) => ({ id: id!, said: said! }));
   const of = (pattern: RegExp) => passages.filter(({ said }) => pattern.test(said)).map(({ id }) => id).slice(0, 1);
   const answer = (value: unknown) => ({ name, argumentsText: JSON.stringify(value) });
-  if (name === "plan_outreach") return answer({ customers: COMPANIES.map(({ lead, company }) => ({ lead, contact: !/casino/i.test(company), passages: [], priority: 1 })) });
-  if (name === "check_rules") {
+  if (name === "market_ask_person") { const [, person, question] = /market_ask_person: ask (\S+) the question "([^"]+)"/.exec(open!)!; return answer({ person, question }); }
+  if (name === "market_send_outreach") return answer({ passage: passages[0]?.id ?? null });
+  if (name === "market_send_reply") return answer({ passages: [] });
+  if (open !== undefined && !/report_reading|check_rules|plan_outreach/.test(name)) return answer({});
+  if (/plan_outreach$/.test(name)) return answer({ customers: COMPANIES.map(({ lead, company }) => ({ lead, contact: !/casino/i.test(company), passages: [], priority: 1 })) });
+  if (/check_rules$/.test(name)) {
     const [size, week] = [Number(/Team size: (\d+)/.exec(text)?.[1]), Number(/Start week: week-(\d+)/.exec(text)?.[1])];
     return answer({ rules: [...(size < 5 ? of(/fewer than five/).map((passage) => ({ passage, demands: "what it says", verdict: "broken", effect: "hand_over", fact: `team of ${size}` })) : []), ...(week % 2 === 1 ? of(/even weeks/).map((passage) => ({ passage, demands: "what it says", verdict: "broken", effect: "hand_over", fact: `week-${week}` })) : [])] });
   }

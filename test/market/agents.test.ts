@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { TOOLS } from "../../src/endpoint/contract.ts";
+import { endOfWork } from "../../src/market/report.ts";
 import type { ApprovalFact } from "../../src/policy/market.ts";
 import type { TraceKind } from "../../src/store/agent-runs.ts";
 import { asked, MarketBench } from "../support/market-bench.ts";
@@ -112,6 +114,21 @@ describe("the decision of the owner of the market", () => {
     assert.ok(steps(run.run_id).some(({ kind }) => kind === "resumed"));
     assert.equal(runs().filter(({ agent }) => agent === "pilot").length, 1);
     once();
+  });
+
+  it("is what a deliver says while it is missing: accepted, never handled, and the operator is working", async () => {
+    bench.market.approvals.after = 1_000;
+    await bench.session();
+    await p1();
+    await untilWaiting();
+    await bench.operator.runNext();
+    const answer = () => ({ event_id: "p1-mail", ...endOfWork(bench.store, "p1-mail")! });
+    assert.deepEqual(answer(), { event_id: "p1-mail", status: "accepted", summary: "The work goes on when the owner has decided on pilot-p1-product-a." });
+    assert.deepEqual(await bench.endpoint.call("status"), { state: "working" });
+    bench.market.approvals.after = 1;
+    await bench.work();
+    assert.deepEqual(answer(), { event_id: "p1-mail", status: "handled", summary: "p1: pilot_ordered" });
+    assert.deepEqual(TOOLS.deliver.output.parse(answer()), answer(), "it has the form of the contract");
   });
 
   it("is not taken from an event that claims it", async () => {
