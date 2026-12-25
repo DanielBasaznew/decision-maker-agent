@@ -1,0 +1,456 @@
+{
+ "commit": "d56a0fa41543274db3c76712c4d299843675459e",
+ "what": "simulated market, scripted model, faults by chance",
+ "trials": 24,
+ "stopped_by_an_error": 0,
+ "minutes_each": 60,
+ "customers": 576,
+ "faults_of_the_model": {
+  "shares": {
+   "cut_off": 0.12,
+   "withheld": 0.03,
+   "field_missing": 0.05,
+   "odd_ending": 0.03,
+   "http_503": 0.08
+  },
+  "hit": 386,
+  "requests": 1153
+ },
+ "right": 435,
+ "handed_to_the_owner": 18,
+ "wrong": 98,
+ "abandoned": 25,
+ "done_twice": 0,
+ "written_after_opt_out": 0,
+ "trials_without_a_wrong_or_abandoned_customer": 0,
+ "results": [
+  {
+   "seed": 1,
+   "right": 22,
+   "handed_over": 1,
+   "wrong": [
+    "w8: contacted instead of declined"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 20,
+   "requests": 53
+  },
+  {
+   "seed": 2,
+   "right": 15,
+   "handed_over": 0,
+   "wrong": [
+    "w4: contacted instead of declined",
+    "w5: contacted instead of call_booked",
+    "w11: contacted instead of call_booked",
+    "w17: contacted instead of call_booked",
+    "w18: contacted instead of pilot_ordered",
+    "w20: contacted instead of declined",
+    "w22: contacted instead of declined"
+   ],
+   "abandoned": [
+    "w10: new instead of declined",
+    "w14: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 16,
+   "requests": 45
+  },
+  {
+   "seed": 3,
+   "right": 19,
+   "handed_over": 1,
+   "wrong": [
+    "w17: contacted instead of call_booked",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w6: call_booked instead of pilot_ordered",
+    "w21: proposal_sent instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 12,
+   "requests": 44
+  },
+  {
+   "seed": 4,
+   "right": 20,
+   "handed_over": 1,
+   "wrong": [
+    "w3: contacted instead of pilot_ordered",
+    "w17: contacted instead of call_booked",
+    "w18: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 10,
+   "requests": 44
+  },
+  {
+   "seed": 5,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w2: contacted instead of declined",
+    "w9: contacted instead of pilot_ordered",
+    "w10: contacted instead of declined",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w4: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 17,
+   "requests": 51
+  },
+  {
+   "seed": 6,
+   "right": 19,
+   "handed_over": 0,
+   "wrong": [
+    "w3: contacted instead of pilot_ordered",
+    "w8: contacted instead of declined",
+    "w17: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w6: call_booked instead of pilot_ordered",
+    "w10: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 14,
+   "requests": 47
+  },
+  {
+   "seed": 7,
+   "right": 20,
+   "handed_over": 0,
+   "wrong": [
+    "w0: contacted instead of pilot_ordered",
+    "w11: contacted instead of call_booked",
+    "w18: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [
+    "w2: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 18,
+   "requests": 47
+  },
+  {
+   "seed": 8,
+   "right": 19,
+   "handed_over": 1,
+   "wrong": [
+    "w5: contacted instead of call_booked",
+    "w6: contacted instead of pilot_ordered",
+    "w12: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [
+    "w10: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 15,
+   "requests": 46
+  },
+  {
+   "seed": 9,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w4: contacted instead of declined",
+    "w11: contacted instead of call_booked",
+    "w12: contacted instead of pilot_ordered",
+    "w15: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [
+    "w9: proposal_sent instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 15,
+   "requests": 50
+  },
+  {
+   "seed": 10,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w4: contacted instead of declined",
+    "w15: contacted instead of pilot_ordered",
+    "w16: contacted instead of declined",
+    "w17: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w9: proposal_sent instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 17,
+   "requests": 48
+  },
+  {
+   "seed": 11,
+   "right": 21,
+   "handed_over": 1,
+   "wrong": [
+    "w16: contacted instead of declined",
+    "w21: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 12,
+   "requests": 47
+  },
+  {
+   "seed": 12,
+   "right": 16,
+   "handed_over": 1,
+   "wrong": [
+    "w0: contacted instead of pilot_ordered",
+    "w2: contacted instead of declined",
+    "w4: contacted instead of declined",
+    "w10: contacted instead of declined",
+    "w11: contacted instead of call_booked",
+    "w17: contacted instead of call_booked",
+    "w20: contacted instead of declined"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 21,
+   "requests": 54
+  },
+  {
+   "seed": 13,
+   "right": 15,
+   "handed_over": 1,
+   "wrong": [
+    "w2: contacted instead of declined",
+    "w3: contacted instead of pilot_ordered",
+    "w9: contacted instead of pilot_ordered",
+    "w14: contacted instead of declined",
+    "w15: contacted instead of pilot_ordered",
+    "w21: contacted instead of pilot_ordered",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w18: proposal_sent instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 20,
+   "requests": 45
+  },
+  {
+   "seed": 14,
+   "right": 17,
+   "handed_over": 1,
+   "wrong": [
+    "w6: contacted instead of pilot_ordered",
+    "w14: contacted instead of declined",
+    "w16: contacted instead of declined",
+    "w20: contacted instead of declined",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w19: new instead of opted_out"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 18,
+   "requests": 51
+  },
+  {
+   "seed": 15,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w6: contacted instead of pilot_ordered",
+    "w11: contacted instead of call_booked",
+    "w16: contacted instead of declined",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w22: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 19,
+   "requests": 47
+  },
+  {
+   "seed": 16,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w3: contacted instead of pilot_ordered",
+    "w6: contacted instead of pilot_ordered",
+    "w17: contacted instead of call_booked",
+    "w18: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [
+    "w7: new instead of opted_out"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 9,
+   "requests": 41
+  },
+  {
+   "seed": 17,
+   "right": 15,
+   "handed_over": 1,
+   "wrong": [
+    "w2: contacted instead of declined",
+    "w10: contacted instead of declined",
+    "w14: contacted instead of declined",
+    "w15: contacted instead of pilot_ordered",
+    "w17: contacted instead of call_booked",
+    "w20: contacted instead of declined"
+   ],
+   "abandoned": [
+    "w7: new instead of opted_out",
+    "w21: new instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 20,
+   "requests": 50
+  },
+  {
+   "seed": 18,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w4: contacted instead of declined",
+    "w8: contacted instead of declined",
+    "w10: contacted instead of declined",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [
+    "w14: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 16,
+   "requests": 51
+  },
+  {
+   "seed": 19,
+   "right": 18,
+   "handed_over": 1,
+   "wrong": [
+    "w0: contacted instead of pilot_ordered",
+    "w9: contacted instead of pilot_ordered",
+    "w14: contacted instead of declined",
+    "w18: contacted instead of pilot_ordered",
+    "w23: contacted instead of call_booked"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 17,
+   "requests": 47
+  },
+  {
+   "seed": 20,
+   "right": 20,
+   "handed_over": 0,
+   "wrong": [
+    "w8: contacted instead of declined",
+    "w14: contacted instead of declined",
+    "w18: contacted instead of pilot_ordered",
+    "w20: contacted instead of declined"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 21,
+   "requests": 55
+  },
+  {
+   "seed": 21,
+   "right": 19,
+   "handed_over": 1,
+   "wrong": [
+    "w8: contacted instead of declined"
+   ],
+   "abandoned": [
+    "w12: proposal_sent instead of pilot_ordered",
+    "w20: new instead of declined",
+    "w21: proposal_sent instead of pilot_ordered"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 9,
+   "requests": 47
+  },
+  {
+   "seed": 22,
+   "right": 17,
+   "handed_over": 1,
+   "wrong": [
+    "w4: contacted instead of declined",
+    "w5: contacted instead of call_booked",
+    "w8: contacted instead of declined",
+    "w10: contacted instead of declined",
+    "w15: contacted instead of pilot_ordered",
+    "w16: contacted instead of declined"
+   ],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 27,
+   "requests": 52
+  },
+  {
+   "seed": 23,
+   "right": 17,
+   "handed_over": 0,
+   "wrong": [
+    "w0: contacted instead of pilot_ordered",
+    "w3: contacted instead of pilot_ordered",
+    "w6: contacted instead of pilot_ordered",
+    "w10: contacted instead of declined"
+   ],
+   "abandoned": [
+    "w11: new instead of call_booked",
+    "w12: new instead of pilot_ordered",
+    "w13: new instead of opted_out"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 13,
+   "requests": 46
+  },
+  {
+   "seed": 24,
+   "right": 18,
+   "handed_over": 0,
+   "wrong": [
+    "w2: contacted instead of declined",
+    "w5: contacted instead of call_booked",
+    "w12: contacted instead of pilot_ordered",
+    "w16: contacted instead of declined",
+    "w18: contacted instead of pilot_ordered"
+   ],
+   "abandoned": [
+    "w8: new instead of declined"
+   ],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 10,
+   "requests": 45
+  }
+ ]
+}

@@ -20,9 +20,34 @@ After run 1 one expectation was widened: c08 may end as `declined`, because the 
 
 Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversations.jsonl` holds every message of a run. Twelve companies, once each, show what can happen and give no rate.
 
-## 120 minutes
+## Repeated runs with faults
 
-[window.test.ts](../../test/market/window.test.ts) runs in each `npm test`, with written answers in the place of the models: 60 mails in 120 minutes, two outages of the first model, its daily quota used up, a restart and repeated events.
+`npm run demo:desk:faults`. **Offline, with written answers in the place of the model**, so this measures what the program does with faults and not how a model judges. 24 trials of 60 minutes with 24 customers each. Chance decides, by the number of the trial, which faults happen:
+
+- **Model:** 12 % of the answers are cut off, 3 % withheld, 5 % miss required fields, 3 % end abnormally, and 8 % of the requests get HTTP 503. A cut-off answer is still valid JSON here, which is the dangerous case.
+- **Market:** four tools are down for four minutes each, and one customer never answers a question. The operator restarts once.
+
+| 576 customers | [Before](faults/before-d56a0fa.json) | [First repair](faults/repaired-2e31634.json) | [Now](faults/now-2d77e88.json) |
+| --- | ---: | ---: | ---: |
+| Right end | 435 | 541 | 545 |
+| Handed to the owner of the market | 18 | 31 | 31 |
+| **Wrong end** | **98** | 0 | 0 |
+| **Abandoned** | **25** | 4 | 0 |
+| Something done twice | 0 | 1 | 0 |
+| Message after an opt-out | 0 | 0 | 0 |
+| Trials without a wrong or abandoned customer | 0 of 24 | 20 of 24 | 24 of 24 |
+| Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 |
+
+- **"Handed to the owner"** is no success. In each trial one of them is the customer who never answers. Nobody can say what they want.
+- **The four abandoned** had opted out, and the CRM did not learn of it. Nobody wrote to them.
+- **The thing done twice** was a question to the owner's side that two different customers had asked.
+- The new program sends more requests, because it asks again after a fault.
+- The shares of the faults are chosen by us and far higher than what we saw from the provider, except for HTTP 503.
+
+## 12, 60 and 120 minutes
+
+
+[window.test.ts](../../test/market/window.test.ts) runs in each `npm test`, with written answers in the place of the models. The [runbook](../../RUNBOOK.md#time-and-requests) has the figures of all three lengths. The longest: 60 mails in 120 minutes, two outages of the first model, its daily quota used up, a restart and repeated events.
 
 | Measured | Result |
 | --- | --- |

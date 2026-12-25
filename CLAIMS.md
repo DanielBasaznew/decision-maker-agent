@@ -1,0 +1,59 @@
+# Claims and known gaps
+
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-25, before the second practice.** The final version comes with Step 20, after the graded runs.
+
+The word in the second column says how much a claim is worth:
+
+- **real:** the real service or the real model did it.
+- **scripted:** the real program, with an invented market and written answers in the place of the model. It shows what the program does, not how well a model judges.
+
+## Claims
+
+| Claim | Shown | File |
+| --- | --- | --- |
+| Sim Hours reaches the operator, and it keeps the contract: all 10 rules | real, 2026-12-24 | [official-check-2.json](evals/contracts/operator-v1/official-check-2.json) |
+| An answer of a model that was cut off, withheld or ended abnormally is not used, also when HTTP says 200 | scripted | [gateway.test.ts](test/model/gateway.test.ts), [executor.test.ts](test/executor/executor.test.ts) |
+| A missing field makes an answer unusable. What is asked next depends on the fault | scripted | [recovery.test.ts](test/market/recovery.test.ts) |
+| Every mail of the market ends with an answer that the market confirmed, or with a recorded reason why there is none | scripted | [recovery.test.ts](test/market/recovery.test.ts) |
+| Failed work begins again by itself, repeats no act, and one customer holds up no other | scripted | [recovery.test.ts](test/market/recovery.test.ts), [loop.test.ts](test/jobs/loop.test.ts) |
+| With faults in about a third of the requests, no customer of 576 got a wrong end or was forgotten. Before the repair it was 123 | scripted, 24 trials | [repeated runs with faults](evals/market-desk/README.md#repeated-runs-with-faults) |
+| Runs of 12, 60 and 120 minutes stay inside their time and the free quotas | scripted | [window.test.ts](test/market/window.test.ts) |
+| The market desk sells, refuses and hands over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
+| Nobody who opted out is written to again | scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
+| 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
+| The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
+| Paid for models so far: $0 | real | [readiness check](evals/readiness/README.md), [market desk](evals/market-desk/README.md) |
+
+## Known gaps
+
+**The market of Sim Hours**
+
+- **No customer of the real market has been served yet.** The first practice was only recorded.
+- **What the market's tools answer is assumed**: the form of every result, whom `to` names in a message, the calendar's times and the channel for approvals. An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
+- **It is not known how a final run differs from practice.** Its products, rules and number of customers may be others. The desk works with one product for each customer.
+- **How the graded runs count is contradictory.** Our tutor says that the mean of the two best counts. The platform says that the best of six does. We plan for at least two good runs.
+- **The length of a run** (12 and 60 minutes) is the tutor's word. Only the 12 minutes were seen.
+
+**Models**
+
+- **Our handling of faults is tested with written faults.** The real provider cut an answer off twice so far. Withheld and abnormal answers of the real Gemini were never seen.
+- **When no model answers**, fixed patterns read a mail. They find an opt-out, an order and a "no", and miss unusual wording. Such cases go to the owner of the market.
+- **The daily quota of the second model has not been read.** Our own ceiling of 200 is a guess. Other programs that use the same Google project are not counted either.
+- With new wording that the stand-in had never seen, [nothing was sold](FAILURES.md#not-solved) (EVAL-MKT-11). [Forecasts](FAILURES.md#not-solved) are off by half and more (EVAL-TRACE-05).
+
+**Recovery**
+
+- `ask_person` has no key against repeats. If its answer is lost, the person is asked once more.
+- A tool without such a key is not repeated after an unclear answer. Then a step can be missing until a person looks.
+- After three failures a mail is handed to the owner of the market. If the market itself is down then, that waits too.
+- **The registry must not change while the operator runs.** A running program of an older version cannot read newer files and fails every call. That happened on 2026-12-25 in a health check.
+
+**The rest of the system**
+
+- No real order was placed at the Week 2 harness. It went through a copy of it, with a simulated model and world.
+- Forgetting a customer removes them from memory. [It is no secure erasure](CONTEXT.md#3-replacing-and-forgetting) of the disk, of backups or of what a provider was sent.
+- The key that opens the stored tokens lies in the same folder as the database.
+
+## To the owner
+
+Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because no real customer of Sim Hours stands behind them. What would change that is a practice run in which `npm run owner -- market` shows `ok` for every part, and no mail without an answer or a reason.
