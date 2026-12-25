@@ -1,9 +1,11 @@
+import { dirname } from "node:path";
 import { MarketDesk } from "../../src/market/desk.ts";
 import { Knowledge, READERS } from "../../src/market/knowledge.ts";
 import { marketReport } from "../../src/market/report.ts";
 import { Endpoint } from "../../src/endpoint/endpoint.ts";
 import { Logger } from "../../src/log.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
+import { health } from "../../src/ops/health.ts";
 import { assembleOperator, type Operator } from "../../src/operator.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import { SecretBox } from "../../src/secrets.ts";
@@ -82,6 +84,7 @@ export class MarketBench {
   async remove(): Promise<void> { try { this.close(); } catch { /* closed already */ } this.market.stop(); this.provider.stop(); this.state.remove(); }
 
   get know(): Knowledge { return new Knowledge(this.store); }
+  get health() { return health(this.store, dirname(this.state.path), this.store.wall()); }
   get report() { return marketReport(this.store); }
 
   async session(runId = "run-1", change: Record<string, unknown> = {}): Promise<void> {

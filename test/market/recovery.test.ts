@@ -208,6 +208,32 @@ describe("the record of how a mail ended", () => {
     assert.match(bench.report.customers.find(({ lead }) => lead === "p2")!.crm!, /did not confirm/);
   });
 
+  for (const tool of ["crm_record_opt_out", "crm_upsert_lead"]) {
+    it(`tells the CRM about an opt-out as soon as ${tool} works again`, async () => {
+      let down = true;
+      bench.market.fault = (name) => (down && name === tool ? "outage" : undefined);
+      await bench.session();
+      await bench.mail("p2-mail", "p2", "p2_ops", "Please opt me out permanently.");
+      await bench.work(120_000);
+      assert.equal(mailOf("p2-mail").open, true);
+      down = false;
+      await bench.work(60_000);
+      assert.deepEqual([bench.market.of("crm_record_opt_out").length, bench.market.stage("p2"), bench.market.sent.filter(({ to }) => to === "p2_ops").length], [1, "opted_out", 0]);
+      assert.equal(mailOf("p2-mail").why_not, "They want no more messages.");
+      assert.doesNotMatch(bench.notices(), /wrote again/);
+      await bench.mail("p2-again", "p2", "p2_ops", "Ready to order Product A pilot for week-2.");
+      await bench.work();
+      assert.match(bench.notices(), /has opted out and wrote again/);
+    });
+  }
+
+  it("does not ask the owner's people twice when two customers have the same question", async () => {
+    bench.judge = (message) => ({ questions: /webhooks/.test(message) ? [{ quote: "Do you support webhooks?", answer: "not_stated", passages: [], must: false }] : [] });
+    await bench.session();
+    for (const [lead, person] of [["p1", "p1_cto"], ["p3", "p3_sec"]] as const) { await bench.mail(`${lead}-mail`, lead, person, "Do you support webhooks?"); await bench.work(); }
+    assert.equal(bench.market.of("ask_person").filter(({ question }) => /A customer asks.*webhooks/.test(String(question))).length, 1);
+  });
+
   it("keeps a sale that waits for the owner, also while a later message of the same customer waits for a model", async () => {
     bench.market.approvals.after = 3;
     await bench.session();

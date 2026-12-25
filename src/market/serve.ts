@@ -87,6 +87,12 @@ export async function sendLater(work: Work): Promise<number> {
   return sent;
 }
 
+/** What this person has already answered to the same question, for example when another customer asked it. */
+function answerBefore(work: Work, person: string, question: string): string | undefined {
+  const row = work.store.db.get<{ result: string }>("SELECT result_json AS result FROM action_ledger WHERE kind = 'market' AND state = 'succeeded' AND payload_json ->> '$.tool' = 'ask_person' AND payload_json ->> '$.arguments.persona_id' = ? AND payload_json ->> '$.arguments.question' = ? ORDER BY updated_at DESC LIMIT 1", person, question);
+  try { return row && spokenIn(JSON.parse(row.result)); } catch { return undefined; }
+}
+
 const clean = (text: string, most: number): string => {
   let out = text.replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
   for (const contact of contactsIn(out)) out = out.replaceAll(contact, "[address left out]");
@@ -189,10 +195,12 @@ class Case {
     return await this.work.judged(step, (judge) => judge.read(this.work.runId, text, asked, this.know.products, AbortSignal.timeout(120_000)), rules.questions.length > 0) ?? rules;
   }
 
+  /** The wish counts from the first line on. The CRM may be down and learn of it later, when this run goes on. */
   async optOut(text: string): Promise<string> {
-    const { lead, person } = this.mail;
+    const { lead, person, eventId } = this.mail;
     this.quiet = "They want no more messages.";
-    this.work.put(`optout:${lead}/${person}`, { lead, person: optOutScope(text, person, person), at: this.work.store.clock().toISOString() }, "desk");
+    const key = `optout:${lead}/${person}`;
+    if (!this.know.get(key)) this.work.put(key, { lead, person: optOutScope(text, person, person), at: this.work.store.clock().toISOString(), mail: eventId }, "desk");
     try { await this.work.act("opt-out", "crm_record_opt_out", { person_id: person, reason: "They asked in writing for no more messages." }, this.about("record")); } catch (error) {
       if (!(error instanceof Refused)) throw error;
       this.work.tell(`optout:${lead}`, "market", `The CRM did not take the opt-out of ${person}. We honour it all the same.`, lead);
@@ -228,7 +236,8 @@ class Case {
     const out: Understood["questions"] = [];
     for (const [i, question] of found.questions.entries()) {
       if (question.answer !== "not_stated" || !owner || flagsFor(question.quote).length > 0) { out.push(question); continue; }
-      const said = await askOwner(this.work, owner.id, "owner-question", this.values({ need: clean(question.quote, 200) }), this.product, `${step} owner-question ${i + 1}`);
+      const values = this.values({ need: clean(question.quote, 200) });
+      const said = answerBefore(this.work, owner.id, ask("owner-question", values)) ?? await askOwner(this.work, owner.id, "owner-question", values, this.product, `${step} owner-question ${i + 1}`);
       const answer = /^\W*(yes|no)\b/i.exec(said ?? "")?.[1]?.toLowerCase() as "yes" | "no" | undefined;
       const passage = answer === undefined ? undefined : this.know.passages.find(({ from, text }) => from.startsWith("person-") && said!.replace(/\s+/g, " ").includes(text));
       out.push(passage ? { ...question, answer: answer!, passages: [passage.id] } : question);
@@ -495,7 +504,9 @@ export async function giveUp(work: Work, mail: Mail, why: string): Promise<Close
 async function serve(own: Case): Promise<string> {
   const { work, mail, know } = own;
   // Opted out before, and by somebody else than a pattern in this mail: they are not written to, whatever they write now.
-  if (know.get(`optout:${mail.lead}/${mail.person}`)) { work.tell(`again:${mail.eventId}`, "market", `${mail.person} has opted out and wrote again. Nobody answers them until you say so.`, mail.lead); own.quiet = "They have opted out before."; return "opted out before"; }
+  const before = know.get<{ mail?: string }>(`optout:${mail.lead}/${mail.person}`);
+  if (before?.mail === mail.eventId) return own.optOut(mail.text);
+  if (before) { work.tell(`again:${mail.eventId}`, "market", `${mail.person} has opted out and wrote again. Nobody answers them until you say so.`, mail.lead); own.quiet = "They have opted out before."; return "opted out before"; }
   const found = await own.understand("read", mail.text);
   if (found.opt_out) return own.optOut(mail.text);
   if (know.optOuts.some(({ lead, person }) => lead === mail.lead && person !== mail.person && person !== null)) {

@@ -49,6 +49,8 @@ export function health(store: Store, stateDir: string, now: Date) {
   const { db, killSwitch, sessions } = store;
   const session = sessions.current();
   const stop = killSwitch.current();
+  // The stop that ended a simulation, such as the check of the contract, ends with the next one. Nothing is left for the owner to do.
+  const endsByItself = stop !== undefined && !killSwitch.ownerStop();
   const last = db.get<{ tool: string | null; received_at: string; reply_status: string | null }>("SELECT tool, received_at, reply_status FROM endpoint_messages ORDER BY id DESC LIMIT 1");
   const answering = running && age !== null && age <= (3 * PULSE_MS) / 1000;
   const capture = running && pulse?.capture === true;
@@ -56,7 +58,7 @@ export function health(store: Store, stateDir: string, now: Date) {
     ...(running ? [] : ["the operator program does not run: npm run operator"]),
     ...(running && !answering ? ["the program runs, but has written no sign of life lately"] : []),
     ...(answering && pulse!.relay && !pulse!.relay.connected ? [`no connection to the relay: ${pulse!.relay.last_error ?? "it has not been opened yet"}`] : []),
-    ...(stop && !capture ? [`the kill switch is on (${stop.set_by}: ${stop.reason}): npm run owner -- resume`] : []),
+    ...(stop && !endsByItself && !capture ? [`the kill switch is on (${stop.set_by}: ${stop.reason}): npm run owner -- resume`] : []),
     ...(answering && pulse!.model === "off" && !capture ? ["the program may not ask the model (DMA_OPERATOR_MODEL=off), so no agent can work"] : []),
     ...(answering && !capture && !pulse!.market ? ["the program does not work in the market of a session (DMA_OPERATOR_MARKET=off), so mails of its customers are only kept"] : []),
     ...(session?.state === "open" && session.world_problem ? [`the world of this session cannot be reached: ${session.world_problem}`] : []),
@@ -68,7 +70,7 @@ export function health(store: Store, stateDir: string, now: Date) {
     program: { running, pid: running ? pulse?.pid ?? null : null, started_at: running ? pulse?.started_at ?? null : null, seconds_since_sign_of_life: running ? age : null, git_sha: pulse?.git_sha ?? null, model: pulse?.model ?? null, market: pulse?.market ?? null },
     relay: running ? pulse?.relay ?? null : null,
     last_call_of_sim_hours: last ?? null,
-    kill_switch: stop ? { on: true, by: stop.set_by, reason: stop.reason, since: stop.at } : { on: false },
+    kill_switch: stop ? { on: true, by: stop.set_by, reason: stop.reason, since: stop.at, ...(endsByItself ? { ends: "with the start of the next session" } : {}) } : { on: false },
     session: session ? { run: session.run_id, state: session.state, virtual_now: session.virtual_now } : null,
     database: { integrity: db.all<{ quick_check: string }>("PRAGMA quick_check").map(({ quick_check }) => quick_check).join("; "), schema: db.get<{ n: number }>("SELECT MAX(version) AS n FROM schema_migrations")!.n, newest_schema: MIGRATIONS.at(-1)!.version },
   };
