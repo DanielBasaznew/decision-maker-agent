@@ -58,11 +58,11 @@ The contract names four results of `deliver` and does not define them. We use th
 
 With `DMA_OPERATOR_MARKET=on` the [market desk](../market/README.md) reads the events and works with the tools of the session's world. With the switch off, events are stored, their form (never their content) is logged, and the owner is told once.
 
-When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them. It asks up to ten times, because the token may not work at once. With `DMA_OPERATOR_CAPTURE=on` the program also keeps every call and begins no work at all ([runbook](../../RUNBOOK.md#first-practice-session-only-record)).
+When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them. It asks up to ten times, because the token may not work at once. With `DMA_OPERATOR_CAPTURE=on` the program also keeps every call and begins no work at all ([runbook](../../RUNBOOK.md#only-record)).
 
 ## Limits
 
-- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). The market desk has worked only in a simulated market.
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). The [market desk](../market/README.md) has worked only in a simulated market.
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

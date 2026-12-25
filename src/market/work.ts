@@ -135,7 +135,7 @@ export class Work {
   }
 
   /** The ledger's ID of a step of this run. */
-  idOf(scope: string, step: string): string { return actionId("market", scope, `${this.#context.event.source}/${this.#context.event.eventId} ${step}`); }
+  idOf(scope: string, step: string, origin?: string): string { return actionId("market", scope, `${origin ?? `${this.#context.event.source}/${this.#context.event.eventId}`} ${step}`); }
 
   /** The judgement of a model, kept so that a run that starts again does not ask twice. undefined: no model answered. */
   async judged<T>(step: string, ask: (judge: Judge) => Promise<T>): Promise<T | undefined> {

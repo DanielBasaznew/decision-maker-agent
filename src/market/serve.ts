@@ -19,27 +19,25 @@ const APPROVAL_MS = 150_000;
 /** How often a price may change under an offer before a person has to look. */
 const MOST_OFFERS = 3;
 
-interface Message { lead: string; person: string; product: string; as: "answer" | "first"; mail: string | null; subject: string; parts: Part[]; evidence: string[]; values?: Values }
+interface Message { lead: string; person: string; product: string; as: "answer" | "first"; mail: string | null; subject: string; parts: Part[]; evidence: string[]; values?: Values; /** What the message belongs to, when another run than the one of its mail sends it. */ origin?: string }
 
 /** Holds what the customer cannot learn otherwise. An offer is also stated in the question whether they accept it, and thanks can be left out. */
 const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
-/** How soon a message that has to wait is tried again, in real time. */
-const LATER_MS = 15_000;
+/** Our limit on messages to this person is reached for now. */
+class NotToday extends Refused {}
+const LATER = "later:";
 
 /** A refusal that another form of the same message cannot change. */
 const FINAL_NO = /opt|suppress|quota|limit|stop|kill|closed|ended|over|block|forbid|permission|not_allowed|duplicate/i;
 
 /** Sends one message to one person on the market's mail channel. What the payload has to look like is not published, so a form that is refused is followed by the next one. */
-export async function tell(work: Work, step: string, { lead, person, product, as, mail, subject, parts, evidence, values = valuesFor(work, product) }: Message): Promise<string | undefined> {
+export async function tell(work: Work, step: string, { lead, person, product, as, mail, subject, parts, evidence, values = valuesFor(work, product), origin }: Message): Promise<string | undefined> {
   const { know } = work;
   const channel = mailChannel(know.channels);
   if (!know.works("channels") || !channel) throw new Refused("the market has shown no mail channel that can be read");
-  const own = work.idOf(lead, step);
+  const own = work.idOf(lead, step, origin);
   const reached = work.store.actions.get(own) ? undefined : messageLimitReached(work.store, know, person, own);
-  if (reached) {
-    if (as === "answer" && isNeeded(parts)) throw work.wait("market:next-day", reached, LATER_MS);
-    throw new Refused(reached);
-  }
+  if (reached) throw new NotToday(reached);
   const body = render(parts, values, work.registry);
   const refs = [...new Set(evidence.map((id) => id.split(":")[0]!))].filter((id) => /^[a-z0-9][a-z0-9._-]{0,99}$/.test(id) && know.pages.some((page) => page.id === id)).slice(0, 32);
   const forms = [
@@ -49,7 +47,7 @@ export async function tell(work: Work, step: string, { lead, person, product, as
   let refused: Refused | undefined;
   for (const [i, form] of forms.entries()) {
     try {
-      const done = await work.act(i === 0 ? step : `${step} #${i + 1}`, "world_channel_send", { channel_id: channel.id, format: "text", ...form }, { lead, person, product, as, mail, parts, values }, evidence);
+      const done = await work.act(i === 0 ? step : `${step} #${i + 1}`, "world_channel_send", { channel_id: channel.id, format: "text", ...form }, { lead, person, product, as, mail, parts, values }, evidence, origin);
       return done?.id;
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
@@ -59,6 +57,22 @@ export async function tell(work: Work, step: string, { lead, person, product, as
   }
   work.tell(`message:${lead}`, "market", `The market refused a message to ${lead}: ${refused!.message.slice(0, 200)}`, lead);
   throw refused!;
+}
+
+/** Sends the answers that had to wait for the next day. One that the rules forbid by now is dropped, and the owner is told. */
+export async function sendLater(work: Work): Promise<number> {
+  let sent = 0;
+  for (const { key, value } of work.know.like<(Message & { step: string }) | null>(LATER)) {
+    if (value === null) continue;
+    const { step, ...message } = value;
+    try { if (await tell(work, step, { ...message, origin: `${LATER}${message.mail}` })) sent++; } catch (error) {
+      if (error instanceof NotToday) continue;
+      if (!(error instanceof Refused) && !(error instanceof NotAuthorizedError)) throw error;
+      work.tell(`${LATER}${key}`, "market", `An answer to ${message.lead} had to wait, and cannot be sent any more: ${error.message.slice(0, 200)}`, message.lead);
+    }
+    work.put(`${LATER}${key}`, null, "desk");
+  }
+  return sent;
 }
 
 const clean = (text: string, most: number): string => {
@@ -115,10 +129,13 @@ class Case {
 
   /** An answer to them. A message that the market refuses does not stop the rest of the work. */
   async say(step: string, subject: string, parts: Part[], evidence: string[] = [], values = this.values()): Promise<boolean> {
+    const message: Message = { lead: this.mail.lead, person: this.mail.person, product: this.product, as: "answer", mail: this.mail.eventId, subject, parts, evidence, values };
     try {
-      return await tell(this.work, step, { lead: this.mail.lead, person: this.mail.person, product: this.product, as: "answer", mail: this.mail.eventId, subject, parts, evidence, values }) !== undefined;
+      return await tell(this.work, step, message) !== undefined;
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
+      // The case goes on without it, and sendLater() sends it on the next day.
+      if (error instanceof NotToday && isNeeded(parts)) this.work.put(`${LATER}${this.mail.eventId} ${step}`, { ...message, step }, "desk");
       return false;
     }
   }

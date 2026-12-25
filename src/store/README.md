@@ -11,7 +11,7 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `graph_checkpoints`, `graph_writes` | LangGraph's position in an unfinished run, with hashes. Deleted when the run succeeds |
 | `trace_steps` | What each run did and why: names, counts and reasons, no text. Append-only |
 | `retired_stage_checkpoints` | Progress recorded before Step 10. Nothing uses it |
-| `action_ledger` | Every external effect we intend: messages, approval requests and pilot orders |
+| `action_ledger` | Every external effect we intend: messages, approval requests and pilot orders. Acts in a Sim Hours market have the kind `market` |
 | `action_history` | Every change of an action, written in the same transaction |
 | `memory_entries`, `memory_tombstones` | What we remember, and that something was forgotten. [CONTEXT.md](../../CONTEXT.md) explains both. |
 | `prospect_controls` | Opt-outs and the owner's decisions to lift them. Append-only |
@@ -21,6 +21,7 @@ One SQLite file holds everything the operator must remember to continue after a 
 | `kill_switch` | Every stop and every resume. Append-only |
 | `closed_pilots` | Pilots whose place the owner has freed |
 | `sessions` | Each simulation that opened a session, its time, and the sealed token of its world while it is open |
+| `market_facts` | What is known about the market of the open session, emptied with it. [The market desk](../market/README.md) explains it. |
 | `contract_answers` | The first answer to each `start_session`, `deliver` and `stop` |
 | `endpoint_messages` | What arrived over a transport, stored before it was acknowledged, and our answer |
 | `offers` | Prices that a message stated, as they were sent |

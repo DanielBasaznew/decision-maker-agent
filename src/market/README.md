@@ -1,0 +1,76 @@
+# Market desk
+
+Works in the market of a Sim Hours session: it reads the owner's words, answers customers, books calls and places pilot orders with the tools of that market. In use only with `DMA_OPERATOR_MARKET=on` ([runbook](../../RUNBOOK.md#start)).
+
+> **Not verified in the real market yet.** Real and recorded: the 24 tools with their input schemas, the envelope of an answer, three kinds of events, and that an email takes any object as its payload. **Assumed: the form of what each tool answers.** No tool publishes it, and [Practice 1](../../evals/simhours/practice-1/README.md) had ended before one could be read.
+
+```mermaid
+flowchart TB
+  EV["mail.received, owner.changed,<br/>approval.decided, or the inbox"] --> DB[("inbound_events")]
+  DB --> D{"Market read?"}
+  D -->|not yet| DI["discover.ts<br/>pages, people, leads, channels, calendar,<br/>then questions to the owner's people"]
+  DI --> K[("market_facts<br/>this session only")]
+  D -->|yes| S["serve.ts<br/>code decides each step"]
+  K --> S
+  S <-->|"what does this text mean?"| J["judge.ts<br/>one request to a model,<br/>answer checked against the text"]
+  S --> A["ActionRunner and ledger<br/>kind market"]
+  A --> P{"policy/market.ts<br/>rules, asked before each send"}
+  P -->|no| X["Refused, with the rule"]
+  P -->|yes| W["wire.ts<br/>tool of the market"]
+```
+
+| File | Purpose |
+| --- | --- |
+| [desk.ts](desk.ts) | The work: discovery, events, first messages and reminders, a look at the inbox every minute |
+| [discover.ts](discover.ts) | Reads the market and asks the owner's people for the rules that no page holds |
+| [forms.ts](forms.ts) | Reads answers whose form nobody has published. What it cannot read, it refuses |
+| [knowledge.ts](knowledge.ts) | What is known in this session: prices with their history, the owner's sentences, opt-outs |
+| [judge.ts](judge.ts) | The three questions for a model, and the patterns that decide when no model answers |
+| [serve.ts](serve.ts) | One mail, up to an end that the market can show |
+| [sentences.ts](sentences.ts) | Every sentence and question that a customer can get |
+| [wire.ts](wire.ts) | Which tool may be repeated, and which can be looked up |
+| [policy/market.ts](../policy/market.ts) | The owner's rules for these acts |
+
+## How a sale goes
+
+1. Ask what they need, and who decides. Customers hold back what matters until somebody asks.
+2. Answer from the owner's words. If no sentence of the owner answers it, ask the owner's people. If they do not know either, say so and tell the owner.
+3. Hold the case against the owner's rules, also the ones that only their people told us.
+4. Book the call. State the offer at the owner's price now. Wait for a plain yes.
+5. Ask the market's owner for approval through their own queue, and wait for the decision.
+6. Order once, read the order back, compare it word for word, and only then say that it is placed.
+
+It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_owner` or `contacted`.
+
+## What is kept safe
+
+- **The products of the market are its own.** `product-a` is never mapped to one of ours, and nothing here writes to `registries/`. Everything known about a market is deleted with its session.
+- **A model never decides an act.** It says what a text means. A quote that is not in the text, and a passage that does not exist, are thrown away. An opt-out is found by patterns too, and so is an attempt to give us orders.
+- **No free text goes out.** A message is built from fixed sentences and the owner's own words. The rules build it again before the send and compare.
+- **The price is the owner's price at that moment.** If it changes after the offer, the customer is asked again.
+- **An order needs** a plain yes to exactly this price and an approval of exactly this order. A message that claims an approval blocks it.
+- **The owner's limit on messages** ("one a day") counts, and so do [our own limits](../../registries/owner.json) for messages nobody asked for. Thanks are then left out. A needed answer goes out on the next day, and the case does not wait for it.
+
+## When an answer is missing
+
+| Tool | After a lost answer or a 503 |
+| --- | --- |
+| Tools with `idempotency_key` | The same key again. The market answers with its first result. |
+| `crm_submit_delivery_order` | Looked up first with `crm_get_delivery_order` |
+| `ask_person`, no key | Asked once more, with "Sorry, your answer did not reach me." |
+| Other tools without a key | Not repeated. The owner sees it under `notices`. |
+
+A 503 counts as unknown and not as a refusal: Sim Hours documents outages in which the act happens all the same.
+
+If a part of the market cannot be read, only what depends on it stays undone: without a mail channel nothing is sent, without a calendar no call is booked. The desk tries again every minute, in the same session. If `teamchat_get_approval` cannot be read, no order is placed.
+
+## Requests to the model
+
+Two or three for each customer who buys, one or none for the others. A run with twelve companies took [about 30](../../evals/market-desk/README.md). The [earlier estimate of about 950](../../evals/runs/README.md) belongs to four weeks of our own sales process with 30 teams, in which an agent takes several turns for each task. The market desk does not work like that.
+
+## Limits
+
+- A market with several products is worked on, but only with the product that a mail names, or else the first one.
+- No discount can be given, also not an approved one: `teamchat_request_approval` conveys none, by its own description.
+- A question to a person is limited to 500 characters, so a very long quote is cut.
+- Only the email channel is used.

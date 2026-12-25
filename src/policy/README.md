@@ -2,7 +2,7 @@
 
 Decides what an agent may do, before it does it. The 14 rules come from [registries/rules.json](../../registries/rules.json) and the limits from `owner.json`; the code only knows how to recognise each condition. No model takes part in a decision.
 
-**No real service is connected.** Everything here was tried with local services. The owner answers with [`npm run owner`](../endpoint/README.md#the-owners-channel); the demonstrations use a stand-in.
+**No real service was used so far.** Everything here was tried with local services. The owner answers with [`npm run owner`](../endpoint/README.md#the-owners-channel); the demonstrations use a stand-in.
 
 ```mermaid
 flowchart TB
@@ -35,6 +35,7 @@ Blue is LangGraph. Everything else is ours.
 | [gate.ts](gate.ts) | `decide()` before a tool runs, `authorize()` right before a send, `refresh()` for expired and outdated requests |
 | [decision.ts](decision.ts) | Applies all rules to one act and gives a decision with its reasons |
 | [conditions.ts](conditions.ts) | How each of the 15 conditions is recognised, and from which records |
+| [market.ts](market.ts) | The same rules for acts in a Sim Hours market, where prices and approvals come from [its own owner](../market/README.md) |
 | [offers.ts](offers.ts), [store/offers.ts](../store/offers.ts) | Which terms a customer's agreement refers to |
 | [text.ts](text.ts) | What a message says: prices, discounts, claims, unknown wording |
 | [boundary.ts](../owner/boundary.ts), [desk.ts](../owner/desk.ts) | Who is the owner, and what only they can do |

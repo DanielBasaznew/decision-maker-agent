@@ -429,11 +429,26 @@ describe("the owner's rule on how often we write", () => {
     await bench.work();
     await bench.mail("p3-mail", "p3", "p3_sec", "Do you support air-gapped on-prem?");
     await bench.work();
-    assert.equal(bench.market.sent.length, 1, "only the first message");
-    for (const at of ["2026-12-23T11:00:00Z", "2026-12-23T12:00:00Z"]) { await bench.event(`tick-${at}`, "tick", {}, at); await bench.work(); }
+    assert.deepEqual([bench.market.sent.length, bench.market.stage("p3")], [1, "declined"], "the result does not wait for the message");
+    for (const at of ["2026-12-23T11:00:00Z", "2026-12-23T12:00:00Z"]) { bench.state.wall! += 61_000; await bench.event(`tick-${at}`, "tick", {}, at); await bench.work(); }
     assert.equal(bench.market.sent.length, 2);
     assert.match(bench.market.sent[1]!.body, /No, Product A does not support that/);
     assert.equal(bench.market.stage("p3"), "declined");
+  });
+
+  it("sends nothing the next day to somebody who has opted out in the meantime", async () => {
+    rule("R1: At most one message to a person per day.");
+    bench.plan = () => [{ lead: "p3", contact: true, passages: [], priority: 1 }];
+    await bench.session();
+    await bench.work();
+    await bench.mail("p3-mail", "p3", "p3_sec", "Do you support air-gapped on-prem?");
+    await bench.work();
+    await bench.mail("p3-stop", "p3", "p3_sec", "Please opt me out permanently.");
+    bench.state.wall! += 61_000;
+    await bench.event("tick-2", "tick", {}, "2026-12-23T11:00:00Z");
+    await bench.work();
+    assert.deepEqual([bench.market.sent.length, bench.market.stage("p3")], [1, "opted_out"]);
+    assert.match(bench.notices(), /had to wait, and cannot be sent any more/);
   });
 
   for (const [body, most, days, unread] of [

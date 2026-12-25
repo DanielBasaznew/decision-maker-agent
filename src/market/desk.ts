@@ -4,7 +4,7 @@ import type { RunContext, Workflow } from "../jobs/worker.ts";
 import { askOwner, askOwnerSide, ownerSide, readMarket, valuesFor } from "./discover.ts";
 import { inboxIn } from "./forms.ts";
 import { Knowledge, READERS, type Mail } from "./knowledge.ts";
-import { outcomeOf, serveMail, tell, type Outcome } from "./serve.ts";
+import { outcomeOf, sendLater, serveMail, tell, type Outcome } from "./serve.ts";
 import { Refused, Work, type MarketParts } from "./work.ts";
 
 const DISCOVERY = "market_discovery";
@@ -165,6 +165,7 @@ export class MarketDesk {
     const down = know.like<{ ok: boolean }>("form:").filter(({ value }) => !value.ok).map(({ key }) => key);
     if (down.length > 0) await readMarket(work, (what) => down.includes(what)).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the market cannot be read now", { error }); });
     if (!know.get("asked") && know.works("people")) await askOwnerSide(work);
+    const later = await sendLater(work);
     const arrived: Mail[] = [];
     if (know.works("inbox")) {
       try {
@@ -185,7 +186,7 @@ export class MarketDesk {
     return () => {
       for (const mail of arrived) { know.put(`inbox:${mail.eventId}`, mail, "world_channel_inbox"); this.#task(MAIL, mail.eventId, 8, mail); }
       for (const { id, n } of silent) this.#task(FIRST, `reminder-${n}:${id}`, 8, { lead: id, n });
-      store.agentRuns.finish(context.runId, { status: arrived.length + silent.length > 0 ? "done" : "nothing_to_do", report: "runtime" });
+      store.agentRuns.finish(context.runId, { status: later + arrived.length + silent.length > 0 ? "done" : "nothing_to_do", report: "runtime" });
     };
   };
 
