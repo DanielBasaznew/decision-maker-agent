@@ -133,6 +133,11 @@ export class AgentSession {
     return this.#memory.optOuts(this.#needProspect());
   }
 
+  /** True while the customer of this task has written and nothing has gone back to them. */
+  owesAnswer(): boolean {
+    return this.#prospect !== null && this.#sales.owedAnswer(this.#prospect) !== undefined;
+  }
+
   /** Requests for approval or pilot orders, without their content. For one prospect, or for all when the lead looks at the whole. */
   actions(kind: "approval_request" | "pilot_order"): Pick<ActionRow, "action_id" | "business_key" | "service" | "state" | "external_id" | "updated_at">[] {
     this.#allowSource(kind === "pilot_order" ? "order_status" : "approval_status");

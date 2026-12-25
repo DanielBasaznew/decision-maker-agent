@@ -16,7 +16,7 @@ export type AgentName = keyof typeof AGENTS | "research";
 /** The real operator with the real tools of Steps 12 to 14. A test says what each agent proposes in its next task. */
 export class SalesBench extends DiscoveryBench {
   #next = new Map<AgentName, Calls[]>();
-  /** What the runtime answered to the proposals, newest task last. */
+  /** What the runtime answered to the proposals, newest task last. That a customer still waits is no answer to a proposal. */
   readonly answers: string[] = [];
   #messages = 0;
 
@@ -26,7 +26,7 @@ export class SalesBench extends DiscoveryBench {
     this.provider.script = (body) => {
       const tools = offered(body);
       const agent = (Object.keys(AGENTS) as (keyof typeof AGENTS)[]).find((name) => tools.includes(AGENTS[name])) ?? "research";
-      if (turnOf(body) > 1) this.answers.push(...lastResults(body));
+      if (turnOf(body) > 1 && !JSON.stringify(body.messages.at(-1)).includes("Nobody has answered")) this.answers.push(...lastResults(body));
       const turns = this.#next.get(agent) ?? [];
       return say(...(turns.shift() ?? [finish()]));
     };

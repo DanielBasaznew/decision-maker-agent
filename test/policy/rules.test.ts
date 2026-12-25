@@ -286,7 +286,7 @@ describe("RULE-10 and RULE-11 budgets and the kill switch", () => {
   it("a budget that is exceeded stops every act, and one that is just used up does not", async () => {
     await bench.provider.start();
     bench.provider.script = () => say(finish());
-    bench.assign("conversation");
+    bench.assign("conversation", { trigger: "approval_decided" });
     assert.equal(await bench.operator().runNext(), "succeeded");
     const spend = (total: number) => bench.store.db.run("UPDATE model_calls SET total_tokens = ?", total);
     const limit = bench.scenario.registry.agent("conversation").budget.tokens_per_day;

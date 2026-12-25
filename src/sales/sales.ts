@@ -1,7 +1,7 @@
 import { Discovery, eventOf, type Plan, type TeamView } from "../discovery/discovery.ts";
 import { ordersToLookAt } from "../delivery/attention.ts";
 import type { TaskPayload } from "../executor/agent-run.ts";
-import { answerTask } from "../jobs/market.ts";
+import { answerTask, MESSAGE_WORKFLOW } from "../jobs/market.ts";
 import { AGENT_WORKFLOW } from "../jobs/worker.ts";
 import { MemoryError, type Memory } from "../memory/memory.ts";
 import type { Entry } from "../memory/schema.ts";
@@ -108,19 +108,25 @@ export class Sales {
     return { agent: writerFor(this.#registry, "task_assigned").id, trigger: "task_assigned", prospect, instruction: "Send the first message to this team: once, with the template for it, and with the observation that best shows why we write to them." };
   }
 
+  /** The last message of a customer that nothing has been sent after. Whoever wants no more messages waits for none. */
+  owedAnswer(prospect: string): Entry<"message"> | undefined {
+    if (!contactWith(this.#memory, prospect).theirTurn) return undefined;
+    const last = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).at(-1)!;
+    return this.#memory.optOuts(prospect).some(({ person }) => person === null || person === last.person) ? undefined : last;
+  }
+
   /**
    * A task that has ended without the message it was for: the owner did not answer in time, or the agent found no wording that is
    * allowed. The runtime does not repeat it by itself, because the same would happen again. The owner sees it and can start it again.
    */
   #unfinished(prospect: string): { why: string; task: TaskPayload } | undefined {
-    if (this.#store.db.get("SELECT 1 FROM runs WHERE prospect_id = ? AND state IN ('queued', 'running', 'waiting', 'failed')", prospect)) return undefined;
+    // A planned reminder or a look at an order is queued for days and answers nobody.
+    if (this.#store.db.get("SELECT 1 FROM runs WHERE prospect_id = ? AND workflow IN (?, ?) AND state IN ('queued', 'running', 'waiting', 'failed')", prospect, AGENT_WORKFLOW, MESSAGE_WORKFLOW)) return undefined;
     if (this.#discovery.view(prospect).stage === "closed") return undefined;
     const contact = contactWith(this.#memory, prospect);
     if (contact.theirTurn) {
-      const last = (this.#memory.entries({ prospect, kinds: ["message"] }) as Entry<"message">[]).at(-1)!;
-      // Whoever wants no more messages waits for none.
-      if (this.#memory.optOuts(prospect).some(({ person }) => person === null || person === last.person)) return undefined;
-      return { why: `their message of ${last.sourceAt.slice(0, 10)} has no answer, and nobody works on it`, task: answerTask(this.#registry, prospect, eventOf(last)) };
+      const last = this.owedAnswer(prospect);
+      return last && { why: `their message of ${last.sourceAt.slice(0, 10)} has no answer, and nobody works on it`, task: answerTask(this.#registry, prospect, eventOf(last)) };
     }
     const given = this.#store.db.get("SELECT 1 FROM inbound_events WHERE source = 'runtime' AND event_id = ?", firstTask(prospect));
     if (!given || contact.state !== "not_contacted" || this.whyNoOutreach(prospect, undefined, contact) !== undefined) return undefined;

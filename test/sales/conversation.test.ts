@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { RegistryData } from "../../src/registry/schema.ts";
 import { achieved } from "../../src/schedule/progress.ts";
-import { call } from "../support/agent-bench.ts";
+import { call, finish } from "../support/agent-bench.ts";
 import { AUDIT, GOOD, HARNESS } from "../support/discovery-bench.ts";
 import { reply, SalesBench } from "../support/sales-bench.ts";
 
@@ -45,6 +45,29 @@ describe("an answer", () => {
     const sent = bench.sent(team);
     assert.deepEqual([sent.length, sent[0]!.person], [1, "bo"]);
     assert.match(sent[0]!.text, /not ready for unsupervised production use\. What could your team spend/);
+  });
+
+  it("is still owed when the agent only took notes: it is told so once, and then the owner sees it", async () => {
+    const team = await bench.fitting("Alder Works");
+    const notes = call("record_findings", { findings: [], not_stated: ["budget"] });
+    const told = (part: RegExp) => bench.provider.requests.filter(({ body }) => part.test(JSON.stringify(body))).length;
+    bench.will("conversation", [notes], [finish()], [reply("{{SAY-thanks}} {{ASK-budget}}")]);
+    await bench.writes(team, "What do you need from us?");
+    await bench.approve();
+    assert.equal(bench.sent(team).length, 1);
+    assert.ok(told(/Nobody has answered their message yet/) > 0 && told(/Their message has no answer yet/) > 0);
+    bench.will("conversation", [notes], [finish()], [finish()]);
+    await bench.writes(team, "And what comes next?");
+    assert.equal(bench.sent(team).length, 1);
+    assert.match(JSON.stringify(bench.sales.plan()), /has no answer, and nobody works on it/);
+  });
+
+  it("is not asked for when they want no more messages", async () => {
+    const team = await bench.fitting("Alder Works");
+    bench.will("conversation", [call("set_opt_out", { person: null })]);
+    await bench.writes(team, "Please stop writing to us.");
+    assert.ok(bench.provider.requests.every(({ body }) => !/Nobody has answered their message yet/.test(JSON.stringify(body))));
+    assert.deepEqual(bench.sent(team), []);
   });
 
   it("cannot promise, invent a claim, lower the price or repeat an instruction", async () => {
