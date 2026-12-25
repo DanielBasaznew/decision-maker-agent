@@ -56,5 +56,9 @@ export function render(parts: readonly Part[], values: Values, registry: Registr
 /** again: the first answer did not reach us. The tool has no key, so this is a question of its own that says why it is asked. */
 export const ask = (id: QuestionId, values: Values, again = false): string => `${again ? "Sorry, your answer did not reach me. " : ""}${QUESTIONS[id](values)}`.slice(0, 500);
 
-/** A time as we say it. A slot that is no time is named as the calendar names it. */
-export const slotText = (slot: string): string => (/^\d{4}-\d{2}-\d{2}T/.test(slot) && !Number.isNaN(Date.parse(slot)) ? callText(slot) : slot);
+/** A time as we say it: a date, or the day and hour in a name such as "p-d3-1000". Any other slot is named as the calendar names it. */
+export const slotText = (slot: string): string => {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(slot) && !Number.isNaN(Date.parse(slot))) return callText(slot);
+  const [, day, hour, minute] = /(?:^|-)d(\d{1,3})-([01]\d|2[0-3])([0-5]\d)$/.exec(slot) ?? [];
+  return day ? `day ${Number(day)} at ${hour}:${minute}` : slot;
+};

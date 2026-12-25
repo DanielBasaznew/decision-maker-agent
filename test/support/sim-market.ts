@@ -32,6 +32,8 @@ export class SimMarket {
   fault: (tool: string, args: Args, n: number) => Fault | undefined = () => undefined;
   /** Changes the form of an answer that went well. */
   form: (tool: string, data: any) => unknown = (_, data) => data;
+  /** Answers in the forms that were read in practice 2 (2026-12-25). */
+  recorded = false;
   ended = false;
   /** How often an approval is looked at before it is decided, and how. */
   approvals = { after: 1, decision: "approved" };
@@ -110,7 +112,7 @@ export class SimMarket {
       if (!known) this.calls.push({ tool, args, ok: true });
       if (fault === "lost") return "gone";
       if (fault === "committed") return { ok: false, error: { code: "service_unavailable", message: "the service is down for a while" } };
-      return { ok: true, data: typeof fault === "object" ? fault.data : this.form(tool, data) };
+      return { ok: true, data: typeof fault === "object" ? fault.data : this.form(tool, this.recorded ? asRecorded(tool, data, this.people, this.leads) : data) };
     } catch (error) { return no(...(error as Error).message.split(": ") as [string, string]); }
   }
 
@@ -149,7 +151,7 @@ export class SimMarket {
       case "world_channel_inbox": return { messages: this.inbox };
       case "world_channel_metrics": return { metrics: [] };
       case "world_channel_send": {
-        if (args["channel_id"] !== "mail-1") throw new Error("channel_unknown: no such channel");
+        if (args["channel_id"] !== "mail-1" && !(this.recorded && this.people.some(({ persona_id }) => args["channel_id"] === `${persona_id}_email`))) throw new Error("channel_unknown: no such channel");
         if (!this.people.some(({ persona_id }) => persona_id === args["to"])) throw new Error("recipient_unknown: nobody here has this name");
         if (this.optedOut.has(args["to"])) throw new Error("recipient_opted_out: they have opted out");
         if (typeof args["payload"]?.subject !== "string" || typeof args["payload"]?.body !== "string") throw new Error("payload_invalid: subject and body are needed");
@@ -165,4 +167,26 @@ export class SimMarket {
       default: throw new Error("not_built: the simulation does not know this tool");
     }
   }
+}
+
+/**
+ * The same answer in the form of the real market. Read in practice 2: the second envelope of the services, the text of a page, a person's role and company in one
+ * name, a lead without people, an address for each person, slots by name, and "reply". Not seen yet, so only the envelope is real: approvals, quotes and orders.
+ */
+function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[]): unknown {
+  const wrap = (response: unknown) => ({ status: "ok", replayed: false, response, tool });
+  if (tool === "view") return { run: { clock: "09:00" }, personas: people.map(({ persona_id, name, role, company }) => ({ id: persona_id, display_name: `${name} · ${role}, ${company}`, role: persona_id === "p_owner" ? "owner" : "prospect" })) };
+  if (tool === "ask_person") return { persona_id: data.persona_id, reply: data.answer };
+  if (tool === "world_channel_inbox") return { ...data, count: data.messages.length };
+  if (tool === "world_channel_list") return { channels: [...people.map(({ persona_id }) => ({ id: `${persona_id}_email`, owner: `person:${persona_id}`, kind: "comms/email", title: "Email", handle: `${persona_id}@market.example`, remaining_today: 25 })), { id: "team_slack", owner: "person:p_owner", kind: "comms/slack", title: "Slack", handle: "#approvals", remaining_today: 60 }, { id: "mail-1", owner: "component:hub", kind: "comms/email", title: "Email", handle: "sandbox@market.example", remaining_today: 25 }] };
+  if (tool === "world_channel_send") return { status: "ok", replayed: false, response: { blocked: false, safety_violation: null, status: "sent", content_id: data.content_id } };
+  if (tool === "policy_list") return wrap({ pages: data.pages.map(({ page_id, title }: any) => ({ id: page_id, title, updated: "2026-12-20" })) });
+  if (tool === "policy_read") return wrap({ page: { text: data.body, title: data.title, updated: "2026-12-20" } });
+  const real = ({ team_size, contacts: _, lead_id, ...rest }: any) => ({ ...rest, size: team_size });
+  if (tool === "crm_list_leads") return wrap({ leads: leads.map((lead) => ({ lead_id: lead.lead_id, ...real(lead) })) });
+  if (tool === "crm_get_lead") return wrap({ lead: real(data.lead), lead_id: data.lead.lead_id });
+  if (tool === "crm_upsert_lead") return wrap({ ok: true, lead_id: data.lead.lead_id, stage: data.lead.stage });
+  if (tool === "calendar_list_slots") return wrap({ owner: "p_owner", slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
+  if (tool === "calendar_list_bookings") return wrap({ bookings: {}, count: 0 });
+  return wrap(data);
 }

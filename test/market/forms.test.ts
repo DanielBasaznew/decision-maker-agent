@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { approvalIdIn, channelsIn, compare, decisionIn, FormError, inboxIn, leadsIn, mailChannel, pagesIn, pageText, peopleIn, slotsIn, spokenIn } from "../../src/market/forms.ts";
+import { approvalIdIn, channelsIn, compare, decisionIn, FormError, inboxIn, leadsIn, mailChannels, pagesIn, pageText, peopleIn, slotsIn, spokenIn } from "../../src/market/forms.ts";
 import { readByRules } from "../../src/market/judge.ts";
 import { centsIn, priceIn, sentences } from "../../src/market/knowledge.ts";
 import { weekIn } from "../../src/market/serve.ts";
@@ -28,8 +28,8 @@ describe("what the market answers", () => {
     const lead = { id: "p1", company: "Larkspur Data", size: 40, stage: "new", people: ["p1_cto"] };
     assert.deepEqual(leadsIn({ leads: [{ lead_id: "p1", company: "Larkspur Data", team_size: 40, stage: "new", contacts: ["p1_cto"] }] }), [lead]);
     assert.deepEqual(leadsIn({ p1: { company: "Larkspur Data", size: "40", stage: "new", contact: { person_id: "p1_cto" } } }), [lead]);
-    assert.equal(mailChannel(channelsIn([{ id: "slack-1", kind: "comms/slack" }, { id: "out-1", kind: "comms/email" }]))?.id, "out-1");
-    assert.equal(mailChannel(channelsIn([{ id: "slack-1", kind: "comms/slack" }])), undefined);
+    assert.deepEqual(mailChannels(channelsIn([{ id: "slack-1", kind: "comms/slack" }, { id: "out-1", kind: "comms/email" }]), "p1").map(({ id }) => id), ["out-1"]);
+    assert.deepEqual(mailChannels(channelsIn([{ id: "slack-1", kind: "comms/slack" }]), "p1"), []);
     assert.deepEqual(slotsIn({ slots: [{ start: "2026-12-20T10:00:00Z" }, { start: "2026-12-28T10:00:00Z" }, { start: "2026-12-29T10:00:00Z", status: "booked" }] }, new Date("2026-12-22T00:00:00Z")), ["2026-12-28T10:00:00Z"]);
     assert.deepEqual(compare({ order: { order_id: "o", price_cents: 5 } }, { order_id: "o", price_cents: 6, start_week: "week-2" }), { different: ["price_cents"], missing: ["start_week"] });
   });

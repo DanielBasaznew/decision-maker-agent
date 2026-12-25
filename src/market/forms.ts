@@ -53,7 +53,11 @@ export interface Person { id: string; name: string; role: string; company: strin
 export function peopleIn(data: unknown): Person[] {
   const from = isRecord(data) ? data["people"] ?? data["personas"] ?? data["persons"] ?? (isRecord(data["view"]) ? (data["view"] as Record_)["people"] : undefined) : undefined;
   const list = need("list of people", entries(from, "persona_id", (entry) => pick(entry, "persona_id", "person_id", "id") !== undefined));
-  return list.map((entry) => ({ id: pick(entry, "persona_id", "person_id", "id")!, name: pick(entry, "name", "display_name") ?? "", role: pick(entry, "role", "title", "job_title") ?? "", company: pick(entry, "company", "organisation", "organization", "org", "team") ?? "" }));
+  return list.map((entry) => {
+    // "Name · Role, Company" in one field, seen in practice 2.
+    const [, name, role, company] = /^([^·]+) · (.+), ([^,]+)$/.exec(pick(entry, "display_name") ?? "")?.map((part) => part.trim()) ?? [];
+    return { id: pick(entry, "persona_id", "person_id", "id")!, name: pick(entry, "name") ?? name ?? pick(entry, "display_name") ?? "", role: [pick(entry, "role", "title", "job_title"), role].filter(Boolean).join(", "), company: pick(entry, "company", "organisation", "organization", "org", "team") ?? company ?? "" };
+  });
 }
 
 export interface Lead { id: string; company: string; size: number | null; stage: string; people: string[] }
@@ -69,15 +73,20 @@ export function leadIn(entry: Record_): Lead {
 export const leadsIn = (data: unknown): Lead[] => need("list of leads", entries(data, "lead_id", (entry) => pick(entry, "lead_id", "id") !== undefined)).map(leadIn);
 export const oneLead = (data: unknown): Lead => leadIn(isRecord(data) && isRecord(data["lead"]) ? data["lead"] : need("lead", isRecord(data) ? data : undefined));
 
-export interface Channel { id: string; kind: string; remaining: number | null }
+export interface Channel { id: string; kind: string; remaining: number | null; /** The person whose own address it is. */ person?: string; /** Its name in a chat, such as #approvals. */ handle?: string }
 export function channelsIn(data: unknown): Channel[] {
   return need("list of channels", entries(data, "channel_id", (entry) => pick(entry, "channel_id", "id") !== undefined)).map((entry) => {
     const left = Number(pick(entry, "remaining_quota", "quota_remaining", "remaining", "remaining_today"));
-    return { id: pick(entry, "channel_id", "id")!, kind: [pick(entry, "kind", "channel_kind", "type"), pick(entry, "provider", "medium", "name")].filter(Boolean).join(" ").toLowerCase(), remaining: Number.isFinite(left) ? left : null };
+    const person = /^person:(.+)$/.exec(pick(entry, "owner") ?? "")?.[1];
+    const handle = pick(entry, "handle");
+    return { ...(person ? { person } : {}), ...(handle ? { handle } : {}), id: pick(entry, "channel_id", "id")!, kind: [pick(entry, "kind", "channel_kind", "type"), pick(entry, "provider", "medium", "name")].filter(Boolean).join(" ").toLowerCase(), remaining: Number.isFinite(left) ? left : null };
   });
 }
-/** The channel for a message to one person. */
-export const mailChannel = (channels: readonly Channel[]): Channel | undefined => channels.find(({ id, kind }) => /e-?mail/.test(`${kind} ${id}`)) ?? channels.find(({ id }) => /mail/.test(id));
+/** The channels for a message to one person: their own address first, then ours. The address of somebody else is never one of them. */
+export function mailChannels(channels: readonly Channel[], to: string): Channel[] {
+  const mail = channels.filter(({ id, kind }) => /mail/.test(`${kind} ${id}`));
+  return [...mail.filter(({ person }) => person === to), ...mail.filter(({ person }) => person === undefined)];
+}
 
 /** What came in on a channel and names who wrote it. Entries of another form are left out: the same words also arrive as an event. */
 export function inboxIn(data: unknown): { id: string; person: string; lead: string | null; text: string }[] {

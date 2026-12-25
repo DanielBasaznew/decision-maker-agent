@@ -121,6 +121,8 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     else if (sent.length > 0 && store.clock().getTime() - Date.parse(sent.at(-1)!.at) < minimum_days_between * 86_400_000) deny("RULE-07", "contact_limit_reached", `the last message is less than ${minimum_days_between} days old`);
   }
 
+  const address = tool === "world_channel_send" ? know.channels.find(({ id }) => id === args["channel_id"])?.person : undefined;
+  if (address !== undefined && address !== person) deny("runtime", "invalid_act", "the channel is the address of another person");
   if (tool === "world_channel_send" && person !== null) {
     const reached = messageLimitReached(store, know, person, row.action_id);
     if (reached) deny("RULE-07", "contact_limit_reached", reached);

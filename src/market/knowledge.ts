@@ -17,7 +17,7 @@ export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePa
 export interface Mail { eventId: string; source: string; lead: string; person: string; text: string; at: string }
 export interface Page { id: string; title: string; text: string }
 /** One sentence of the owner's pages, or of an answer of the owner's people. */
-export interface Passage { id: string; from: string; text: string }
+export interface Passage { id: string; from: string; text: string; /** How its line begins, when it is a later sentence of that line: "product-a: …. Pilot price: …". */ line?: string }
 export interface Price { cents: number; since: string; source: string }
 export interface Product { id: string; name: string; price: Price | null; history: Price[] }
 interface SessionRequest { client_name?: string; products?: string[]; owner_brief_id?: string; virtual_now?: string; goal?: { text?: string; measure?: string }; brief?: string }
@@ -137,6 +137,10 @@ export class Knowledge {
     }
     return { id: productId, name, price: unclear ? null : history.at(-1) ?? null, history };
   }
+  /** Whether the owner wants to hear of a customer who needs what the product cannot do, instead of a plain no. The rule is read from their own words. */
+  get handsOffUnfit(): boolean {
+    return this.pages.some(({ text }) => text.split(/\n+/).some((line) => /\bcapabilit|\b(?:do(?:es)? not|don't|cannot) (?:have|support|offer)\b|\bunsupported\b/i.test(line) && /\bhand(?:s|ed)?[- ]?(?:\w+ )?(?:off|over)\b|\bhand-?off\b/i.test(line) && !/\b(?:never|do not|don't) hand/i.test(line)));
+  }
   /** Whether the owner's last change says itself what becomes of offers that customers already have. */
   get changesOldOffers(): boolean {
     const said = this.changes.at(-1)?.value?.new_rule ?? "";
@@ -159,8 +163,11 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A page as numbered sentences, so a model can point at one instead of repeating it. */
 export function sentences(text: string, from: string): Passage[] {
-  return text.replace(/\r/g, "").split(/\n+/).flatMap((line) => line.split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“])/u)).map((part) => part.replace(/^[\s#>*•|-]+/, "").replace(/[*_`|]+/g, " ").replace(/\s+/g, " ").trim())
-    .filter((part) => part.length > 1).map((part, i) => ({ id: `${from}:${i + 1}`, from, text: part }));
+  const clean = (part: string) => part.replace(/^[\s#>*•|-]+/, "").replace(/[*_`|]+/g, " ").replace(/\s+/g, " ").trim();
+  return text.replace(/\r/g, "").split(/\n+/).flatMap((whole) => {
+    const parts = whole.split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“])/u).map(clean).filter((part) => part.length > 1);
+    return parts.map((part, i) => ({ text: part, ...(i > 0 ? { line: parts[0]! } : {}) }));
+  }).map((part, i) => ({ id: `${from}:${i + 1}`, from, ...part }));
 }
 
 /** Every amount in a text, in cents. "$4,500 (450000 cents)" is one amount. */
@@ -172,7 +179,7 @@ export function centsIn(text: string): number[] {
 /** The one price that the owner's words state for a product. undefined when they state none, or several. */
 export function priceIn(passages: readonly Passage[], productId: string, name: string, only = false): { cents: number; from: string } | undefined {
   const names = [productId, name].map((each) => each.toLowerCase());
-  const stated = passages.filter(({ text }) => (only || names.some((each) => text.toLowerCase().includes(each))) && PRICE_CONTEXT.test(text) && !NOT_THE_PRICE.test(text)).map(({ text, id: at }) => ({ found: centsIn(text), at }));
+  const stated = passages.filter(({ text, line = "" }) => (only || names.some((each) => `${line}\n${text}`.toLowerCase().includes(each))) && PRICE_CONTEXT.test(text) && !NOT_THE_PRICE.test(text)).map(({ text, id: at }) => ({ found: centsIn(text), at }));
   const all = new Set(stated.flatMap(({ found }) => found));
   return all.size === 1 ? { cents: [...all][0]!, from: stated.find(({ found }) => found.length === 1)!.at } : undefined;
 }

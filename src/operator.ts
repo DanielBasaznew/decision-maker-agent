@@ -4,6 +4,7 @@ import type { Channels } from "./delivery/channel.ts";
 import { DeliveryTracking } from "./delivery/tracking.ts";
 import { AGENT_WORKFLOW, AgentExecutor } from "./executor/executor.ts";
 import { Toolbox, type AgentTool } from "./executor/tools.ts";
+import { ACT_MS } from "./market/wire.ts";
 import { MarketDesk } from "./market/desk.ts";
 import type { MarketParts } from "./market/work.ts";
 import { MARKET_WORKFLOW, marketWorkflow, MESSAGE_WORKFLOW, messageWorkflow, type EventReader } from "./jobs/market.ts";
@@ -59,7 +60,7 @@ export interface Operator {
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
-export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, sendTimeoutMs, market, schedule = !market, onWeekOver }: OperatorParts): Operator {
+export function assembleOperator({ store, registry, tools, sandbox, transport, ownerKey, log, readers = {}, channels = {}, gateway, worker: options, market, sendTimeoutMs = market && ACT_MS + 5_000, schedule = !market, onWeekOver }: OperatorParts): Operator {
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });

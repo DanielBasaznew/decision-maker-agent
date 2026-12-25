@@ -15,12 +15,29 @@ export function readAnswer(result: { isError?: unknown; structuredContent?: unkn
   const text = (Array.isArray(result.content) ? result.content : []).map((part: { text?: unknown }) => (typeof part.text === "string" ? part.text : "")).join("\n");
   const body = isRecord(result.structuredContent) ? result.structuredContent : parsed(text);
   if (isRecord(body) && typeof body["ok"] === "boolean") {
-    if (body["ok"] && result.isError !== true) return { ok: true, data: body["data"] ?? null };
+    if (body["ok"] && result.isError !== true) return unwrapped(body["data"] ?? null);
     const error = isRecord(body["error"]) ? body["error"] : {};
     return { ok: false, code: String(error["code"] ?? "error"), message: String(error["message"] ?? "").slice(0, 400) };
   }
   if (result.isError === true) return { ok: false, code: "error", message: text.slice(0, 400) };
   return { ok: true, data: body ?? text };
+}
+
+/**
+ * The services of the market put a second envelope around their answer: {status, replayed, response, tool}, seen in practice 2. Both envelopes have to say that
+ * it went well. A message that was blocked did not go out, also when the call itself succeeded.
+ */
+function unwrapped(data: unknown): Answer {
+  const wrapped = isRecord(data) && typeof data["status"] === "string" && ("response" in data || "replayed" in data);
+  const inner = wrapped ? data["response"] ?? null : data;
+  const no = (code: unknown, from: unknown): Answer => {
+    const error = isRecord(from) && isRecord(from["error"]) ? from["error"] : {};
+    return { ok: false, code: String(error["code"] ?? code).slice(0, 100), message: String(error["message"] ?? (isRecord(from) ? from["message"] ?? from["reason"] ?? from["error"] ?? "" : "")).slice(0, 400) };
+  };
+  if (wrapped && !/^(ok|success|succeeded)$/i.test(String(data["status"]))) return no(data["status"], isRecord(inner) ? { ...data, ...inner } : data);
+  if (wrapped && isRecord(inner) && inner["ok"] === false) return no("refused", inner);
+  if (isRecord(inner) && inner["blocked"] === true) return { ok: false, code: "blocked", message: String(inner["safety_violation"] ?? inner["reason"] ?? "the message was blocked").slice(0, 400) };
+  return { ok: true, data: inner };
 }
 
 /** Several calls over one connection. */
@@ -35,6 +52,9 @@ export async function withMarket<T>(access: WorldAccess, { timeoutMs, signal }: 
  */
 const OUTAGE = /unavailable|outage|time_?out|temporar|busy|rate_limit|too_many|internal/i;
 const AGAIN_MS = 8_000;
+/** The market works on one call after another, and a person takes 20 seconds and more to answer (seen in practice 2). A shorter wait loses answers that do come. */
+export const ACT_MS = 120_000;
+export const READ_MS = 60_000;
 
 export interface MarketPayload { session: string; tool: string; arguments: Record<string, unknown>; about: Record<string, unknown> }
 /** The only tool of the market that acts and takes no idempotency key. */
@@ -42,7 +62,7 @@ export const WITHOUT_KEY: ReadonlySet<string> = new Set(["ask_person"]);
 export const serviceName = (tool: string): string => `market:${tool}`;
 
 /** One tool of the market behind the action ledger. A repeated key is safe where the tool's own schema says so, and nowhere else. */
-export function marketService(tool: string, access: () => (WorldAccess & { session: string }) | null, timeoutMs = 45_000): ExternalService {
+export function marketService(tool: string, access: () => (WorldAccess & { session: string }) | null, timeoutMs = ACT_MS): ExternalService {
   const keyed = !WITHOUT_KEY.has(tool);
   return {
     name: serviceName(tool), ...(keyed ? { idempotency: { windowMs: null } } : {}),

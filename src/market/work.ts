@@ -13,7 +13,7 @@ import { READ_ONLY_TOOLS } from "../world/read-only.ts";
 import { FormError } from "./forms.ts";
 import { Judge } from "./judge.ts";
 import { Knowledge } from "./knowledge.ts";
-import { marketService, serviceName, withMarket, type MarketPayload } from "./wire.ts";
+import { ACT_MS, marketService, READ_MS, serviceName, withMarket, type MarketPayload } from "./wire.ts";
 
 export interface MarketParts {
   store: Store;
@@ -70,7 +70,7 @@ export class Work {
   /** Several reads over one connection. Only tools that change nothing. */
   async reading<T>(work: (read: (tool: string, args?: Record<string, unknown>) => Promise<unknown>) => Promise<T>): Promise<T> {
     const world = this.#world();
-    return withMarket(world, { timeoutMs: this.#parts.timeoutMs ?? 20_000, signal: this.#context.signal }, (call) => work(async (tool, args = {}) => {
+    return withMarket(world, { timeoutMs: this.#parts.timeoutMs ?? READ_MS, signal: this.#context.signal }, (call) => work(async (tool, args = {}) => {
       if (!READ_ONLY_TOOLS.has(tool)) throw new Error(`${tool} is not a tool that only reads`);
       this.#context.signal.throwIfAborted();
       const answer = await call(tool, args);
@@ -115,7 +115,7 @@ export class Work {
       const done = await this.#parts.actions.perform(runId, lease, {
         kind: "market", scope, key, service: serviceName(tool), payload, registryVersions: this.registry.versions,
         basis: { agent, tool: listed ?? tool, occasion: { source: event.source, eventId: event.eventId }, product: full.product, evidence },
-      }, marketService(tool, this.#parts.access, this.#parts.timeoutMs ?? 45_000), signal);
+      }, marketService(tool, this.#parts.access, this.#parts.timeoutMs ?? ACT_MS), signal);
       trace("done", done.actionId);
       return { id: done.actionId, result: done.result };
     } catch (error) {

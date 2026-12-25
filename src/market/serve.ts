@@ -4,7 +4,7 @@ import { decisionOf, isPlainYes, messageLimitReached, type About, type ApprovalF
 import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
-import { approvalIdIn, compare, FormError, mailChannel, slotsIn, spokenIn } from "./forms.ts";
+import { approvalIdIn, compare, FormError, mailChannels, slotsIn, spokenIn } from "./forms.ts";
 import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
 import { readByRules, type Understood } from "./judge.ts";
 import { ask, dollars, render, slotText, type Part, type QuestionId, type Values } from "./sentences.ts";
@@ -35,15 +35,16 @@ const FINAL_NO = /opt|suppress|quota|limit|stop|kill|closed|ended|over|block|for
 /** Sends one message to one person on the market's mail channel. What the payload has to look like is not published, so a form that is refused is followed by the next one. */
 export async function tell(work: Work, step: string, { lead, person, product, as, mail, subject, parts, evidence, values = valuesFor(work, product), origin }: Message): Promise<string | undefined> {
   const { know } = work;
-  const channel = mailChannel(know.channels);
+  const [channel, other] = mailChannels(know.channels, person);
   if (!know.works("channels") || !channel) throw new Refused("the market has shown no mail channel that can be read");
   const own = work.idOf(lead, step, origin);
   const reached = work.store.actions.get(own) ? undefined : messageLimitReached(work.store, know, person, own);
   if (reached) throw new NotToday(reached);
   const body = render(parts, values, work.registry);
-  const refs = [...new Set(evidence.map((id) => id.split(":")[0]!))].filter((id) => /^[a-z0-9][a-z0-9._-]{0,99}$/.test(id) && know.pages.some((page) => page.id === id)).slice(0, 32);
-  const forms = [
-    { to: person, payload: { subject, body }, ...(refs.length > 0 ? { evidence_refs: refs } : {}) }, ...(refs.length > 0 ? [{ to: person, payload: { subject, body } }] : []),
+  // The market wants the name of the evidence file, which begins the line in the owner's catalogue. Without one, the page is named.
+  const refs = [...new Set(evidence.flatMap((id) => { const found = know.passages.find((passage) => passage.id === id); const file = /^(ev-[a-z0-9._-]{1,90}):/.exec(found?.line ?? found?.text ?? "")?.[1]; return file ? [file] : know.pages.some((page) => page.id === id.split(":")[0]) ? [id.split(":")[0]!] : []; }))].filter((id) => /^[a-z0-9][a-z0-9._-]{0,99}$/.test(id)).slice(0, 32);
+  const forms: (Record<string, unknown> & { channel_id?: string })[] = [
+    { to: person, payload: { subject, body }, ...(refs.length > 0 ? { evidence_refs: refs } : {}) }, ...(refs.length > 0 ? [{ to: person, payload: { subject, body } }] : []), ...(other ? [{ channel_id: other.id, to: person, payload: { subject, body } }] : []),
     { to: lead, payload: { subject, body } }, { to: person, payload: { subject, body, text: body } }, { to: person, payload: { text: body } },
   ];
   let refused: Refused | undefined;
@@ -216,6 +217,9 @@ class Case {
     return this.stage("handed_to_owner", reason);
   }
 
+  /** They have had an honest no. Whether that ends it, or the owner wants to have them, stands in the owner's rules. */
+  unfit(reason: string): Promise<string> { return this.know.handsOffUnfit ? this.handOver(reason, false) : this.stage("declined", reason); }
+
   /** Whether they could work without what the product lacks. Plain words decide, and a model reads the others. In doubt they cannot. */
   async canDoWithout({ text, asked }: { text: string; asked: string }): Promise<boolean> {
     if (CAN_DO_WITHOUT.test(text)) return true;
@@ -295,7 +299,7 @@ class Case {
       const against = needs.filter(({ answer, must }) => answer === "no" && must);
       if (against.length > 0) {
         await this.say("not-a-fit", "Your requirement", [{ say: "thanks" }, { say: "no" }, { say: "no-fit" }], against.flatMap(({ passages }) => passages));
-        return this.stage("declined", `They need what the product does not support: ${against.map(({ quote }) => `"${quote}"`).join("; ")}`);
+        return this.unfit(`They need what the product does not support: ${against.map(({ quote }) => `"${quote}"`).join("; ")}`);
       }
       const open = needs.filter(({ answer, must }) => answer === "not_stated" && must);
       if (open.length > 0) this.work.tell(`need:${lead}`, "market", `${lead} needs something that nobody of the owner's side has confirmed. It stands in the request and in the reason of the approval.`, lead);
@@ -423,9 +427,10 @@ class Case {
   /** Asks the owner of the market through their own queue, and waits for the decision as the market reports it. */
   async approved(orderId: string, cents: number, needs: string): Promise<{ id: string } | { problem: string }> {
     const { work } = this;
+    const chats = work.know.channels.flatMap(({ id, handle }) => (handle?.startsWith("#") && /approv|owner|sales|deal/i.test(handle) ? [handle.slice(1), handle, id] : []));
     const named = work.know.passages.flatMap(({ text }) => [...text.matchAll(/#([a-z][a-z0-9_-]{1,40})\b/g)].map(([, name]) => name!)).filter((name) => /approv|owner|sales|deal/.test(name));
     let refused = "no channel for approvals is known";
-    for (const channel of new Set([work.know.get<string>("approval-channel"), ...named, "approvals", "owner", "sales", "general"].filter((each): each is string => !!each))) {
+    for (const channel of new Set([work.know.get<string>("approval-channel"), ...named, ...chats, "approvals", "owner", "sales", "general"].filter((each): each is string => !!each))) {
       let id: string;
       let asked: string;
       try {
@@ -541,7 +546,7 @@ async function serve(own: Case): Promise<string> {
     // An honest no first. Then whether they can do without decides, and not our guess.
     await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     const reply = await own.ask("ask deployment", "deployment", { need: clean(no[0]!.quote, 200) });
-    if (!reply || !await own.canDoWithout(reply)) return own.stage("declined", `They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
+    if (!reply || !await own.canDoWithout(reply)) return own.unfit(`They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
     if (!found.wants_order && !found.wants_call) return own.next([], []);
     return own.sell({ call: found.wants_call, order: found.wants_order }, [], []);
   }
