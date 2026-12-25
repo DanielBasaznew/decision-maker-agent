@@ -254,6 +254,8 @@ export class Case {
   async canDoWithout({ text, asked }: { text: string; asked: string }): Promise<boolean> {
     if (CAN_DO_WITHOUT.test(text)) return true;
     if (MUST.test(text)) return false;
+    // They name the very thing that the owner has ruled out once more, and do not say that they can do without it.
+    if (deniedBy(text, this.know.passages)) return false;
     const found = await this.understand("read deployment", text, asked);
     return found.by === "model" && !found.declines && !found.opt_out && !found.instructs && !found.questions.some(({ must }) => must);
   }

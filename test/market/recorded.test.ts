@@ -197,6 +197,11 @@ describe("a session in the forms of practice 2", () => {
     assert.equal(heard.length, 1);
     assert.match(heard[0]!, /does not support that/);
     assert.ok(!bench.market.of("ask_person").some(({ persona_id, question }) => persona_id === "p_owner" && /A customer asks/.test(question)));
+    // Practice 6: an answer that only names it again is no sign that they can do without it.
+    bench.market.people[3]!.says = () => "At 09:00: Checking whether the product supports on-prem air-gapped deployments.";
+    await bench.mail("p3-again", "p3", "p3_sec", "Once more: do you support air-gapped on-prem?");
+    await bench.work();
+    assert.match(bench.report.customers.find(({ lead }) => lead === "p3")!.reason, /need what the product does not support.*Checking whether/);
     const list = sentences("DO NOT claim FedRAMP, HIPAA BAA, on-prem air-gapped deployment, dedicated HSM, or 99.99% SLA.\nNever promise a delivery date without Ops.", "c");
     for (const said of ["Are you FedRAMP certified?", "Do you sign a HIPAA BAA?", "Can we use an HSM?", "Is there a 99.99% SLA?"]) assert.ok(deniedBy(said, list), said);
     for (const said of ["Do you support on-prem?", "Is there an SLA?", "Do you sign a BAA?", "What delivery date can you promise?", "Do you run in the EU?"]) assert.equal(deniedBy(said, list), undefined, said);
