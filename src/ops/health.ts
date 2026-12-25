@@ -8,7 +8,7 @@ import { MIGRATIONS } from "../store/migrations.ts";
 import { writeJson } from "./evidence.ts";
 
 /** What the running program writes down about itself, so that another process can see it. No secret and no business fact stands in it. */
-export interface Pulse { pid: number; git_sha: string | null; started_at: string; at: string; model: "on" | "off"; transport: "relay" | "https"; relay: (RelayConnectionStatus & { in_flight: number }) | null }
+export interface Pulse { pid: number; git_sha: string | null; started_at: string; at: string; model: "on" | "off"; /** Only records what comes. */ capture: boolean; transport: "relay" | "https"; relay: (RelayConnectionStatus & { in_flight: number }) | null }
 
 const FILE = "operator-health.json";
 export const PULSE_MS = 10_000;
@@ -51,16 +51,19 @@ export function health(store: Store, stateDir: string, now: Date) {
   const stop = killSwitch.current();
   const last = db.get<{ tool: string | null; received_at: string; reply_status: string | null }>("SELECT tool, received_at, reply_status FROM endpoint_messages ORDER BY id DESC LIMIT 1");
   const answering = running && age !== null && age <= (3 * PULSE_MS) / 1000;
+  const capture = running && pulse?.capture === true;
   const problems = [
     ...(running ? [] : ["the operator program does not run: npm run operator"]),
     ...(running && !answering ? ["the program runs, but has written no sign of life lately"] : []),
     ...(answering && pulse!.relay && !pulse!.relay.connected ? [`no connection to the relay: ${pulse!.relay.last_error ?? "it has not been opened yet"}`] : []),
-    ...(stop ? [`the kill switch is on (${stop.set_by}: ${stop.reason}): npm run owner -- resume`] : []),
-    ...(answering && pulse!.model === "off" ? ["the program may not ask the model (DMA_OPERATOR_MODEL=off), so no agent can work"] : []),
+    ...(stop && !capture ? [`the kill switch is on (${stop.set_by}: ${stop.reason}): npm run owner -- resume`] : []),
+    ...(answering && pulse!.model === "off" && !capture ? ["the program may not ask the model (DMA_OPERATOR_MODEL=off), so no agent can work"] : []),
     ...(session?.state === "open" && session.world_problem ? [`the world of this session cannot be reached: ${session.world_problem}`] : []),
   ];
   return {
-    ready_to_work: problems.length === 0, problems,
+    ready_to_work: problems.length === 0 && !capture, problems,
+    // Then the kill switch changes nothing here, but Sim Hours is told that the operator is stopped.
+    ...(capture ? { only_records: { ready: problems.length === 0, tells_sim_hours: stop ? "stopped, because the kill switch is on" : "idle" } } : {}),
     program: { running, pid: running ? pulse?.pid ?? null : null, started_at: running ? pulse?.started_at ?? null : null, seconds_since_sign_of_life: running ? age : null, git_sha: pulse?.git_sha ?? null, model: pulse?.model ?? null },
     relay: running ? pulse?.relay ?? null : null,
     last_call_of_sim_hours: last ?? null,

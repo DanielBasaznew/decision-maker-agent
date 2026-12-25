@@ -24,8 +24,8 @@ afterEach(async () => {
 const env = (change: Record<string, string> = {}) => ({ PATH: process.env["PATH"], DMA_STATE_DIR: dir, SIMHOURS_RELAY_KEY: relay.key, SIMHOURS_RELAY_URL: relay.url, ...change });
 const until = async (done: () => boolean, what: string) => { for (const end = Date.now() + 15_000; !done() && Date.now() < end;) await delay(20); assert.ok(done(), `${what}: ${children.flatMap(({ lines }) => lines).join("")}`); };
 
-async function operator(): Promise<{ process: ChildProcess; lines: string[] }> {
-  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "src/serve.ts"], { env: env(), stdio: ["ignore", "pipe", "pipe"] });
+async function operator(change: Record<string, string> = {}): Promise<{ process: ChildProcess; lines: string[] }> {
+  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "src/serve.ts"], { env: env(change), stdio: ["ignore", "pipe", "pipe"] });
   const lines: string[] = [];
   child.stderr.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
   child.stdout.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
@@ -112,9 +112,51 @@ describe("the operator program", () => {
     } finally { rmSync(target, { recursive: true, force: true }); }
   });
 
+  it("only records in capture mode: every call as it came, and no agent, plan, act or model request, although nothing is stopped", async () => {
+    const days = async () => {
+      await ask("call", "start_session", start("run-1", { world: { ...start().world, extra_field: "kept" }, products: [{ sku: "p-1" }] }));
+      for (const day of ["04", "05", "11"]) await ask("call", "deliver", event(`tick-${day}`, { kind: "tick", virtual_now: `2027-01-${day}T12:00:00Z`, payload: { note: "a new day" } }));
+      await ask("call", "deliver", event("evt-1", { virtual_now: "2027-01-11T12:00:00Z", payload: { subject: "invented words", api_token: "inner-secret-0001" } }));
+      await delay(1_500);
+    };
+    const work = () => { const store = new Store(join(dir, "operator.db")); try { return ["agent_runs", "action_ledger", "approvals", "model_calls", "schedule_state"].map((table) => store.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`)!.n); } finally { store.close(); } };
+    const program = await operator({ DMA_OPERATOR_CAPTURE: "on" });
+    await days();
+    assert.deepEqual(work(), [0, 0, 0, 0, 0]);
+    // The sign of life is written every ten seconds, and the first one before the relay is reached.
+    let seen = owner("health");
+    assert.deepEqual(seen.answer.problems.filter((problem: string) => !problem.startsWith("no connection to the relay")), []);
+    for (const end = Date.now() + 15_000; seen.status !== 0 && Date.now() < end; seen = owner("health")) await delay(500);
+    const { status, answer } = seen;
+    assert.deepEqual([status, answer.ready_to_work, answer.only_records, answer.program.model], [0, false, { ready: true, tells_sim_hours: "idle" }, "off"]);
+    const events = owner("events").answer;
+    assert.deepEqual(events.kinds.map(({ kind, n }: any) => [kind, n]), [["mail.received", 1]]);
+    const text = readFileSync(events.every_call, "utf8");
+    const calls = text.trim().split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(calls.map(({ tool }) => tool), ["start_session", "deliver", "deliver", "deliver", "deliver"]);
+    assert.deepEqual([calls[0].arguments.world.extra_field, calls[0].arguments.products, calls[1].arguments.payload, calls[4].arguments.payload], ["kept", [{ sku: "p-1" }], { note: "a new day" }, { subject: "invented words", api_token: "[REDACTED]" }]);
+    assert.equal(calls[4].answer.status, "deferred");
+    for (const secret of [TOKEN, "inner-secret-0001", relay.key]) assert.ok(!text.includes(secret), "a secret stands in the record");
+    assert.ok(!program.lines.join("").includes("invented words"));
+    await ask("call", "stop", stop("stop-1", { virtual_now: "2027-01-12T12:00:00Z" }));
+    assert.equal(owner("health").answer.only_records.tells_sim_hours, "stopped, because the kill switch is on");
+    program.process.kill("SIGTERM");
+    await until(() => program.process.exitCode !== null, "orderly end, also while the tools of the world are still asked for");
+  });
+
+  it("would plan and work in the same session without capture mode", async () => {
+    await operator();
+    await ask("call", "start_session", start());
+    await ask("call", "deliver", event("tick-1", { kind: "tick", virtual_now: "2027-01-11T12:00:00Z", payload: {} }));
+    const planned = () => { const store = new Store(join(dir, "operator.db")); try { return store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM agent_runs")!.n; } finally { store.close(); } };
+    await until(() => planned() > 0, "an agent starts");
+  });
+
   it("asks a model only when the owner has switched it on and there is a key", () => {
     const serve = (change: Record<string, string>) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "src/serve.ts"], { env: env(change), encoding: "utf8" });
     assert.match(serve({ DMA_OPERATOR_MODEL: "on" }).stderr, /DMA_MODEL_API_KEY must hold/);
+    assert.match(serve({ DMA_OPERATOR_MODEL: "on", DMA_MODEL_API_KEY: "invented-key-0001", DMA_OPERATOR_CAPTURE: "on" }).stderr, /asks no model/);
+    assert.match(serve({ DMA_OPERATOR_CAPTURE: "true" }).stderr, /must be \\"on\\" or \\"off\\"/);
     assert.match(serve({ DMA_OPERATOR_MODEL: "yes", DMA_MODEL_API_KEY: "invented-key-0001" }).stderr, /must be \\"on\\" or \\"off\\"/);
   });
 

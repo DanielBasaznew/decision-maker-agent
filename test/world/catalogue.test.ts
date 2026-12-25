@@ -1,49 +1,39 @@
 import assert from "node:assert/strict";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import * as z from "zod";
-import { listWorldTools } from "../../src/world/catalogue.ts";
+import { describeWorld, describeWorldPatiently } from "../../src/world/catalogue.ts";
+import { inventedWorld, type InventedWorld } from "../support/invented-world.ts";
 
 const TOKEN = "invented-world-token-0001";
-let server: Server;
+let world: InventedWorld;
 let url: string;
-let called = 0;
-const seen: string[] = [];
-before(async () => {
-  server = createServer(async (request, response) => {
-    if (request.url === "/moved") { response.writeHead(307, { location: url }).end(); return; }
-    if (request.url === "/silent") return;
-    if (request.headers.authorization !== `Bearer ${TOKEN}`) { response.writeHead(401).end(); return; }
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(chunk as Buffer);
-    const body = chunks.length > 0 ? (JSON.parse(Buffer.concat(chunks).toString()) as { method?: string }) : undefined;
-    if (body?.method) seen.push(body.method);
-    const mcp = new McpServer({ name: "invented-world", version: "0" });
-    mcp.registerTool("invented_send", { description: "Sends something", inputSchema: { invented_text: z.string() } }, async () => { called++; return { content: [] }; });
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined } as unknown as ConstructorParameters<typeof StreamableHTTPServerTransport>[0]);
-    await mcp.connect(transport as Parameters<typeof mcp.connect>[0]);
-    await transport.handleRequest(request, response, body);
-  });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/world`;
-});
-after(() => { server.closeAllConnections(); server.close(); });
+before(async () => { world = await inventedWorld(TOKEN); url = world.url; });
+after(() => { world.close(); });
 
 describe("the tools of a world", () => {
   it("are listed with their schemas, and none is called", async () => {
-    const tools = await listWorldTools(url, TOKEN);
+    const { tools, server: about, instructions, resources, unreadable } = await describeWorld({ url, token: TOKEN });
     assert.deepEqual(tools.map(({ name, description }) => [name, description]), [["invented_send", "Sends something"]]);
     assert.deepEqual(Object.keys((tools[0]!.input_schema as { properties: object }).properties), ["invented_text"]);
-    assert.equal(called, 0);
-    assert.ok(!seen.includes("tools/call"));
+    assert.deepEqual([about, instructions, resources, unreadable], [{ name: "invented-world", version: "0" }, "Invented: read first.", [{ name: "invented-brief", uri: "invented://brief" }], {}]);
+    assert.equal(world.used, 0);
+    assert.ok(!world.seen.includes("resources/read"));
+    assert.ok(!world.seen.includes("tools/call"));
+  });
+
+  it("are asked for again while the token does not work yet, and no more once the program ends", async () => {
+    const failures: boolean[] = [];
+    // Nobody takes the token at first.
+    world.refusals = 2;
+    const record = await describeWorldPatiently({ url, token: TOKEN }, { stop: new AbortController().signal, failed: (_, last) => failures.push(last), triesAfterS: [0, 0, 0] });
+    assert.deepEqual([record?.tools.length, failures], [1, [false, false]]);
+    const over = new AbortController();
+    const waiting = describeWorldPatiently({ url, token: "another-token" }, { stop: over.signal, failed: () => over.abort(), triesAfterS: [0, 60] });
+    assert.equal(await waiting, undefined);
   });
 
   it("are not known when the token is refused, the address leads elsewhere, or nobody answers", async () => {
-    await assert.rejects(listWorldTools(url, "another-token"));
-    await assert.rejects(listWorldTools(url.replace("/api/world", "/moved"), TOKEN));
-    await assert.rejects(listWorldTools(url.replace("/api/world", "/silent"), TOKEN, 300));
+    await assert.rejects(describeWorld({ url, token: "another-token" }));
+    await assert.rejects(describeWorld({ url: url.replace("/api/world", "/moved"), token: TOKEN }));
+    await assert.rejects(describeWorld({ url: url.replace("/api/world", "/silent"), token: TOKEN }, 300));
   });
 });

@@ -5,7 +5,7 @@ import type { Registry } from "../registry/load.ts";
 import { shapeOf } from "../relay/items.ts";
 import type { Store } from "../store/store.ts";
 import type { WorldTool } from "../world/catalogue.ts";
-import { evidenceDir } from "./evidence.ts";
+import { CALLS, evidenceDir } from "./evidence.ts";
 
 /** Tokens and requests against each limit, and what the provider did. day: a simulated day, by default the newest one with a request. */
 export function usage(store: Store, registry: Registry, day?: string) {
@@ -45,12 +45,14 @@ export function events(store: Store, stateDir: string) {
   const kinds = db.all<{ kind: string; n: number; first: string; last: string }>("SELECT kind, COUNT(*) AS n, MIN(received_at) AS first, MAX(received_at) AS last FROM inbound_events WHERE source = 'simhours' GROUP BY kind ORDER BY kind");
   const session = sessions.current();
   const file = session && join(evidenceDir(stateDir, session.run_id), "world-tools.json");
+  const calls = session && join(evidenceDir(stateDir, session.run_id), CALLS);
   return {
     kinds: kinds.map(({ kind, ...row }) => {
       const waiting = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM runs WHERE waiting_for = ?", `reader:${kind}`)!.n;
       const forms = new Map(db.all<{ p: string }>("SELECT payload_json AS p FROM inbound_events WHERE source = 'simhours' AND kind = ? ORDER BY id LIMIT 200", kind).map(({ p }) => { const form = shapeOf((JSON.parse(p) as { payload: unknown }).payload, 5); return [JSON.stringify(form), form]; }));
       return { kind, ...row, cannot_be_read: waiting, forms: [...forms.values()] };
     }),
+    ...(calls && existsSync(calls) ? { every_call: calls } : {}),
     world_tools: file && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { tools: WorldTool[] }).tools.map(({ name, input_schema }) => ({ name, input: Object.keys((input_schema as { properties?: object }).properties ?? {}) })) : "none recorded",
   };
 }

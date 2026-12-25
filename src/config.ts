@@ -42,6 +42,17 @@ export function loadModelConfig(env: Record<string, string | undefined>): { key:
   return { key };
 }
 
+/**
+ * Whether the operator program only listens: it answers Sim Hours and records what comes, and no work of any kind is begun. For the first session of
+ * an unknown market. It does not go together with a model.
+ */
+export function loadCaptureConfig(env: Record<string, string | undefined>): boolean {
+  const mode = env["DMA_OPERATOR_CAPTURE"]?.trim() || "off";
+  if (mode !== "on" && mode !== "off") throw new ConfigError(`DMA_OPERATOR_CAPTURE must be "on" or "off"`);
+  if (mode === "on" && loadModelConfig(env)) throw new ConfigError("DMA_OPERATOR_CAPTURE and DMA_OPERATOR_MODEL are both on; a session that is only recorded asks no model");
+  return mode === "on";
+}
+
 const RELAY_URL = `https://${SIM_HOURS_HOST}/api/mcp/relay`;
 
 /** Settings of the operator program only. There is no default for a secret, and no message repeats one. */

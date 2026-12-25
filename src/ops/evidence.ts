@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { exportSnapshot } from "../memory/files.ts";
 import { Memory } from "../memory/memory.ts";
@@ -16,6 +16,14 @@ export function writeJson(path: string, value: unknown): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   writeFileSync(`${path}.tmp`, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
   renameSync(`${path}.tmp`, path);
+}
+
+/** Every call of Sim Hours in a session that is only recorded, one in each line, with the time at which it came. */
+export const CALLS = "calls.jsonl";
+
+export function appendLine(path: string, value: unknown): void {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  appendFileSync(path, `${JSON.stringify(value)}\n`, { mode: 0o600 });
 }
 
 /** The memory at the end of a week of the cycle. Returns the folder, or undefined when no session is open or this week is there already. */

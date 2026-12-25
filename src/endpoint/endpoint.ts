@@ -6,6 +6,7 @@ import { shapeOf } from "../relay/items.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
 import type { Store } from "../store/store.ts";
+import { errorMessage } from "../util.ts";
 import { worldProblem } from "../world/destination.ts";
 import { CallRefusedError, formOf, isTool, TOOLS, type InputOf, type OutputOf, type ToolName } from "./contract.ts";
 
@@ -20,6 +21,8 @@ export interface EndpointOptions {
   readable: readonly string[];
   /** Told when a session has opened whose world can be reached. It is not waited for. */
   onWorld?: (world: { runId: string; url: string; token: string }) => void;
+  /** Told about each call after its answer is settled, also when it was refused. It may not throw. */
+  onCall?: (call: { tool: string; arguments: unknown; runId: string | null; answer?: Record<string, unknown>; refused?: string }) => void;
 }
 
 /** What the transport knows about a call. runId: the run its envelope names. deadline: real time in milliseconds. */
@@ -40,6 +43,18 @@ export class Endpoint {
   constructor(options: EndpointOptions) { this.#options = options; }
 
   async call(tool: string, args: unknown = {}, info: CallInfo = {}): Promise<Record<string, unknown>> {
+    const told = (what: { answer: Record<string, unknown> } | { refused: string }) => this.#options.onCall?.({ tool, arguments: args, runId: info.runId ?? null, ...what });
+    try {
+      const answer = await this.#call(tool, args, info);
+      told({ answer });
+      return answer;
+    } catch (error) {
+      told({ refused: errorMessage(error) });
+      throw error;
+    }
+  }
+
+  async #call(tool: string, args: unknown, info: CallInfo): Promise<Record<string, unknown>> {
     if (!isTool(tool)) throw new CallRefusedError("unknown_tool", `this operator has no tool ${tool.slice(0, 60)}`);
     const input = TOOLS[tool].input.safeParse(args);
     if (!input.success) {

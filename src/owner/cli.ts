@@ -80,7 +80,7 @@ async function run([command, ...rest]: string[]): Promise<void> {
     if (command === "health") {
       const found = health(store, config.stateDir, store.wall());
       show(found);
-      if (!found.ready_to_work) process.exitCode = 1;
+      if (!found.ready_to_work && !found.only_records?.ready) process.exitCode = 1;
     } else if (command === "jobs") show(jobs(store));
     else if (command === "activity") console.log(activity(store, first === "" ? 20 : Math.min(1_000, Math.max(1, Math.floor(Number(first)) || 20))).join("\n") || "no agent has worked yet");
     else if (command === "usage") show(usage(store, registry(), first || undefined));

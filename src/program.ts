@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AddressInfo } from "node:net";
@@ -9,12 +9,12 @@ import { OwnerReviewChannel } from "./delivery/owner-review.ts";
 import { Endpoint } from "./endpoint/endpoint.ts";
 import { createFrontDoor } from "./endpoint/front-door.ts";
 import { Reception } from "./endpoint/reception.ts";
-import { evidenceDir, snapshotWeek, writeJson } from "./ops/evidence.ts";
+import { appendLine, CALLS, evidenceDir, snapshotWeek, writeJson } from "./ops/evidence.ts";
 import { gitSha, PULSE_MS, writePulse, type Pulse } from "./ops/health.ts";
 import { PermanentError } from "./errors.ts";
 import { WorkLoop } from "./jobs/loop.ts";
 import type { EventReader } from "./jobs/market.ts";
-import type { Logger } from "./log.ts";
+import { redact, type Logger } from "./log.ts";
 import type { Transport } from "./model/types.ts";
 import { assembleOperator, type Operator } from "./operator.ts";
 import { checkPolicy } from "./policy/decision.ts";
@@ -24,7 +24,8 @@ import { RelayWorker } from "./relay/worker.ts";
 import { localKey, SecretBox } from "./secrets.ts";
 import { openLocalServices, SERVICE_NAMES, type Services } from "./services/local.ts";
 import { Store } from "./store/store.ts";
-import { listWorldTools } from "./world/catalogue.ts";
+import { describeWorldPatiently } from "./world/catalogue.ts";
+import { worldProblem } from "./world/destination.ts";
 import { coreTools } from "./tools/core.ts";
 import { pilotTools } from "./tools/pilot.ts";
 import { salesTools } from "./tools/sales.ts";
@@ -39,6 +40,10 @@ export interface ProgramOptions {
   readers?: Readonly<Record<string, EventReader>>;
   /** Default: none, so nothing is sent to a model. */
   transport?: Transport;
+  /** Only records what Sim Hours sends and which tools its world offers. The work loop does not begin, so there is no agent, plan, act or model request. */
+  capture?: boolean;
+  /** For tests, which have no world. */
+  describeWorld?: typeof describeWorldPatiently;
 }
 
 export interface OpenOperator { store: Store; registry: () => Registry; services: Services; channels: Channels; operator: Operator; close: () => void }
@@ -70,16 +75,22 @@ export async function startEndpoint(config: Config, transport: EndpointConfig, l
   const { name, version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { name: string; version: string };
   const identity = { name, version };
   const loop = new WorkLoop({ runNext: (signal) => operator.runNext(signal), nextDue: () => store.queue.nextDue(), now: store.wall, log });
-  const endpoint = new Endpoint({ store, registry, loop, box, log, identity, readable: Object.keys(options.readers ?? {}), onWorld: (world) => { void recordWorld(world); } });
+  const capture = options.capture === true;
+  const over = new AbortController();
   const recordWorld = async ({ runId, url, token }: { runId: string; url: string; token: string }): Promise<void> => {
-    try {
-      const tools = await listWorldTools(url, token);
-      writeJson(join(evidenceDir(config.stateDir, runId), "world-tools.json"), { session: runId, read_at: new Date().toISOString(), note: "Listed only. No tool was called.", tools: JSON.parse(log.scrub(JSON.stringify(tools))) as unknown });
-      log.info("the tools of the world are recorded; none was called", { session: runId, tools: tools.map((tool) => tool.name) });
-    } catch (error) {
-      log.warn("the tools of the world could not be listed; the session goes on", { session: runId, error });
-    }
+    const world = await (options.describeWorld ?? describeWorldPatiently)({ url, token }, { stop: over.signal, failed: (error, last) => log.warn(`the tools of the world could not be listed; ${last ? "that was the last try, and a restart tries again" : "it is tried again"}`, { session: runId, error }) });
+    if (!world) return;
+    writeJson(worldFile(runId), { session: runId, read_at: new Date().toISOString(), note: "Listed only. No tool was called.", ...(JSON.parse(log.scrub(JSON.stringify(world))) as object) });
+    log.info("the tools of the world are recorded; none was called", { session: runId, tools: world.tools.map((tool) => tool.name) });
   };
+  const worldFile = (runId: string) => join(evidenceDir(config.stateDir, runId), "world-tools.json");
+  const onWorld = (world: { runId: string; url: string; token: string }) => { recordWorld(world).catch((error: unknown) => log.warn("the tools of the world could not be recorded", { session: world.runId, error })); };
+  const endpoint = new Endpoint({ store, registry, loop, box, log, identity, readable: capture ? [] : Object.keys(options.readers ?? {}), onWorld, ...(capture ? { onCall: ({ runId, ...call }) => {
+    try {
+      const session = store.sessions.byRun(runId ?? "")?.run_id ?? store.sessions.current()?.run_id ?? "before-any";
+      appendLine(join(evidenceDir(config.stateDir, session), CALLS), redact({ at: new Date().toISOString(), envelope_run: runId, ...call }, log.secrets));
+    } catch (error) { log.error("a call could not be recorded", { tool: call.tool, error }); }
+  } } : {}) });
   const reception = new Reception({ store, endpoint, box, log });
   const stop = store.killSwitch.current();
   if (stop) log.warn("the kill switch is on: events are kept and nothing is worked on", { by: stop.set_by, reason: stop.reason });
@@ -101,15 +112,26 @@ export async function startEndpoint(config: Config, transport: EndpointConfig, l
     address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
     hangUp = () => new Promise((resolve) => { server.close(() => resolve()); server.closeIdleConnections(); });
   }
-  loop.start();
+  // After a restart in the middle of a session the tools may still be missing.
+  const session = store.sessions.current();
+  if (session?.state === "open" && session.world_token && session.world_problem === null && !worldProblem(session.world_url, expiryOf(session.request_json), store.wall()) && !existsSync(worldFile(session.run_id))) {
+    const token = box.open(session.world_token);
+    log.registerSecret(token);
+    onWorld({ runId: session.run_id, url: session.world_url, token });
+  }
+  if (capture) log.warn("this session is only recorded (DMA_OPERATOR_CAPTURE is on): no agent, plan, act or model request is begun");
+  else loop.start();
   const [started, sha, model] = [new Date().toISOString(), gitSha(), options.transport ? "on" as const : "off" as const];
-  const beat = () => { try { writePulse(config.stateDir, { pid: process.pid, git_sha: sha, started_at: started, at: new Date().toISOString(), model, transport: transport.transport, relay: relayStatus() }); } catch (error) { log.warn("the sign of life could not be written", { error }); } };
+  const beat = () => { try { writePulse(config.stateDir, { capture, pid: process.pid, git_sha: sha, started_at: started, at: new Date().toISOString(), model, transport: transport.transport, relay: relayStatus() }); } catch (error) { log.warn("the sign of life could not be written", { error }); } };
   beat();
   const pulse = setInterval(beat, PULSE_MS);
-  if (model === "off") log.warn("no request to the model is allowed (DMA_OPERATOR_MODEL is off): events are stored, and no agent can work");
-  log.info("operator endpoint started", { git_sha: sha, model, transport: transport.transport, address, session: store.sessions.current()?.run_id ?? null });
-  return { endpoint, address, stop: async () => { clearInterval(pulse); await hangUp(); await loop.stop(); close(); unlock(); } };
+  if (model === "off" && !capture) log.warn("no request to the model is allowed (DMA_OPERATOR_MODEL is off): events are stored, and no agent can work");
+  log.info("operator endpoint started", { git_sha: sha, model, capture, transport: transport.transport, address, session: store.sessions.current()?.run_id ?? null });
+  return { endpoint, address, stop: async () => { over.abort(); clearInterval(pulse); await hangUp(); await loop.stop(); close(); unlock(); } };
 }
+
+/** From what start_session said. An empty text counts as unreadable. */
+const expiryOf = (request: string): string => String((JSON.parse(request) as { world?: { expires_at?: unknown } }).world?.expires_at ?? "");
 
 /** One endpoint for each state folder. SQLite gives the lock back when the process ends, however it ends. */
 function lock(dir: string): () => void {

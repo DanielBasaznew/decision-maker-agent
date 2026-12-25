@@ -47,9 +47,26 @@ It prints `ready_to_work` and every problem in words, and ends with exit code 1 
 npm run owner -- resume "ready for the practice run"
 ```
 
-**Practice session 1 sells nothing.** The operator stores each event and the list of the market's tools, and sends nothing, because no reader and no adapter exists for them yet. It uses one of 10 attempts. End it when `npm run owner -- events` shows each kind of event, then [export](#after-a-market-run).
-
 A session that was stopped does not go on after that. Only a new session of Sim Hours starts work.
+
+## First practice session: only record
+
+No reader and no adapter exists yet for the events and tools of the market. So the first session is only recorded: `DMA_OPERATOR_CAPTURE=on` answers Sim Hours and writes everything down. No agent, plan, message, order or model request is begun, whatever the kill switch says. The program refuses to start if `DMA_OPERATOR_MODEL=on` is set as well. The session uses one of 10 attempts and will score badly; the best run counts.
+
+1. Terminal 2: `npm run backup -- ../dma-backups/before-practice-1`
+2. Terminal 1: `DMA_OPERATOR_CAPTURE=on npm run operator 2>&1 | tee -ia data/runtime/operator.log`
+3. Terminal 2: `npm run owner -- resume "practice 1, only recorded"`. Otherwise Sim Hours is told that the operator is `stopped`, and it may end the run early.
+4. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"only_records": { "ready": true, "tells_sim_hours": "idle" }`. `ready_to_work` is always `false` here.
+5. Start the practice session on the Sim Hours page.
+6. Watch `npm run owner -- events`: the kinds of events, their form, and `world_tools`. The tools are asked for up to ten times in about seven minutes, and again after a restart.
+7. At the end: [export](#after-a-market-run), then `Ctrl-C` in terminal 1.
+
+| File in `data/runtime/evidence/<session>/` | Holds |
+| --- | --- |
+| `calls.jsonl` | Every call of Sim Hours with our answer: brief, goal, events, time steps, refused calls. Secrets are removed. |
+| `world-tools.json` | Every tool with its schemas, and the instructions, resources and prompts of the world. Listed only, never called. |
+
+It cannot show what follows an act of ours, such as a decision on an approval, and it does not show what a tool answers, because none is called.
 
 ## Watch
 

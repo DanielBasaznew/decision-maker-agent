@@ -63,7 +63,7 @@ The contract names four results of `deliver` and does not define them. We use th
 
 A call invitation will be a message through the calendar service, so every rule about messages covers it and the ledger needs no new kind for it.
 
-When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them.
+When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them. It asks up to ten times, because the token may not work at once. With `DMA_OPERATOR_CAPTURE=on` the program also keeps every call and begins no work at all ([runbook](../../RUNBOOK.md#first-practice-session-only-record)).
 
 ## Limits
 

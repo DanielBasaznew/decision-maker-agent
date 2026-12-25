@@ -11,7 +11,7 @@ import { reportText, type OwnerReport } from "../schedule/report.ts";
 import type { ActionRow, ActBasis } from "../store/actions.ts";
 import { Store } from "../store/store.ts";
 import { sha256Hex } from "../util.ts";
-import { evidenceDir } from "./evidence.ts";
+import { CALLS, evidenceDir } from "./evidence.ts";
 import { events, usage } from "./observe.ts";
 
 /**
@@ -74,6 +74,7 @@ export async function exportEvidence({ stateDir, database = join(stateDir, "oper
       if (session) {
         const kept = evidenceDir(stateDir, session.run_id);
         if (existsSync(join(kept, "memory"))) cpSync(join(kept, "memory"), join(target, "memory"), { recursive: true });
+        if (existsSync(join(kept, CALLS))) put(CALLS, readFileSync(join(kept, CALLS), "utf8"));
         if (existsSync(join(kept, "world-tools.json"))) put("world-tools.json", readFileSync(join(kept, "world-tools.json"), "utf8"));
       }
     } finally { store.close(); }
