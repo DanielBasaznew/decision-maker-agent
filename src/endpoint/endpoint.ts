@@ -19,6 +19,8 @@ export interface EndpointOptions {
   identity: { name: string; version: string };
   /** The kinds of events that can be worked on. The others are kept. */
   readable: readonly string[];
+  /** For tests, which have a world on this machine. */
+  worldProblem?: typeof worldProblem;
   /** The work loop never runs: what is stored stays stored, and status does not say that somebody works on it. */
   recordsOnly?: boolean;
   /** Told when a session has opened whose world can be reached. It is not waited for. */
@@ -111,7 +113,7 @@ export class Endpoint {
     const token = typeof world.operator_token === "string" && world.operator_token.trim() !== "" ? world.operator_token : null;
     if (token) log.registerSecret(token);
     const noToken = typeof world.operator_token === "string" ? "the token is empty" : `the token is no text (${formOf(world.operator_token)})`;
-    const problem = token ? worldProblem(world.mcp_url, world.expires_at, store.wall()) : noToken;
+    const problem = token ? (this.#options.worldProblem ?? worldProblem)(world.mcp_url, world.expires_at, store.wall()) : noToken;
     const virtualNow = this.#time(input.virtual_now, "start_session");
     const stop = killSwitch.ownerStop();
     const answer = { accepted: true, ...(stop ? { message: "Accepted. The operator is stopped, so events are kept but not worked on until the owner resumes it." } : {}) };
@@ -133,18 +135,23 @@ export class Endpoint {
       log.warn("event without a session; it was not kept", { event: eventId, kind });
       return { event_id: eventId, status: "ignored", summary: "No session is open." };
     }
-    const earlier = this.#repeat(session.run_id, "deliver", eventId, input);
-    if (earlier) return earlier as OutputOf<"deliver">;
+    // Sim Hours sends some events again at a later simulated time. It is the same event, and the time still goes on.
+    const { virtual_now: said, ...same } = input;
+    const earlier = this.#repeat(session.run_id, "deliver", eventId, same);
+    if (earlier) {
+      if (session.state !== "ended") { store.sessions.advance(this.#time(said, "deliver")); loop.wake(); }
+      return earlier as OutputOf<"deliver">;
+    }
     if (session.state === "ended") return { event_id: eventId, status: "ignored", summary: "This session is over." };
 
-    const virtualNow = this.#time(input.virtual_now, "deliver");
+    const virtualNow = this.#time(said, "deliver");
     const answer = this.#receipt(eventId, kind, readable.includes(kind));
     store.db.tx(() => {
       store.sessions.advance(virtualNow);
       // A tick only says what time it is. Work that is planned for that time becomes due by itself.
       if (kind !== "tick" && !readable.includes(kind)) store.notices.tell(`event_kind:${kind.slice(0, 60)}`, "unknown_event", `The simulation sends events of the kind "${kind.slice(0, 60)}", which this operator cannot read. They are kept, and nothing is done about them. "events" shows their form.`);
       if (kind !== "tick") store.queue.accept({ source: MARKET_SOURCE, eventId, kind, payload: { payload } }, { workflow: MARKET_WORKFLOW, maxAttempts: 5 });
-      store.sessions.remember(session.run_id, "deliver", eventId, input, answer);
+      store.sessions.remember(session.run_id, "deliver", eventId, same, answer);
     });
     loop.wake();
     // The form only: names of fields and their types. What stands in them may be somebody's words.
