@@ -35,6 +35,7 @@
     "demo:desk:faults": "node --disable-warning=ExperimentalWarning demo/desk/faults.ts",
     "evals": "node --disable-warning=ExperimentalWarning demo/evals/run.ts",
     "evals:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/evals/live.ts",
+    "watch": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/watch-cli.ts",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/backup-cli.ts",
     "export": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/export-cli.ts",
     "world:read": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/world/read-cli.ts",

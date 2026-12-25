@@ -6,7 +6,7 @@ How to run the operator. Every command below is typed in the project folder, in 
 cd /home/daniel/10academy/Week-3/decision-maker-agent
 ```
 
-You need **two terminals**: terminal 1 runs the operator and stays open, terminal 2 is for everything else. All owner commands work while the operator runs, and also when it does not.
+You need **two terminals**: terminal 1 runs the operator and stays open, terminal 2 is for everything else. In a market run a third one [watches](#watch). All owner commands work while the operator runs, and also when it does not.
 
 ## Two different ways to stop
 
@@ -61,9 +61,10 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 3. Terminal 1: start it with both switches, as above.
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
 5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 4"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
-6. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
-7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
-8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
+6. Terminal 3: `npm run watch -- practice-4`. Leave it open until it says `kept`.
+7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
+8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
+9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
 
 **While the operator runs, do not change `registries/`, pull or switch the branch.** It reads these files at each call, and an older program cannot read newer ones: then every call fails.
 
@@ -85,7 +86,7 @@ How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-ass
 
 ### The sentences a customer can get
 
-They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market.
+They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market, except `owner-agree`, which is new since 2026-12-25 and waits for their reading. It goes only to the simulated owner's own people, and no customer gets it.
 
 ### Only record
 
@@ -98,6 +99,16 @@ They stand in [sentences.ts](src/market/sentences.ts), and only the market uses 
 | `calls.jsonl` | Every call of Sim Hours with our answer | only record |
 
 ## Watch
+
+```bash
+npm run watch -- practice-4
+```
+
+It looks every 5 seconds, prints a line when something has changed, and **rings with a red `!!` when something needs you**: no sign of life, no relay, the kill switch in an open session, a part of the market or an event that cannot be read, failed work, an act without a clear result, an answer that is late or was refused, or four failed model requests in a row. It only reads, asks no model, and `Ctrl-C` ends only this window. What it says is kept in `data/runtime/watch.log`.
+
+At the end of the session it makes the [backup and the export](#after-a-market-run) by itself. It has to run during the session for that.
+
+For a closer look:
 
 | Question | Terminal 2 |
 | --- | --- |
@@ -150,6 +161,8 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 | Something is wrong and you do not know what | `npm run owner -- stop "looking"` first, then read `status` and the log |
 
 ## After a market run
+
+`npm run watch -- practice-4` has done both of these when it says `kept` twice. Otherwise by hand:
 
 ```bash
 npm run export -- ../dma-exports/practice-4          # conversations, acts, decisions, costs, traces, memory, event forms

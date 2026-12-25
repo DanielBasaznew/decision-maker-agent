@@ -54,6 +54,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | --- | --- |
 | `npm run operator` | Start the operator. Needs a relay key in `.env` ([.env.example](.env.example)). **How to start, watch, stop and recover it: [RUNBOOK.md](RUNBOOK.md).** |
 | `npm run owner -- <command>` | The owner's status, approvals, stop and resume. Without a command it lists them. |
+| `npm run watch -- <name of the run>` | Watches a run in the terminal, rings when something needs you, and keeps the evidence at the end. Asks no model |
 | `npm run demo:endpoint -- <new file>` | Our own contract check of the endpoint, with a stand-in for the relay |
 | `npm run backup -- <new folder>` | A checked copy of the whole state, keys included. `-- --check <folder>` proves that a copy is sound. |
 | `npm run export -- <new folder>` | The evidence of a session: conversations, acts, decisions, costs, traces, memory and the forms of events |
