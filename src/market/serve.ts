@@ -146,12 +146,24 @@ export class Case {
   get startOpen(): boolean { return this.know.leavesStartOpen(this.mail.lead); }
   about(as: About["as"], more: Partial<About> = {}): Partial<About> & { as: About["as"] } { return { lead: this.mail.lead, person: this.mail.person, product: this.product, mail: this.mail.eventId, as, ...more }; }
 
+  /**
+   * The last that the CRM was told about this customer is this stage, in the work on this same message. Telling it again would do the same twice, also with
+   * another reason. A stage that has changed since, and another message, are something new.
+   */
+  #told(stage: string, step: string): boolean {
+    const { store } = this.work;
+    if (store.actions.get(this.work.idOf(this.mail.lead, step))) return false;
+    const last = store.db.get<{ stage: string; mail: string | null; state: string }>(`SELECT payload_json ->> '$.arguments.stage' AS stage, payload_json ->> '$.about.mail' AS mail, state FROM action_ledger
+      WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_upsert_lead' ORDER BY rowid DESC LIMIT 1`, this.mail.lead);
+    return last?.state === "succeeded" && last.stage === stage && last.mail === this.mail.eventId;
+  }
+
   async stage(stage: string, reason: string, step = `stage ${stage}`): Promise<string> {
     const { lead, person } = this.mail;
     const before = outcomeOf(this.know, lead);
     if (before && FINAL.includes(before.stage) && before.stage !== stage) return `${lead} stays ${before.stage}`;
-    let confirmed = false;
-    try {
+    let confirmed = this.#told(stage, step);
+    if (!confirmed) try {
       confirmed = await this.work.act(step, "crm_upsert_lead", { lead_id: lead, stage, reason: clean(reason, 1_500) }, this.about("record")) !== undefined;
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
