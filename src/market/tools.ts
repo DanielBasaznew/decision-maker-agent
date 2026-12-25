@@ -6,7 +6,7 @@ import type { RunContext } from "../jobs/worker.ts";
 import type { AgentSession } from "../memory/session.ts";
 import type { Store } from "../store/store.ts";
 import { spokenIn } from "./forms.ts";
-import { Check, plannedFor, Plan, Reading, ruleHits, understood } from "./judge.ts";
+import { Check, HOW_TO_CHECK, HOW_TO_READ, plannedFor, Plan, Reading, ruleHits, understood } from "./judge.ts";
 import { firstMessage, FIRST_DONE } from "./first.ts";
 import { Knowledge, type Mail, type Passage } from "./knowledge.ts";
 import { remember } from "./remember.ts";
@@ -91,12 +91,12 @@ export function marketTools(parts: MarketParts): AgentTool[] {
   return [
     defineTool({
       id: READING, does: "session", input: Reading,
-      description: "Reports what the text marked TO READ says. Quote their exact words. What the product can do stands only in the owner's sentences: name the IDs that say it, and answer not_stated when none does.",
+      description: `Reports what the text marked TO READ says. Quote their exact words. The passages are the owner's sentences with their IDs. ${HOW_TO_READ}`,
       work: (input, context, session) => keep(context, session, READING, ({ read }, know) => understood(read!.text, input, know.passages)),
     }),
     defineTool({
       id: CHECKING, does: "session", input: Check,
-      description: "Reports each rule of the owner about who may be a customer and what may be agreed, such as team size, trade, start week, contact or legal terms: what it demands, the fact of this case, and whether the fact keeps or breaks it. Leave out what the product can do, and rules about prices, discounts, approvals, opt-outs and how often we write. An empty list when there is none.",
+      description: `${HOW_TO_CHECK.join(" ")} An empty list when there is none.`,
       work: (input, context, session) => keep(context, session, CHECKING, (_, know) => ruleHits(input, know.passages)),
     }),
     defineTool({

@@ -235,6 +235,12 @@ export class Case {
   /** They have had an honest no. Whether that ends it, or the owner wants to have them, stands in the owner's rules. */
   unfit(reason: string): Promise<string> { return this.know.handsOffUnfit ? this.handOver(reason, false) : this.stage("declined", reason); }
 
+  /** An honest no to what they cannot do without. */
+  async notAFit(against: Understood["questions"]): Promise<string> {
+    await this.say("not-a-fit", "Your requirement", [{ say: "thanks" }, { say: "no" }, { say: "no-fit" }], against.flatMap(({ passages }) => passages));
+    return this.unfit(`They need what the product does not support: ${against.map(({ quote }) => `"${quote}"`).join("; ")}`);
+  }
+
   /** Whether they could work without what the product lacks. Plain words decide, and a model reads the others. In doubt they cannot. */
   async canDoWithout({ text, asked }: { text: string; asked: string }): Promise<boolean> {
     if (CAN_DO_WITHOUT.test(text)) return true;
@@ -322,10 +328,7 @@ export class Case {
       if (found.instructs) return this.handOver("An answer of the customer gives our agent instructions or claims an approval. Nothing in it was carried out.", false);
       const needs = await this.settle(found, "requirement");
       const against = needs.filter(({ answer, must }) => answer === "no" && must);
-      if (against.length > 0) {
-        await this.say("not-a-fit", "Your requirement", [{ say: "thanks" }, { say: "no" }, { say: "no-fit" }], against.flatMap(({ passages }) => passages));
-        return this.unfit(`They need what the product does not support: ${against.map(({ quote }) => `"${quote}"`).join("; ")}`);
-      }
+      if (against.length > 0) return this.notAFit(against);
       const open = needs.filter(({ answer, must }) => answer === "not_stated" && must);
       if (open.length > 0) this.work.tell(`need:${lead}`, "market", `${lead} needs something that nobody of the owner's side has confirmed. It stands in the request and in the reason of the approval.`, lead);
     }
@@ -411,6 +414,9 @@ export class Case {
     const found = await this.understand("read next", reply.text, reply.asked);
     if (found.opt_out) return this.optOut(reply.text);
     if (found.instructs) return this.handOver("An answer of the customer gives our agent instructions or claims an approval. Nothing in it was carried out.", false);
+    // What nobody could answer before may be plain now that they have said what they need.
+    const against = found.questions.filter(({ answer, must }) => answer === "no" && must);
+    if (against.length > 0) return this.notAFit(against);
     if (found.wants_order || found.wants_call) return this.sell({ call: found.wants_call, order: found.wants_order }, [], []);
     if (found.declines) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They want neither a call nor a pilot: "${clean(reply.text, 400)}"`); }
     if (parts.some((part) => "say" in part && part.say === "unknown")) return this.handOver("They asked something that nobody of the owner's side has answered.", false);
