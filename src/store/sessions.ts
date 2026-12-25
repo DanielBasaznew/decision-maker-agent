@@ -67,6 +67,11 @@ export class Sessions {
     this.#db.run("INSERT INTO contract_answers (session, tool, key, sha256, answer_json, at) VALUES (?, ?, ?, ?, ?, ?)", session, tool, key, fingerprint(request), canonicalJson(answer), this.#now());
   }
 
+  /** Another first answer, because the work was done before it went out. false: a repeat has had the earlier one already, and that one stays. */
+  settle(session: string, tool: AnsweredTool, key: string, answer: Record<string, unknown>): boolean {
+    return this.#db.run("UPDATE contract_answers SET answer_json = ? WHERE session = ? AND tool = ? AND key = ? AND repeats = 0", canonicalJson(answer), session, tool, key).changes === 1;
+  }
+
   /**
    * Opens a session with an empty business: no event, memory, act or approval of an earlier one is left. What was there is first
    * copied to a file of its own. The kill switch, the owner's commands and the requests already sent to a model provider stay.

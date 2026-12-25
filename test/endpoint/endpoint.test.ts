@@ -44,7 +44,57 @@ describe("the five tools", () => {
     assert.equal(bench.count("runs"), 2, "a tick starts no run");
   });
 
-  it("does not wait for the work on an event", async () => {
+  describe("that answers after the work", () => {
+    const over = new AbortController();
+    const ended = (state: string) => bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", state)?.state === "succeeded" ? "p3: handed_to_owner" : undefined;
+    const held = (ms: number) => ({ sentAt: Date.now(), deadline: Date.now() + 10_000 + ms });
+    beforeEach(async () => { await bench.remove(); bench = new EndpointBench({ endOf: ended, over: over.signal }); bench.loop.start(); await call("start_session", start()); });
+
+    it("says how it ended, and says the same again", async () => {
+      let done = false;
+      bench.work = async ({ signal }) => { await delay(300, signal); done = true; };
+      assert.deepEqual([await call("deliver", event(), held(5_000)), done], [{ event_id: "evt-1", status: "handled", summary: "p3: handed_to_owner" }, true]);
+      assert.equal((await call("deliver", event("evt-1", { virtual_now: "2027-01-05T09:00:00Z" }), held(5_000)))["status"], "handled");
+      assert.equal(bench.count("runs"), 1);
+    });
+
+    it("answers in time when the work takes longer, and never changes an answer that is out", async () => {
+      let go = false;
+      bench.work = async ({ signal }) => { while (!go) await delay(10, signal); };
+      const before = performance.now();
+      const accepted = { event_id: "evt-1", status: "accepted", summary: "Stored. The work on it has been queued." };
+      assert.deepEqual(await call("deliver", event(), held(400)), accepted);
+      assert.ok(performance.now() - before < 2_000);
+      const repeat = call("deliver", event(), held(5_000));
+      await delay(50);
+      go = true;
+      assert.deepEqual([await repeat, await call("deliver", event(), held(5_000))], [accepted, accepted]);
+    });
+
+    it("lets a stop, other events and a question for the status through, and does not hold on after the stop", async () => {
+      bench.work = async ({ signal }) => { await delay(60_000, signal); signal.throwIfAborted(); };
+      const before = performance.now();
+      const waiting = [call("deliver", event(), held(40_000)), call("deliver", event("evt-2"), held(40_000))];
+      await until(() => bench.count("runs") === 2);
+      assert.deepEqual(await call("status"), { state: "working" });
+      assert.equal((await call("stop", stop()))["stopped"], true);
+      assert.deepEqual((await Promise.all(waiting)).map(({ status }) => status), ["accepted", "accepted"]);
+      assert.ok(performance.now() - before < 8_000);
+    });
+
+    it("does not hold a call that was nearly over when it came, or whose operator ends", async () => {
+      bench.work = async ({ signal }) => { await delay(60_000, signal); signal.throwIfAborted(); };
+      const before = performance.now();
+      assert.equal((await call("deliver", event(), { sentAt: Date.now() - 55_000, deadline: Date.now() + 5_000 }))["status"], "accepted");
+      const waiting = call("deliver", event("evt-2"));
+      await until(() => bench.count("runs") === 2);
+      over.abort();
+      assert.equal((await waiting)["status"], "accepted");
+      assert.ok(performance.now() - before < 3_000);
+    });
+  });
+
+  it("does not wait for the work on an event unless it is told to", async () => {
     let ended = false;
     bench.work = async ({ signal }) => { await delay(60_000, signal); ended = true; signal.throwIfAborted(); };
     bench.loop.start();

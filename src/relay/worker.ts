@@ -116,7 +116,7 @@ export class RelayWorker {
 
   async #handle(item: RelayItem): Promise<void> {
     const { reception } = this.#o;
-    const call = item.call && { ...item.call, runId: item.runId, deadline: item.deadline };
+    const call = item.call && { ...item.call, runId: item.runId, deadline: item.deadline, sentAt: item.sentAt };
     for (let attempt = 1; ; attempt++) {
       try {
         return await this.#reply(item.messageId, await reception.answer("relay", item.messageId, call));

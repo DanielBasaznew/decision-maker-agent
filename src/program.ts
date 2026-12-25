@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { AddressInfo } from "node:net";
 import type { Config, EndpointConfig } from "./config.ts";
 import { READERS } from "./market/knowledge.ts";
+import { endOfWork } from "./market/report.ts";
 import type { MarketParts } from "./market/work.ts";
 import { byName, type Channels } from "./delivery/channel.ts";
 import { FactoryChannel } from "./delivery/factory.ts";
@@ -112,7 +113,7 @@ export async function startEndpoint(config: Config, transport: EndpointConfig, l
   };
   const worldFile = (runId: string) => join(evidenceDir(config.stateDir, runId), "world-tools.json");
   const onWorld = (world: { runId: string; url: string; token: string }) => { recordWorld(world).catch((error: unknown) => log.warn("the tools of the world could not be recorded", { session: world.runId, error })); };
-  const endpoint = new Endpoint({ store, registry, loop, box, log, identity, readable: capture ? [] : Object.keys({ ...options.readers, ...(market ? READERS : {}) }), onWorld, worldProblem: problemOf, recordsOnly: capture, ...(capture ? { onCall: ({ runId, ...call }) => {
+  const endpoint = new Endpoint({ store, registry, loop, box, log, identity, readable: capture ? [] : Object.keys({ ...options.readers, ...(market ? READERS : {}) }), onWorld, worldProblem: problemOf, recordsOnly: capture, ...(market ? { answerAfterWork: { endOf: (eventId: string) => endOfWork(store, eventId), over: over.signal } } : {}), ...(capture ? { onCall: ({ runId, ...call }) => {
     try {
       const session = store.sessions.byRun(runId ?? "")?.run_id ?? store.sessions.current()?.run_id ?? "before-any";
       appendLine(join(evidenceDir(config.stateDir, session), CALLS), redact({ at: new Date().toISOString(), envelope_run: runId, ...call }, log.secrets));

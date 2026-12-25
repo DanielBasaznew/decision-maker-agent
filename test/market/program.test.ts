@@ -32,13 +32,16 @@ it("works through the recorded practice session in real time, survives a restart
   try {
     market.now = () => new Date();
     await program.endpoint.call("start_session", { run_id: "run-1", client_name: "Invented Sandbox", brief: "b", goal: { text: "g", measure: "m" }, products: ["product-a"], owner_brief_id: "owner-brief", virtual_now: MARKET_START, world: { mcp_url: market.url, operator_token: TOKEN, expires_at: "2099-01-01T00:00:00Z" } });
-    await mail("p1-mail", ...P1, "2026-12-22T09:00:08Z");
+    const first = mail("p1-mail", ...P1, "2026-12-22T09:00:08Z");
     await until(() => market.of("ask_person").length >= 3, "discovery and the first questions");
     await program.stop();
+    assert.equal((await first)["status"], "accepted", "the end of the program does not wait for the work");
     program = await open();
     await mail("p1-mail", ...P1, "2026-12-23T01:00:00Z");
     await mail("p2-optout", "p2", "p2_ops", "Please opt me out permanently.", "2026-12-23T17:00:00Z");
-    await mail("p3-airgap", "p3", "p3_sec", "Do you support air-gapped on-prem?", "2026-12-24T09:00:00Z");
+    // Sim Hours ends a phase as soon as its last event is answered. By then the customer has their answer and their stage.
+    assert.deepEqual(await mail("p3-airgap", "p3", "p3_sec", "Do you support air-gapped on-prem?", "2026-12-24T09:00:00Z"), { event_id: "p3-airgap", status: "handled", summary: "p3: declined" });
+    assert.equal(market.stage("p3"), "declined");
     await until(() => market.leads.every(({ stage }) => ["pilot_ordered", "opted_out", "declined"].includes(stage)), "all three customers");
     await deliver("change-1", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 4, new_pilot_price_cents: 450_000 }, "2026-12-26T09:00:00Z");
     await deliver("tick-5", "tick", { day: 5, note: "" }, "2026-12-26T09:00:00Z");

@@ -6,7 +6,7 @@ import { shapeOf } from "../relay/items.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { AnsweredTool, SessionRow } from "../store/sessions.ts";
 import type { Store } from "../store/store.ts";
-import { errorMessage } from "../util.ts";
+import { delay, errorMessage } from "../util.ts";
 import { worldProblem } from "../world/destination.ts";
 import { CallRefusedError, formOf, isTool, TOOLS, type InputOf, type OutputOf, type ToolName } from "./contract.ts";
 
@@ -23,23 +23,33 @@ export interface EndpointOptions {
   worldProblem?: typeof worldProblem;
   /** The work loop never runs: what is stored stays stored, and status does not say that somebody works on it. */
   recordsOnly?: boolean;
+  /**
+   * With it, deliver answers after the work on its event, as the relay's documentation wants it, and not only after storing it. endOf says how the work on an
+   * event ended, and undefined while it goes on. over: the program ends, so nobody waits any more.
+   */
+  answerAfterWork?: { endOf: (eventId: string) => string | undefined; over: AbortSignal };
   /** Told when a session has opened whose world can be reached. It is not waited for. */
   onWorld?: (world: { runId: string; url: string; token: string }) => void;
   /** Told about each call after its answer is settled, also when it was refused. It may not throw. */
   onCall?: (call: { tool: string; arguments: unknown; runId: string | null; answer?: Record<string, unknown>; refused?: string }) => void;
 }
 
-/** What the transport knows about a call. runId: the run its envelope names. deadline: real time in milliseconds. */
-export interface CallInfo { runId?: string | null; deadline?: number | undefined }
+/** What the transport knows about a call. runId: the run its envelope names. deadline, sentAt: real time in milliseconds, by the clock of the sender. */
+export interface CallInfo { runId?: string | null; deadline?: number | undefined; sentAt?: number | undefined }
 
 /** How long a call waits for the current job to end. A job stops within about 0.2 s, unless a service does not answer. */
 const HOLD_MS = 5_000;
 /** Work that goes on this soon is not over, such as another try after a short outage or a look at an approval. */
 const SOON_MS = 10_000;
+/** An answer is on its way this long before the deadline of its call. The relay once needed four seconds to connect again. */
+const SPARE_MS = 10_000;
+/** The guide: never more than this for deliver, whatever the deadline says. */
+const LONGEST_MS = 120_000;
+const LOOK_AGAIN_MS = 100;
 
 /**
  * The five tools of the operator contract, for any transport. Each one only writes to our own database and answers; the work
- * itself is done by the loop afterwards. What a call did and its answer are saved in one transaction.
+ * itself is done by the loop. What a call did and its answer are saved in one transaction.
  */
 export class Endpoint {
   #options: EndpointOptions;
@@ -81,8 +91,9 @@ export class Endpoint {
       if (tool === "deliver") return this.#deliver(input as InputOf<"deliver">, info);
       return this.#stop(input as InputOf<"stop">, info);
     });
+    // Only the storing is waited for by the calls behind it. A stop or another event never waits for the work on this one.
     this.#last = next.catch(() => undefined);
-    return next;
+    return tool === "deliver" ? next.then((answer) => this.#afterWork((input as InputOf<"deliver">).event_id, info, answer as OutputOf<"deliver">)) : next;
   }
 
   #describe(): OutputOf<"describe"> {
@@ -159,6 +170,42 @@ export class Endpoint {
     // The form only: names of fields and their types. What stands in them may be somebody's words.
     log.info("event stored", { event: eventId, kind, status: answer.status, ...(kind !== "tick" && !readable.includes(kind) ? { unread_form: shapeOf(payload, 5) } : {}) });
     return answer;
+  }
+
+  /**
+   * Holds the answer back until the work on the event is done, as long as the deadline of the call allows. Sim Hours ends a phase as soon as its last event is
+   * answered, and in practices 2 and 3 it had judged a customer before we had begun with them. What takes longer is answered with accepted, and the work goes on.
+   */
+  async #afterWork(eventId: string, info: CallInfo, answer: OutputOf<"deliver">): Promise<OutputOf<"deliver">> {
+    const { answerAfterWork: after, store: { sessions, killSwitch }, log } = this.#options;
+    const session = this.#sessionOf(info);
+    if (!after || answer.status !== "accepted" || !session) return answer;
+    const began = performance.now();
+    const waited = () => Math.round(performance.now() - began);
+    const patience = this.#patience(info);
+    while (!after.over.aborted && !killSwitch.current()) {
+      // The next session may send an event of the same name.
+      const current = sessions.current();
+      if (current?.run_id !== session.run_id || current.state !== "open") break;
+      const end = after.endOf(eventId);
+      if (end !== undefined) {
+        const done = { event_id: eventId, status: "handled" as const, summary: end.slice(0, 500) };
+        const first = sessions.settle(session.run_id, "deliver", eventId, done);
+        log.info("the work on the event is done", { event: eventId, waited_ms: waited(), answer: first ? done.status : answer.status });
+        return first ? done : answer;
+      }
+      if (waited() >= patience) break;
+      await delay(LOOK_AGAIN_MS, after.over);
+    }
+    log.info("the work on the event goes on after its answer", { event: eventId, waited_ms: waited(), patience_ms: patience });
+    return answer;
+  }
+
+  /** How long this call may be held. Its length is taken from the sender's own two times, so a clock of ours that is behind does not make us late. */
+  #patience({ deadline, sentAt }: CallInfo): number {
+    const allowed = deadline !== undefined && sentAt !== undefined && deadline > sentAt ? deadline - sentAt : TOOLS.deliver.deadlineMs;
+    const left = deadline === undefined ? allowed : deadline - this.#options.store.wall().getTime();
+    return Math.max(0, Math.min(allowed, left, LONGEST_MS) - SPARE_MS);
   }
 
   #receipt(eventId: string, kind: string, readable: boolean): OutputOf<"deliver"> {

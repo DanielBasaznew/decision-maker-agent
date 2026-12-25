@@ -11,7 +11,9 @@ export interface RelayItem {
   messageId: string;
   kind: string;
   runId: string | null;
+  /** Both by the clock of the relay, in milliseconds. */
   deadline: number | undefined;
+  sentAt: number | undefined;
   call: { tool: string; args: Record<string, unknown> } | null;
 }
 
@@ -21,13 +23,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** null: without a usable message_id it can be neither acknowledged nor answered. */
 export function parseItem(item: unknown): RelayItem | null {
   if (!isRecord(item) || typeof item["message_id"] !== "string" || !MESSAGE_ID.test(item["message_id"])) return null;
-  const { message_id: messageId, kind, run_id: runId, deadline_ms: deadline, tool, args = {} } = item;
+  const { message_id: messageId, kind, run_id: runId, deadline_ms: deadline, sent_at: sent, tool, args = {} } = item;
   // A check of our health needs no more than its kind.
   const name = typeof tool === "string" && tool !== "" ? tool : kind === "health" || kind === "probe" ? "describe" : undefined;
   const isCall = (kind === "call" || kind === "health" || kind === "probe") && name !== undefined && isRecord(args);
   return {
     messageId: messageId as string, kind: typeof kind === "string" ? kind : "", runId: typeof runId === "string" ? runId : null,
     deadline: typeof deadline === "number" && Number.isFinite(deadline) && deadline > 0 ? deadline : undefined,
+    sentAt: typeof sent === "string" && !Number.isNaN(Date.parse(sent)) ? Date.parse(sent) : undefined,
     call: isCall ? { tool: name, args } : null,
   };
 }

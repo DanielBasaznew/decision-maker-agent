@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Endpoint } from "../../src/endpoint/endpoint.ts";
+import { Endpoint, type EndpointOptions } from "../../src/endpoint/endpoint.ts";
 import { Reception } from "../../src/endpoint/reception.ts";
 import { WorkLoop } from "../../src/jobs/loop.ts";
 import type { Workflow } from "../../src/jobs/worker.ts";
@@ -31,14 +31,16 @@ export class EndpointBench {
   work: Workflow = async () => {};
   readable: string[] = ["mail.received"];
 
-  constructor() { this.open(); }
+  #after: EndpointOptions["answerAfterWork"];
+
+  constructor(after?: EndpointOptions["answerAfterWork"]) { this.#after = after; this.open(); }
 
   /** Again after close(): as after a restart. */
   open(): void {
     this.store = Store.forMarket(join(this.dir, "operator.db"));
     const worker = new Worker({ store: this.store, log: silent, workflows: { [MARKET_WORKFLOW]: (context) => this.work(context) }, stopCheckMs: 20 });
     this.loop = new WorkLoop({ runNext: (signal) => worker.runNext(signal), nextDue: () => this.store.queue.nextDue(), now: this.store.wall, log: silent });
-    this.endpoint = new Endpoint({ store: this.store, registry: () => loadRegistry("registries"), loop: this.loop, box: this.box, log: silent, identity: { name: "operator", version: "0.0.1" }, readable: this.readable });
+    this.endpoint = new Endpoint({ store: this.store, registry: () => loadRegistry("registries"), loop: this.loop, box: this.box, log: silent, identity: { name: "operator", version: "0.0.1" }, readable: this.readable, ...(this.#after ? { answerAfterWork: this.#after } : {}) });
     this.reception = new Reception({ store: this.store, endpoint: this.endpoint, box: this.box, log: silent });
   }
 

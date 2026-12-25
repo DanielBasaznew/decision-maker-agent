@@ -1,3 +1,4 @@
+import { MARKET_SOURCE } from "../jobs/market.ts";
 import type { Store } from "../store/store.ts";
 import type { MarketPayload } from "./wire.ts";
 import type { ApprovalFact } from "../policy/market.ts";
@@ -28,6 +29,15 @@ export function marketReport(store: Store) {
     acts: Object.fromEntries([...new Set(acts.map(name))].map((each) => [each, acts.filter((act) => name(act) === each).length])),
     unclear: acts.filter(({ state }) => state === "uncertain" || state === "needs_owner").map(({ action_id, scope, state, payload, last_error }) => ({ action: action_id, tool: payload.tool, about: scope, state, why: last_error })),
   };
+}
+
+/** How the work on an event of the simulation ended, in a few words. undefined: it goes on. A decision of the owner wakes whoever waited for it, so its work is over when theirs is. */
+export function endOfWork(store: Store, eventId: string): string | undefined {
+  const own = store.db.get<{ kind: string; state: string; result: string | null }>("SELECT e.kind, r.state, a.result_json AS result FROM inbound_events e JOIN runs r ON r.event = e.id LEFT JOIN agent_runs a ON a.run_id = r.run_id WHERE e.source = ? AND e.event_id = ?", MARKET_SOURCE, eventId);
+  if (own?.state !== "succeeded") return undefined;
+  if (own.kind === "approval.decided" && store.db.get("SELECT 1 FROM runs WHERE workflow IN ('market', 'market_mail') AND state IN ('queued', 'running', 'waiting')")) return undefined;
+  const { summary } = JSON.parse(own.result ?? "{}") as { summary?: unknown };
+  return typeof summary === "string" && summary ? summary : "The work on it is done.";
 }
 
 /** What was said in the market, both ways, in the order in which it was said. */
