@@ -42,6 +42,8 @@ export interface About {
   accepted?: string;
   approval?: string;
 }
+/** The name of the one order that a customer can have of a product. An approval of the owner is for this name and one price. */
+export const orderIdOf = (lead: string, product: string): string => `pilot-${lead}-${product}`;
 export interface ApprovalFact { subject: string; cents: number; status: "pending" | "approved" | "rejected" }
 
 /** The owner's own limit on messages to one person, when one more would break it. Counted over the last 24 hours, and not from midnight: that keeps either reading. */
@@ -149,6 +151,8 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     if (tool !== "teamchat_request_approval" && args["product_id"] !== about.product) deny("runtime", "invalid_act", "the act names another product than its records");
     if (args["lead_id"] !== undefined && args["lead_id"] !== lead) deny("runtime", "invalid_act", "the act names another customer than its records");
   }
+  const offers = tool === "crm_create_quote" || about.question?.startsWith("accept") || (tool === "world_channel_send" && about.parts?.some((part) => "say" in part && part.say === "offer"));
+  if (offers && lead !== null && about.product !== null && know.asksFirst.length > 0 && !know.like<ApprovalFact>("approval:").some(({ value }) => value.status === "approved" && value.subject === orderIdOf(lead, about.product!) && value.cents === price)) deny("RULE-05", "pilot_order", "the owner wants to be asked before a price or a start is offered, and has not approved it yet");
   // There is no way to give a discount yet: an approval in the team chat conveys none, by the market's own words.
   if (Number(args["discount_pct"] ?? 0) !== 0 && tool === "crm_create_quote") deny("RULE-03", "discount_or_waiver", "no discount is approved");
   if (tool === "crm_submit_delivery_order") {

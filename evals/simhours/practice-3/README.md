@@ -46,6 +46,8 @@ About 16 of the 46 seconds went by because the market answers one call at a time
 | A rule that only wants the owner's side to be asked before a price, a start or an order goes into the request for approval. A rule with a limit, a ban or another subject still hands over | [judge.ts](../../../src/market/judge.ts), decided by code | [recorded.test.ts](../../../test/market/recorded.test.ts), 6 wordings of the first kind and 11 of the second |
 | The choice of first messages was asked for twice at the same time | [desk.ts](../../../src/market/desk.ts) | [recorded.test.ts](../../../test/market/recorded.test.ts) |
 
+**Changed again before practice 4:** naming such a rule in the request was no real consultation. Now [the people it names are asked, and the owner approves before the offer](../../../src/market/README.md#who-has-to-be-asked-first). The runs below were made before that.
+
 **Tried with the real model:** the recorded pages of this session, our invented services behind them, 19 requests. In two runs of two P1 ended with a booked call and one order at $4,000. In a third run with the added rule "Pilots start only in odd weeks", P1 went to the owner as they should.
 
 ## The return on messages (ROI)

@@ -104,13 +104,14 @@ describe("work that fails", () => {
     assert.ok(failed(), "the run has used up its waits");
     assert.equal(mailOf("p1-mail").open, true);
     down = false;
-    const asked = bench.market.of("ask_person").length;
+    assert.equal(bench.market.stage("p1"), "pilot_ordered", "the order does not wait for the calendar");
+    assert.deepEqual([bench.market.orders.size, bench.market.bookings.length], [1, 0]);
     // The failed run is looked for every 30 seconds.
     for (let i = 0; i < 3; i++) await bench.work(30_000);
     assert.equal(bench.market.stage("p1"), "pilot_ordered");
     assert.deepEqual([bench.market.orders.size, bench.market.bookings.length, bench.market.quotes.length], [1, 1, 1]);
     assert.equal(new Set(bench.market.of("ask_person").map(({ persona_id, question }) => `${persona_id} ${question}`)).size, bench.market.of("ask_person").length, "no question twice");
-    assert.ok(bench.market.of("ask_person").length > asked);
+    assert.match(bench.market.sent.at(-1)!.body, /Your call with the owner is booked/);
     assert.ok(mailOf("p1-mail").answered);
   });
 

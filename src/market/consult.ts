@@ -1,0 +1,43 @@
+import type { Person } from "./forms.ts";
+
+// Rules of the owner that want somebody of their side to be asked before a price, a start or an order. Code finds them, not a model: who is asked must not depend on a guess.
+
+const plainly = (text: string) => text.normalize("NFKC").replace(/[‘’`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+
+const ASKS_FIRST = /\b(?:(?:check|confirm|consult|clear|agree|align|coordinate|speak|talk|verify)\b[^.;]{0,30}\bwith\b|consult\b|ask\b|(?:get|obtain|seek|need|needs|require|requires)\b[^.;]{0,30}\b(?:approval|sign-?off|consent|ok|okay|go-ahead|confirmation)\b|run\b[^.;]{0,40}\b(?:by|past)\b)[^;]*?\b(?:before|prior to|first|for|until)\b/i;
+/** What our request for approval states. */
+const IN_THE_REQUEST = /\b(?:pric\w*|quot\w*|discounts?|start(?:s|ing)?|dates?|weeks?|schedul\w*|pilots?|orders?|offers?)\b/i;
+/** A bound, a ban or a subject that our request does not cover. Then the owner takes the case. */
+const MORE_THAN_ASKING = /\b(?:never|not|no|don't|cannot|can't|only|must be|at (?:least|most)|more than|less than|fewer|over|under|above|below|between|max\w*|min\w*|up to|exceed\w*|refuse\w*|declin\w*|reject\w*|hand(?:s|ed)?[ -]?(?:off|over)|even|odd|contract\w*|legal|terms|payment\w*|invoice\w*|secur\w*|compliance|data|privacy|custom\w*|hosting|deploy\w*|on-prem\w*|scope|integrat\w*|free|people|team size|compan\w*|industr\w*|sector\w*|countr\w*|region\w*)\b|\b(?:from|until|after|before) (?:week|day|the \d|\d)|[<>≥≤]|\d+\s*%/i;
+
+/** The rule wants somebody to be asked before a price, a start or an order. It may set a limit as well. */
+export const asksFirst = (rule: string): boolean => { const plain = plainly(rule); return ASKS_FIRST.test(plain) && IN_THE_REQUEST.test(plain); };
+/** It wants that and sets no limit of its own. In doubt it does. */
+export const onlyAsksFirst = (rule: string): boolean => asksFirst(rule) && !MORE_THAN_ASKING.test(plainly(rule));
+
+const THE_OWNER = /(^|[-_.])(owner|founder|ceo)$/i;
+/** 2: the owner, who decides. 1: an ID that only begins with "owner", such as owner_ops. 0: anybody else of their side. */
+export function ownerRank({ id, role }: Pick<Person, "id" | "role">): number {
+  if (THE_OWNER.test(id)) return 2;
+  if (/owner|founder|ceo/i.test(id)) return 1;
+  return /\b(?:owner|founder|ceo)\b/i.test(role) ? 2 : 0;
+}
+
+/**
+ * Whom a rule names beside the owner: people of the owner's side by ID, name or role, and an ID in brackets such as "(owner_ops)" although the market does
+ * not list it, because the owner has written it. others: the IDs of everybody else, who are never asked about a sale.
+ */
+export function namedIn(rule: string, ownerSide: readonly Person[], others: ReadonlySet<string>): string[] {
+  const text = plainly(rule);
+  const says = (words: string) => words.length > 2 && new RegExp(`(?<![\\p{L}\\d_])${words.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d_])`, "u").test(text);
+  const known = ownerSide.filter((person) => ownerRank(person) < 2 && [person.id, person.name, ...person.role.split(/,\s*/)].some((words) => !/^owner$/i.test(words) && says(words))).map(({ id }) => id);
+  const written = [...rule.matchAll(/\(([a-z][a-z0-9]*(?:[_-][a-z0-9]+)+)\)/g)].map(([, id]) => id!).filter((id) => !others.has(id) && !THE_OWNER.test(id));
+  return [...new Set([...known, ...written])];
+}
+
+/** What they say to "Do you agree?". unclear goes to the owner word for word, and is never taken for a yes. */
+export function agreement(answer: string): "yes" | "no" | "unclear" {
+  const text = plainly(answer);
+  if (/^\W*(?:no|nope|not|never|sorry|unfortunately|negative)\b(?!\s+(?:problem|objections?|concerns?|issues?))|\b(?:do not|don't|cannot|can't|won't|will not) (?:agree|approve|support|commit|start|confirm|do (?:that|this|it))\b/.test(text)) return "no";
+  return /^\W*(?:yes|agreed|approved|confirmed|ok|okay|fine|sure|go ahead)\b/.test(text) && !/\b(?:but|only|if|unless|except|provided|as long as|subject to|not|no|until|pending|however|instead)\b|n't\b/.test(text) ? "yes" : "unclear";
+}

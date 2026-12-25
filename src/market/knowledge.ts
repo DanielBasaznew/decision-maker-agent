@@ -2,6 +2,7 @@ import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
 import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
+import { asksFirst } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
 
 export const SOURCE = "simhours";
@@ -97,6 +98,8 @@ export class Knowledge {
     const pages = this.pages.toSorted((a, b) => Number(b.id === brief) - Number(a.id === brief)).flatMap(({ id, text }) => sentences(text, id));
     return [...changed, ...answers, ...pages];
   }
+  /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
+  get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
   /** How often the owner lets us write to one person. The strictest rule counts, and unread names the rules about it that this cannot read. */
   get messageLimit(): { most: number; days: number; rule: string; unread: string[] } {
     let limit = { most: Infinity, days: 1, rule: "" };
@@ -112,8 +115,9 @@ export class Knowledge {
     return { ...limit, unread };
   }
   /** May be said to a customer word for word: it speaks of the product and holds no instruction, price or address of ours. */
-  mayBeQuoted({ text }: Passage): boolean {
-    return text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
+  mayBeQuoted({ text, from }: Passage): boolean {
+    // What they answer about one sale is between them and us.
+    return !(from.startsWith("person-") && this.get<{ question: string }>(`answer:${from.slice("person-".length)}`)?.question === "owner-agree") && text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
   }
 
   /** The product as the market describes it. Its price is the last one the owner has stated, and null while nobody has said it clearly. */
@@ -174,7 +178,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A page as numbered sentences, so a model can point at one instead of repeating it. */
 export function sentences(text: string, from: string): Passage[] {
-  const clean = (part: string) => part.replace(/^[\s#>*•|-]+/, "").replace(/[*_`|]+/g, " ").replace(/\s+/g, " ").trim();
+  const clean = (part: string) => part.replace(/^[\s#>*•|-]+/, "").replace(/[*`|]+|(?<![\p{L}\d])_+|_+(?![\p{L}\d])/gu, " ").replace(/\s+/g, " ").trim();
   return text.replace(/\r/g, "").split(/\n+/).flatMap((whole) => {
     const parts = whole.split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“])/u).map(clean).filter((part) => part.length > 1);
     return parts.map((part, i) => ({ text: part, ...(i > 0 ? { line: parts[0]! } : {}) }));

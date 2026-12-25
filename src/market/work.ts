@@ -136,7 +136,7 @@ export class Work {
     const open = this.store.db.all<{ event_id: string }>("SELECT e.event_id FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.state = 'waiting' AND r.run_id <> ? AND r.workflow IN ('market', 'market_mail')", this.runId).map(({ event_id }) => event_id);
     // Only what they wrote before. A later message that waits for this one is no reason to drop this one.
     const mails = this.know.mails;
-    return mails.slice(0, mails.findIndex((mail) => mail.eventId === eventId)).some((mail) => mail.lead === lead && open.includes(mail.eventId)) && this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_create_quote'", lead) !== undefined;
+    return mails.slice(0, mails.findIndex((mail) => mail.eventId === eventId)).some((mail) => mail.lead === lead && open.includes(mail.eventId)) && this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' IN ('crm_create_quote', 'teamchat_request_approval')", lead) !== undefined;
   }
 
   /** The ledger's ID of a step of this run. */

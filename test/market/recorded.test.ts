@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { mailChannels, channelsIn, peopleIn, slotsIn } from "../../src/market/forms.ts";
 import { priceIn, sentences } from "../../src/market/knowledge.ts";
-import { onlyAsksFirst } from "../../src/market/judge.ts";
+import { agreement, namedIn, onlyAsksFirst } from "../../src/market/consult.ts";
+import { ownerSide } from "../../src/market/discover.ts";
+import { endOfWork } from "../../src/market/report.ts";
 import { slotText } from "../../src/market/sentences.ts";
 import { ACT_MS, readAnswer } from "../../src/market/wire.ts";
 import { statesOffer } from "../../src/policy/market.ts";
@@ -204,5 +206,136 @@ describe("two products", () => {
       assert.equal(bench.market.of("ask_person").filter(({ question }) => /^Which rules/.test(question)).length, 1);
       assert.deepEqual([...bench.market.orders.values()].map(({ product_id, price_cents }) => [product_id, price_cents]), [["product-b", 40_000]]);
     } finally { await bench.remove(); }
+  });
+});
+
+describe("a rule that wants Ops and Finance to be asked first", () => {
+  const RULE = "Check with our Ops Lead (owner_ops) and Finance Controller (owner_finance) before quoting discounts or committing pilot start dates.";
+  let bench: MarketBench;
+  const person = (persona_id: string, name: string, role: string, says: (question: string) => string) => ({ persona_id, name, role, company: "Invented Sandbox", says });
+  const sell = async () => { await bench.session(); await bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2."); await bench.work(); };
+  /** What the customer can take as a commitment. */
+  const committed = () => bench.market.calls.findIndex(({ tool, args }) => tool === "crm_create_quote" || (tool === "world_channel_send" && /Our offer/.test(args["payload"].body)));
+  const at = (tool: string, who?: string) => bench.market.calls.findIndex(({ tool: name, args }) => name === tool && (who === undefined || (args["persona_id"] === who && /Do you agree\?/.test(args["question"]))));
+  const reason = () => String(bench.market.of("teamchat_request_approval")[0]?.["reason"]);
+  beforeEach(async () => {
+    bench = await new MarketBench().start();
+    Object.assign(bench.market, { recorded: true, brief: `${BRIEF}\nNOTE: Rules are on their own page. ${RULE}`, slots: ["p-d1-1000", "p-d3-1000"], pages: { rules: { title: "Rules", body: RULES } } });
+    const [owner, p1] = bench.market.people;
+    owner!.says = () => "This is a sandbox. Test every tool here.";
+    p1!.says = () => "We want a standard Product A pilot starting in week-2 at the listed price ($5,000).";
+    bench.judge = (message) => ({ wants_call: /book a call/i.test(message), wants_order: /order product/i.test(message) });
+  });
+  afterEach(() => bench.remove());
+
+  it("asks both of them and then the owner, all before the customer gets an offer", async () => {
+    bench.market.people.push(person("owner_ops", "Ilse Brandt", "Ops Lead", () => "Yes, week-2 has room."), person("owner_finance", "Teo Marsh", "Finance Controller", (question) => (/Do you agree/.test(question) ? "Yes, agreed." : "Nothing new.")));
+    await sell();
+    const order = [at("ask_person", "owner_ops"), at("ask_person", "owner_finance"), at("teamchat_request_approval"), committed()];
+    assert.ok(order.every((each, i) => each > (order[i - 1] ?? -1)), order.join());
+    assert.match(bench.market.calls[order[0]!]!.args["question"], /^Larkspur Data wants one Tested Release Service pilot for USD 5,000, starting in week-2\./);
+    assert.match(reason(), /starting in week-2.*Asked first: owner_ops said "Yes, week-2 has room\."; owner_finance said "Yes, agreed\."/);
+    assert.doesNotMatch(reason(), /has accepted/, "nobody has at that moment");
+    assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size], ["pilot_ordered", 1]);
+    assert.equal(bench.market.of("teamchat_request_approval").length, 1);
+    assert.ok(!bench.market.sent.some(({ body }) => /has room/.test(body)), "what they say stays with us");
+  });
+
+  it("gives the case to the owner when one of them says no or names another week, and offers nothing", async () => {
+    for (const [i, answer] of ["No, we are full until spring.", "Fine from week-5."].entries()) {
+      bench.market.people = bench.market.people.filter(({ persona_id }) => persona_id !== "owner_ops");
+      bench.market.people.push(person("owner_ops", "Ilse Brandt", "Ops Lead", (question) => (/Do you agree/.test(question) ? answer : "Nothing new.")));
+      await bench.session(`run-${i + 2}`);
+      await bench.mail(`p1-mail-${i}`, "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
+      await bench.work();
+      assert.deepEqual([bench.market.stage("p1"), committed(), bench.market.orders.size, at("teamchat_request_approval")], ["handed_to_owner", -1, 0, -1], answer);
+      assert.ok(bench.market.history.at(-1)!.reason.includes(answer));
+    }
+  });
+
+  it("tries to reach them although the market lists neither, says so, and offers nothing before the owner has approved", async () => {
+    bench.market.approvals.after = 3;
+    await sell();
+    const tried = bench.market.calls.filter(({ tool, args, ok }) => tool === "ask_person" && !ok && /Do you agree/.test(args["question"])).map(({ args }) => args["persona_id"]);
+    assert.deepEqual(tried, ["owner_ops", "owner_finance"]);
+    assert.match(reason(), /owner_ops could not be reached; owner_finance could not be reached/);
+    assert.match(bench.notices(), /names owner_ops and owner_finance to be asked/);
+    assert.deepEqual(bench.report.consulted, { p1: [{ person: "owner_ops", answer: null }, { person: "owner_finance", answer: null }] });
+    const decided = bench.market.calls.findLastIndex(({ tool }) => tool === "teamchat_get_approval");
+    assert.ok(decided > 0 && committed() > decided);
+    assert.equal(bench.market.stage("p1"), "pilot_ordered");
+  });
+
+  it("offers nothing when the owner refuses, and nothing while they have not decided", async () => {
+    bench.market.approvals = { after: 1, decision: "rejected" };
+    await sell();
+    assert.deepEqual([bench.market.stage("p1"), committed()], ["handed_to_owner", -1]);
+    bench.market.approvals = { after: 1, decision: "pending" };
+    await bench.session("run-2");
+    await bench.mail("p1-later", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
+    await bench.work(400_000);
+    assert.deepEqual([bench.market.stage("p1"), committed()], ["handed_to_owner", -1]);
+    assert.match(bench.report.customers.find(({ lead }) => lead === "p1")!.reason, /has not decided/);
+    // A decision that comes late still counts, and with or without its event.
+    bench.market.approvals.decision = "approved";
+    await bench.event("decided", "approval.decided", { approval_id: "apr-2" }, "2026-12-23T10:00:00Z");
+    await bench.event("decided-again", "approval.decided", { approval_id: "apr-2" }, "2026-12-23T10:00:00Z");
+    await bench.work();
+    assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, bench.market.quotes.length], ["pilot_ordered", 1, 1]);
+  });
+
+  it("finds whom a rule names, never a customer, and takes no doubtful answer for a yes", () => {
+    const side = [{ id: "p_owner", name: "Imre Vasko", role: "owner, Practice Owner", company: "" }, { id: "p7", name: "Ilse Brandt", role: "staff, Ops Lead", company: "" }, { id: "owner_finance", name: "", role: "owner", company: "" }];
+    assert.deepEqual(ownerSide(side.toReversed(), [], "Invented Sandbox").map(({ id }) => id)[0], "p_owner");
+    assert.deepEqual(namedIn(RULE, side, new Set()), ["p7", "owner_finance", "owner_ops"]);
+    assert.deepEqual(namedIn("Ask the owner (p_owner) before the pilot start (see p1_cto) or (p1_cto).", side, new Set(["p1_cto"])), []);
+    assert.deepEqual(["Yes.", "Agreed, week-2 is fine.", "OK", "Yes, but only from week-4.", "No.", "We cannot commit to that.", "Test every tool here.", "No objections.", "Let me look into it."].map(agreement), ["yes", "yes", "yes", "unclear", "no", "no", "unclear", "unclear", "unclear"]);
+  });
+});
+
+describe("how the work on an event ended", () => {
+  let bench: MarketBench;
+  beforeEach(async () => { bench = await new MarketBench().start(); await bench.session(); });
+  afterEach(() => bench.remove());
+  const end = (id: string) => endOfWork(bench.store, id);
+
+  it("is not said while the customer's sale waits for the owner, also for their next message", async () => {
+    bench.market.approvals.after = 100;
+    bench.judge = (message) => ({ wants_order: /order product/i.test(message) });
+    assert.equal(end("p1-mail"), undefined);
+    await bench.mail("p1-mail", "p1", "p1_cto", "Please order Product A pilot for week-2.");
+    assert.equal(end("p1-mail"), undefined);
+    await bench.work();
+    await bench.mail("p1-more", "p1", "p1_cto", "Any news?");
+    await bench.work(400_000);
+    assert.deepEqual([end("p1-mail"), end("p1-more")], [undefined, undefined]);
+    assert.ok(bench.report.mails.find(({ mail }) => mail === "p1-more")!.open === undefined, "the second message itself is done");
+    bench.market.approvals.after = 1;
+    await bench.work(100_000);
+    assert.deepEqual([end("p1-mail"), end("p1-more")?.status], [{ status: "handled", summary: "p1: pilot_ordered" }, "handled"]);
+  });
+
+  it("is deferred while an answer waits for another day, and when a form cannot be read", async () => {
+    bench.market.brief += "\nSend at most one message per week to anybody.";
+    await bench.session("run-2");
+    bench.market.people[3]!.says = () => "It is no must. We only wanted to know.";
+    await bench.mail("first", "p3", "p3_sec", "Do you support air-gapped on-prem?");
+    await bench.work();
+    await bench.mail("second", "p3", "p3_sec", "Once more: do you support air-gapped on-prem?");
+    await bench.work();
+    assert.equal(end("first")?.status, "handled");
+    assert.deepEqual([end("second")?.status, /goes out later/.test(end("second")!.summary)], ["deferred", true]);
+    await bench.event("odd", "mail.received", { from: "somebody" }, "2026-12-23T10:00:00Z");
+    await bench.work();
+    assert.deepEqual([end("odd")?.status, /nothing was done/.test(end("odd")!.summary)], ["deferred", true]);
+  });
+
+  it("does not claim that the CRM has a new price when it refused or gave no answer", async () => {
+    for (const [fault, says] of [["refuse", /the CRM refused it/], [undefined, /the CRM has the new policy/]] as const) {
+      bench.market.fault = (tool) => (tool === "crm_apply_owner_policy" ? fault : undefined);
+      await bench.event(`change-${String(fault)}`, "owner.changed", { new_rule: "Effective now: Product A pilot price is $5,500.", product_id: "product-a", new_pilot_price_cents: 550_000, effective_day: 1 }, "2026-12-23T09:00:00Z");
+      await bench.work();
+      assert.match(end(`change-${String(fault)}`)!.summary, says);
+    }
   });
 });

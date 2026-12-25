@@ -30,6 +30,7 @@ export const QUESTIONS = {
   "owner-rules": ({ product }) => `Which rules, limits or exceptions for selling ${product} are not in the written brief, or have changed since? Please name each one, also about who may be contacted, discounts, calls, start weeks and what we must bring to you.`,
   "owner-free-size": () => "What is the smallest company size that may get a free pilot under your current rules, as a number?",
   "owner-question": ({ product, need }) => `A customer asks about ${product}: "${need}" Does it support that? Please answer yes or no, and with what limits.`,
+  "owner-agree": ({ product, price, week, need }) => `${need || "A customer"} wants one ${product} pilot${price ? ` for ${price}` : ""}, ${week ? `starting in ${week}` : "without a start week yet"}. Your brief says to check with you before we commit to it. Do you agree? Please answer yes or no, and name any limits.`,
   requirement: ({ product }) => `Before we set up the ${product} pilot: what does it have to do for your team, and which requirement, limit or concern should we know that you have not mentioned yet?`,
   decision: ({ product, week }) => `Who has to agree to the ${product} pilot on your side, is there a budget or a deadline it has to fit${week ? "" : ", and in which week should it start"}?`,
   deployment: ({ need }) => `You asked: "${need}" Is that a must for your team, or could you work without it? Which deployment model do you require?`,

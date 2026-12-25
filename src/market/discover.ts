@@ -1,3 +1,4 @@
+import { ownerRank } from "./consult.ts";
 import { FormError, bookingsKnown, channelsIn, inboxIn, leadsIn, numberNamed, oneLead, pagesIn, pageText, peopleIn, slotsIn, spokenIn, type Lead, type Person } from "./forms.ts";
 import { centsIn, priceIn, sentences, type Price } from "./knowledge.ts";
 import { ask, type QuestionId, type Values } from "./sentences.ts";
@@ -105,9 +106,8 @@ export function ownerSide(people: readonly Person[], leads: readonly Lead[], cli
   const theirs = new Set(leads.flatMap((lead) => lead.people));
   const companies = leads.map(({ company }) => company.toLowerCase()).filter(Boolean);
   const own = people.filter(({ id, company, role }) => !theirs.has(id) && !companies.includes(company.toLowerCase()) && (company.toLowerCase() === client.toLowerCase() || /\bowner\b/i.test(role) || /(^|[-_.])owner($|[-_.])/i.test(id) || (company === "" && companies.length > 0 && theirs.size > 0)));
-  return own.sort((a, b) => Number(isOwner(b)) - Number(isOwner(a)));
+  return own.sort((a, b) => ownerRank(b) - ownerRank(a));
 }
-const isOwner = ({ id, role }: Person) => /owner|founder|ceo/i.test(`${id} ${role}`);
 
 /**
  * Asks the owner's people for the rules that the brief leaves out, and for the price, because "pages can be out of date: check with the people". What they

@@ -25,6 +25,7 @@ flowchart TB
 | [discover.ts](discover.ts) | Reads the market and asks the owner's people for the rules that no page holds |
 | [forms.ts](forms.ts) | Reads answers whose form nobody has published. What it cannot read, it refuses |
 | [knowledge.ts](knowledge.ts) | What is known in this session: prices with their history, the owner's sentences, opt-outs |
+| [consult.ts](consult.ts) | Which rules want somebody to be asked first, whom they name, and what counts as their yes or no |
 | [judge.ts](judge.ts) | The three questions for a model, and the patterns that decide when no model answers |
 | [serve.ts](serve.ts) | One mail, up to an end that the market can show |
 | [sentences.ts](sentences.ts) | Every sentence and question that a customer can get |
@@ -35,10 +36,21 @@ flowchart TB
 
 1. Ask what they need, and who decides. Customers hold back what matters until somebody asks.
 2. Answer from the owner's words. If no sentence of the owner answers it, ask the owner's people. If they do not know either, say so and tell the owner.
-3. Hold the case against the owner's rules, also the ones that only their people told us. A limit that is broken ends the sale at the owner. A rule that only wants somebody asked first, before a price, a start or an order, goes into the request of step 5.
+3. Hold the case against the owner's rules, also the ones that only their people told us. A limit that is broken ends the sale at the owner. **If a rule wants somebody asked before a price, a start or an order, that happens here** ([below](#who-has-to-be-asked-first)).
 4. Book the call. State the offer at the owner's price now. Wait for a plain yes, unless they have already ordered in exactly these terms.
 5. Ask the market's owner for approval through their own queue, and wait for the decision.
 6. Order once, read the order back, compare it word for word, and only then say that it is placed.
+
+### Who has to be asked first
+
+Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_finance) before … committing pilot start dates."
+
+1. Code finds such a rule and the people it names, by ID, name or role. An ID in brackets is tried even if the market does not list that person. At most three people are asked about one sale.
+2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the case to the owner.
+3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer and names whoever could not be reached. The rules refuse an offer without it.
+4. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
+
+`npm run owner -- market` shows the answers under `consulted`.
 
 It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_owner` or `contacted`.
 
@@ -49,6 +61,7 @@ It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_o
 - **No free text goes out.** A message is built from fixed sentences and the owner's own words. The rules build it again before the send and compare.
 - **The price is the owner's price at that moment.** A lower price is offered at once. **A higher one does not end an offer that a customer has already**: the owner of the market decides what counts, unless their own words say that the change holds for open offers too.
 - **An order needs** the customer's agreement and an approval of exactly this order. A message that claims an approval blocks it.
+- **A late decision still counts.** After 150 seconds the case is marked as handed to the owner, and it goes on when they decide, up to the end of the session.
 - **Agreement** is a plain yes to exactly this price, or an answer in which they order this product at this price themselves. Another week, amount or product, a condition or an addition makes it none. People of the market give prepared sentences, so many will never say "yes".
 - **A message goes only to a person's own address**, or over our own channel.
 - **The owner's limit on messages** ("one a day") counts, and so do [our own limits](../../registries/owner.json) for messages nobody asked for. Thanks are then left out. A needed answer goes out on the next day, and the case does not wait for it.
@@ -68,7 +81,7 @@ A 503 counts as unknown and not as a refusal: Sim Hours documents outages in whi
 
 **A mail is closed only with proof:** the acts by which the customer heard from us, confirmed by the market, or the reason why nobody has answered. `npm run owner -- market` shows it under `mails`.
 
-If a part of the market cannot be read, only what depends on it stays undone: without a mail channel nothing is sent, without a calendar no call is booked. What is down is tried again every minute, in the same session. An answer that cannot be read is tried three times. If `teamchat_get_approval` cannot be read, no order is placed.
+If a part of the market cannot be read, only what depends on it stays undone: without a mail channel nothing is sent, without a calendar no call is booked. An order waits 45 seconds for the calendar and then goes on, and the call is booked when the calendar is back. What is down is tried again every minute, in the same session. An answer that cannot be read is tried three times. If `teamchat_get_approval` cannot be read, no order is placed.
 
 ## Requests to the model
 
