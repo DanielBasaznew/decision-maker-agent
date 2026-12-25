@@ -144,6 +144,8 @@ describe("the loop of model and tools", () => {
     assert.equal(bench.provider.requests.length, limit);
     assert.deepEqual(offered(body(limit - 1)), ["finish"]);
     assert.match(systemOf(body(limit - 1)), /This is your last turn/);
+    assert.match(systemOf(body(limit - 2)), /the last turn in which you can act/, "an agent that only reads and drafts hears in time that it has to act");
+    assert.doesNotMatch(systemOf(body(0)), /last turn/);
     assert.equal(bench.service.calls, 0, "a tool that was not offered in the last turn did not run");
     assert.match(bench.run(runId).last_error!, /outreach/);
     assert.equal(bench.store.queue.jobs(runId)[0]!.attempts, 1);

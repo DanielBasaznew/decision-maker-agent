@@ -73,12 +73,14 @@ class Switch extends RuleReader {
   readonly answers: { after: number; agent: string; team: string; text: string }[] = [];
   override readonly external = !rehearsal;
   team: () => string | undefined = () => undefined;
+  agent: () => string | undefined = () => undefined;
   #next = 0;
 
   override async send(request: WireRequest, signal?: AbortSignal): Promise<WireAnswer> {
     if (this.down()) return super.send(request);
     const has = (tool: string) => request.tools.some(({ name }) => name === tool);
-    const agent = has("send_reply") ? "conversation" : has("send_message") ? "outreach" : has("delegate_task") ? "lead" : has("submit_pilot_order") ? "pilot" : "research";
+    // The last turn offers only the closing report, so the tools do not always say whose request it is.
+    const agent = this.agent() ?? (has("send_reply") ? "conversation" : has("send_message") ? "outreach" : has("delegate_task") ? "lead" : has("submit_pilot_order") ? "pilot" : "research");
     const { messages } = request;
     const last = messages.findLastIndex(({ role }) => role === "assistant");
     const turn = messages.filter(({ role }) => role === "assistant").length + 1;
@@ -122,6 +124,7 @@ const model = new Switch(questions);
 const simulation = new Simulation(market, model);
 const { office, sent, received, people, owner } = simulation;
 model.team = () => office.store.db.get<{ prospect_id: string | null }>("SELECT prospect_id FROM runs WHERE state = 'running'")?.prospect_id ?? undefined;
+model.agent = () => office.store.db.get<{ agent_id: string }>("SELECT agent_id FROM agent_runs WHERE run_id IN (SELECT run_id FROM runs WHERE state = 'running')")?.agent_id;
 const order = (team: string) => office.store.db.get<{ order_id: string; state: string }>("SELECT action_id AS order_id, state FROM deliveries WHERE action_id IN (SELECT action_id FROM action_ledger WHERE kind = 'pilot_order' AND scope = ?)", team);
 const sells = market.prospects.filter(({ behaviour, truth }) => truth.fits !== null && behaviour.decision.kind === "accepts").map(({ id }) => id);
 let ended = 0;
