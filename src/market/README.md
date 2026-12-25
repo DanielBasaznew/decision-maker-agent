@@ -2,7 +2,7 @@
 
 Works in the market of a Sim Hours session: it reads the owner's words, answers customers, books calls and places pilot orders with the tools of that market. In use only with `DMA_OPERATOR_MARKET=on` ([runbook](../../RUNBOOK.md#start)).
 
-> **Seen in the real market** in practices [2](../../evals/simhours/practice-2/README.md) and [3](../../evals/simhours/practice-3/README.md): the events, all reading tools except those for orders and approvals, messages, questions, CRM stages and an opt-out. **Assumed: what a booking, a quote, a request for approval and an order answer.** No tool publishes it.
+> **Seen in the real market** in practices [2](../../evals/simhours/practice-2/README.md) to [4](../../evals/simhours/practice-4/README.md): the events, all reading tools except those for orders and approvals, messages, questions, CRM stages, an opt-out and a booked call. **Assumed: what a quote, a request for approval and an order answer.** No tool publishes it.
 
 ```mermaid
 flowchart TB
@@ -10,23 +10,53 @@ flowchart TB
   DB --> D{"Market read?"}
   D -->|not yet| DI["discover.ts<br/>pages, people, leads, channels, calendar,<br/>then questions to the owner's people"]
   DI --> K[("market_facts<br/>this session only")]
-  D -->|yes| S["serve.ts<br/>code decides each step"]
-  K --> S
-  S <-->|"what does this text mean?"| J["judge.ts<br/>one request to a model,<br/>answer checked against the text"]
-  S --> A["ActionRunner and ledger<br/>kind market"]
+  D -->|yes| F{"Needs judgement?"}
+  F -->|"no: plain opt-out, repeat,<br/>change of the owner"| S["serve.ts<br/>fixed order, no model"]
+  F -->|yes| ST["steps.ts<br/>what is open, by the ledger"]
+  ST -->|"task for the agent<br/>that has the tool"| EX["Shared executor<br/>LangChain createAgent in a LangGraph graph"]
+  K --> EX
+  M[("Shared memory<br/>of this customer")] <--> EX
+  EX <-->|"ModelGateway"| LLM["Gemini, free tier"]
+  EX -->|"one of 12 tools"| P1{"policy: is this open,<br/>and may this agent?"}
+  P1 -->|"owner has to decide"| W8["LangGraph interrupt<br/>market:approval"]
+  P1 -->|yes| A["ActionRunner and ledger<br/>kind market"]
+  S --> A
   A --> P{"policy/market.ts<br/>rules, asked before each send"}
   P -->|no| X["Refused, with the rule"]
   P -->|yes| W["wire.ts<br/>tool of the market"]
+  EX -->|"its part is done"| ST
+  EX -->|"failed, or nothing done twice"| S
+  ST -->|"nothing open"| C["Mail closed, with proof"]
 ```
+
+## Who does what
+
+| Agent | Its part, by the tools in its record |
+| --- | --- |
+| `conversation` | Says what a text means, holds the case against the owner's rules, answers, books the call, hands over a complaint |
+| `research` | Asks the customer what they need and who decides, and asks the owner's people |
+| `pilot` | Requests the owner's approval, makes the quote, asks for a yes, places and checks the order |
+| `lead` | Chooses who gets a first message, and why |
+| `outreach` | Sends that message, with a sentence of the owner if one fits |
+
+A buyer goes through about six runs, and a question through two or three. Which step is open follows from the ledger each time somebody looks, so nothing else has to be saved. **An agent chooses within its step**: what a text means, which rule is broken, which sentence of the owner fits, whom to write to. **It does not choose** a price, the text of a message, or a step that is not open.
+
+What an agent learns goes to the shared memory with the act that proves it ([remember.ts](remember.ts)), and the next agent finds it in its context. Both are deleted with the session.
+
+**Where the fixed order works alone, and says so in a notice:** a run of an agent failed, it left the same step open twice, no model answers, its limits are used up, or a mail took more than 16 parts. `npm run owner -- market` counts under `work` how many acts came from agents and how many from rules. `MarketBench.byRules()` and `MARKET_BY_RULES=1` test the fixed order alone.
 
 | File | Purpose |
 | --- | --- |
-| [desk.ts](desk.ts) | The work: discovery, events, first messages and reminders, a look at the inbox every minute |
+| [desk.ts](desk.ts) | The work: discovery, events, tasks for the agents, reminders, a look at the inbox every minute and at open approvals every 10 seconds |
+| [steps.ts](steps.ts) | What is open for a mail, worked out from the ledger, and which agent has the tool for it |
+| [tools.ts](tools.ts) | The 12 tools of the agents |
+| [assignment.ts](assignment.ts) | What an agent is shown of the market, and when its part is done |
+| [first.ts](first.ts), [remember.ts](remember.ts) | First messages, and what goes to the shared memory |
 | [discover.ts](discover.ts) | Reads the market and asks the owner's people for the rules that no page holds |
 | [forms.ts](forms.ts) | Reads answers whose form nobody has published. What it cannot read, it refuses |
 | [knowledge.ts](knowledge.ts) | What is known in this session: prices with their history, the owner's sentences, opt-outs |
 | [consult.ts](consult.ts) | Which rules want somebody to be asked first, whom they name, and what counts as their yes or no |
-| [judge.ts](judge.ts) | The three questions for a model, and the patterns that decide when no model answers |
+| [judge.ts](judge.ts) | The form of the three reports that need judgement, their check, and the patterns that decide when no model answers |
 | [serve.ts](serve.ts) | One mail, up to an end that the market can show |
 | [sentences.ts](sentences.ts) | Every sentence and question that a customer can get |
 | [wire.ts](wire.ts) | Which tool may be repeated, and which can be looked up |
@@ -47,8 +77,8 @@ Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_fina
 
 1. Code finds such a rule and the people it names, by ID, name or role. An ID in brackets is tried even if the market does not list that person. At most five people are asked about one sale.
 2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the pilot to the owner.
-3. **Whoever gives no answer cannot be skipped.** The owner decides in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)). Otherwise the pilot is handed to the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
-4. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer. The rules refuse an offer without it, or while somebody is still to be asked.
+3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer, and **names whoever could not be reached** with the plea to have them confirm.
+4. **Whoever gives no answer cannot be skipped.** An approval by the owner counts in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)), or if the operator's setting `DMA_MARKET_OWNER_MAY_STAND_IN=on` does. Otherwise the pilot stays with the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
 5. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
 
 `npm run owner -- market` shows the answers under `consulted`.
@@ -88,7 +118,7 @@ If a part of the market cannot be read, only what depends on it stays undone: wi
 
 An answer that was cut off is asked for once more in a shorter form, one with a missing or wrong field with the fault named, and a withheld one not again. Then patterns decide, and open questions go to the owner.
 
-Two or three for each customer who buys, one or none for the others. A run with twelve companies took [about 30](../../evals/market-desk/README.md). The [earlier estimate of about 950](../../evals/runs/README.md) belongs to four weeks of our own sales process with 30 teams, in which an agent takes several turns for each task. The market desk does not work like that.
+About eight for each customer who buys, two or three for a question, none for a plain opt-out. A 60-minute run with 34 customers took 125 in our test, and the fixed order alone 63. The busiest agent used 15 % of its tokens for a day. When the tokens of a simulated day are used up, its cases wait for the next one, and the owner is told.
 
 ## How long it takes
 

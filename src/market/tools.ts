@@ -58,22 +58,23 @@ export function marketTools(parts: MarketParts): AgentTool[] {
   const standing = (mail: Mail, agent: string) => new Stepwise(parts, null, mail, agent).go(mail);
 
   /** Does what the tool stands for, and says what follows. */
-  const does = async (context: RunContext, session: AgentSession, allowed: Allowed, extra: readonly Passage[] = []): Promise<string> => {
+  const does = async (context: RunContext, session: AgentSession, allowed: Allowed, ids: readonly string[] = []): Promise<string> => {
+    const { usable: extra, unusable } = passages(ids);
     const mail = mailFor(context);
     const work = new Stepwise(parts, context, mail, session.agent.id, { allowed, extra });
     const now = await work.go(mail);
-    const refused = work.refused.map(({ step, why }) => `${step.person ? `${step.person} could not be asked` : `${step.tool} was refused`}: ${why.slice(0, 160)}.`).join(" ");
+    // One of several ways has worked, such as one of the names of a chat, so the others are no news for the agent.
+    const refused = work.refused.filter(({ step }) => step.person || !work.done.some(({ tool }) => tool === step.tool)).map(({ step, why }) => `${step.person ? `${step.person} could not be asked` : `${step.tool} was refused`}: ${why.slice(0, 160)}.`).join(" ");
     remember(parts, context, session, mail, work.done);
     if (work.done.length + work.refused.length === 0) throw new ToolRefusal(`that is not open now. ${say(now)}`);
-    return `${refused ? `${refused} It is not tried again. ` : ""}${say(now)}`;
+    return `${unusable.length > 0 ? `Left out, because no sentence for customers has this ID: ${unusable.join(", ")}. ` : ""}${refused ? `${refused} It is not tried again. ` : ""}${say(now)}`;
   };
-  const passages = (ids: readonly string[]): Passage[] => {
+  /** Sentences of the owner that an agent wants to add. One that is not for customers, or does not exist, is left out, and the message goes out without it. */
+  const passages = (ids: readonly string[]): { usable: Passage[]; unusable: string[] } => {
     const know = new Knowledge(store);
-    return [...new Set(ids)].map((id) => {
-      const passage = know.passages.find((each) => each.id === id.replace(/^\[|\]$/g, ""));
-      if (!passage || !know.mayBeQuoted(passage)) throw new ToolRefusal(`the sentence ${id} ${passage ? "is not meant for customers" : "does not exist"}; leave it out or choose another`);
-      return passage;
-    });
+    const found = [...new Set(ids)].map((id) => ({ id, passage: know.passages.find((each) => each.id === id.replace(/^\[|\]$/g, "")) }));
+    const fits = (passage: Passage | undefined): passage is Passage => passage !== undefined && know.mayBeQuoted(passage);
+    return { usable: found.flatMap(({ passage }) => (fits(passage) ? [passage] : [])), unusable: found.filter(({ passage }) => !fits(passage)).map(({ id }) => id) };
   };
   /** Keeps what an agent says about a text or a case, under the name that the work on the mail looks for. */
   const keep = async <T>(context: RunContext, { agent: { id: agent } }: AgentSession, tool: string, judge: (step: Step, know: Knowledge) => T): Promise<string> => {
@@ -106,7 +107,7 @@ export function marketTools(parts: MarketParts): AgentTool[] {
     defineTool({
       id: "market_send_reply", does: "session", input: z.strictObject({ passages: z.array(z.string().max(160)).max(2).describe("IDs of sentences of the owner that help this customer and are not in the message yet. Usually none.") }),
       description: "Sends the customer the message that is open now. Code words it from what was reported and from the approved sentences.",
-      work: ({ passages: ids }, context, session) => does(context, session, ({ tool }) => tool === "market_send_reply", passages(ids)),
+      work: ({ passages: ids }, context, session) => does(context, session, ({ tool }) => tool === "market_send_reply", ids),
     }),
     step("market_book_call", "Books the first open time of the owner for a customer who wants a call."),
     step("market_request_approval", "Asks the owner of the market to approve the pilot at the current price, before an offer or an order needs it."),
@@ -147,7 +148,7 @@ export function marketTools(parts: MarketParts): AgentTool[] {
         const task = taskOf(context);
         if (task.work !== "first") throw new ToolRefusal("this task is about no first message");
         const work = new Work(parts, context, "market_send_outreach", task.lead, { agent, about: { source: "market", eventId: `${task.n === 0 ? "first" : `reminder-${task.n}`}:${task.lead}` } });
-        const [quote] = passage === null ? [] : passages([passage]);
+        const [quote] = passage === null ? [] : passages([passage]).usable;
         const note = await firstMessage(work, task.lead, task.n, quote);
         work.put(`${FIRST_DONE}${task.lead} ${task.n}`, note, "desk");
         return note;

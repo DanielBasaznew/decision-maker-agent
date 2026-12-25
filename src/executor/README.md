@@ -57,7 +57,7 @@ Green is LangChain, blue is LangGraph, yellow is ours.
 | [graph.ts](graph.ts) | All LangChain and LangGraph wiring, with the type casts it needs |
 | [saver.ts](saver.ts) | LangGraph's checkpoints in our database, written only under the job's lease |
 | [gate.ts](gate.ts) | What the executor asks before each tool. [The policy gate](../policy/README.md) answers |
-| [tools.ts](tools.ts) | The three kinds of tool, and the check against the catalog |
+| [tools.ts](tools.ts) | The four kinds of tool, and the check against the catalog |
 | [trace.ts](trace.ts) | Exports a run's trace, joined with the model ledger |
 
 ## A run
@@ -74,6 +74,9 @@ Green is LangChain, blue is LangGraph, yellow is ours.
 | `read` | Looks up. Only the question is saved; the answer is read again for every turn | May run again |
 | `record` | Changes our records in one transaction under the lease | May run again, so a repeat must change nothing |
 | `act` | Describes an outside act. `ActionRunner` carries it out | Never sent twice after a clear result. An unclear one is looked up, or waits for the owner |
+| `session` | Only in the market of a Sim Hours session: one open step, which may read, note and act. Each act goes through `ActionRunner` and is named by code | What is in the ledger is not done again, so the step goes on where it stopped |
+
+**A task in a market** ([src/market/](../market/README.md)) has an `Assignment` beside the agent's record. It offers only the tools that are of use now, looks at the records before each question to the model, and ends the run without `finish` when nothing is open for this agent.
 
 ## When a run stops
 

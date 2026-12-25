@@ -549,7 +549,9 @@ export class Case {
         if (!(error instanceof FormError) && !(error instanceof Refused)) throw error;
         return { problem: `The owner's decision cannot be read: ${error.message.slice(0, 200)}` };
       }
-      work.put(`approval:${id}`, { subject: orderId, cents, status, act: asked, accepted, ...(by ? { by } : {}), ...(this.unreached.length > 0 ? { without: this.unreached } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
+      // Whom the request names as not reached stays as it was when it was sent. Later nobody may be missing any more, for the very reason that it was approved.
+      const without = work.know.get<ApprovalFact>(`approval:${id}`)?.without ?? this.unreached;
+      work.put(`approval:${id}`, { subject: orderId, cents, status, act: asked, accepted, ...(by ? { by } : {}), ...(without.length > 0 ? { without } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
       if (status === "approved") return { id };
       if (status === "rejected") return { problem: "The owner refused the order." };
       work.undecided(accepted);

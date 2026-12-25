@@ -1,3 +1,4 @@
+import { readDataBlocks } from "../../src/context/untrusted.ts";
 import type { WireRequest } from "../../src/model/types.ts";
 import { SimMarket, type SimPerson } from "../../test/support/sim-market.ts";
 
@@ -52,7 +53,8 @@ export function rehearsed({ tools, system, messages }: WireRequest): { name: str
   const open = /^(?:Open now: .*|The owner has been asked for approval.*)$/m.exec(system)?.[0];
   const name = open === undefined ? tools[0]!.name : /market_\w+/.exec(open)![0];
   if (open !== undefined && ended(name) === undefined) throw new Error(`${name} is open and not offered`);
-  const text = messages.map((message) => ("content" in message ? message.content : "")).join("\n");
+  // The texts that an agent judges stand in its context, those of a single question in the message.
+  const text = open === undefined ? messages.map((message) => ("content" in message ? message.content : "")).join("\n") : readDataBlocks(system).get("market_talk") ?? "";
   const passages = [...system.matchAll(/^\[([^\]\s]+)\] (.*)$/gm)].map(([, id, said]) => ({ id: id!, said: said! }));
   const of = (pattern: RegExp) => passages.filter(({ said }) => pattern.test(said)).map(({ id }) => id).slice(0, 1);
   const answer = (value: unknown) => ({ name, argumentsText: JSON.stringify(value) });

@@ -41,6 +41,8 @@ export function asked(body: any): { tool: string; passages: { id: string; text: 
 export class MarketBench {
   /** true: the agents work, as in the program. false: the fixed order alone, as before ADR-15. */
   agents = process.env["MARKET_BY_RULES"] === undefined;
+  /** true: an agent calls one tool and nothing after it in the same turn, as the real model often does. false: everything that it may call at once. */
+  oneCall = process.env["MARKET_ONE_CALL"] !== undefined;
   /** The setting of the operator, as in the program. */
   ownerStandsIn = false;
   readonly state = new State();
@@ -75,11 +77,11 @@ export class MarketBench {
   }
   /** An agent that does exactly what is open, one tool at a time. */
   agent = (open: string, { tool, passages, message }: { tool: string; passages: { id: string; text: string }[]; message: string }): { name: string; args: unknown }[] => {
-    if (tool === "market_ask_person") return [...open.matchAll(/market_ask_person: ask (\S+) the question "([^"]+)"/g)].map(([, person, question]) => ({ name: tool, args: { person, question } }));
+    if (tool === "market_ask_person") return [...open.matchAll(/market_ask_person: ask (\S+) the question "([^"]+)"/g)].map(([, person, question]) => ({ name: tool, args: { person, question } })).slice(0, this.oneCall ? 1 : undefined);
     const args = tool === "market_report_reading" ? { ...NOTHING, ...this.judge(message, passages) }
       : tool === "market_check_rules" ? { rules: this.rules(message, passages).map((hit) => ({ demands: "what it says", verdict: "broken", ...hit })) }
       : tool === "market_plan_outreach" ? { customers: this.plan() } : tool === "market_send_outreach" ? { passage: passages[0]?.id ?? null } : tool === "market_send_reply" ? { passages: [] } : {};
-    const more = /Call in the same turn, after it: ([\w, ]+)\./.exec(open)?.[1]?.split(", ") ?? [];
+    const more = this.oneCall ? [] : /Call in the same turn, after it: ([\w, ]+)\./.exec(open)?.[1]?.split(", ") ?? [];
     return [{ name: tool, args }, ...more.map((name) => ({ name, args: {} }))];
   };
   #answer(body: any): Reply {

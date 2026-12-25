@@ -151,7 +151,8 @@ describe("the decision of the owner of the market", () => {
     assert.match(bench.market.history.at(-1)!.reason, /refused the order/);
   });
 
-  for (const standsIn of [false, true]) it(`${standsIn ? "counts" : "does not count"} for colleagues who cannot be reached, as the operator's setting says (${standsIn ? "on" : "off"})`, async () => {
+  for (const [standsIn, oneCall] of [[false, false], [true, false], [false, true], [true, true]] as const) it(`${standsIn ? "counts" : "does not count"} for colleagues who cannot be reached, as the operator's setting says (${standsIn ? "on" : "off"}${oneCall ? ", one call in each turn" : ""})`, async () => {
+    bench.oneCall = oneCall;
     bench.ownerStandsIn = standsIn;
     bench.close();
     bench.open();
@@ -203,9 +204,8 @@ describe("an agent that does something else than its work", () => {
   });
 
   it("adds only sentences of the owner that customers may read", async () => {
-    let tried = 0;
     const own = bench.agent;
-    bench.agent = (open, seen) => (seen.tool === "market_send_reply" ? [{ name: "market_send_reply", args: { passages: [tried++ === 0 ? "owner-brief:4" : "owner-brief:3"] } }] : own(open, seen));
+    bench.agent = (open, seen) => (seen.tool === "market_send_reply" ? [{ name: "market_send_reply", args: { passages: ["owner-brief:4", "owner-brief:3"] } }] : own(open, seen));
     bench.judge = (message) => ({ questions: /week/.test(message) ? [{ quote: "Which weeks are open?", answer: "not_stated", passages: [], must: false }] : [] });
     await bench.session();
     await p1("p1-mail", "Which weeks are open?");
