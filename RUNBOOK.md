@@ -21,7 +21,7 @@ A `stop` call from Sim Hours sets the kill switch too. That happens at the end o
 
 ## Start
 
-**Before the first start of a market run:** keep a copy of the state, and check that the key in `.env` is the one meant for this run (`DMA_MODEL_API_KEY`). Two keys of one Google project share one quota.
+**Before the first start of a market run:** keep a copy of the state, and check that the key in `.env` is the one meant for this run (`DMA_MODEL_API_KEY`). Two keys of one Google project share one quota. **One key is enough:** it serves both models. A key of a second Google account has no place here ([why](planning/MODEL_ACCESS.md#the-second-model)).
 
 ```bash
 npm run backup -- ../dma-backups/$(date +%F-%H%M)
@@ -30,10 +30,15 @@ npm run backup -- ../dma-backups/$(date +%F-%H%M)
 **Terminal 1**, also after a restart of the computer:
 
 ```bash
-DMA_OPERATOR_MODEL=on npm run operator 2>&1 | tee -ia data/runtime/operator.log
+DMA_OPERATOR_MODEL=on DMA_OPERATOR_MARKET=on npm run operator 2>&1 | tee -ia data/runtime/operator.log
 ```
 
-Without `DMA_OPERATOR_MODEL=on` (here or in `.env`) it stores events and no agent works. Nothing else has to be repaired after a crash: work goes on from its saved state, and acts with an unclear result are looked up first.
+| Switch, here or in `.env` | Without it |
+| --- | --- |
+| `DMA_OPERATOR_MODEL=on` | Events are stored and no agent works |
+| `DMA_OPERATOR_MARKET=on` | The agents sell our own two products with local services. Events of the market wait, and `health` reports it as a problem. |
+
+There is nothing else to start: the [market desk](src/market/README.md) begins to read the market as soon as a session opens. After a crash, start it again the same way. Work goes on from its saved state, and acts with an unclear result are cleared up first.
 
 **Terminal 2**, ten seconds later:
 
@@ -49,31 +54,36 @@ npm run owner -- resume "ready for the practice run"
 
 A session that was stopped does not go on after that. Only a new session of Sim Hours starts work.
 
-## First practice session: only record
+## A market run
 
-No reader and no adapter exists yet for the events and tools of the market. So the first session is only recorded: `DMA_OPERATOR_CAPTURE=on` answers Sim Hours and writes everything down. No agent, plan, message, order or model request is begun, whatever the kill switch says. The program refuses to start if `DMA_OPERATOR_MODEL=on` is set as well. The session uses one of 10 attempts and will score badly; the best run counts.
+1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
+2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-2`
+3. Terminal 1: start it with both switches, as above.
+4. Terminal 2: `npm run owner -- resume "practice 2"`. Otherwise Sim Hours is told that the operator is `stopped`.
+5. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem.
+6. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2), then start the run with that agent. **Read twice which run you start:** practice has 10 attempts, the final run 6.
+7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
+8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1.
 
-1. Terminal 2: `npm run backup -- ../dma-backups/before-practice-1`
-2. Terminal 1: `DMA_OPERATOR_CAPTURE=on npm run operator 2>&1 | tee -ia data/runtime/operator.log`
-3. Terminal 2: `npm run owner -- resume "practice 1, only recorded"`. Otherwise Sim Hours is told that the operator is `stopped`, and it may end the run early.
-4. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"only_records": { "ready": true, "tells_sim_hours": "idle" }`. `ready_to_work` is always `false` here.
-5. On the Sim Hours page, run the health check of `decision-maker-agent-relay` (not the harness of Week 2). A run needs a check that passed, and one fails while the operator does not run. Then start **The Market Week practice run** with that agent, not the final run.
-6. Watch `npm run owner -- events`: the kinds of events, their form, and `world_tools`. The tools are asked for up to ten times in about seven minutes, and again after a restart.
-7. At the end: [export](#after-a-market-run), then `Ctrl-C` in terminal 1.
+While it runs, you decide nothing: the owner of the market is a person of the simulation and is asked in its team chat. You can stop everything at any time with `npm run owner -- stop "why"`. **That ends the session for good.**
 
-| File in `data/runtime/evidence/<session>/` | Holds |
-| --- | --- |
-| `calls.jsonl` | Every call of Sim Hours with our answer: brief, goal, events, time steps, refused calls. Secrets are removed. |
-| `world-tools.json` | Every tool with its schemas, and the instructions, resources and prompts of the world. Listed only. |
+### Time and requests
 
-It cannot show what follows an act of ours, such as a decision on an approval. [Practice 1](evals/simhours/practice-1/README.md) was recorded like this and lasted 12 minutes.
+Sim Hours ends a run after 120 real minutes at most. In our [test of such a run](test/market/window.test.ts), with a mail every two minutes, two outages, a used-up quota and a restart, 60 customers were served in time with 125 requests. The two models allow 480 and 200 a day. The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`.
 
-**To learn what the tools answer**, start this in a third terminal before you start the session. It waits, then makes 11 calls that change nothing, and refuses every tool that does. The answers go to `world-reads.jsonl` in the same folder.
+### The sentences a customer can get
 
-```bash
-npm run world:read -- --wait policy_read '{"page_id":"owner-brief"}' policy_list policy_read '{"page_id":"written-rules"}' policy_read '{"page_id":"evidence-catalogue"}' \
-  crm_list_leads crm_get_lead '{"lead_id":"p1"}' world_channel_list world_channel_inbox calendar_list_slots '{"owner":"p_owner"}' calendar_list_bookings view
-```
+They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Read them once before a run: if one should be different, say so.
+
+### Only record
+
+`DMA_OPERATOR_CAPTURE=on` instead of the two switches answers Sim Hours and writes everything down, and begins no work. It is of use when the market has changed so much that nothing can be read. [Practice 1](evals/simhours/practice-1/README.md) was recorded like this. `health` then shows `only_records` and never `ready_to_work`.
+
+| File in `data/runtime/evidence/<session>/` | Holds | In which mode |
+| --- | --- | --- |
+| `world-tools.json` | Every tool with its schemas | all |
+| `world-reads.jsonl` | What the reading tools answered, word for word | market |
+| `calls.jsonl` | Every call of Sim Hours with our answer | only record |
 
 ## Watch
 
@@ -86,7 +96,8 @@ npm run world:read -- --wait policy_read '{"page_id":"owner-brief"}' policy_list
 | Open work and what it waits for | `npm run owner -- jobs` |
 | The newest steps of the agents | `npm run owner -- activity 30` |
 | Events of Sim Hours, and those that nobody can read | `npm run owner -- events` |
-| Customers, plan, questions for you | `npm run owner -- pipeline` |
+| **The market:** `parts` that can be read, prices, customers with their stage, approvals, orders | `npm run owner -- market` |
+| Our own customers, plan, questions for you (not the market's) | `npm run owner -- pipeline` |
 | Tokens, requests, quota and failures of the model | `npm run owner -- usage` |
 | What starts by itself, and when | `npm run owner -- schedule` |
 | What was done without asking you | `npm run owner -- notices` |
@@ -121,15 +132,16 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 | A run is `failed` under `status` | Repair the cause, then `npm run owner -- continue <run> "why"` |
 | A task ended without its message | `npm run owner -- again <prospect> "why"` |
 | An act is `unclear` | `npm run owner -- look-up <action>`. If the service cannot say, look there yourself, then `npm run owner -- settle <action> happened` or `did_not_happen`. |
-| The model answers 429 or 503 | Nothing. The operator waits and tries again. `usage` shows until when. |
+| The model answers 429 or 503 | Nothing. The second model answers in its place, or the run waits. `usage` shows each model with its requests today and until when it is closed. |
+| `notices` says `model_key` | The provider does not accept the key. Correct `DMA_MODEL_API_KEY` in `.env`, then stop the server with `Ctrl-C` and start it again. |
 | An event kind cannot be read | Nothing is lost. `events` shows its form, which is what a reader is written from. |
 | Something is wrong and you do not know what | `npm run owner -- stop "looking"` first, then read `status` and the log |
 
 ## After a market run
 
 ```bash
-npm run export -- ../dma-exports/practice-1          # conversations, acts, decisions, costs, traces, memory, event forms
-npm run backup -- ../dma-backups/after-practice-1    # the whole state, with its keys: keep it private
+npm run export -- ../dma-exports/practice-2          # conversations, acts, decisions, costs, traces, memory, event forms
+npm run backup -- ../dma-backups/after-practice-2    # the whole state, with its keys: keep it private
 ```
 
 Then `Ctrl-C` in terminal 1. An earlier session is in `data/runtime/sessions/`: give its file name as a second argument to `npm run export`. Read an export before you add it to Git.

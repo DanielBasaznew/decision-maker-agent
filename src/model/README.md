@@ -1,6 +1,6 @@
 # Model gateway
 
-The only way to call a model. It proposes and never acts. The failure and safety tests use a scripted provider. **Gemini 3.5 Flash-Lite has answered 23 of 25 requests through it**, most of them from our agents: see [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
+The only way to call a model. It proposes and never acts. The failure and safety tests use a scripted provider. What the real models did is in [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
 
 ```ts
 const gateway = new ModelGateway({ registry, store, transport: new OpenAiTransport(registry.models.provider.base_url, key), log });
@@ -20,7 +20,7 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 
 ## What it guarantees
 
-- **Nothing leaves this machine without approval.** `approved` in [models.json](../../registries/models.json) must name the owner. Daniel approved one model on the free tier (`DEC-09`). There is no fallback, so no failure can lead to another model.
+- **Nothing leaves this machine without approval.** `approved` in [models.json](../../registries/models.json) must name the owner. Daniel approved Gemini 3.5 Flash-Lite and, for the times when it cannot answer, Gemini 3.1 Flash-Lite, both on the free tier (`DEC-23`). No failure leads anywhere else.
 - **The limits come from the registry**: tokens for each agent, for all agents, and for the cycle, and US dollars. They are checked and reserved in one transaction before every attempt, so parallel calls cannot overshoot. A paid model cannot even be registered while the owner allows $0.
 - **Unknown usage is never invented.** A request that may have used tokens, but reported none, keeps its reservation. That includes a request cut short by a crash. Free and subscription models have no cost (`cost_usd` is empty). `list_price_usd` is an estimate of the paid price and is kept apart.
 - **A proposal is checked for form only.** The tool must have been offered and the arguments must match its schema. Everything else is in `rejectedCalls`, with a reason. Whether an action is allowed is for [the policy gate](../policy/README.md).
@@ -30,10 +30,13 @@ const answer = await gateway.complete({ agentId, runId, simulatedDay: "2026-12-2
 
 | Situation | What happens |
 | --- | --- |
-| HTTP 503, other 5xx, timeout, lost connection, unreadable or empty answer | Up to 4 attempts for a model, with growing pauses |
+| HTTP 503, other 5xx, timeout, unreadable or empty answer | 2 attempts, then the second model, which gets up to 4. Pauses grow. A 503 never counts as a used-up quota |
+| The provider cannot be reached at all | Up to 4 attempts. The second model is not asked, because it has the same address |
 | Five such failures in a row, counted over all agents | The model is paused for everybody: see below |
-| HTTP 429 | Waits as long as the provider asks, up to 90 seconds. A used-up daily quota closes the model until the provider's next day, also after a restart. |
-| Model still busy (503), paused, gone (404) or out of quota | The next model in `fallbacks`, except in a conversation that already has tool calls |
+| HTTP 429 | The answer is read for the limit it means, and the ledger keeps it, for example `limit: 500 requests a day`. **A limit of one minute:** a wait of up to 20 seconds, and for longer ones the second model. **A used-up day:** the model is closed until the provider's next day, also after a restart, and the owner is told |
+| HTTP 401, 403, or 400 with a wrong key | No other attempt and no other model. The owner is told (`model_key`) |
+| A conversation that already has tool calls | Stays on its model, because Gemini's signatures belong to it |
+| Both models are blocked | The run waits for the one that is free first |
 | Other HTTP 4xx, an owner limit, a request that is too large | `ModelFinalError`, which is a `PermanentError`: the worker fails the run at once |
 | Provider unavailable, answer in the wrong form, cancelled | `ModelRetryableError`: the worker's normal retry applies |
 | Answer in the wrong form | One correction, which counts as a normal call. None if the answer was cut off. |
@@ -48,7 +51,13 @@ An outage used to cost up to four requests for every task that met it. In the re
 | Paused | After 5 failures in a row nothing is sent for 1 minute. Runs that need the model wait without using up an attempt. The owner gets one notice for each outage (`model_paused`). |
 | Probing | After the pause exactly one request goes out. If it fails, the next pause is twice as long, up to 30 minutes. If it is answered, all waiting runs go on at once (`model_back`). A probe whose process died blocks the next one for 2 minutes. |
 
-A run that has waited 30 times fails and is redriven by the scheduler like any other failure of the outside. The times are real time, never simulated time. The numbers are ours, chosen for the free quota of 450 requests a day, and are constants in [breaker.ts](breaker.ts).
+A run that has waited 30 times fails and is redriven by the scheduler like any other failure of the outside. The times are real time, never simulated time. The numbers are ours, chosen for a free quota of 500 requests a day, and are constants in [breaker.ts](breaker.ts).
+
+## Switching cannot repeat anything
+
+A model call has no outside effect. What a model proposes is stored before a tool runs, and each act goes through the [ledger](../store/README.md) and the [policy gate](../policy/README.md), which do not know which model proposed it. The answer names the model that gave it, and `instead_of` in the trace says which one was meant and why it could not. `model_calls` holds every attempt with its model.
+
+**Requests are counted** for each model, by the real day of the provider, with every attempt and retry. Calls that the work can do without, such as the choice of first messages, stop at 80 % of a day's requests.
 
 ## How the executor uses it
 
@@ -57,6 +66,7 @@ A run that has waited 30 times fails and is redriven by the scheduler like any o
 ## Limits of this version
 
 - **Gemini counts its hidden thinking against `max_output_tokens`.** With 800, two answers of the outreach agent were cut off before any content. An agent's record can therefore set its own `reasoning_effort`. Google documents `minimal`, `low`, `medium` and `high` for this model, and thinking cannot be switched off. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
+- **Gemini 3.1 Flash-Lite sometimes does not answer at all** for 30 seconds and more. Google shuts it down on 2027-05-07.
 - Whether the provider's project is free is configured, not detected.
 - Not streamed, text only, one provider at a time.
 - Input is estimated at one token for three bytes until the provider reports the real count.

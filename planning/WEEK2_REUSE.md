@@ -75,6 +75,7 @@ The policy gate, the approvals and the owner desk are new.
 | `src/store/messages.ts` | [inbox.ts](../src/store/inbox.ts), [reception.ts](../src/endpoint/reception.ts) | The first answer to a message is kept and sent again | No processing state, because every call is idempotent. Used by both transports. |
 | `src/http/auth.ts`, `server.ts`, `replay.ts`, `src/mcp/server.ts` | [signature.ts](../src/endpoint/signature.ts), [front-door.ts](../src/endpoint/front-door.ts) | Signature over the exact bytes, before parsing | The five operator tools, one tolerance, no batches |
 | `src/secrets.ts` | [secrets.ts](../src/secrets.ts) | AES-256-GCM | Own key label. The key is made on this machine. |
+| `src/world/client.ts` | [client.ts](../src/world/client.ts), [market/wire.ts](../src/market/wire.ts) | Connecting to the world's tools, and reading the envelope of an answer | Written anew after its pattern. What a refusal, an outage and a lost answer mean is decided for each tool |
 | `src/world/destination.ts` | [destination.ts](../src/world/destination.ts) | Where a token may be sent | One fixed host, and the expiry is part of the check |
 | `test/fake-relay.ts` | [fake-relay.ts](../test/support/fake-relay.ts) | The simulated relay with outages and half-open connections | Deadlines of the operator contract |
 
@@ -89,6 +90,5 @@ The policy gate, the approvals and the owner desk are new.
 | Week 2 component | Step | What must change first |
 | --- | --- | --- |
 | Tracing, `src/observability.ts` | 10 | Its audit is built from Week 2 orders. Use the pattern, not the code. |
-| `src/world/client.ts`, the client for the world's tools | First practice session | Which tools the market has (`BLK-01`) |
 
 **Not reused:** the coding-agent runners, product repositories, deployment and examiner code, `@earendil-works/pi-coding-agent`, and any Week 2 credential or GitHub App.

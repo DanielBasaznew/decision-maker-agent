@@ -141,3 +141,28 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 | One circuit breaker for each model, stored in the database and shared by all agents ([src/model/README.md](../src/model/README.md#the-circuit-breaker)) | A breaker in each process would send as many probes as there are workers, and forget them in a restart |
 | Words of an agent around an approved sentence are left out, and refused only when they could change its meaning | What remains is approved text. A refusal cost the real model a request each time, and once the whole answer. |
 | An overlooked opt-out blocks until it is recorded or the owner says that it was none | A wrong block costs a contact, and a missed opt-out costs the customer |
+
+## 7. The market desk (`ADR-14`, 2026-12-25)
+
+**Decision.** Work in a Sim Hours market is done by a [desk of its own](../src/market/README.md), in which code decides every step and a model only answers single questions about a text. It uses the same queue, action ledger, policy gate, gateway and agents as everything else, and a switch turns it on.
+
+**Why not the loop of the five agents, as for our own products**
+
+| Reason | Measured or read |
+| --- | --- |
+| Time | A mail comes every two real minutes. An agent took several requests for each task, and the free tier allows 12 a minute. |
+| Requests | About 30 a team in our own four-week process, against 2 or 3 a customer here. A real day allows 450. |
+| Other owner, other prices | The market has its own owner, products and approvals. In our own tables they could be mistaken for ours, so they stand in `market_facts` and end with the session. |
+| Certain order of steps | The grade compares end states. A yes before the approval and an approval before the order can be guaranteed by code. |
+
+**What stays with the agents.** Each act and each question to a model carries the name of the agent whose record lists the tool, and the gate refuses everybody else. The code names no agent.
+
+**Alternatives.** Our tools with an adapter for the market: refused, because an offer, an approval and an order of ours have fields and an owner that the market does not have. The agent loop with the market's 24 tools: refused for time and requests, and because free text would go to customers.
+
+**Cost.** A second way through a sale beside our own, with fixed wording, that does not get better by the owner's corrections. A wish that no step provides for goes to the market's owner.
+
+| Further decision | Reason |
+| --- | --- |
+| One kind `market` in the ledger for all its acts, with the tool in the content | The guarantees are the same for each, and a kind for every tool would need a migration for every change of the market |
+| Answers are read by meaning, with several names for a field, and refused if unclear | No tool publishes the form of its answer |
+| A 503 counts as unknown | Sim Hours documents outages in which the act happens |

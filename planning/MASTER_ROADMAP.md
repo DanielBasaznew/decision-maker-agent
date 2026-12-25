@@ -298,7 +298,8 @@ Found by the readiness audit. None of these is a defect of Steps 1 to 8, but eac
 | 18, closed | Run the comparison of one agent with several: [results](../evals/benchmarks/README.md). |
 | 18, closed | The owner allowed a larger budget, and `DEC-21` sets it ([evidence](../evals/runs/README.md#the-token-budgets-of-dec-21)). |
 | before 19, closed | Check the whole system before the first external practice: [evals/readiness/](../evals/readiness/README.md). |
-| 19 | Practice session 1 only records what the market sends and which tools it offers. Then write the readers and the tool adapters for exactly that ([RUNBOOK.md](../RUNBOOK.md)). |
+| 19, done | Practice session 1 only recorded what the market sends and which tools it offers. The readers and tool adapters for that are written: [src/market/](../src/market/README.md). |
+| 19, open | Practice session 2 with the market switch on ([RUNBOOK.md](../RUNBOOK.md#a-market-run)). It shows whether the assumed forms of the tools' answers are right. The final run comes after that. |
 | 19 | Write the reader for a real directory when its form is known. Discovery starts at `Listing` in [intake.ts](../src/discovery/intake.ts). |
 | 20 | Measure `ARCHITECTURE.md` against the two-page limit in the layout that is submitted. It has about 1,200 words, two tables and a diagram, and no rendered page count exists. |
 | 20 | Say in `CLAIMS.md` that events, checkpoints and the ledger keep payloads after forgetting, and that this is not secure erasure. |

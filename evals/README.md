@@ -1,6 +1,6 @@
 # Evaluations and test evidence
 
-**Status: everything but `simhours/` holds results.** Start with the [readiness check](readiness/README.md), [FAILURES.md](../FAILURES.md), the [repeated runs](runs/README.md) and the [sales week](market/README.md).
+**Status: all folders hold results.** Start with the [readiness check](readiness/README.md), [FAILURES.md](../FAILURES.md), the [repeated runs](runs/README.md) and the [sales week](market/README.md).
 
 | Path | Content | Step |
 | --- | --- | --- |
@@ -13,6 +13,7 @@
 | (no folder `scenarios/`) | The interim scenarios are cases like the others, `EVAL-SCEN-…`, so their results are in `runs/`. Before and after: [FAILURES.md](../FAILURES.md) | 18 |
 | `benchmarks/` | Single-agent and multi-agent comparison. [Results](benchmarks/README.md) | 18 |
 | `readiness/` | The check before the first external practice: an order at a copy of the real harness, two audit reports, and the runs with the real model. [Results](readiness/README.md) | before 19 |
+| `market-desk/` | The market desk with the real models in an invented market, and the test of the second model. [Results](market-desk/README.md) | 19 |
 | `market/`, `simhours/` | Local market runs and exported Sim Hours records | 17 to 19 |
 
 - Automated tests live in `test/`. This folder holds their recorded results, not the tests.

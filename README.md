@@ -14,26 +14,27 @@ A persistent, multi-agent operator system being designed and built to sell owner
 
 A [scheduler](src/schedule/README.md) starts the five agents when time passes, a record changes or the goal needs it. Forecasts are compared with what came, the owner's corrections reach later work, and each week ends with a report. Orders for both products [need the owner's approval](src/delivery/README.md), and **no real order was placed:** the harness needs access to a world that only Sim Hours issues.
 
-The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the official checks [passed](planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 contract rules. A deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. **What real market events contain and which tools the market offers is unknown until its scenario can be started**, so such events are kept and not worked on, and all services are local. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with a limited number of live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
+The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the official checks [passed](planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 contract rules. A deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. For a Sim Hours market there is a [market desk](src/market/README.md): it reads the owner's words, answers customers, books calls and orders pilots with the market's own tools. **It has worked only in a simulated market.** The [first practice session](evals/simhours/practice-1/README.md) recorded the tools and events, but not what the tools answer, so that form is assumed until the second one. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with a limited number of live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
 
 | Implemented (Steps 5 to 18) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in the market ([assigned since 2026-12-25](planning/SIM_HOURS_DISCOVERY.md#the-two-assigned-runs-2026-12-25)) |
+| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in which the market desk works ([how](RUNBOOK.md#a-market-run)) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
 | Strict TypeScript project, locked install, build and tests | Market runs of Sim Hours (Step 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A provider quota that fits a four-week market (about 950 requests; the free tier allows 450 a day) |
+| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A provider quota for four weeks of our own sales process (about 950 requests; we allow 480 a day of the first model and 200 of the second). The market desk needs about 30 for twelve customers |
 | Recovery after a crash, tested by killing processes, against mock services only | Whether a real model gets better by its forecasts, over several weeks |
 | [Shared agent executor](src/executor/README.md) on LangChain and LangGraph, with limits, a check of claimed acts, and traces | |
 | [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | |
 | Each agent's own context, within its budget, that keeps every open promise | |
 | [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, with one approved free model | A second model or paid use: only by a new decision |
-| [Local services](src/services/local.ts) for mail, calendar and approvals | Readers for market events and adapters for market tools (first practice session) |
+| [Local services](src/services/local.ts) for mail, calendar and approvals | |
 | [Policy gate, approvals and kill switch](src/policy/README.md) | |
 | JSON logger that redacts secrets, and a guard that blocks outbound connections | |
 | [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | |
 | [Discovery and qualification](src/discovery/README.md): pipeline, duplicates, provenance, priorities and questions to the owner | A reader for a real directory (when its form is known) |
 | [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
+| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | Whether the assumed forms of the tools' answers are right (second practice) |
 | [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
 | [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
 | [Simulated market](market/README.md) of 38 invented teams with a scripted owner, and a second one of 16 | |
@@ -73,6 +74,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:market:live -- <first or rest>` | Six teams of that market with the real model. **The 40 approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:readiness -- <new folder> [rehearse]` | Both products and the difficult cases with the real model, eight invented teams. `rehearse` sends nothing. Needs the owner's approval. |
+| `npm run demo:desk -- <new folder> [rehearse]` | The market desk with the real model in an invented market of twelve companies, about six minutes. `rehearse` sends nothing. Needs the owner's approval. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
@@ -98,6 +100,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `src/sales/` | Who may be written to, what a message says, and whether an offer was accepted. [How it works, with a diagram](src/sales/README.md). |
 | `src/delivery/` | The order, the two delivery channels, tracking and reports. [How it works, with a diagram](src/delivery/README.md). |
 | `src/schedule/` | What starts by itself, forecasts, corrections and the weekly report. [How it works, with a diagram](src/schedule/README.md). |
+| `src/market/` | Work in the market of a Sim Hours session. [How it works, with a diagram](src/market/README.md). |
 | `src/memory/` | Scoped memory: entries, permissions of an agent, readable files and snapshots. [How it works](CONTEXT.md). |
 | `src/context/` | Builds an agent's context from its recipe, within its budget |
 | `src/model/` | The model gateway: requests, limits, ledger, checked proposals. [How it works](src/model/README.md). |
@@ -107,6 +110,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `demo/sales/` | Invented conversations, their script and the live check |
 | `demo/delivery/` | Both ways to deliver, with a stand-in for the harness and the comparison with the real one |
 | `demo/readiness/` | Both products and the difficult cases with the real model |
+| `demo/desk/` | The market desk with the real model in an invented market |
 | `demo/operation/` | Four weeks of operation behind the real endpoint |
 | `demo/market/`, `demo/evals/` | The simulator of the market, and the evaluation cases with their checks |
 | `demo/memory/` | An invented sales conversation, for tests and evidence |
@@ -151,7 +155,7 @@ Later steps add a folder when they add code. No empty module is created in advan
 - [FAILURES.md](FAILURES.md) — Each interim scenario with its evaluation case and its results before and after, the genuine failures of our own runs, and what is not solved.
 - [CLAUDE.md](CLAUDE.md) — Development, safety, evidence and Git rules for coding agents.
 - [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md) — What was ported from Week 2, what changed, and what is deferred to which step.
-- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-13`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
+- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-14`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
 - [planning/INTERIM_WORLD_BLUEPRINT.md](planning/INTERIM_WORLD_BLUEPRINT.md) — Conceptual Step 3 blueprint: 5 groups, 22 owned components, 4 companies, 10 people (6 bad/unexpected behaviors), and candidate Step 4 failure categories.
 - [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
 - [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.

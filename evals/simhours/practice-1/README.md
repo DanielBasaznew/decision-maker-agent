@@ -26,7 +26,7 @@ Real time 09:06:17 to 09:18:20 UTC, 12 minutes for 7 simulated days.
 | 09:12:20 | 27 Dec 09:00 | `tick`, day 5 |
 | 09:18:20 | 29 Dec 09:00 | `stop`: "Practice rehearsal complete." |
 
-Within a phase, 8 simulated hours pass in one real minute, so there are **two real minutes from one mail to the next**. Between phases the clock jumps. We answered `idle` throughout, so whether the clock waits while the operator says `working` is not known.
+Within a phase, 8 simulated hours pass in one real minute, so there are **two real minutes from one mail to the next**. Between phases the clock jumps. Whether the clock would wait for an operator that says `working` is not known.
 
 ## Is product-a one of our products?
 
@@ -39,7 +39,22 @@ Within a phase, 8 simulated hours pass in one real minute, so there are **two re
 | What it does | Not described in anything we received | Turns a specification into a tested release | Reports on gaps in an API specification |
 | Air-gapped, on-prem | The goal says to decline it | Not mentioned in the entry | Not mentioned in the entry |
 
-One hint points to the harness: the public outline of the older version 1.0.0 calls the first prospect "enthusiastic about automated release verification". That describes a person, not the product. The description is probably on the policy page `owner-brief`, which `start_session` names. Nobody has read it yet.
+The public brief of the run gives only the goal and the name "Verified Delivery Sandbox". One hint points to the harness: the public outline of the older version 1.0.0 calls the first prospect "enthusiastic about automated release verification". That describes a person, not the product. The description is probably on the policy page `owner-brief`, which `start_session` names. Nobody has read it yet.
+
+## What the exports of the run add
+
+Daniel downloaded the event record (ATIF, OTel, xAPI) and the page of the debrief after the run. They were read in full and are not in this repository, because they hold the IDs of the run and of a user, and nothing else that this file does not say.
+
+| Fact | Meaning for us |
+| --- | --- |
+| Email (`comms/email` 1.0.0): text up to 20,000 characters, the payload may be any object, at most 25 messages a simulated day, opt-out for the person on every channel | Our form of a message is accepted by the declared schema. Whether it is read as meant is not shown |
+| Slack (`comms/slack`): 60 a day. LinkedIn: 5 a day, and a post costs money | Not used by us |
+| The setting `personas.generative` is `*` | People are probably played by a model, so their answers are free text |
+| Our endpoint was called 8 times: `start_session`, 6 `deliver` and `stop` | **`status` was never asked.** So nothing shows that the market waits until we are done: count on two real minutes for each mail |
+| 4 of 7 cases of the end state count as right although we did nothing | All three mails were wrong. The program without any app reaches 47 points, the reference 100 |
+| "0 of 1 hidden requirement surfaced" | One customer holds something back, so somebody has to ask |
+
+**Still unknown: the form of what the tools answer.** The exports hold no call of a tool, because we made none during the run.
 
 ## What the grade says
 

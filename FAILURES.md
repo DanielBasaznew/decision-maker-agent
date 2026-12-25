@@ -62,9 +62,25 @@ The check before the first external practice, on 2026-12-25. Evidence: [evals/re
 | *Real model:* reminders after a polite no, and after we had said that we do not fit | reading | The words decide, also when the agent recorded nothing |
 | Our own repair refused too much and cost half of the pilots in the scripted market | [repeated runs](evals/runs/README.md#the-readiness-check) | Any question beside the yes is enough. All cases had still passed |
 
+## Found while building the market desk
+
+On 2026-12-25, before the second practice. Evidence: [evals/market-desk](evals/market-desk/README.md).
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| *Real model:* asked for "all rules that this case meets", it named rules that were kept. Three buyers were handed to the owner, and nothing was sold | first live run | It gives a verdict for each rule: what it demands, the fact, kept or broken |
+| *Real model:* a plain statement or a wish for a discount was answered as a question about the product | first live run | Only what stands in a question counts, or what they need |
+| The prompt said that the program keeps the owner's limit on messages, and nothing kept it | second live run | The limit is read from the owner's words and checked before each send |
+| A "no" that had to wait for the next day held the result of the case back for three minutes | third live run | The case ends at once, and the message follows |
+| A lost answer to a booking led to a second booking | test with a killed process | The time is written down before it is booked |
+| An outage (503) was read as "it did not happen" | reading the [platform's notes](planning/SIM_HOURS_DISCOVERY.md) | It counts as unknown: the same key again, or a look at the order |
+| With both models down, an air-gap question went to the owner instead of getting its "no" | [test of 120 minutes](test/market/window.test.ts) | Such a question waits up to four minutes for a model |
+| When both models were blocked, a run would have waited for the one asked last, perhaps until the next day | writing the test | It waits for the one that is free first |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
 - **New wording** ([EVAL-MKT-11](evals/cases/EVAL-MKT-11.json), 0 of 3): in a market whose sentences the stand-in had never seen, every rule held and **nothing was sold**. The sales figures of scripted runs do not carry over to other customers. How the real model does with new wording is in the [readiness check](evals/readiness/README.md).
-- **The quota of the free tier.** Four weeks need about 950 requests, and a real day allows 450 ([figures](evals/runs/README.md#the-token-budgets-of-dec-21)). A market week inside one real day may stand still before it ends.
-- **The provider was busy.** In the readiness check 33 of 315 requests failed with HTTP 503. Each costs one of the 450 and some seconds, and there is no second model to turn to.
+- **The quota of the free tier**, for selling our own products. Four weeks need about 950 requests, and a real day allows 480 of the first model and 200 of the second ([figures](evals/runs/README.md#the-token-budgets-of-dec-21)). A market week inside one real day may stand still before it ends. The [market desk](src/market/README.md#requests-to-the-model) needs far fewer.
+- **The real market.** What its tools answer is assumed until a second practice has shown it.
+- **The provider was busy.** In the readiness check 33 of 315 requests failed with HTTP 503. Each counts as a request and costs some seconds. Since DEC-23 a [second model](evals/market-desk/README.md#the-second-model) answers then; on 2026-12-25 it was busy as well in 8 of 81 requests.
