@@ -50,18 +50,20 @@ The contract names four results of `deliver` and does not define them. We use th
 
 ## The owner's channel
 
-`npm run owner -- status`, `requests`, `notices`, `approve`, `reject`, `stop`, `resume`, `weekly` and more; without a command it lists them. It signs with `owner.key` in the state folder, which is made on first use and which only your user can read. **Whoever can read that file is the owner.** No agent, tool or event gets it. It works while the operator runs.
+`npm run owner -- status`, `requests`, `notices`, `approve`, `reject`, `stop`, `resume`, `weekly` and more ([runbook](../../RUNBOOK.md)); without a command it lists them. It signs with `owner.key` in the state folder, which is made on first use and which only your user can read. **Whoever can read that file is the owner.** No agent, tool or event gets it. It works while the operator runs.
 
 ## Where the real market will fit
 
 | Boundary | Now | Later |
 | --- | --- | --- |
-| [`EventReader`](../jobs/market.ts): payload of one kind of event to a prospect's message | None in the program. The tests use an invented form. | One for each kind, once real payloads have been seen. `RunQueue.resume("reader:<kind>")` then releases the stored events. |
-| [`Services`](../services/local.ts): mail, calendar, approvals | Local services with their own records | Adapters for the world's tools, which state only what those tools guarantee |
+| [`EventReader`](../jobs/market.ts): payload of one kind of event to a prospect's message | None in the program. The tests use an invented form. An event that nobody can read is stored, its form (never its content) is logged, and the owner is told once. | One for each kind, once real payloads have been seen. `RunQueue.resume("reader:<kind>")` then releases the stored events. |
+| [`Services`](../services/local.ts): mail, calendar, approvals | Local services with their own records | A [`WorldService`](../world/client.ts) with one `WorldToolBinding` for each tool, which states only what that tool guarantees |
 | Pipeline | Our own database | The same, plus an adapter if the market keeps one |
-| Models | The program has no way to send a request | The gateway's transport, after approval |
+| Models | The gateway's transport, only with `DMA_OPERATOR_MODEL=on` and the owner's approval | The same |
 
 A call invitation will be a message through the calendar service, so every rule about messages covers it and the ledger needs no new kind for it.
+
+When a session opens with a usable token, the program asks its world for the list of tools and keeps the answer in `evidence/` of the state folder. It calls none of them.
 
 ## Limits
 

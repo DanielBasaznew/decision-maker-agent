@@ -108,7 +108,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 ## Safety
 
 - Sandbox only: no real prospects, personal data, money or external delivery.
-- Tests and default runs stay offline. `npm run operator` may reach Sim Hours and nothing else, and Daniel decides when it runs with a real key.
+- Tests and default runs stay offline. `npm run operator` may reach Sim Hours and, with `DMA_OPERATOR_MODEL=on`, the approved model provider, and nothing else. Daniel decides when it runs with a real key. How to run it: [RUNBOOK.md](RUNBOOK.md).
 - Do not write a reader for an event or an adapter for a market tool before its real form has been seen. Do not remove or bypass [the offline guard](src/safety/offline-guard.ts). An external mode needs its own approved step.
 - Settings go in `.env`, which Git ignores; document new ones in `.env.example` without values.
 - Do not submit anything to Sim Hours or start a graded run. Daniel does that.

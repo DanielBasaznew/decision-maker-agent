@@ -49,9 +49,11 @@ npm start       # check local storage, the offline guard and the registry, then 
 
 | Command | Use |
 | --- | --- |
-| `npm run operator` | Start the operator endpoint. Needs a relay key in `.env` ([.env.example](.env.example)). |
+| `npm run operator` | Start the operator. Needs a relay key in `.env` ([.env.example](.env.example)). **How to start, watch, stop and recover it: [RUNBOOK.md](RUNBOOK.md).** |
 | `npm run owner -- <command>` | The owner's status, approvals, stop and resume. Without a command it lists them. |
 | `npm run demo:endpoint -- <new file>` | Our own contract check of the endpoint, with a stand-in for the relay |
+| `npm run backup -- <new folder>` | A checked copy of the whole state, keys included. `-- --check <folder>` proves that a copy is sound. |
+| `npm run export -- <new folder>` | The evidence of a session: conversations, acts, decisions, costs, traces, memory and the forms of events |
 | `npm run registry:check` | Validate the registry and confirm that OFFER.md and RULES.md match it |
 | `npm run registry:update` | Record new versions after an edit and rewrite both documents |
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |
@@ -68,6 +70,7 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run evals:live -- <compare\|plan\|talk\|late> [rehearse]` | Chosen tasks with the real model. `rehearse` sends nothing. **76 of the 80 approved requests were used on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:market:live -- <first or rest>` | Six teams of that market with the real model. **The 40 approved requests were used up on 2026-12-24.** Needs the owner's approval. |
 | `npm run demo:sales:live -- <first\|rest> [rehearse]` | Research, conversations and an order with the real model. `rehearse` sends nothing. **The approved requests were used up on 2026-12-24.** Needs the owner's approval. |
+| `npm run demo:readiness -- <new folder> [rehearse]` | Both products and the difficult cases with the real model, eight invented teams. `rehearse` sends nothing. Needs the owner's approval. |
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
@@ -101,12 +104,14 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `demo/discovery/` | The invented market and the demonstration of discovery |
 | `demo/sales/` | Invented conversations, their script and the live check |
 | `demo/delivery/` | Both ways to deliver, with a stand-in for the harness and the comparison with the real one |
+| `demo/readiness/` | Both products and the difficult cases with the real model |
 | `demo/operation/` | Four weeks of operation behind the real endpoint |
 | `demo/market/`, `demo/evals/` | The simulator of the market, and the evaluation cases with their checks |
 | `demo/memory/` | An invented sales conversation, for tests and evidence |
 | `src/policy/` | The policy gate: rules, decisions and what a text says. [How it works, with a diagram](src/policy/README.md). |
 | `src/owner/` | Who is the owner, the commands only they can give, and their command line |
 | `src/operator.ts` | Puts the parts together, so that every act passes the gate |
+| `src/ops/` | Health, usage and events for the owner, backup and export |
 | `src/safety/` | Offline guard and kill switch |
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
 | `test/` | Tests. `test/setup/offline.ts` blocks the network for all of them. |
