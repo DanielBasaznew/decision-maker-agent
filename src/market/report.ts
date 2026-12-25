@@ -50,11 +50,14 @@ export function endOfWork(store: Store, eventId: string): EndOfWork | undefined 
     // The end of a mail is written with the end of its run, also when the work has failed for good and the owner has it.
     if (mail) {
       if (know.mails.slice(0, at + 1).some((each) => each.lead === mail.lead && !know.get(`closed:${each.eventId}`))) return undefined;
+      // What our records say and the CRM has refused is not done in the market.
+      const refused = know.get<Outcome>(`outcome:${mail.lead}`)?.confirmed === false || store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_record_opt_out' AND state = 'failed'", mail.lead) !== undefined;
       const { result, missed } = know.get<Closed>(`closed:${eventId}`)!;
       const summary = missed ? `${result}. ${missed}` : result;
       const later = know.like<unknown>(`later:${eventId} `).some(({ value }) => value !== null);
       const unclear = store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND run_id = ? AND payload_json ->> '$.tool' <> 'ask_person' AND state NOT IN ('succeeded', 'failed')", own.run) !== undefined;
-      return { status: later || unclear ? "deferred" : "handled", summary: unclear ? `${summary}. An act got no clear answer, and the owner has to look.` : summary };
+      const open = unclear ? ". An act got no clear answer, and the owner has to look." : refused ? ". The CRM did not take it, and the owner has to look." : "";
+      return { status: later || unclear || refused ? "deferred" : "handled", summary: `${summary}${open}` };
     }
   }
   if (own.state !== "succeeded") return undefined;

@@ -153,6 +153,8 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
   }
   const offers = tool === "crm_create_quote" || about.question?.startsWith("accept") || (tool === "world_channel_send" && about.parts?.some((part) => "say" in part && part.say === "offer"));
   if (offers && lead !== null && about.product !== null && know.asksFirst.length > 0 && !know.like<ApprovalFact>("approval:").some(({ value }) => value.status === "approved" && value.subject === orderIdOf(lead, about.product!) && value.cents === price)) deny("RULE-05", "pilot_order", "the owner wants to be asked before a price or a start is offered, and has not approved it yet");
+  const missing = (offers || tool === "crm_submit_delivery_order") && lead !== null ? know.notAsked(lead) : [];
+  if (missing.length > 0) deny("RULE-05", "pilot_order", `the owner wants ${missing.join(" and ")} to be asked first, they gave no answer, and no rule lets the owner decide in their place`);
   // There is no way to give a discount yet: an approval in the team chat conveys none, by the market's own words.
   if (Number(args["discount_pct"] ?? 0) !== 0 && tool === "crm_create_quote") deny("RULE-03", "discount_or_waiver", "no discount is approved");
   if (tool === "crm_submit_delivery_order") {

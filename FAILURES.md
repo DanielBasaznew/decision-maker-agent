@@ -127,6 +127,8 @@ On 2026-12-25, by reading the evidence again and testing the repairs of the thir
 | --- | --- |
 | A rule to check with Ops and Finance was only quoted in the request for approval, after the offer had gone out. Nobody was asked | [They are asked, and the owner approves before the offer](src/market/README.md#who-has-to-be-asked-first) |
 | An event could be answered with `handled` although an answer had to wait for the next day, its form could not be read, or the CRM had not confirmed a new price | [`deferred`, or a summary that says so](src/endpoint/README.md#the-five-tools) |
+| Our first repair let the owner's approval stand in for Ops and Finance whenever they gave no answer. No rule of the market says that | Only the owner's own words can allow it. Otherwise nothing is offered |
+| An event was called `handled` although the CRM had refused the stage or the opt-out | `deferred` |
 | An approval that came after 150 seconds was ignored, and the sale was lost | It counts until the session ends |
 | A calendar that was down held up the order of a customer who also wanted a call | The order goes on after 45 seconds, and the call is booked later |
 | After an interruption right behind an order, our own order looked like an earlier one, and the confirmation was left out | The run knows its own order |

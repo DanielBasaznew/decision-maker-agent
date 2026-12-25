@@ -35,6 +35,26 @@ export function namedIn(rule: string, ownerSide: readonly Person[], others: Read
   return [...new Set([...known, ...written])];
 }
 
+const NOT_REACHED = /\b(?:(?:can ?not|can't|could not|couldn't) be (?:reached|contacted|asked)|(?:is|are) (?:not|un)[ -]?(?:available|reachable)|unavailable|unreachable|absent|away|out of office|(?:do(?:es)? not|don't|doesn't) (?:answer|reply|respond)|(?:gives?|there is|without|no) (?:an |no )?(?:answer|reply|response))\b/gi;
+const OWNER_DECIDES = /\b(?:the |practice )?owner(?:'s)?\b[^.;]{0,40}\b(?:decides?|approves?|overrides?|overrules?|replaces?|suffices?|is enough|sign(?:s)? off|final (?:say|decision))\b|\b(?:ask|decided by|approved by|up to) the owner\b/i;
+const IN_THEIR_PLACE = /\b(?:overrides?|overrules?|replaces?|in (?:their|his|her) (?:place|stead)|instead of (?:them|ops|finance)|final (?:say|decision))\b/i;
+/** Such words may forbid it, put it off or tie it to something else. Then it allows nothing. */
+const NOT_ALLOWED = /\b(?:no|not|never|nobody|cannot|only if|unless|except|wait|hold|until|after|before)\b|n't\b/i;
+
+/**
+ * Whether this sentence of the owner lets the owner decide in the place of somebody who cannot be asked. It has to say so. An approval alone is no such
+ * permission. missing: the ID of who gave no answer. named: everybody whom the rule wants to be asked, so that a permission for one does not count for another.
+ */
+export function ownerMayDecide(rule: string, missing: string, named: readonly string[]): boolean {
+  const text = plainly(rule);
+  const rest = text.replace(NOT_REACHED, "").replace(/\bnot only\b/g, "");
+  if (!OWNER_DECIDES.test(rest) || NOT_ALLOWED.test(rest) || !(rest !== text || IN_THEIR_PLACE.test(rest))) return false;
+  // A permission about discounts says nothing about a start.
+  if (/\b(?:discount\w*|price\w*|refund\w*|budget\w*)\b/.test(rest) && !/\b(?:start\w*|pilots?|orders?|everything|anything)\b/.test(rest)) return false;
+  const called = (id: string) => new RegExp(`\\b${id.split(/[-_.]/).filter((part) => part !== "owner").at(-1) ?? id}\\b`).test(text.replace(/[-_]/g, " "));
+  return called(missing) || (!named.some(called) && /\b(?:they|them|their|either|both|any(?:one|body)?|some(?:one|body)|people|person|colleagues?)\b/.test(text));
+}
+
 /** What they say to "Do you agree?". unclear goes to the owner word for word, and is never taken for a yes. */
 export function agreement(answer: string): "yes" | "no" | "unclear" {
   const text = plainly(answer);

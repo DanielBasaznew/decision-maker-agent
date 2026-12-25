@@ -21,8 +21,8 @@ const FINAL = ["pilot_ordered", "opted_out"];
 const APPROVAL_MS = 150_000;
 /** An order waits this long for a calendar that is down, in real time. Then it goes on, and the call is booked later. */
 const CALENDAR_MS = 45_000;
-/** How many people are asked about one sale because a rule names them. */
-const MOST_CONSULTED = 3;
+/** How many people are asked about one sale because a rule names them. Anybody beyond that counts as not asked. */
+const MOST_CONSULTED = 5;
 /** How often a price may change under an offer before a person has to look. */
 const MOST_OFFERS = 3;
 
@@ -320,7 +320,8 @@ class Case {
     }
     const needs = [...new Set(told.map(({ text }) => clean(text, 500)))].join(" / ");
     // Whom the owner wants to be asked is asked before the case is judged, so what they say counts as a rule in it.
-    const stopped = (wants.order ? await this.consult() : undefined) ?? await this.rules(wants, needs);
+    const held = wants.order ? await this.consult() : undefined;
+    const stopped = await this.rules(wants, needs);
     if (stopped) return stopped;
     await this.stage("qualified", `They want ${wants.order ? "a pilot" : "a call"}.${needs ? ` In their words: ${needs}` : ""}`);
 
@@ -342,7 +343,8 @@ class Case {
       await this.say("call-confirmed", "Your call is booked", [{ say: "thanks" }, ...first, { say: "call-slot" }], evidence, this.values({ slot: slotText(slot) }));
       return `${lead}: call_booked`;
     }
-    const result = await this.order(this.know.get(later) ? undefined : slot, first, evidence, needs);
+    const slotToName = this.know.get(later) ? undefined : slot;
+    const result = held === undefined ? await this.order(slotToName, first, evidence, needs) : await this.hold(held, slotToName, first, evidence);
     if (!wants.call || ["opted_out", "declined"].includes(outcomeOf(this.know, lead)?.stage ?? "")) return result;
     if (down) throw down;
     if (!slot) this.work.tell(`call:${lead}`, "market", `${lead} also wants a call, and the calendar offered no time that could be booked.`, lead);
@@ -350,9 +352,16 @@ class Case {
     return result;
   }
 
+  /** The pilot goes to the owner, and nothing of it is offered. The answers and the call that they asked for do not depend on that. */
+  async hold(reason: string, slot: string | undefined, first: Part[], evidence: string[]): Promise<string> {
+    await this.say("handed-over", "Your request", [{ say: "thanks" }, ...first, { say: "exception" }, ...(slot ? [{ say: "call-slot" }] : [])], evidence, this.values(slot ? { slot: slotText(slot) } : {}));
+    return this.handOver(`${reason}${slot ? ` Their call is booked for ${slot}.` : ""}`, false);
+  }
+
   /**
-   * Asks whoever the owner's rules name before a price or a start is offered. A no ends it with the owner. Everything else goes word for word into the request for
-   * the owner's approval, which order() needs before the offer then. Who cannot be reached is named there too: nobody counts as asked who was not.
+   * Asks whoever the owner's rules name before a price or a start is offered. Returns why the pilot has to go to the owner: somebody says no, names another week, or
+   * gave no answer and no rule lets the owner decide in their place. Everything else goes word for word into the request for the owner's approval, which order()
+   * needs before the offer then.
    */
   async consult(): Promise<string | undefined> {
     const { know, work, mail: { lead } } = this;
@@ -362,20 +371,24 @@ class Case {
     // An answer can name somebody else who has to be asked.
     for (;;) {
       const next = know.asksFirst.flatMap(({ text }) => namedIn(text, people, others)).find((id) => !said.some(({ person }) => person === id));
-      if (next === undefined || said.length >= MOST_CONSULTED) break;
+      if (next === undefined) break;
+      if (said.length >= MOST_CONSULTED) { said.push({ person: next, answer: null }); continue; }
       const need = clean(know.leads.find(({ id }) => id === lead)?.company ?? "", 100);
       const answer = await askOwner(work, next, "owner-agree", this.values({ need }), this.product, `consult ${this.cents ?? "no price"} ${this.week}`) ?? null;
       said.push({ person: next, answer });
     }
     if (said.length === 0) return undefined;
     work.put(`consulted:${lead}`, said, "ask_person");
-    this.consulted = said.map(({ person, answer }) => (answer === null ? `${person} could not be reached` : `${person} said "${clean(answer, 300)}"`)).join("; ");
+    this.consulted = said.map(({ person, answer }) => (answer === null ? `${person} gave no answer, and your rules let you decide in their place` : `${person} said "${clean(answer, 300)}"`)).join("; ");
     const missing = said.filter(({ answer }) => answer === null).map(({ person }) => person);
-    if (missing.length > 0) work.tell(`consult:${lead}`, "market", `Your brief names ${missing.join(" and ")} to be asked before we commit to ${lead}, and the market gave no answer from them. Your own approval decides instead.`, lead);
     const against = said.filter(({ answer }) => answer !== null && agreement(answer) === "no");
-    if (against.length > 0) return this.handOver(`Somebody whom the owner wants to be asked does not agree: ${against.map(({ person, answer }) => `${person}: "${clean(answer!, 300)}"`).join("; ")}`);
+    if (against.length > 0) return `Somebody whom the owner wants to be asked does not agree: ${against.map(({ person, answer }) => `${person}: "${clean(answer!, 300)}"`).join("; ")}`;
     const otherWeek = said.find(({ answer }) => { const week = weekIn(answer ?? ""); return week !== undefined && this.week !== "" && week !== this.week; });
-    return otherWeek ? this.handOver(`${otherWeek.person} names another start week than ${this.week}: "${clean(otherWeek.answer!, 300)}"`) : undefined;
+    if (otherWeek) return `${otherWeek.person} names another start week than ${this.week}: "${clean(otherWeek.answer!, 300)}"`;
+    const open = know.notAsked(lead);
+    if (open.length > 0) return `The owner's brief wants ${open.join(" and ")} to be asked before a price or a start is agreed. They could not be reached, and no rule lets the owner decide in their place.`;
+    if (missing.length > 0) work.tell(`consult:${lead}`, "market", `${missing.join(" and ")} had to be asked before we commit to ${lead} and gave no answer. Your rules let you decide in their place, so your approval counts.`, lead);
+    return undefined;
   }
 
   /** They asked, and named no wish yet: they get their answer, and are asked what would help them. */

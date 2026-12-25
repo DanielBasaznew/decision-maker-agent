@@ -45,10 +45,11 @@ flowchart TB
 
 Example: "Check with our Ops Lead (owner_ops) and Finance Controller (owner_finance) before … committing pilot start dates."
 
-1. Code finds such a rule and the people it names, by ID, name or role. An ID in brackets is tried even if the market does not list that person. At most three people are asked about one sale.
-2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the case to the owner.
-3. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer and names whoever could not be reached. The rules refuse an offer without it.
-4. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
+1. Code finds such a rule and the people it names, by ID, name or role. An ID in brackets is tried even if the market does not list that person. At most five people are asked about one sale.
+2. Each is asked with `ask_person` whether they agree to this customer, price and start week. A no, or another week, hands the pilot to the owner.
+3. **Whoever gives no answer cannot be skipped.** The owner decides in their place only if the owner's own words say so ([`ownerMayDecide`](consult.ts)). Otherwise the pilot is handed to the owner: no offer, no quote, no order. A call that the customer asked for is booked all the same.
+4. Then the owner's approval is needed **before the offer**, and not only before the order. The request quotes each answer. The rules refuse an offer without it, or while somebody is still to be asked.
+5. An answer that is neither yes nor no is never taken for a yes. The owner reads it and decides.
 
 `npm run owner -- market` shows the answers under `consulted`.
 

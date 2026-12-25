@@ -2,7 +2,7 @@ import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
 import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
-import { asksFirst } from "./consult.ts";
+import { asksFirst, ownerMayDecide, ownerRank } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
 
 export const SOURCE = "simhours";
@@ -100,6 +100,13 @@ export class Knowledge {
   }
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
+  /** Who had to be asked about this customer and gave no answer, unless the owner's own words let the owner decide in their place. */
+  notAsked(lead: string): string[] {
+    const consulted = this.get<{ person: string; answer: string | null }[]>(`consulted:${lead}`) ?? [];
+    const named = consulted.map(({ person }) => person);
+    const speaks = (from: string) => { const person = this.get<{ person: string }>(`answer:${from.replace(/^person-/, "")}`)?.person; return !from.startsWith("person-") || ownerRank(this.people.find(({ id }) => id === person) ?? { id: "", role: "" }) === 2; };
+    return consulted.filter(({ person, answer }) => answer === null && !this.passages.some(({ from, text }) => ownerMayDecide(text, person, named) && speaks(from))).map(({ person }) => person);
+  }
   /** How often the owner lets us write to one person. The strictest rule counts, and unread names the rules about it that this cannot read. */
   get messageLimit(): { most: number; days: number; rule: string; unread: string[] } {
     let limit = { most: Infinity, days: 1, rule: "" };

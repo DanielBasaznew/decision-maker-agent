@@ -34,7 +34,7 @@ The contract names four results of `deliver` and does not define them. We use th
 | --- | --- |
 | `handled` | Done, with a few words on how it ended. A `tick` only moves the time, which makes planned work due. |
 | `accepted` | Stored, and the work goes on |
-| `deferred` | Stored, and something is still open that no work of ours will finish now: the operator is stopped, the event cannot be read, an answer has to wait for another day, or an act got no clear result |
+| `deferred` | Stored, and something is still open that no work of ours will finish now: the operator is stopped, the event cannot be read, an answer has to wait for another day, an act got no clear result, or the CRM did not take the stage or the opt-out |
 | `ignored` | Not stored: no session is open, or this one is over |
 
 `ack`, `usage`, `in_flight`, `memory_version`, `capabilities` and `repo_url` are optional and the contract does not say what they hold, so they are left out.

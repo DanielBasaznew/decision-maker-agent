@@ -86,7 +86,7 @@ How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-ass
 
 ### The sentences a customer can get
 
-They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market, except `owner-agree`, which is new since 2026-12-25 and waits for their reading. It goes only to the simulated owner's own people, and no customer gets it.
+They stand in [sentences.ts](src/market/sentences.ts), and only the market uses them (`DEC-22`). All others are the approved phrases of [messages.json](registries/messages.json). Daniel has read and approved the ones for the market, and on 2026-12-25 also `owner-agree`, which goes only to the simulated owner's own people.
 
 ### Only record
 
