@@ -248,11 +248,14 @@ export class MarketDesk {
     });
     return () => {
       for (const mail of arrived) { know.put(`inbox:${mail.eventId}`, mail, "world_channel_inbox"); this.#task(MAIL, mail.eventId, 8, mail); }
-      if (!know.get("planned") && know.works("channels")) this.#task(OUTREACH, `plan:${Math.floor(store.wall().getTime() / PLAN_AGAIN_MS)}`, 5);
+      if (!know.get("planned") && know.works("channels") && !this.#isOpen(OUTREACH)) this.#task(OUTREACH, `plan:${Math.floor(store.wall().getTime() / PLAN_AGAIN_MS)}`, 5);
       for (const { id, n } of silent) this.#task(FIRST, `reminder-${n}:${id}`, 8, { lead: id, n });
       store.agentRuns.finish(context.runId, { status: later + arrived.length + silent.length > 0 ? "done" : "nothing_to_do", report: "runtime" });
     };
   };
+
+  /** Work of this kind is still going on or waiting. It is not begun a second time beside itself. */
+  #isOpen(workflow: string): boolean { return this.#parts.store.db.get("SELECT 1 FROM runs WHERE workflow = ? AND state IN ('queued', 'running', 'waiting')", workflow) !== undefined; }
 
   #afterDiscovery(): void {
     const { store } = this.#parts;
