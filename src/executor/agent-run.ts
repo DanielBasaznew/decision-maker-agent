@@ -110,7 +110,7 @@ export class AgentRun {
 
   endTurn(turn: number, answer: ModelAnswer): void {
     this.trace("model", {
-      turn, request: answer.requestId, model: answer.model, stop: answer.stopReason,
+      turn, request: answer.requestId, model: answer.model, ...(answer.insteadOf ? { instead_of: answer.insteadOf } : {}), stop: answer.stopReason,
       proposed: answer.toolCalls.map(({ name }) => name), rejected: answer.rejectedCalls.map(({ name }) => name.slice(0, 64)),
     });
   }

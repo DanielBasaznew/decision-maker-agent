@@ -44,6 +44,8 @@ export interface ModelRequest {
   maxOutputTokens?: number;
   /** Refuse, before sending, a request whose estimated input is larger. */
   maxInputTokens?: number;
+  /** The work can go on without this answer. It leaves the last part of a day's requests to the calls that cannot. */
+  optional?: boolean;
   /** Per attempt. */
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -75,6 +77,8 @@ export interface ModelAnswer {
   /** "length" means the answer was cut off. */
   stopReason: string | null;
   model: string;
+  /** Set when a fallback answered: which model was meant to, and why it could not. */
+  insteadOf?: { model: string; why: string };
   /** null when the provider did not report it. Nothing is estimated here. */
   usage: Usage | null;
   /** null when nothing is billed per call or the usage is unknown. */

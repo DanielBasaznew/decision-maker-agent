@@ -256,6 +256,8 @@ export const ModelsSchema = z.strictObject({
     reasoning_effort: text.nullable(),
     /** Tried in this order when the model is unavailable or its daily quota is used up. */
     fallbacks: z.array(modelId),
+    /** Ceilings of this model where they differ from the shared ones. A provider counts each model for itself. */
+    limits: z.strictObject({ requests_per_minute: count, input_tokens_per_minute: count, requests_per_day: count, source: text }).optional(),
   })).min(1),
 });
 

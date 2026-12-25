@@ -96,7 +96,7 @@ describe("the circuit breaker", () => {
   it("uses an approved fallback while the first model is paused", async () => {
     const registry = registryWith((data) => { const [model] = data.models.models; data.models.models.push({ ...model!, id: FALLBACK }); model!.fallbacks = [FALLBACK]; });
     bench.provider.script = ({ model }) => (model === PRIMARY ? DOWN : { text: "ok" });
-    for (let i = 0; i < 2; i++) assert.equal((await bench.gateway({ registry }).complete(ask())).model, FALLBACK);
+    for (let i = 0; i < 3; i++) assert.equal((await bench.gateway({ registry }).complete(ask())).model, FALLBACK);
     const before = sent();
     await bench.gateway({ registry }).complete(ask());
     assert.equal(sent(), before + 1, "the paused model is not asked");

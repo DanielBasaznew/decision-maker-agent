@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { flagsFor, fence, neutralise } from "../context/untrusted.ts";
 import type { ModelGateway } from "../model/gateway.ts";
-import type { ToolSpec } from "../model/types.ts";
+import type { ModelAnswer, ToolSpec } from "../model/types.ts";
 import { agentWith } from "../policy/market.ts";
 import { WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
 import type { Registry } from "../registry/load.ts";
@@ -84,7 +84,7 @@ export class Judge {
   readonly #day: string;
   readonly #leftOut: (count: number) => void;
   /** The last request, for the trace. */
-  last: { request: string; model: string; stop: string | null } | undefined;
+  last: { request: string; model: string; instead_of?: ModelAnswer["insteadOf"]; stop: string | null } | undefined;
   constructor(gateway: ModelGateway, registry: Registry, know: Knowledge, day: string, leftOut: (count: number) => void) { this.#gateway = gateway; this.#registry = registry; this.#know = know; this.#day = day; this.#leftOut = leftOut; }
 
   /** The mail or answer of one customer. The owner's words decide what the product can do. */
@@ -153,8 +153,8 @@ export class Judge {
     return fits;
   }
   async #one(work: string, runId: string, purpose: string, system: string, user: string, tool: ToolSpec, signal: AbortSignal): Promise<Record<string, unknown>> {
-    const answer = await this.#gateway.complete({ agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 30_000 });
-    this.last = { request: answer.requestId, model: answer.model, stop: answer.stopReason };
+    const answer = await this.#gateway.complete({ agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 30_000, optional: purpose === "market.plan" });
+    this.last = { request: answer.requestId, model: answer.model, ...(answer.insteadOf ? { instead_of: answer.insteadOf } : {}), stop: answer.stopReason };
     const call = answer.toolCalls.find(({ name }) => name === tool.name);
     if (!call) throw new Error(`the model gave no usable ${tool.name}: ${answer.rejectedCalls.map(({ reason }) => reason).join("; ").slice(0, 300) || answer.stopReason}`);
     return call.arguments;

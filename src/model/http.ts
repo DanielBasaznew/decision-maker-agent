@@ -35,7 +35,7 @@ export class OpenAiTransport implements Transport {
     } catch (error) {
       const code = networkCode(error);
       const sent = code === undefined || !NOT_SENT.has(code);
-      throw new AttemptFailure(`network failure (${code ?? errorMessage(error)})`, { processed: sent ? "maybe" : "no", retryable: true });
+      throw new AttemptFailure(`network failure (${code ?? errorMessage(error)})`, { processed: sent ? "maybe" : "no", retryable: true, unreachable: true });
     }
     try {
       body = await response.text();
@@ -114,17 +114,27 @@ function readUsage(usage: ChatCompletion["usage"]): Usage | null {
   return { inputTokens, outputTokens, cachedInputTokens: count(usage?.prompt_tokens_details?.cached_tokens), totalTokens: Math.max(count(usage?.total_tokens) ?? 0, inputTokens + outputTokens) };
 }
 
+/** Names of Google's quotas, in our words. The value beside them is the limit that the provider really applies to this project and model. */
+const QUOTAS: readonly [RegExp, string][] = [[/requests\w*per[ _-]?day/i, "requests a day"], [/requests\w*per[ _-]?minute/i, "requests a minute"], [/tokens?\w*per[ _-]?day/i, "tokens a day"], [/tokens?\w*per[ _-]?minute/i, "input tokens a minute"]];
+/** Which limits a 429 names, for example "500 requests a day". Empty when it names none, as Google's sometimes do. */
+function limitsIn(body: string): string[] {
+  const ids = [...body.matchAll(/"quotaId"\s*:\s*"([\w.-]{1,120})"(?:(?!"quotaId")[\s\S]){0,400}?(?:"quotaValue"\s*:\s*"?(\d{1,12})|(?="quotaId"|$))/g)];
+  return [...new Set(ids.flatMap(([, id, value]) => { const name = QUOTAS.find(([pattern]) => pattern.test(id!))?.[1]; return name ? [`${value ? `${value} ` : ""}${name}`] : []; }))];
+}
+
 /** 429 and 503: not worked on, try again. Other 5xx: perhaps worked on, try again. Everything else is final. */
 function refusal(response: Response, body: string): AttemptFailure {
   const { status } = response;
   const code = /"(?:status|code|type)"\s*:\s*"([A-Za-z][\w.-]{2,60})"/.exec(body)?.[1];
-  const why = `HTTP ${status}${code ? ` ${code}` : ""}`;
+  const limits = status === 429 ? limitsIn(body) : [];
+  const why = `HTTP ${status}${code ? ` ${code}` : ""}${status === 429 ? `, limit: ${limits.join(", ") || "not named"}` : ""}`;
   const busy = status === 429 || status === 503;
   const delay = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
   return new AttemptFailure(why, {
     status, processed: status >= 500 && !busy ? "maybe" : "no", retryable: busy || status >= 500,
     retryAfterMs: retryAfter(response.headers.get("retry-after")) ?? (delay ? Math.ceil(Number(delay[1]) * 1000) : undefined),
     dailyQuota: status === 429 && /per[ _-]?day|daily/i.test(body),
+    keyRefused: status === 401 || status === 403 || (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(body)),
     detail: body.slice(0, 500),
   });
 }

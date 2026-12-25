@@ -2,7 +2,7 @@ import { loadRegistry } from "../../src/registry/load.ts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { PermanentError } from "../../src/errors.ts";
-import { ModelBudgetError, ModelCancelledError, ModelInvalidRequestError, ModelNotConfiguredError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError } from "../../src/model/errors.ts";
+import { ModelBudgetError, ModelCancelledError, ModelInvalidRequestError, ModelNotConfiguredError, ModelPausedError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError } from "../../src/model/errors.ts";
 import { ModelGateway } from "../../src/model/gateway.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import type { RegistryData } from "../../src/registry/schema.ts";
@@ -224,6 +224,88 @@ describe("the provider's limits", () => {
     const limited = bench.gateway({ registry: registryWith((data) => { withFallback(data); data.models.limits.requests_per_day = 2; }) });
     assert.equal((await limited.complete(ask())).model, FALLBACK);
     assert.equal(bench.provider.requests.length, 4, "the used-up model was not asked");
+  });
+});
+
+describe("a second model", () => {
+  const two = (change: (data: RegistryData) => void = () => {}) => registryWith((data) => { withFallback(data); change(data); });
+  const quota = (id: string, value: number, retry = "") => ({ status: 429, body: JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", details: [{ violations: [{ quotaMetric: "generate_content_free_tier", quotaId: id, quotaDimensions: { model: PRIMARY }, quotaValue: String(value) }] }, ...(retry ? [{ retryDelay: retry }] : [])] } }) });
+  const models = () => bench.provider.requests.map(({ body }) => body.model);
+
+  for (const [what, reply, why] of [["503", { status: 503 }, "no answer: HTTP 503"], ["500", { status: 500 }, "no answer: HTTP 500"], ["silence", { fault: "never" as const }, "no answer in time"], ["404", { status: 404 }, "not offered any more"]] as const) it(`answers after ${what}, and the answer says why`, async () => {
+    bench.provider.script = (body) => (body.model === PRIMARY ? reply : { text: "ok" });
+    const answer = await bench.gateway({ timeoutMs: 100, registry: two() }).complete(ask());
+    assert.deepEqual([answer.model, answer.insteadOf], [FALLBACK, { model: PRIMARY, why }]);
+    assert.deepEqual(models(), what === "404" ? [PRIMARY, FALLBACK] : [PRIMARY, PRIMARY, FALLBACK]);
+    assert.equal(bench.rows().length, bench.provider.requests.length, "every attempt is counted");
+  });
+
+  it("does not take a 503 for a used-up quota", async () => {
+    bench.provider.script = (body, i) => (body.model === PRIMARY && i < 2 ? { status: 503 } : { text: "ok" });
+    const gateway = bench.gateway({ registry: two() });
+    assert.equal((await gateway.complete(ask())).model, FALLBACK);
+    assert.equal((await gateway.complete(ask())).model, PRIMARY, "the first model is asked again at once");
+    assert.equal(bench.store.db.all("SELECT * FROM model_blocks").length, 0);
+  });
+
+  it("takes over for the rest of the day when the quota is used up, also after a restart, and then gives back", async () => {
+    bench.provider.script = (body) => (body.model === PRIMARY ? quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", 500) : { text: "ok" });
+    const registry = two();
+    const first = await bench.gateway({ registry }).complete(ask());
+    assert.deepEqual(first.insteadOf, { model: PRIMARY, why: "no request left today" });
+    assert.match(bench.rows()[0].error, /limit: 500 requests a day/);
+    bench.store.close();
+    const store = bench.state.open();
+    const gateway = new ModelGateway({ registry, store, transport: new OpenAiTransport(bench.provider.url, KEY), log: silent });
+    assert.equal((await gateway.complete(ask())).model, FALLBACK);
+    assert.deepEqual(models(), [PRIMARY, FALLBACK, FALLBACK]);
+    assert.equal(store.notices.all().filter(({ kind }) => kind === "model_fallback").length, 1);
+    bench.state.now = Date.parse("2026-12-24T08:01:01Z");
+    bench.provider.script = () => ({ text: "ok" });
+    assert.equal((await gateway.complete(ask())).model, PRIMARY);
+  });
+
+  it("waits for a limit of one minute when that is short, and asks the second model when it is long", async () => {
+    bench.provider.script = (body, i) => (body.model === PRIMARY && i === 0 ? quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", 15, "5s") : { text: "ok" });
+    assert.equal((await bench.gateway({ registry: two() }).complete(ask())).model, PRIMARY);
+    assert.deepEqual(bench.slept, [5_000]);
+    assert.match(bench.rows()[0].error, /limit: 15 requests a minute/);
+    bench.provider.script = (body) => (body.model === PRIMARY ? quota("GenerateContentInputTokensPerModelPerMinute-FreeTier", 250_000, "50s") : { text: "ok" });
+    assert.deepEqual((await bench.gateway({ registry: two() }).complete(ask())).insteadOf, { model: PRIMARY, why: "at its limit for one minute" });
+    assert.match(bench.rows().find(({ error }) => /tokens/.test(error ?? "")).error, /limit: 250000 input tokens a minute/);
+    assert.equal(bench.slept.length, 1);
+  });
+
+  for (const [what, reply] of [["a key that is not accepted (401)", { status: 401 }], ["no permission (403)", { status: 403 }], ["a wrong key (400)", { status: 400, body: '{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}' }], ["a wrong request (400)", { status: 400 }]] as const) it(`is not asked after ${what}`, async () => {
+    bench.provider.script = () => reply;
+    await assert.rejects(bench.gateway({ registry: two() }).complete(ask()), ModelRefusedError);
+    assert.deepEqual(models(), [PRIMARY]);
+    assert.equal(bench.store.notices.all().some(({ kind }) => kind === "model_key"), !what.includes("wrong request"));
+  });
+
+  it("is not asked when the provider cannot be reached at all, or when an owner limit is reached", async () => {
+    bench.provider.script = () => ({ fault: "hang_up" });
+    await assert.rejects(bench.gateway({ registry: two() }).complete(ask()), (e: unknown) => e instanceof ModelUnavailableError && e.unreachable);
+    assert.deepEqual(new Set(models()), new Set([PRIMARY]));
+    await assert.rejects(bench.gateway({ registry: two((data) => { data.owner.limits.model.tokens_per_day = 1; }) }).complete(ask()), ModelBudgetError);
+    assert.deepEqual(new Set(models()), new Set([PRIMARY]));
+  });
+
+  it("has limits of its own, and when both models are blocked the run waits for the first that is free", async () => {
+    const registry = two((data) => { data.models.models[1]!.limits = { requests_per_minute: 5, input_tokens_per_minute: 1_000, requests_per_day: 1, source: "test" }; });
+    bench.provider.script = (body) => (body.model === PRIMARY ? { status: 503 } : { text: "ok" });
+    assert.equal((await bench.gateway({ registry }).complete(ask())).model, FALLBACK);
+    for (let i = 0; i < 2; i++) await assert.rejects(bench.gateway({ registry }).complete(ask()));
+    // The first model is paused for a minute, and the second has used up its day.
+    await assert.rejects(bench.gateway({ registry }).complete(ask()), (e: unknown) => e instanceof ModelPausedError && e.model === PRIMARY);
+    assert.equal(models().filter((model) => model === FALLBACK).length, 1);
+  });
+
+  it("leaves the last part of a day's requests to the calls that the work needs", async () => {
+    const gateway = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_day = 5; }) });
+    for (let i = 0; i < 4; i++) await gateway.complete(ask({ optional: true }));
+    await assert.rejects(gateway.complete(ask({ optional: true })), ModelRateLimitError);
+    assert.equal((await gateway.complete(ask())).text, "ok");
   });
 });
 

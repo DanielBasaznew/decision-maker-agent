@@ -17,7 +17,6 @@ export function usage(store: Store, registry: Registry, day?: string) {
   const total = of("");
   const quotaDay = dayIn(wall().getTime(), limits.time_zone);
   const since = new Date(wall().getTime() - 60_000).toISOString();
-  const minute = db.get<{ requests: number; input: number }>("SELECT COUNT(*) AS requests, COALESCE(SUM(COALESCE(input_tokens, reserved_input)), 0) AS input FROM model_calls WHERE started_at > ?", since)!;
   const requests = db.get<{ sent: number; failed: number }>("SELECT COUNT(*) AS sent, COALESCE(SUM(state <> 'ok'), 0) AS failed FROM model_calls WHERE provider = ? AND provider_day = ?", provider.id, quotaDay)!;
   return {
     simulated_day: simulatedDay,
@@ -27,12 +26,15 @@ export function usage(store: Store, registry: Registry, day?: string) {
     },
     provider: {
       // Counted here only. Another program that uses the same project is not seen.
-      quota_day: `${quotaDay} (${limits.time_zone})`, requests_today: { sent: requests.sent, without_an_answer: requests.failed, limit: limits.requests_per_day },
-      last_minute: { requests: minute.requests, limit: limits.requests_per_minute, input_tokens: minute.input, input_limit: limits.input_tokens_per_minute },
+      quota_day: `${quotaDay} (${limits.time_zone})`, requests_today: { sent: requests.sent, without_an_answer: requests.failed },
     },
-    models: models.map(({ id }) => {
+    // The provider counts each model for itself.
+    models: models.map(({ id, limits: own }) => {
+      const limit = { ...limits, ...own };
+      const { today } = db.get<{ today: number }>("SELECT COUNT(*) AS today FROM model_calls WHERE provider = ? AND model = ? AND provider_day = ?", provider.id, id, quotaDay)!;
+      const minute = db.get<{ requests: number; input: number }>("SELECT COUNT(*) AS requests, COALESCE(SUM(COALESCE(input_tokens, reserved_input)), 0) AS input FROM model_calls WHERE model = ? AND started_at > ?", id, since)!;
       const breaker = modelCalls.breaker.all().find(({ model }) => model === id);
-      return { model: id, paused_since: breaker?.opened_at ?? null, next_try: breaker?.retry_at ?? null, blocked_until: db.get<{ until: string }>("SELECT MAX(until) AS until FROM model_blocks WHERE model = ? AND until > ?", id, wall().toISOString())?.until ?? null };
+      return { model: id, today: `${today} of ${limit.requests_per_day} requests`, last_minute: `${minute.requests} of ${limit.requests_per_minute} requests, ${minute.input} of ${limit.input_tokens_per_minute} input tokens`, paused_since: breaker?.opened_at ?? null, next_try: breaker?.retry_at ?? null, blocked_until: db.get<{ until: string }>("SELECT MAX(until) AS until FROM model_blocks WHERE model = ? AND until > ?", id, wall().toISOString())?.until ?? null };
     }),
     last_failures: db.all("SELECT started_at AS at, agent_id AS agent, http_status, error FROM model_calls WHERE state IN ('failed', 'unknown') ORDER BY id DESC LIMIT 5"),
     paid_usd: total.cycleUsd,

@@ -13,10 +13,13 @@ export class ModelFinalError extends PermanentError {}
 export class ModelUnavailableError extends ModelRetryableError {
   readonly attempts: number;
   readonly status: number | null;
-  constructor(model: string, attempts: number, why: string, status: number | null) {
+  /** The provider was not reached at all, so another model of the same provider would not be either. */
+  readonly unreachable: boolean;
+  constructor(model: string, attempts: number, why: string, status: number | null, unreachable = false) {
     super(`${model} was unavailable after ${attempts} attempt(s): ${why}`);
     this.attempts = attempts;
     this.status = status;
+    this.unreachable = unreachable;
   }
 }
 
@@ -94,14 +97,20 @@ export class AttemptFailure extends Error {
   readonly retryAfterMs: number | undefined;
   /** The provider says its daily quota is used up. */
   readonly dailyQuota: boolean;
+  /** No connection to the provider. */
+  readonly unreachable: boolean;
+  /** The provider does not accept our key, for any model. */
+  readonly keyRefused: boolean;
   readonly detail: string;
-  constructor(why: string, options: { processed: "no" | "maybe"; retryable: boolean; status?: number | null; retryAfterMs?: number | undefined; dailyQuota?: boolean; detail?: string }) {
+  constructor(why: string, options: { processed: "no" | "maybe"; retryable: boolean; status?: number | null; retryAfterMs?: number | undefined; dailyQuota?: boolean; unreachable?: boolean; keyRefused?: boolean; detail?: string }) {
     super(why);
     this.processed = options.processed;
     this.retryable = options.retryable;
     this.status = options.status ?? null;
     this.retryAfterMs = options.retryAfterMs;
     this.dailyQuota = options.dailyQuota ?? false;
+    this.unreachable = options.unreachable ?? false;
+    this.keyRefused = options.keyRefused ?? false;
     this.detail = options.detail ?? "";
   }
 }

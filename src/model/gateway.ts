@@ -9,15 +9,20 @@ import type { Registry } from "../registry/load.ts";
 import type { Agent, ModelRecord } from "../registry/schema.ts";
 import type { Store } from "../store/store.ts";
 import { delay } from "../util.ts";
-import { AttemptFailure, ModelCancelledError, ModelInvalidRequestError, ModelNotConfiguredError, ModelOutputError, ModelPausedError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError, pausedModel } from "./errors.ts";
+import { TimedWaitError } from "../errors.ts";
+import { AttemptFailure, ModelCancelledError, ModelFinalError, ModelInvalidRequestError, ModelNotConfiguredError, ModelOutputError, ModelPausedError, ModelRateLimitError, ModelRefusedError, ModelUnavailableError, pausedModel } from "./errors.ts";
 import type { Health } from "./breaker.ts";
 import { nextDay, type CallLimits, type CallOutcome, type CallSpec } from "./ledger.ts";
 import { checkProposals, describeTools, flatten, newCallId, readJsonAnswer, validatorsFor, type Validators } from "./proposals.ts";
 import type { ModelAnswer, ModelMessage, ModelRequest, Transport, Usage, WireAnswer, WireRequest } from "./types.ts";
 
 export interface GatewayOptions {
-  /** Attempts for each model before a fallback is tried. */
+  /** Attempts for the last model that can be asked. */
   maxAttempts?: number;
+  /** Attempts for a model while a fallback stands behind it. */
+  attemptsBeforeFallback?: number;
+  /** A shorter wait than this for a limit of one minute is worth it, before a fallback is asked. */
+  waitBeforeFallbackMs?: number;
   /** Per attempt. */
   timeoutMs?: number;
   /** Longest single wait for a rate limit or before a retry. */
@@ -29,6 +34,10 @@ export interface GatewayOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
+/** Calls that the work can do without get this part of a day's requests, and the others all of it. */
+const OPTIONAL_SHARE = 0.8;
+/** A run waits this long for a paused model at most, before the worker's normal retry is the better way. */
+const SHORT_WAIT_MS = 600_000;
 /** How often a model without native tool calling may correct an answer that is not valid JSON. */
 const CORRECTIONS = 1;
 /** A refusal just after midnight, from a clock that runs behind ours, would close the model for another whole day. */
@@ -53,7 +62,7 @@ export class ModelGateway {
     this.#store = deps.store;
     this.#transport = deps.transport;
     this.#log = deps.log;
-    this.#options = { maxAttempts: 4, timeoutMs: 60_000, maxWaitMs: 90_000, backoffMs: 1_000, sleep: delay, ...options };
+    this.#options = { maxAttempts: 4, attemptsBeforeFallback: 2, waitBeforeFallbackMs: 20_000, timeoutMs: 60_000, maxWaitMs: 90_000, backoffMs: 1_000, sleep: delay, ...options };
     this.#totalRequests = totalRequests;
   }
 
@@ -89,26 +98,47 @@ export class ModelGateway {
     return model;
   }
 
-  /** A fallback is used only when a model is unusable for now or paused, never for a request that was refused or over a limit. */
+  /**
+   * A fallback is used only when a model cannot answer now: busy, silent, paused, gone or at its own limit. Never for a request that was refused, a key that
+   * is not accepted, or a limit of the owner. A model call has no outside effect, so asking another model repeats nothing.
+   */
   async #onFirstAvailable(agent: Agent, request: ModelRequest, validators: Validators, requestId: string, attempts: { count: number }): Promise<Outcome> {
     // Provider data such as thought signatures means nothing to another model, so started tool calls stay where they are.
     const started = request.messages.findLast((message) => message.role === "assistant" && message.toolCalls?.length && message.model);
     const allowed = this.modelsFor(agent.id);
     const models = started && "model" in started ? allowed.filter((model) => model.id === started.model) : allowed;
     if (models.length === 0) throw new ModelNotConfiguredError(`this conversation has tool calls of a model that ${agent.id} may no longer use`);
+    const waits: TimedWaitError[] = [];
+    let insteadOf: ModelAnswer["insteadOf"];
     for (const [index, model] of models.entries()) {
+      const next = models[index + 1];
       try {
-        return await this.#ask(agent, model, request, validators, requestId, attempts);
+        const outcome = await this.#ask(agent, model, request, validators, requestId, attempts, next !== undefined);
+        if (insteadOf && "answer" in outcome) outcome.answer.insteadOf = insteadOf;
+        return outcome;
       } catch (error) {
-        const next = models[index + 1];
-        if (!next || !canFallBack(error)) throw error;
+        if (error instanceof TimedWaitError) waits.push(error);
+        if (!next || !canFallBack(error)) throw this.#soonest(waits, error);
+        insteadOf ??= { model: model.id, why: whyNot(error) };
+        if (error instanceof ModelRateLimitError && error.scope === "day") this.#tell(`fallback:${model.id}:${error.until.toISOString().slice(0, 10)}`, "model_fallback", `${model.id} has no request left until ${error.until.toISOString()}, in real time. ${next.id} answers in its place, also on the free tier.`);
         this.#log.warn("model fallback", { request: requestId, agent: agent.id, purpose: request.purpose, from: model.id, to: next.id, reason: (error as Error).message });
       }
     }
     throw new Error("unreachable: the last model either answers or throws");
   }
 
-  async #ask(agent: Agent, model: ModelRecord, request: ModelRequest, validators: Validators, requestId: string, attempts: { count: number }): Promise<Outcome> {
+  /** No model could answer. The run waits for the first one that can again, and not for the one that was asked last. */
+  #soonest(waits: readonly TimedWaitError[], error: unknown): unknown {
+    if (error instanceof ModelFinalError || error instanceof ModelCancelledError) return error;
+    const first = waits.toSorted((a, b) => a.until.getTime() - b.until.getTime())[0];
+    return first && (error instanceof TimedWaitError || first.until.getTime() - this.#store.wall().getTime() < SHORT_WAIT_MS) ? first : error;
+  }
+  /** Tells the owner once. */
+  #tell(ref: string, kind: string, text: string): void { this.#store.db.tx(() => this.#store.notices.tell(ref, kind, text)); }
+
+  async #ask(agent: Agent, model: ModelRecord, request: ModelRequest, validators: Validators, requestId: string, attempts: { count: number }, another: boolean): Promise<Outcome> {
+    const maxAttempts = another ? Math.min(this.#options.maxAttempts, this.#options.attemptsBeforeFallback) : this.#options.maxAttempts;
+    const maxWaitMs = another ? Math.min(this.#options.maxWaitMs, this.#options.waitBeforeFallbackMs) : this.#options.maxWaitMs;
     const wire = this.#wire(agent, model, request);
     const reservedInput = estimateInput(wire);
     if (request.maxInputTokens !== undefined && reservedInput > request.maxInputTokens) throw new ModelInvalidRequestError(`about ${reservedInput} input tokens, more than the ${request.maxInputTokens} allowed`);
@@ -120,7 +150,7 @@ export class ModelGateway {
       billing: model.billing, costBoundUsd: price(model.price, reservedInput, wire.maxOutputTokens), pricingSource: `${model.billing}: ${model.price_source}`,
     };
     for (let attempt = 1; ; attempt++) {
-      const id = await this.#reserve({ ...call, attempt: attempts.count + 1 }, this.#limits(agent), request.signal);
+      const id = await this.#reserve({ ...call, attempt: attempts.count + 1 }, this.#limits(agent, model, request), request.signal, maxWaitMs);
       attempts.count++;
       const fields = { request: requestId, attempt: attempts.count, agent: agent.id, run: request.runId, purpose: request.purpose, model: model.id };
       try {
@@ -131,8 +161,8 @@ export class ModelGateway {
         // Nothing to work with and no reason given: worth another attempt, unlike an answer that was cut off or withheld.
         if (!empty) return this.#read(answer, model, validators, requestId, attempts.count);
         if (pause) throw pause;
-        if (attempt >= this.#options.maxAttempts) throw new ModelUnavailableError(model.id, attempt, "the answers were empty", 200);
-        await this.#pause(attempt, undefined, request.signal);
+        if (attempt >= maxAttempts) throw new ModelUnavailableError(model.id, attempt, "the answers were empty", 200);
+        await this.#pause(attempt, undefined, request.signal, maxWaitMs);
       } catch (error) {
         if (!(error instanceof AttemptFailure)) throw error;
         const pause = this.#finish(id, model, { state: error.processed === "no" ? "failed" : "unknown", usage: null, costUsd: null, listPriceUsd: null, httpStatus: error.status, error: this.#log.scrub(error.message), health: healthOf(error) }, fields);
@@ -144,11 +174,12 @@ export class ModelGateway {
           this.#store.modelCalls.block(provider.id, model.id, error.dailyQuota ? "day" : "minute", until);
           if (error.dailyQuota) throw new ModelRateLimitError(model.id, "day", "the provider's daily quota is used up", until);
         }
+        if (error.keyRefused) this.#tell(`key:${model.id}:${this.#store.wall().toISOString().slice(0, 10)}`, "model_key", `The model provider does not accept our key (${error.message.slice(0, 60)}). No agent can think until DMA_MODEL_API_KEY in .env is right and the operator has been started again.`);
         if (!error.retryable) throw new ModelRefusedError(model.id, error.status ?? 0, error.message, this.#log.scrub(error.detail));
         if (pause) throw pause;
-        if (attempt >= this.#options.maxAttempts) throw new ModelUnavailableError(model.id, attempt, error.message, error.status);
+        if (attempt >= maxAttempts) throw new ModelUnavailableError(model.id, attempt, error.message, error.status, error.unreachable);
         // After a 429 the reservation waits for the block to end.
-        if (error.status !== 429) await this.#pause(attempt, error.retryAfterMs, request.signal, () => new ModelUnavailableError(model.id, attempt, error.message, error.status));
+        if (error.status !== 429) await this.#pause(attempt, error.retryAfterMs, request.signal, maxWaitMs, () => new ModelUnavailableError(model.id, attempt, error.message, error.status, error.unreachable));
       }
     }
   }
@@ -178,14 +209,14 @@ export class ModelGateway {
   }
 
   /** Waits for the provider's limits. An owner limit is final and throws at once. */
-  async #reserve(call: CallSpec, limits: CallLimits, signal: AbortSignal | undefined): Promise<number> {
+  async #reserve(call: CallSpec, limits: CallLimits, signal: AbortSignal | undefined, maxWaitMs: number): Promise<number> {
     const start = this.#store.wall().getTime();
     for (;;) {
       if (signal?.aborted) throw cancelled(call);
       const slot = this.#store.modelCalls.reserve(call, limits);
       if ("id" in slot) return slot.id;
       const now = this.#store.wall().getTime();
-      if (now + slot.waitMs > start + this.#options.maxWaitMs) throw new ModelRateLimitError(call.model, "minute", slot.why, new Date(now + slot.waitMs));
+      if (now + slot.waitMs > start + maxWaitMs) throw new ModelRateLimitError(call.model, "minute", slot.why, new Date(now + slot.waitMs));
       await this.#options.sleep(slot.waitMs, signal);
     }
   }
@@ -204,9 +235,9 @@ export class ModelGateway {
     }
   }
 
-  async #pause(attempt: number, retryAfterMs: number | undefined, signal: AbortSignal | undefined, tooLong?: () => Error): Promise<void> {
+  async #pause(attempt: number, retryAfterMs: number | undefined, signal: AbortSignal | undefined, maxWaitMs: number, tooLong?: () => Error): Promise<void> {
     const wait = Math.max(retryAfterMs ?? 0, this.#options.backoffMs * 2 ** (attempt - 1));
-    if (tooLong && wait > this.#options.maxWaitMs) throw tooLong();
+    if (tooLong && wait > maxWaitMs) throw tooLong();
     await this.#options.sleep(wait, signal);
   }
 
@@ -230,13 +261,14 @@ export class ModelGateway {
     } };
   }
 
-  #limits(agent: Agent): CallLimits {
-    const { goal, limits: { model } } = this.#registry.owner;
-    const { limits } = this.#registry.models;
+  #limits(agent: Agent, model: ModelRecord, request: ModelRequest): CallLimits {
+    const { goal, limits: { model: owner } } = this.#registry.owner;
+    const { limits: shared } = this.#registry.models;
+    const limits = { ...shared, ...model.limits };
     return {
       agent: { tokensPerDay: agent.budget.tokens_per_day, usdPerDay: agent.budget.usd_per_day_if_paid_use_is_authorized },
-      owner: { tokensPerDay: model.tokens_per_day, tokensPerCycle: model.tokens_per_cycle, cycleDays: goal.cycle_weeks * 7, usdPerDay: model.paid_usd_per_day, usdPerCycle: model.paid_usd_per_cycle },
-      provider: { timeZone: limits.time_zone, requestsPerMinute: limits.requests_per_minute, inputTokensPerMinute: limits.input_tokens_per_minute, requestsPerDay: limits.requests_per_day },
+      owner: { tokensPerDay: owner.tokens_per_day, tokensPerCycle: owner.tokens_per_cycle, cycleDays: goal.cycle_weeks * 7, usdPerDay: owner.paid_usd_per_day, usdPerCycle: owner.paid_usd_per_cycle },
+      provider: { timeZone: limits.time_zone, requestsPerMinute: limits.requests_per_minute, inputTokensPerMinute: limits.input_tokens_per_minute, requestsPerDay: Math.floor(limits.requests_per_day * (request.optional ? OPTIONAL_SHARE : 1)) },
       ...(this.#totalRequests === undefined ? {} : { totalRequests: this.#totalRequests }),
     };
   }
@@ -245,7 +277,14 @@ export class ModelGateway {
 type Outcome = { answer: ModelAnswer } | { issues: string[]; text: string; cutOff: boolean };
 
 function canFallBack(error: unknown): boolean {
-  return (error instanceof ModelUnavailableError && error.status === 503) || error instanceof ModelPausedError || (error instanceof ModelRateLimitError && error.scope === "day") || (error instanceof ModelRefusedError && error.status === 404);
+  return (error instanceof ModelUnavailableError && !error.unreachable) || error instanceof ModelPausedError || error instanceof ModelRateLimitError || (error instanceof ModelRefusedError && error.status === 404);
+}
+/** For the trace. */
+function whyNot(error: unknown): string {
+  if (error instanceof ModelPausedError) return "paused after failures in a row";
+  if (error instanceof ModelRateLimitError) return error.scope === "day" ? "no request left today" : "at its limit for one minute";
+  if (error instanceof ModelRefusedError) return "not offered any more";
+  return error instanceof ModelUnavailableError && error.status !== null ? `no answer: HTTP ${error.status}` : "no answer in time";
 }
 
 /** A refusal is an answer: the model works. Our own stop and a rate limit say nothing about it. */
