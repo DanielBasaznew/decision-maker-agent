@@ -61,7 +61,7 @@ describe("several messages of one person", () => {
     bench.provider.script = ((body: Parameters<typeof send>[0], n: number) => { const answer = send(body, n); if (!paused) {
       paused = true;
       bench.store.db.run(`INSERT INTO model_calls (request_id, attempt, agent_id, run_id, simulated_day, purpose, provider, model, models_version, state, reserved_input, reserved_output, billing, pricing_source, provider_day, started_at)
-        SELECT 'all-of-it', 1, agent_id, run_id, simulated_day, purpose, provider, model, models_version, 'open', 156000, 0, billing, pricing_source, provider_day, started_at FROM model_calls WHERE agent_id = 'conversation' ORDER BY rowid DESC LIMIT 1`);
+        SELECT 'all-of-it', 1, agent_id, run_id, simulated_day, purpose, provider, model, models_version, 'open', (SELECT ${bench.scenario.registry.agent("conversation").budget.tokens_per_day} - 4000), 0, billing, pricing_source, provider_day, started_at FROM model_calls WHERE agent_id = 'conversation' ORDER BY rowid DESC LIMIT 1`);
     } return answer; }) as typeof send;
     await bench.writes(team, "Our lead reviews every release.");
     assert.equal(answersSent(team).length, 0, "the daily limit is reached after the first request");

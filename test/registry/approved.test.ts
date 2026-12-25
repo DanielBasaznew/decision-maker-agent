@@ -25,7 +25,7 @@ describe("approved configuration", () => {
     assert.deepEqual(owner.goal.measures.map((m) => [m.id, m.target]), [["qualified_calls", 6], ["signed_pilots", 2]]);
     assert.equal(owner.limits.pre_approved_discount_percent, 0);
     assert.deepEqual(owner.limits.contact, { first_messages: 1, follow_ups: 2, minimum_days_between: 3 });
-    assert.deepEqual([owner.limits.model.paid_usd_per_day, owner.limits.model.paid_usd_per_cycle, owner.limits.model.tokens_per_day], [0, 0, 500_000]);
+    assert.deepEqual([owner.limits.model.paid_usd_per_day, owner.limits.model.paid_usd_per_cycle, owner.limits.model.tokens_per_day], [0, 0, 660_000]);
   });
 
   it("holds at least ten numbered rules, each with an owner and a scope, that cover every mandatory policy", () => {

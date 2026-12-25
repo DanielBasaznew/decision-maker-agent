@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -25,6 +25,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "The owner decides that an offer is valid for seven simulated calendar days from the authorized send (DEC-13). Offers already made keep the terms and the validity recorded with them. An approval stays valid for 72 hours."
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "660,000 instead of 500,000 tokens a simulated day for all agents (DEC-21): the sum of the five agent limits, so no agent can take the tokens of another. The limit of a cycle and the limit of $0 stay."
     }
   ],
   "id": "daniel-basaznew",
@@ -87,7 +93,7 @@
       "minimum_days_between": 3
     },
     "model": {
-      "tokens_per_day": 500000,
+      "tokens_per_day": 660000,
       "tokens_per_cycle": 14000000,
       "paid_usd_per_day": 0,
       "paid_usd_per_cycle": 0,

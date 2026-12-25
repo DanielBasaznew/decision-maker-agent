@@ -163,16 +163,16 @@ Discovery never relies on lucky phrasing or hardcoded question strings. A versio
 
 ## 8. Model, Turn & Spend Budgets (`DEC-03` — Token/Turn `[APPROVED]`; Paid Spend = `$0.00`)
 
-Token and turn limits below are **approved initial engineering targets** (`2026-12-22`). **Actual paid API spending MUST stay at `$0.00`** (use free tiers or existing local subscriptions per `SEC-06`) unless Daniel explicitly authorizes paid spend. The USD figures in the rightmost column apply **only** as conditional hard caps if paid API usage is later authorized.
+Token and turn limits below are **approved engineering targets** (`2026-12-22`; `conversation` and the total since `2026-12-25`, `DEC-21`). **Actual paid API spending MUST stay at `$0.00`** (use free tiers or existing local subscriptions per `SEC-06`) unless Daniel explicitly authorizes paid spend. The USD figures in the rightmost column apply **only** as conditional hard caps if paid API usage is later authorized.
 
 | Scope | Max Turns / Task | Max Output Tokens / Call | Daily Token Cap (Simulated Day) | Conditional Daily Spend Cap *(default: `$0.00`)* |
 | --- | ---: | ---: | ---: | ---: |
 | `lead` | 8 | 3,000 | 80,000 | `$0.50` *(only if paid API authorized)* |
 | `research` | 6 | 3,000 | 120,000 | `$0.50` *(only if paid API authorized)* |
 | `outreach` | 4 | 2,000 | 100,000 | `$0.50` *(only if paid API authorized)* |
-| `conversation` | 6 | 3,000 | 160,000 | `$0.75` *(only if paid API authorized)* |
+| `conversation` | 6 | 3,000 | 320,000 | `$0.75` *(only if paid API authorized)* |
 | `pilot` | 5 | 2,000 | 40,000 | `$0.25` *(only if paid API authorized)* |
-| **System total (per simulated day)** | — | — | **500,000** | **`$0.00` active** *(conditional `$2.50`)* |
+| **System total (per simulated day)** | — | — | **660,000** | **`$0.00` active** *(conditional `$2.50`)* |
 | **4-week local simulation total (28 sim days)** | — | — | **14,000,000** | **`$0.00` active** *(conditional `$20.00`)* |
 
 When a model returns no billed price (e.g., subscription/free tier), `model_calls` records `cost_usd = null` with `pricing_source` (adapted from Week 2 `src/model/ledger.ts`) — **never inventing monetary costs**. The daily caps, the cycle cap and the output limit are enforced by [the gateway](src/model/README.md) before each request. The turn limit is enforced by [the executor](src/executor/README.md). When billed pricing is configured, `cost_bound_usd` reserves worst-case cost before the call and reconciles within **`$0.0001`** (`[APPROVED]`, `DEC-05`).

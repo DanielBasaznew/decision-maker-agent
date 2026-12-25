@@ -120,7 +120,7 @@ describe("changes made only in configuration", () => {
 
   it("a sixth agent needs only a record, within the owner's budget", () => {
     fixture.write("agents/objections.json", { ...fixture.read("agents/research.json"), id: "objections", role: "Collects objections" });
-    assert.match(problemsOf(() => run("update")), /add up to 620000 tokens a day/);
+    assert.match(problemsOf(() => run("update")), /add up to 780000 tokens a day/);
     const half = (record: Loose) => { record.budget.tokens_per_day = 60_000; record.budget.usd_per_day_if_paid_use_is_authorized = 0.25; };
     fixture.release("agents/research.json", "Shared budget", half);
     fixture.edit("agents/objections.json", half);

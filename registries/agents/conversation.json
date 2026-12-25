@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.11.0",
+  "version": "1.12.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -73,6 +73,12 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Step 18: an answer that the owner did not decide on in time is not replaced by filler words. No tool, tier, budget or memory access changed."
+    },
+    {
+      "version": "1.12.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "320,000 instead of 160,000 tokens a simulated day (DEC-21). With 160,000 it stood still on most days and customers waited; the comparison is in evals/runs. No instruction, tool, tier or memory access changed."
     }
   ],
   "id": "conversation",
@@ -101,7 +107,7 @@
   },
   "budget": {
     "turns_per_task": 6,
-    "tokens_per_day": 160000,
+    "tokens_per_day": 320000,
     "usd_per_day_if_paid_use_is_authorized": 0.75
   },
   "tools": [

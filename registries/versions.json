@@ -378,5 +378,15 @@
     "record": "catalog",
     "version": "1.13.0",
     "sha256": "b94b322940986cdc47489db7006bd18e932832523899c59afc432463a210f80c"
+  },
+  {
+    "record": "owner",
+    "version": "1.4.0",
+    "sha256": "a61b93554f8b5762ba65a315f7d1a079e3619ff511ba41dea5c5d6a363d86b26"
+  },
+  {
+    "record": "agent:conversation",
+    "version": "1.12.0",
+    "sha256": "0a3d594daba3ba7cf74cbd6871cc511d5ef7ad7b43fd6eae0aed136de173bfbf"
   }
 ]

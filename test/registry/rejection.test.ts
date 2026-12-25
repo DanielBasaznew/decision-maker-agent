@@ -101,7 +101,7 @@ describe("agents stay inside the policy", () => {
   });
   rejects("a sender that does not reference the opt-out rule", "agents/outreach.json", (r) => { r.policies = r.policies.filter((id: string) => id !== "RULE-01"); }, /agent outreach does not reference RULE-01 \(Opt-out\)/);
   rejects("context from memory it may not read", "agents/outreach.json", (r) => { r.memory.read = ["business"]; }, /may not read prospect memory/);
-  rejects("budgets above the owner's daily limit", "agents/lead.json", (r) => { r.budget.tokens_per_day += 1; }, /add up to 500001 tokens/);
+  rejects("budgets above the owner's daily limit", "agents/lead.json", (r) => { r.budget.tokens_per_day += 1; }, /add up to 660001 tokens/);
   rejects("a product named in agent instructions", "agents/lead.json", (r) => { r.instructions.push("Push delivery-harness first."); }, /agents must work from the product record/);
   rejects("no lead", "agents/lead.json", (r) => { r.kind = "specialist"; }, /exactly one lead/);
 });
