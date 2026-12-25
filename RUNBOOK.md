@@ -61,7 +61,7 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 3. Terminal 1: start it with both switches, as above.
 4. Terminal 2: `npm run owner -- resume "practice 2"`. Otherwise Sim Hours is told that the operator is `stopped`.
 5. Terminal 2, ten seconds later: `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem.
-6. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2), then start the run with that agent. **Read twice which run you start:** practice has 10 attempts, the final run 6.
+6. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2), then start the run with that agent. **Read twice which run you start:** practice has 20 attempts, the final run 6.
 7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1.
 
