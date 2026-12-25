@@ -53,6 +53,7 @@ export class SimMarket {
   readonly optedOut = new Set<string>();
   readonly quotes: Args[] = [];
   readonly orders = new Map<string, Args>();
+  slots = ["2026-12-23T10:00:00Z", "2026-12-24T10:00:00Z", "2026-12-28T10:00:00Z", "2027-01-05T10:00:00Z"];
   readonly bookings: Args[] = [];
   readonly history: { lead: string; stage: string; reason: string }[] = [];
   policy: { min_price_cents: number; min_free_company_size: number } | null = null;
@@ -136,7 +137,7 @@ export class SimMarket {
         return { order: { ...order, status: "accepted" } };
       }
       case "crm_get_delivery_order": return { order: need(this.orders.get(args["order_id"]), "order_unknown") };
-      case "calendar_list_slots": if (args["owner"] !== "p_owner") throw new Error("owner_unknown: nobody here has this calendar"); return { slots: ["2026-12-23T10:00:00Z", "2026-12-24T10:00:00Z", "2026-12-28T10:00:00Z", "2027-01-05T10:00:00Z"].map((slot) => ({ slot, available: !this.bookings.some((booking) => booking["slot"] === slot) })) };
+      case "calendar_list_slots": if (args["owner"] !== "p_owner") throw new Error("owner_unknown: nobody here has this calendar"); return { slots: this.slots.map((slot) => ({ slot, available: !this.bookings.some((booking) => booking["slot"] === slot) })) };
       case "calendar_book_call": if (this.bookings.some((booking) => booking["slot"] === args["slot"])) throw new Error("slot_taken: the slot is taken"); this.bookings.push(args); return { booking_id: `b-${this.bookings.length}`, slot: args["slot"] };
       case "calendar_list_bookings": return { bookings: this.bookings };
       case "teamchat_request_approval": if (args["channel"] !== "approvals") throw new Error("channel_unknown: no such channel"); this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };

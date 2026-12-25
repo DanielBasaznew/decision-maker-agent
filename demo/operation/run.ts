@@ -153,11 +153,11 @@ try {
   assert.match(last("juniper-grid"), /USD 1,800.*accept the offer as stated/);
   summary["7: what the owner changed"] = { rejected_because: REASON, then_sent: last("larkspur-dock"), correction: CORRECTION, next_answer: last("juniper-grid"), new_price: told("owner_change")[0] };
 
-  // 8. The provider's daily quota is used up. The work waits for real time, whatever the simulated date is, and nothing else is asked.
-  model.outOfQuota = true;
+  // 8. The provider's daily quota is used up, for both models. The work waits for real time, whatever the simulated date is, and nothing else is asked.
+  model.outOfQuota = 2;
   await mail(THISTLE, 10);
   const parked = { waits_for: waiting(), requests: model.requests, told: told("quota_used") };
-  assert.deepEqual([parked.waits_for, parked.told.length, model.refusedByProvider], [["model:gemini-3.5-flash-lite"], 1, 1]);
+  assert.deepEqual([parked.waits_for, parked.told.length, model.refusedByProvider], [["model:gemini-3.5-flash-lite"], 1, 2]);
   await tick(10, 18);
   await realTime(3);
   assert.deepEqual([waiting(), model.requests], [parked.waits_for, parked.requests]);

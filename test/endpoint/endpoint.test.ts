@@ -20,7 +20,7 @@ const until = async (done: () => boolean) => { for (let i = 0; i < 200 && !done(
 
 describe("the five tools", () => {
   it("describe names the contract exactly, with the models and products of the registry", async () => {
-    assert.deepEqual(await call("describe"), { contract: "operator", contract_version: "1", name: "operator", version: "0.0.1", models: ["gemini-3.5-flash-lite"], products: ["delivery-harness", "spec-readiness-audit"] });
+    assert.deepEqual(await call("describe"), { contract: "operator", contract_version: "1", name: "operator", version: "0.0.1", models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], products: ["delivery-harness", "spec-readiness-audit"] });
   });
 
   it("has the five tools and their deadlines, and refuses others and wrong arguments without repeating their content", async () => {

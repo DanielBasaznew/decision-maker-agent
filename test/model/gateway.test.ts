@@ -6,14 +6,14 @@ import { ModelBudgetError, ModelCancelledError, ModelInvalidRequestError, ModelN
 import { ModelGateway } from "../../src/model/gateway.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import type { RegistryData } from "../../src/registry/schema.ts";
-import { ask, FALLBACK, KEY, ModelBench, PRIMARY, registryWith, TOOL } from "../support/mock-provider.ts";
+import { ask, FALLBACK, KEY, ModelBench, PRIMARY, oneModel, TOOL } from "../support/mock-provider.ts";
 import { claimOne, silent } from "../support/state.ts";
 
 let bench: ModelBench;
 beforeEach(async () => { bench = new ModelBench(); await bench.provider.start(); });
 afterEach(() => bench.close());
 
-/** The approved registry has no fallback. These tests add a second model to show how one would behave. */
+/** A second model that differs from the first in nothing but its name. */
 const withFallback = (data: RegistryData) => {
   const [model] = data.models.models;
   data.models.models.push({ ...model!, id: FALLBACK });
@@ -70,7 +70,7 @@ describe("access", () => {
   it("is refused outside this machine until the owner approves it", async () => {
     const external = new OpenAiTransport("https://provider.invalid/v1", KEY);
     const gateway = (approve: boolean) => new ModelGateway({
-      registry: registryWith((data) => { data.models.approved = approve ? { by: "daniel", reference: "test", on: "2026-12-23" } : null; }), store: bench.store, transport: external, log: silent,
+      registry: oneModel((data) => { data.models.approved = approve ? { by: "daniel", reference: "test", on: "2026-12-23" } : null; }), store: bench.store, transport: external, log: silent,
     }, { maxAttempts: 1 });
     await assert.rejects(gateway(false).complete(ask()), ModelNotConfiguredError);
     assert.equal(bench.rows().length, 0);
@@ -89,8 +89,8 @@ describe("access", () => {
   });
 
   it("needs an active agent and a chosen model", async () => {
-    await assert.rejects(bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").status = "paused"; }) }).complete(ask()), /research is paused/);
-    await assert.rejects(bench.gateway({ registry: registryWith((data) => { for (const p of data.catalog.model_profiles) p.model = null; }) }).complete(ask()), /no model is chosen/);
+    await assert.rejects(bench.gateway({ registry: oneModel((data) => { agentOf(data, "research").status = "paused"; }) }).complete(ask()), /research is paused/);
+    await assert.rejects(bench.gateway({ registry: oneModel((data) => { for (const p of data.catalog.model_profiles) p.model = null; }) }).complete(ask()), /no model is chosen/);
     assert.equal(bench.provider.requests.length, 0);
   });
 
@@ -181,7 +181,7 @@ describe("the provider's limits", () => {
 
   it("does not ask a model again on a day when its quota is used up, also after a restart", async () => {
     bench.provider.script = () => ({ status: 429, body: '{"error":{"status":"RESOURCE_EXHAUSTED","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}}' });
-    const registry = registryWith();
+    const registry = oneModel();
     await assert.rejects(bench.gateway({ registry, maxAttempts: 1 }).complete(ask()), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:01:00.000Z");
     bench.store.close();
     const again = bench.state.open();
@@ -195,7 +195,7 @@ describe("the provider's limits", () => {
 
   it("counts the provider's limits in real time, however far the simulation has moved", async () => {
     bench.state.wall = Date.parse("2026-12-23T08:00:00Z");
-    const gateway = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_day = 2; }) });
+    const gateway = bench.gateway({ registry: oneModel((data) => { data.models.limits.requests_per_day = 2; }) });
     for (const day of ["2027-01-04", "2027-01-05"]) { bench.state.now = Date.parse(`${day}T08:00:00Z`); await gateway.complete(ask({ simulatedDay: day })); }
     bench.state.now += 30 * 86_400_000;
     await assert.rejects(gateway.complete(ask({ simulatedDay: "2027-02-04" })), (e: unknown) => e instanceof ModelRateLimitError && e.scope === "day" && e.until.toISOString() === "2026-12-24T08:00:00.000Z");
@@ -203,32 +203,32 @@ describe("the provider's limits", () => {
   });
 
   it("keeps our own ceilings for requests and tokens a minute", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_minute = 2; }) });
+    const gateway = bench.gateway({ registry: oneModel((data) => { data.models.limits.requests_per_minute = 2; }) });
     for (let i = 0; i < 3; i++) await gateway.complete(ask());
     assert.equal(bench.slept.length, 1);
     assert.ok(bench.slept[0]! > 59_000 && bench.slept[0]! <= 60_001);
 
-    const tight = bench.gateway({ registry: registryWith((data) => { data.models.limits.input_tokens_per_minute = 150; }) });
+    const tight = bench.gateway({ registry: oneModel((data) => { data.models.limits.input_tokens_per_minute = 150; }) });
     await tight.complete(ask());
     assert.equal(bench.slept.length, 2, "100 reported tokens and the next request do not fit in 150");
-    const tiny = bench.gateway({ registry: registryWith((data) => { data.models.limits.input_tokens_per_minute = 10; }) });
+    const tiny = bench.gateway({ registry: oneModel((data) => { data.models.limits.input_tokens_per_minute = 10; }) });
     await assert.rejects(tiny.complete(ask()), ModelInvalidRequestError);
   });
 
   it("falls back when a model is unavailable or out of quota, and says so", async () => {
     bench.provider.script = (body) => (body.model === PRIMARY ? { status: 503 } : { text: "from the fallback" });
-    const answer = await bench.gateway({ maxAttempts: 2, registry: registryWith(withFallback) }).complete(ask());
+    const answer = await bench.gateway({ maxAttempts: 2, registry: oneModel(withFallback) }).complete(ask());
     assert.deepEqual([answer.model, answer.attempts], [FALLBACK, 3]);
     assert.ok(bench.lines.some((line) => line.includes("model fallback")));
 
-    const limited = bench.gateway({ registry: registryWith((data) => { withFallback(data); data.models.limits.requests_per_day = 2; }) });
+    const limited = bench.gateway({ registry: oneModel((data) => { withFallback(data); data.models.limits.requests_per_day = 2; }) });
     assert.equal((await limited.complete(ask())).model, FALLBACK);
     assert.equal(bench.provider.requests.length, 4, "the used-up model was not asked");
   });
 });
 
 describe("a second model", () => {
-  const two = (change: (data: RegistryData) => void = () => {}) => registryWith((data) => { withFallback(data); change(data); });
+  const two = (change: (data: RegistryData) => void = () => {}) => oneModel((data) => { withFallback(data); change(data); });
   const quota = (id: string, value: number, retry = "") => ({ status: 429, body: JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", details: [{ violations: [{ quotaMetric: "generate_content_free_tier", quotaId: id, quotaDimensions: { model: PRIMARY }, quotaValue: String(value) }] }, ...(retry ? [{ retryDelay: retry }] : [])] } }) });
   const models = () => bench.provider.requests.map(({ body }) => body.model);
 
@@ -302,7 +302,7 @@ describe("a second model", () => {
   });
 
   it("leaves the last part of a day's requests to the calls that the work needs", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { data.models.limits.requests_per_day = 5; }) });
+    const gateway = bench.gateway({ registry: oneModel((data) => { data.models.limits.requests_per_day = 5; }) });
     for (let i = 0; i < 4; i++) await gateway.complete(ask({ optional: true }));
     await assert.rejects(gateway.complete(ask({ optional: true })), ModelRateLimitError);
     assert.equal((await gateway.complete(ask())).text, "ok");
@@ -311,7 +311,7 @@ describe("a second model", () => {
 
 describe("the owner's limits", () => {
   it("stop an agent at its tokens for the simulated day, before anything is sent", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 150; }) });
+    const gateway = bench.gateway({ registry: oneModel((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 150; }) });
     await gateway.complete(ask());
     await assert.rejects(gateway.complete(ask()), (e: unknown) => e instanceof ModelBudgetError && e instanceof PermanentError && e.limit.includes("research"));
     assert.equal(bench.provider.requests.length, 1);
@@ -320,16 +320,16 @@ describe("the owner's limits", () => {
   });
 
   it("stop all agents together, for the day and for the cycle", async () => {
-    const day = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_day = LIMIT + 150; }) });
+    const day = bench.gateway({ registry: oneModel((data) => { data.owner.limits.model.tokens_per_day = LIMIT + 150; }) });
     await day.complete(ask());
     await assert.rejects(day.complete(ask({ agentId: "conversation" })), /all agents/);
-    const cycle = bench.gateway({ registry: registryWith((data) => { data.owner.limits.model.tokens_per_cycle = LIMIT + 150; }) });
+    const cycle = bench.gateway({ registry: oneModel((data) => { data.owner.limits.model.tokens_per_cycle = LIMIT + 150; }) });
     await assert.rejects(cycle.complete(ask({ simulatedDay: "2027-01-19" })), /cycle/);
     await cycle.complete(ask({ simulatedDay: "2027-01-20" }));
   });
 
   it("count the reservation while the real usage is unknown, and nothing for a request that was not worked on", async () => {
-    const registry = registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 1_000; });
+    const registry = oneModel((data) => { agentOf(data, "research").budget.tokens_per_day = LIMIT + 1_000; });
     bench.provider.script = () => ({ status: 503 });
     await assert.rejects(bench.gateway({ registry, maxAttempts: 3 }).complete(ask()), ModelUnavailableError);
     bench.provider.script = () => ({ status: 500 });
@@ -338,13 +338,13 @@ describe("the owner's limits", () => {
   });
 
   it("hold for parallel calls", async () => {
-    const gateway = bench.gateway({ registry: registryWith((data) => { agentOf(data, "research").budget.tokens_per_day = 2 * LIMIT + 500; }) });
+    const gateway = bench.gateway({ registry: oneModel((data) => { agentOf(data, "research").budget.tokens_per_day = 2 * LIMIT + 500; }) });
     const results = await Promise.allSettled(Array.from({ length: 5 }, () => gateway.complete(ask())));
     assert.equal(results.filter((r) => r.status === "fulfilled").length, 2);
     assert.equal(bench.provider.requests.length, 2);
   });
 
-  const paid = (usdPerDay: number) => registryWith((data) => {
+  const paid = (usdPerDay: number) => oneModel((data) => {
     const [model] = data.models.models;
     Object.assign(model!, { billing: "paid", price: { input: 1, output: 10 }, fallbacks: [] });
     data.owner.limits.model.paid_usd_per_day = usdPerDay;
@@ -376,7 +376,7 @@ describe("the owner's limits", () => {
 
   it("refuse a request that is too large, or a day that is not a date", async () => {
     await assert.rejects(bench.gateway().complete(ask({ maxInputTokens: 5 })), ModelInvalidRequestError);
-    await assert.rejects(bench.gateway({ registry: registryWith((data) => { data.models.models[0]!.context_tokens = 900; }) }).complete(ask()), /do not fit/);
+    await assert.rejects(bench.gateway({ registry: oneModel((data) => { data.models.models[0]!.context_tokens = 900; }) }).complete(ask()), /do not fit/);
     await assert.rejects(bench.gateway().complete(ask({ simulatedDay: "2026-02-30" })), ModelInvalidRequestError);
     assert.equal(bench.provider.requests.length, 0);
   });
@@ -399,7 +399,7 @@ describe("a conversation with tool calls", () => {
   it("stays on its model and returns the provider's data unchanged", async () => {
     const signature = { google: { thought_signature: "opaque==" } };
     bench.provider.script = () => ({ toolCalls: [{ id: "a", name: "save_fact", arguments: '{"team": "larch-labs",  "size": 23}', extra_content: signature }] });
-    const gateway = bench.gateway({ maxAttempts: 1, registry: registryWith(withFallback) });
+    const gateway = bench.gateway({ maxAttempts: 1, registry: oneModel(withFallback) });
     const first = await gateway.complete(ask({ tools: [TOOL] }));
     const messages = [...ask().messages, first.message, { role: "tool" as const, toolCallId: "a", name: "save_fact", content: "saved" }];
     bench.provider.script = () => ({ text: "done" });

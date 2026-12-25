@@ -428,5 +428,10 @@
     "record": "agent:research",
     "version": "1.9.0",
     "sha256": "4c60cdd9490240c664764a745f55cfeb89b930b06a1e393a7428f92b41ee4d8a"
+  },
+  {
+    "record": "models",
+    "version": "1.2.0",
+    "sha256": "87765c5e952a2de0b7df1f245f19ae097d7513a6692719b21fadd753b9d78a43"
   }
 ]

@@ -7,7 +7,7 @@ import { CHECK_REQUESTS, checkModelAccess } from "../../src/model/check.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import { runRegistryCommand } from "../../src/registry/commands.ts";
 import { Fixture } from "../registry/helpers.ts";
-import { KEY, ModelBench, registryWith } from "../support/mock-provider.ts";
+import { KEY, ModelBench, oneModel } from "../support/mock-provider.ts";
 
 const REPLY = JSON.stringify({ intent: "interested", team_size: 14, objection: "price", budget_usd: null, questions: ["How long is the pilot?", "Does it work with GitHub?"] });
 
@@ -15,7 +15,7 @@ let bench: ModelBench;
 beforeEach(async () => { bench = new ModelBench(); await bench.provider.start(); });
 afterEach(() => bench.close());
 
-const run = () => checkModelAccess({ registry: registryWith(), store: bench.store, transport: new OpenAiTransport(bench.provider.url, KEY), log: new Logger(() => {}) }, { sleep: async (ms) => { bench.state.now += ms; } });
+const run = () => checkModelAccess({ registry: oneModel(), store: bench.store, transport: new OpenAiTransport(bench.provider.url, KEY), log: new Logger(() => {}) }, { sleep: async (ms) => { bench.state.now += ms; } });
 
 describe("the connection check, against a scripted provider", () => {
   it("passes when all three answers are right", async () => {

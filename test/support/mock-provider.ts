@@ -71,7 +71,11 @@ export function registryWith(change: (data: RegistryData) => void = () => {}): R
   return new Registry(data);
 }
 
-/** A gateway over the mock provider and a real database. Pauses move the test clock instead of taking time. */
+/** The same with the first model alone, for tests of what one model does when nothing stands behind it. */
+export const oneModel = (change: (data: RegistryData) => void = () => {}): Registry =>
+  registryWith((data) => { data.models.models = [{ ...data.models.models[0]!, fallbacks: [] }]; change(data); });
+
+/** A gateway over the mock provider and a real database, with one model unless a registry is given. Pauses move the test clock instead of taking time. */
 export class ModelBench {
   readonly state = new State();
   readonly store = this.state.open();
@@ -83,7 +87,7 @@ export class ModelBench {
     const { registry, ...rest } = options;
     const log = new Logger((line) => this.lines.push(line));
     log.registerSecret(KEY);
-    return new ModelGateway({ registry: registry ?? registryWith(), store: this.store, transport: new OpenAiTransport(this.provider.url, KEY), log },
+    return new ModelGateway({ registry: registry ?? oneModel(), store: this.store, transport: new OpenAiTransport(this.provider.url, KEY), log },
       { sleep: async (ms) => { this.slept.push(ms); this.state.now += ms; }, ...rest });
   }
 

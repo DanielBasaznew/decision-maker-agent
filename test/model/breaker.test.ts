@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { LONGEST_PAUSE_MS, PAUSE_AFTER } from "../../src/model/breaker.ts";
 import { ModelPausedError, ModelRefusedError, ModelUnavailableError } from "../../src/model/errors.ts";
 import type { ModelRequest } from "../../src/model/types.ts";
-import { ask, FALLBACK, ModelBench, PRIMARY, registryWith, type Reply } from "../support/mock-provider.ts";
+import { ask, FALLBACK, ModelBench, PRIMARY, oneModel, type Reply } from "../support/mock-provider.ts";
 
 let bench: ModelBench;
 beforeEach(async () => { bench = new ModelBench(); await bench.provider.start(); });
@@ -94,7 +94,7 @@ describe("the circuit breaker", () => {
   });
 
   it("uses an approved fallback while the first model is paused", async () => {
-    const registry = registryWith((data) => { const [model] = data.models.models; data.models.models.push({ ...model!, id: FALLBACK }); model!.fallbacks = [FALLBACK]; });
+    const registry = oneModel((data) => { const [model] = data.models.models; data.models.models.push({ ...model!, id: FALLBACK }); model!.fallbacks = [FALLBACK]; });
     bench.provider.script = ({ model }) => (model === PRIMARY ? DOWN : { text: "ok" });
     for (let i = 0; i < 3; i++) assert.equal((await bench.gateway({ registry }).complete(ask())).model, FALLBACK);
     const before = sent();

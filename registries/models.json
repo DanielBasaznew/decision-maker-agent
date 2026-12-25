@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "lineage": [
     {
       "version": "1.0.0",
@@ -13,12 +13,18 @@
       "date": "2026-12-24",
       "by": "daniel-basaznew",
       "reason": "Daniel approved Gemini 3.5 Flash-Lite on the free tier for all five agents (DEC-09). The suggested fallback model was not part of the approval and is removed. The daily ceiling now fits the project's own quota."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-25",
+      "by": "daniel-basaznew",
+      "reason": "Daniel asked for Gemini 3.1 Flash-Lite as the second model, after a test (DEC-23), and for a ceiling nearer to the 500 requests a day of the project. 20 requests stay in reserve for what other programs of the same project send."
     }
   ],
   "approved": {
     "by": "daniel-basaznew",
-    "reference": "DEC-09",
-    "on": "2026-12-24"
+    "reference": "DEC-23",
+    "on": "2026-12-25"
   },
   "provider": {
     "id": "google-ai-studio",
@@ -30,7 +36,7 @@
     "time_zone": "America/Los_Angeles",
     "requests_per_minute": 12,
     "input_tokens_per_minute": 200000,
-    "requests_per_day": 450,
+    "requests_per_day": 480,
     "source": "Below the limits Daniel read in the AI Studio dashboard for this project on 2026-12-24: 15 requests and 250,000 input tokens a minute, 500 requests a day. The project is on the free tier and is not the Week 2 project."
   },
   "models": [
@@ -47,7 +53,30 @@
       "max_output_tokens": 65536,
       "tool_calls": "native",
       "reasoning_effort": "low",
-      "fallbacks": []
+      "fallbacks": [
+        "gemini-3.1-flash-lite"
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "billing": "free_tier",
+      "price": null,
+      "list_price": {
+        "input": 0.25,
+        "output": 1.5
+      },
+      "price_source": "ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite, read 2026-12-25: free tier, no charge for input or output. Google shuts this model down on 2027-05-07.",
+      "context_tokens": 1048576,
+      "max_output_tokens": 65536,
+      "tool_calls": "native",
+      "reasoning_effort": "low",
+      "fallbacks": [],
+      "limits": {
+        "requests_per_minute": 10,
+        "input_tokens_per_minute": 200000,
+        "requests_per_day": 200,
+        "source": "Our own careful choice. The quota of this model has not been read in the dashboard yet; a 429 of the provider names it."
+      }
     }
   ]
 }

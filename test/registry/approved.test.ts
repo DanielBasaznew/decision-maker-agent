@@ -41,14 +41,16 @@ describe("approved configuration", () => {
     assert.deepEqual([registry.owner.limits.approval_valid_hours, registry.owner.limits.offer_valid_days], [72, 7], "DEC-11 and DEC-13");
   });
 
-  it("gives all five agents one free model, which Daniel approved, and no other", () => {
+  it("gives all five agents one free model and one free stand-in, which Daniel approved, and no other", () => {
     const { approved, models, limits } = registry.models;
-    assert.deepEqual([approved?.by, approved?.reference], [registry.owner.id, "DEC-09"]);
-    assert.deepEqual(models.map((model) => [model.id, model.billing, model.price, model.fallbacks]), [["gemini-3.5-flash-lite", "free_tier", null, []]]);
+    assert.deepEqual([approved?.by, approved?.reference], [registry.owner.id, "DEC-23"]);
+    assert.deepEqual(models.map((model) => [model.id, model.billing, model.price, model.fallbacks]), [["gemini-3.5-flash-lite", "free_tier", null, ["gemini-3.1-flash-lite"]], ["gemini-3.1-flash-lite", "free_tier", null, []]]);
     const profiles = new Map(registry.catalog.model_profiles.map((profile) => [profile.id, profile.model]));
     assert.deepEqual(registry.agents.map((agent) => profiles.get(agent.model.profile)), Array(5).fill("gemini-3.5-flash-lite"));
     // The dashboard of the project showed 15, 250,000 and 500 on 2026-12-24.
     assert.ok(limits.requests_per_minute < 15 && limits.input_tokens_per_minute < 250_000 && limits.requests_per_day < 500);
+    // Nobody has read the quota of the second model yet, so its own ceiling is lower.
+    assert.ok(models[1]!.limits!.requests_per_day < limits.requests_per_day);
   });
 
   it("holds both products at the approved prices, capacity and channel", () => {

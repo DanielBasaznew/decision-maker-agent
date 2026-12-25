@@ -11,7 +11,7 @@ import type { Registry } from "../../src/registry/load.ts";
 import { silent } from "../support/state.ts";
 import { nextDay } from "../../src/model/ledger.ts";
 import { AgentBench, allowAll, call, finish, lastResults, offered, ownerGate, say, systemOf, turnOf } from "../support/agent-bench.ts";
-import { registryWith, type Reply } from "../support/mock-provider.ts";
+import { FALLBACK, oneModel, PRIMARY, registryWith, type Reply } from "../support/mock-provider.ts";
 
 let bench: AgentBench;
 beforeEach(async () => { bench = new AgentBench(); await bench.provider.start(); });
@@ -128,6 +128,7 @@ describe("quota and time limits", () => {
   });
 
   it("other runs do not ask the provider either; each is parked with its work", async () => {
+    bench.scenario.registry = oneModel();
     bench.scenario.wall = Date.parse("2026-12-24T09:00:00Z");
     bench.provider.script = () => DAILY;
     const runs = ["lead", "research", "pilot"].map((agent) => bench.assign(agent));
@@ -141,6 +142,7 @@ describe("quota and time limits", () => {
   });
 
   it("our own limit of requests per minute parks a run for seconds, not for a day", async () => {
+    bench.scenario.registry = oneModel();
     bench.scenario.wall = Date.parse("2026-12-24T09:00:00Z");
     script(say(call("read_prospect")), say(finish()));
     const worker = bench.worker({ maxWaitMs: 0 });
@@ -176,6 +178,40 @@ describe("quota and time limits", () => {
     bench.store.queue.redrive(runId);
     assert.equal(await bench.worker().runNext(), "succeeded");
     assert.equal(bench.provider.requests.length, 6, "the first turn was not asked again");
+  });
+});
+
+describe("a run whose first model goes away", () => {
+  it("is finished by the second model, also after a restart, and nothing is sent twice", async () => {
+    let firstIsBack = false;
+    bench.provider.script = (body) => (body.model === PRIMARY && !firstIsBack ? { status: 503 } : turnOf(body) === 1 ? say(call("send_status_update", { purpose: "first", person: "ada", text: "Hello Ada" })) : turnOf(body) === 2 ? say(order) : say(finish(["send_status_update", "submit_pilot_order"])));
+    const decisions = new Map<string, "approved" | "rejected">();
+    bench.gate = ownerGate(["submit_pilot_order"], decisions);
+    const runId = bench.assign("pilot");
+    assert.equal(await bench.worker().runNext(), "waiting");
+    const before = bench.provider.requests.length;
+    firstIsBack = true;
+    bench.scenario.reopen();
+    const waitsFor = bench.run(runId).waiting_for!;
+    decisions.set(waitsFor, "approved");
+    bench.store.queue.resume(waitsFor);
+    assert.equal(await bench.worker().runNext(), "succeeded");
+
+    const answered = bench.steps(runId, "model").filter((step) => step.model);
+    assert.deepEqual([...new Set(answered.map((step) => step.model))], [FALLBACK], "a conversation with tools stays with the model that began it");
+    assert.equal(answered[0].instead_of.model, PRIMARY);
+    assert.ok(bench.provider.requests.slice(before).every(({ body }) => body.model === FALLBACK));
+    assert.deepEqual([bench.service.effects, bench.service.calls, bench.result(runId).unconfirmed], [2, 2, []], "one message, one order");
+  });
+
+  it("gives the second model no act that the first would not have", async () => {
+    bench.provider.script = (body) => (body.model === PRIMARY ? { status: 503 } : turnOf(body) === 1 ? say(order) : say(finish([], "Refused.")));
+    bench.gate = { decide: () => ({ verdict: "refuse", reason: "not allowed" }) };
+    bench.assign("pilot");
+    assert.equal(await bench.worker().runNext(), "succeeded");
+    const [first, second] = [PRIMARY, FALLBACK].map((model) => bench.provider.requests.find(({ body }) => body.model === model)!.body);
+    assert.deepEqual([offered(second), systemOf(second)], [offered(first), systemOf(first)], "the same tools and the same rules");
+    assert.equal(bench.service.calls, 0);
   });
 });
 
@@ -389,6 +425,7 @@ describe("the exported trace", () => {
   });
 
   it("shows every failed attempt at the model, before an answer and in a run that never got one", async () => {
+    bench.scenario.registry = oneModel();
     const down: Reply = { status: 503, body: '{"error":{"message":"SECRET WORDS"}}' };
     bench.provider.script = (_, index) => (index === 1 ? say(finish()) : down);
     const [first, second] = [bench.assign("outreach"), bench.assign("lead")];

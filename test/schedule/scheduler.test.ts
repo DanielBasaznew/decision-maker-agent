@@ -236,16 +236,16 @@ describe("failures", () => {
     assert.match(bench.told("run_failed").join(), new RegExp(`Run ${run} failed 3 times`));
   });
 
-  it("of the model cost a few requests and no attempt: one pause for all, one notice, and the work goes on by itself", async () => {
-    bench.change((data) => { data.agents.find(({ id }) => id === "lead")!.budget.tokens_per_day = 1_000_000; data.owner.limits.model.tokens_per_day = 1_000_000; });
+  for (const second of [false, true]) it(`of the model cost a few requests and no attempt: one pause for all, one notice, and the work goes on by itself${second ? ", also when the second model is down too" : ""}`, async () => {
+    bench.change((data) => { if (!second) data.models.models[0]!.fallbacks = []; data.agents.find(({ id }) => id === "lead")!.budget.tokens_per_day = 1_000_000; data.owner.limits.model.tokens_per_day = 1_000_000; });
     const [requests, script] = [bench.provider.requests.length, bench.provider.script];
     bench.provider.script = () => ({ status: 503, body: "{}" });
     const run = wakeLead(bench.store, bench.scenario.registry, "owner_decision", "x")!;
     // Five hours of real time, looked at every five minutes.
     for (let i = 0; i < 60; i++) await bench.wait(5);
     const used = bench.provider.requests.length - requests;
-    assert.ok(used >= 10 && used <= 20, `${used} requests`);
-    assert.deepEqual([bench.store.queue.run(run)!.state, bench.told("model_paused").length, bench.told("run_failed").length], ["waiting", 1, 0]);
+    assert.ok(used >= 10 && used <= (second ? 40 : 20), `${used} requests`);
+    assert.deepEqual([bench.store.queue.run(run)!.state, bench.told("model_paused").length, bench.told("run_failed").length], ["waiting", second ? 2 : 1, 0]);
     bench.provider.script = script;
     await bench.wait(31);
     assert.deepEqual([bench.store.queue.run(run)!.state, bench.told("model_back").length], ["succeeded", 1]);
@@ -290,7 +290,7 @@ describe("the limits of the models", () => {
     bench.scenario.ahead = Date.parse(`${new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}T19:00:00Z`) - Date.now();
     bench.receive(listing("Alder Works"));
     const { requests_per_day } = bench.scenario.registry.models.limits;
-    bench.change((data) => { data.models.limits.requests_per_day = bench.count("model_calls"); });
+    bench.change((data) => { data.models.models[0]!.fallbacks = []; data.models.limits.requests_per_day = bench.count("model_calls"); });
     await bench.work();
     const requests = bench.provider.requests.length;
     for (let i = 0; i < 4; i++) { bench.receive(listing(`Team ${"abcd"[i]}`)); await bench.later(24); }

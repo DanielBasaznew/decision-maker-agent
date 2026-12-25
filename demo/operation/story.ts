@@ -25,16 +25,16 @@ export const REASON = "Thank them first.";
 export const CORRECTION = "With every price, say how they can accept.";
 
 export class ScriptedOperationModel extends ScriptedDeliveryModel {
-  /** The provider says once that its daily quota is used up. */
-  outOfQuota = false;
+  /** So many requests in a row find the day's quota used up: one for each model. */
+  outOfQuota = 0;
   refusedByProvider = 0;
   #wrongClaims = 0;
   readonly forecasts: { heard_of: unknown; reason: string }[] = [];
   constructor() { super([COBALT, LARKSPUR, JUNIPER, THISTLE, MARLOW]); }
 
   override async send(request: WireRequest): Promise<WireAnswer> {
-    if (this.outOfQuota) {
-      this.outOfQuota = false;
+    if (this.outOfQuota > 0) {
+      this.outOfQuota--;
       this.refusedByProvider++;
       throw new AttemptFailure("HTTP 429", { processed: "no", retryable: true, status: 429, dailyQuota: true });
     }
