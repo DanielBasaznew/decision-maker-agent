@@ -68,7 +68,8 @@ When a session opens with a usable token, the program asks its world for the lis
 
 ## Limits
 
-- The real relay has only brought the calls of a check so far, no real session and no real event.
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). No agent has worked in one yet.
+- A repeated event with a later `virtual_now` gets its first answer and does not move business time. The next new event does.
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

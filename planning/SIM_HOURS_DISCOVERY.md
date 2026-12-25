@@ -140,6 +140,8 @@ Read from `my_agent_scenarios` shortly after 06:00 UTC. Nothing was started. Thi
 - The content of both worlds cannot be read with this account, and that of the final was not looked for.
 - `mcp_tool_catalogue` now publishes the inputs of four world tools: `world_channel_list`, `world_channel_inbox` (`channel_id`, `since_ms`), `world_channel_send` (`channel_id`, `idempotency_key`; optional `to`, `format`, `payload`, `campaign_id`, `evidence_refs`, `boost_cents`) and `world_channel_metrics`. Sending "enforces opt-outs, rate limits and kill-switch stop state". What they answer, what `payload` holds, and the tools of the CRM, calendar and approvals in this world are not published there.
 
+**Seen in the first practice session:** the calls, the 24 tools, the pace and the grade are in [evals/simhours/practice-1/](../evals/simhours/practice-1/README.md).
+
 ### Verified World-Side Market Service Tools, Idempotency & Reconciliation (`[VERIFIED-LIVE]` via `component_get`)
 | Component | Mutating Tools (ALL require `idempotency_key`) | Lookup / Reconciliation Tools | Faults |
 | --- | --- | --- | --- |

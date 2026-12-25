@@ -64,9 +64,16 @@ No reader and no adapter exists yet for the events and tools of the market. So t
 | File in `data/runtime/evidence/<session>/` | Holds |
 | --- | --- |
 | `calls.jsonl` | Every call of Sim Hours with our answer: brief, goal, events, time steps, refused calls. Secrets are removed. |
-| `world-tools.json` | Every tool with its schemas, and the instructions, resources and prompts of the world. Listed only, never called. |
+| `world-tools.json` | Every tool with its schemas, and the instructions, resources and prompts of the world. Listed only. |
 
-It cannot show what follows an act of ours, such as a decision on an approval, and it does not show what a tool answers, because none is called.
+It cannot show what follows an act of ours, such as a decision on an approval. [Practice 1](evals/simhours/practice-1/README.md) was recorded like this and lasted 12 minutes.
+
+**To learn what the tools answer**, start this in a third terminal before you start the session. It waits, then makes 11 calls that change nothing, and refuses every tool that does. The answers go to `world-reads.jsonl` in the same folder.
+
+```bash
+npm run world:read -- --wait policy_read '{"page_id":"owner-brief"}' policy_list policy_read '{"page_id":"written-rules"}' policy_read '{"page_id":"evidence-catalogue"}' \
+  crm_list_leads crm_get_lead '{"lead_id":"p1"}' world_channel_list world_channel_inbox calendar_list_slots '{"owner":"p_owner"}' calendar_list_bookings view
+```
 
 ## Watch
 
