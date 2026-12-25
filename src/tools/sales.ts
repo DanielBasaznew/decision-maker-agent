@@ -30,11 +30,11 @@ function askSelectively(draft: string, session: ToolScope["session"]): void {
   if (known) throw new WordingError(`they have told us ${known.id} already; do not ask it again`);
 }
 
-/** Whoever has said yes waits for us. An answer that confirms it and leaves out what the order still needs would let it wait for nothing. */
+/** Whoever has said yes waits for us. An answer that confirms it and asks nothing, although the order still needs something, would let them wait for nothing. */
 function askForTheRest(draft: string, session: ToolScope["session"]): void {
-  if (!/\{\{\s*SAY-accepted\s*\}\}/i.test(draft)) return;
+  if (!/\{\{\s*SAY-accepted\s*\}\}/i.test(draft) || /\?|\{\{\s*ASK-/i.test(draft)) return;
   const open = session.missingForOrder();
-  if (open.length === 0 || open.some((id) => new RegExp(`\\{\\{\\s*ASK-${id}\\s*\\}\\}`, "i").test(draft))) return;
+  if (open.length === 0) return;
   throw new WordingError(`their order still needs ${open.join(", ")}. Ask for that in the same answer, with ${open.slice(0, MOST_QUESTIONS).map((id) => `{{ASK-${id}}}`).join(" ")}`);
 }
 
