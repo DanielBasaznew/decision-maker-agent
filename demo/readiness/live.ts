@@ -38,6 +38,7 @@ const rehearsal = rest[0] === "rehearse";
 const [only, mostText] = rehearsal ? rest.slice(1) : rest;
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const sha = git("rev-parse", "HEAD");
+const began = new Date().toISOString();
 if (!rehearsal && git("status", "--porcelain") !== "") throw new Error("a recorded run names its commit, so commit everything first");
 const log = new Logger(rehearsal ? () => {} : undefined);
 const config = loadConfig(process.env);
@@ -165,7 +166,7 @@ const by = (field: "agent" | "result") => Object.fromEntries([...new Set(model.s
 mkdirSync(join(out, "deliverables"), { recursive: true });
 const reports = office.desk.deliveries().reviews.filter(({ report }) => report).map(({ prospect, report, state, report_sha256 }) => { writeFileSync(join(out, "deliverables", `${prospect}.md`), log.scrub(report!)); return { customer: prospect, state, report_sha256, file: `deliverables/${prospect}.md` }; });
 const summary = {
-  git_sha: sha, began: new Date().toISOString(), rehearsal,
+  git_sha: sha, began, rehearsal,
   what_this_is: {
     model: rehearsal ? "REHEARSAL. Rules stood in for the model, and no request was sent." : `REAL. ${registry.catalog.model_profiles[0]!.model} at ${provider.id}, free tier, for every agent. Not from it: the closing report of a finished task, and the plans of the lead after its first ${FOR_THE_LEAD} requests.`,
     simulated: "The customers and the owner are scripts. The harness of the first product is a stand-in that builds nothing. The failures are planned (market/readiness/cycle.json).",

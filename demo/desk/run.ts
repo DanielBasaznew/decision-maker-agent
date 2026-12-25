@@ -1,5 +1,6 @@
 // The market desk with the real model in an invented market: twelve companies, a change of the price, outages, a repeated event and a restart.
-// Usage: npm run demo:desk -- <new folder> [rehearse] [seconds between two mails]
+// Usage: npm run demo:desk -- <new folder> [rehearse] [seconds between two mails] [--outage]
+// --outage: from the third to the seventh mail the first model answers nothing, by our own doing, so the second one has to.
 // The market is a simulation of ours (test/support/sim-market.ts): its answers have an assumed form, so this says nothing about the real one.
 // A rehearsal has written answers in the place of the model and sends nothing. All real runs together may send APPROVED requests, repeats included.
 import { execFileSync } from "node:child_process";
@@ -8,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../../src/config.ts";
 import { Logger } from "../../src/log.ts";
+import { AttemptFailure } from "../../src/model/errors.ts";
 import { OpenAiTransport } from "../../src/model/http.ts";
 import type { Transport } from "../../src/model/types.ts";
 import { exportEvidence } from "../../src/ops/export.ts";
@@ -19,7 +21,9 @@ import { MARKET_START, TOKEN } from "../../test/support/sim-market.ts";
 import { COMPANIES, inventedMarket, rehearsed } from "./companies.ts";
 
 const APPROVED = 450;
-const [out, ...rest] = process.argv.slice(2);
+const [out, ...rest] = process.argv.slice(2).filter((argument) => argument !== "--outage");
+const outage = process.argv.includes("--outage");
+let away = false;
 if (!out) throw new Error("name a new folder for the results");
 if (existsSync(out)) throw new Error(`${out} exists already; results are never overwritten`);
 const rehearsal = rest[0] === "rehearse";
@@ -42,11 +46,16 @@ const book = join(kept, "requests.jsonl");
 const spent = existsSync(book) ? readFileSync(book, "utf8").split("\n").filter(Boolean).length : 0;
 const real = new OpenAiTransport(provider.base_url, key);
 let sent = 0;
-const transport: Transport = rehearsal ? { external: false, send: async (request) => ({ text: "", toolCalls: [{ id: "c", ...rehearsed(request) }], stopReason: "tool_calls", usage: null, reportedModel: null }) } : { external: real.external, send: async (request, signal) => {
+const models: Transport = rehearsal ? { external: false, send: async (request) => ({ text: "", toolCalls: [{ id: "c", ...rehearsed(request) }], stopReason: "tool_calls", usage: null, reportedModel: null }) } : { external: real.external, send: async (request, signal) => {
   if (spent + sent >= APPROVED) throw new Error("the approved requests are used up");
   sent++;
   appendFileSync(book, `${JSON.stringify({ at: new Date().toISOString(), run: out })}\n`, { mode: 0o600 });
   return real.send(request, signal);
+} };
+
+const transport: Transport = { external: models.external, send: async (request, signal) => {
+  if (away && request.model.id === registry.models.models[0]!.id) throw new AttemptFailure("HTTP 503, played by the demonstration", { processed: "no", retryable: true, status: 503 });
+  return models.send(request, signal);
 } };
 
 const market = await inventedMarket().start();
@@ -78,6 +87,7 @@ try {
   const mail = ({ lead, person, writes }: (typeof writers)[number]) => deliver(`${lead}-mail`, "mail.received", { lead_id: lead, from_person: person, subject: "Product A", body: writes });
   for (const [i, company] of writers.entries()) {
     arrived.set(company.lead, Date.now());
+    away = outage && i >= 2 && i < 7;
     if (company.lead === "c02") stopped = virtual();
     await mail(company);
     if (i === 1) await mail(writers[0]!);
@@ -102,9 +112,9 @@ await program.stop();
 const { model_calls: calls } = await (async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(join(dir, "operator.db"));
-  const rows = db.prepare("SELECT purpose, state, http_status, input_tokens, output_tokens, duration_ms FROM model_calls ORDER BY id").all();
+  const rows = db.prepare("SELECT model, purpose, state, http_status, input_tokens, output_tokens, duration_ms FROM model_calls ORDER BY id").all();
   db.close();
-  return { model_calls: rows as { purpose: string; state: string; http_status: number | null; input_tokens: number | null; output_tokens: number | null; duration_ms: number }[] };
+  return { model_calls: rows as { model: string; purpose: string; state: string; http_status: number | null; input_tokens: number | null; output_tokens: number | null; duration_ms: number }[] };
 })();
 await exportEvidence({ stateDir: dir, target: out, registry, gitSha: sha });
 rmSync(dir, { recursive: true, force: true });
@@ -123,8 +133,8 @@ const wrong = [
 ];
 const sum = (pick: (call: (typeof calls)[number]) => number | null) => calls.reduce((total, call) => total + (pick(call) ?? 0), 0);
 const result = {
-  commit: sha, model: rehearsal ? "none: a rehearsal" : registry.models.models[0]!.id, market: "invented, forms assumed", seconds, wrong, ...(problem ? { problem: String(problem) } : {}),
-  requests: { total: calls.length, failed: calls.filter(({ state }) => state !== "ok").length, by_purpose: Object.fromEntries([...new Set(calls.map(({ purpose }) => purpose))].map((purpose) => [purpose, calls.filter((call) => call.purpose === purpose).length])), input_tokens: sum(({ input_tokens }) => input_tokens), output_tokens: sum(({ output_tokens }) => output_tokens), slowest_ms: Math.max(0, ...calls.map(({ duration_ms }) => duration_ms)) },
+  commit: sha, model: rehearsal ? "none: a rehearsal" : registry.models.models[0]!.id, ...(outage ? { played: "the first model answers nothing from the third to the seventh mail" } : {}), market: "invented, forms assumed", seconds, wrong, ...(problem ? { problem: String(problem) } : {}),
+  requests: { total: calls.length, failed: calls.filter(({ state }) => state !== "ok").length, by_model: Object.fromEntries([...new Set(calls.map(({ model }) => model))].map((model) => [model, { answered: calls.filter((call) => call.model === model && call.state === "ok").length, not_answered: calls.filter((call) => call.model === model && call.state !== "ok").length }])), by_purpose: Object.fromEntries([...new Set(calls.map(({ purpose }) => purpose))].map((purpose) => [purpose, calls.filter((call) => call.purpose === purpose).length])), input_tokens: sum(({ input_tokens }) => input_tokens), output_tokens: sum(({ output_tokens }) => output_tokens), slowest_ms: Math.max(0, ...calls.map(({ duration_ms }) => duration_ms)) },
   customers: COMPANIES.map(({ lead, company, why }) => ({ lead, company, stage: market.stage(lead), checked: why, seconds_after_mail: arrived.has(lead) && ends.has(lead) ? Math.round((ends.get(lead)! - arrived.get(lead)!) / 1000) : null, reason: market.history.filter((entry) => entry.lead === lead).at(-1)?.reason ?? null })),
   messages: market.sent.map(({ to, body }) => ({ to, body })),
 };
