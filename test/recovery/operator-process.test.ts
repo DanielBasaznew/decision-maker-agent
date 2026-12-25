@@ -4,6 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { evidenceDir, writeJson } from "../../src/ops/evidence.ts";
 import { Store } from "../../src/store/store.ts";
 import { delay } from "../../src/util.ts";
 import { event, start, stop, TOKEN } from "../support/endpoint-bench.ts";
@@ -143,6 +144,26 @@ describe("the operator program", () => {
     assert.equal(owner("health").answer.only_records.tells_sim_hours, "stopped, because the kill switch is on");
     program.process.kill("SIGTERM");
     await until(() => program.process.exitCode !== null, "orderly end, also while the tools of the world are still asked for");
+  });
+
+  it("reads nothing for a tool that changes something, and nothing once the session is over", async () => {
+    const read = (...args: string[]) => { const { status, stderr } = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "src/world/read-cli.ts", ...args], { env: env(), encoding: "utf8" }); return [status, /"message":"([^"]*)"/.exec(stderr)?.[1]]; };
+    await operator({ DMA_OPERATOR_CAPTURE: "on" });
+    for (const args of [["world_channel_send"], ["--wait", "policy_list", "ask_person"]]) assert.deepEqual(read(...args), [1, `${args.at(-1)} is not on the list of tools that only read`]);
+    // It waits for the session and for the list of its tools. The list is empty here, so nothing is asked of Sim Hours.
+    const waiting = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "src/world/read-cli.ts", "--wait", "policy_list"], { env: env(), stdio: ["ignore", "ignore", "pipe"] });
+    const lines: string[] = [];
+    waiting.stderr.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
+    children.push({ process: waiting, lines });
+    await until(() => lines.join("").includes("waiting for the next session"), "it waits");
+    await ask("call", "start_session", start());
+    assert.deepEqual(read("policy_list"), [1, "the tools of this world have not been recorded yet"]);
+    assert.equal(waiting.exitCode, null);
+    writeJson(join(evidenceDir(dir, "run-1"), "world-tools.json"), { tools: [] });
+    await until(() => waiting.exitCode !== null, "it goes on");
+    assert.match(lines.join(""), /the world of this session has no tool policy_list/);
+    await ask("call", "stop", stop());
+    assert.equal(read("policy_list")[0], 1);
   });
 
   it("would plan and work in the same session without capture mode", async () => {

@@ -21,6 +21,9 @@ export function writeJson(path: string, value: unknown): void {
 /** Every call of Sim Hours in a session that is only recorded, one in each line, with the time at which it came. */
 export const CALLS = "calls.jsonl";
 
+/** What the world of a session answered to tools that only read (npm run world:read). */
+export const READS = "world-reads.jsonl";
+
 export function appendLine(path: string, value: unknown): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   appendFileSync(path, `${JSON.stringify(value)}\n`, { mode: 0o600 });

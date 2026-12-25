@@ -35,6 +35,7 @@
     "evals:live": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env demo/evals/live.ts",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/backup-cli.ts",
     "export": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/ops/export-cli.ts",
+    "world:read": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/world/read-cli.ts",
     "model:check": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/model/cli.ts",
     "registry:check": "node src/registry/cli.ts check",
     "registry:update": "node src/registry/cli.ts update",

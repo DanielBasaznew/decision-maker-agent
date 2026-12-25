@@ -46,7 +46,7 @@ describe("a session that is only recorded", () => {
     await program.stop();
 
     const record = JSON.parse(readFileSync(tools, "utf8"));
-    assert.deepEqual([record.tools.map(({ name }: { name: string }) => name), record.instructions, record.resources.length], [["invented_send"], "Invented: read first.", 1]);
+    assert.deepEqual([record.tools.map(({ name }: { name: string }) => name), record.instructions, record.resources.length], [["invented_send", "policy_list"], "Invented: read first.", 1]);
     assert.equal(world.used, 0);
     assert.deepEqual([...new Set(world.seen)].filter((method) => !["initialize", "notifications/initialized"].includes(method) && !method.endsWith("/list")), []);
     const lines = readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line));

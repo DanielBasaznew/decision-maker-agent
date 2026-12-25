@@ -12,7 +12,7 @@ after(() => { world.close(); });
 describe("the tools of a world", () => {
   it("are listed with their schemas, and none is called", async () => {
     const { tools, server: about, instructions, resources, unreadable } = await describeWorld({ url, token: TOKEN });
-    assert.deepEqual(tools.map(({ name, description }) => [name, description]), [["invented_send", "Sends something"]]);
+    assert.deepEqual(tools.map(({ name, description }) => [name, description]), [["invented_send", "Sends something"], ["policy_list", "Lists something"]]);
     assert.deepEqual(Object.keys((tools[0]!.input_schema as { properties: object }).properties), ["invented_text"]);
     assert.deepEqual([about, instructions, resources, unreadable], [{ name: "invented-world", version: "0" }, "Invented: read first.", [{ name: "invented-brief", uri: "invented://brief" }], {}]);
     assert.equal(world.used, 0);
@@ -25,7 +25,7 @@ describe("the tools of a world", () => {
     // Nobody takes the token at first.
     world.refusals = 2;
     const record = await describeWorldPatiently({ url, token: TOKEN }, { stop: new AbortController().signal, failed: (_, last) => failures.push(last), triesAfterS: [0, 0, 0] });
-    assert.deepEqual([record?.tools.length, failures], [1, [false, false]]);
+    assert.deepEqual([record?.tools.length, failures], [2, [false, false]]);
     const over = new AbortController();
     const waiting = describeWorldPatiently({ url, token: "another-token" }, { stop: over.signal, failed: () => over.abort(), triesAfterS: [0, 60] });
     assert.equal(await waiting, undefined);
