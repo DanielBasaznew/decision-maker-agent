@@ -1,0 +1,292 @@
+{
+ "commit": "814693e7610191d0840df30849e949aa610284f9",
+ "what": "simulated market, scripted model, faults by chance",
+ "trials": 24,
+ "stopped_by_an_error": 0,
+ "minutes_each": 60,
+ "customers": 576,
+ "faults_of_the_model": {
+  "shares": {
+   "cut_off": 0.12,
+   "withheld": 0.03,
+   "field_missing": 0.05,
+   "odd_ending": 0.03,
+   "http_503": 0.08
+  },
+  "hit": 495,
+  "requests": 1488
+ },
+ "right": 545,
+ "handed_to_the_owner": 31,
+ "wrong": 0,
+ "abandoned": 0,
+ "done_twice": 0,
+ "written_after_opt_out": 0,
+ "trials_without_a_wrong_or_abandoned_customer": 24,
+ "results": [
+  {
+   "seed": 1,
+   "right": 22,
+   "handed_over": 2,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 23,
+   "requests": 64
+  },
+  {
+   "seed": 2,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 19,
+   "requests": 60
+  },
+  {
+   "seed": 3,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 12,
+   "requests": 54
+  },
+  {
+   "seed": 4,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 13,
+   "requests": 56
+  },
+  {
+   "seed": 5,
+   "right": 22,
+   "handed_over": 2,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 21,
+   "requests": 64
+  },
+  {
+   "seed": 6,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 23,
+   "requests": 66
+  },
+  {
+   "seed": 7,
+   "right": 21,
+   "handed_over": 3,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 22,
+   "requests": 63
+  },
+  {
+   "seed": 8,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 23,
+   "requests": 64
+  },
+  {
+   "seed": 9,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 16,
+   "requests": 58
+  },
+  {
+   "seed": 10,
+   "right": 22,
+   "handed_over": 2,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 18,
+   "requests": 57
+  },
+  {
+   "seed": 11,
+   "right": 22,
+   "handed_over": 2,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 13,
+   "requests": 53
+  },
+  {
+   "seed": 12,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 25,
+   "requests": 64
+  },
+  {
+   "seed": 13,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 31,
+   "requests": 72
+  },
+  {
+   "seed": 14,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 20,
+   "requests": 63
+  },
+  {
+   "seed": 15,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 27,
+   "requests": 69
+  },
+  {
+   "seed": 16,
+   "right": 22,
+   "handed_over": 2,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 18,
+   "requests": 60
+  },
+  {
+   "seed": 17,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 25,
+   "requests": 65
+  },
+  {
+   "seed": 18,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 23,
+   "requests": 66
+  },
+  {
+   "seed": 19,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 22,
+   "requests": 65
+  },
+  {
+   "seed": 20,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 24,
+   "requests": 65
+  },
+  {
+   "seed": 21,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 15,
+   "requests": 58
+  },
+  {
+   "seed": 22,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 32,
+   "requests": 68
+  },
+  {
+   "seed": 23,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 19,
+   "requests": 61
+  },
+  {
+   "seed": 24,
+   "right": 23,
+   "handed_over": 1,
+   "wrong": [],
+   "abandoned": [],
+   "twice": [],
+   "written_after_opt_out": 0,
+   "model_faults": 11,
+   "requests": 53
+  }
+ ]
+}

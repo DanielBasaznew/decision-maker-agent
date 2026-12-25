@@ -90,6 +90,7 @@ On 2026-12-25, after our tutor's advice on cut-off answers and forgotten custome
 | A later message that waited for a model could drop a sale | test | Only earlier messages count as "under way" |
 | A new, higher price ended an offer that a customer already had | reading, and Daniel's condition | The owner of the market decides. A lower price is offered at once |
 | **An opt-out did not reach the CRM if that was down for a moment.** After the wait the run took its own opt-out for an older one. Nobody was written to | the repeated runs with faults, 4 of 576 customers | It goes on where it stopped |
+| Our own repair sent the same request again when an answer announced a tool call and held none. Before, the model was told what was missing | the full test run: the four-week demonstration failed | Told again what is missing |
 | `health` asked for `resume` again after a contract check, although nothing was left to resume | [replay of the check](test/market/readiness.test.ts) | It says that this stop ends with the next session |
 
 ## Not solved
