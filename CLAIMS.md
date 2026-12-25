@@ -22,7 +22,7 @@ The word in the second column says how much a claim is worth:
 | They reach the same ends as the fixed order before them, on identical recorded input, with two to three times the requests | scripted | [comparison](evals/market-desk/README.md#agents-and-fixed-order) |
 | The fixed order sold, refused and handed over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
 | The agents ended ten of these twelve right. After a repair the two others ended right as well | real model, twelve companies once, then four of them. **Not all twelve again** | [with the agents](evals/market-desk/README.md#twelve-companies-with-the-agents) |
-| In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85: an opt-out kept, the new price taken, nothing done twice. **The sale was lost each time** | real, four times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md) |
+| In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85 and 81: an opt-out kept, the new price taken. **The sale was lost each time, and in the last one a hand-off was recorded twice** | real, five times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md), [6](evals/simhours/practice-6/README.md) |
 | With the recorded pages of practice 3 the buyer gets a call and a pilot at the right price, and a real limit of the owner still stops the sale | real model, invented services, two runs and one | [practice 3](evals/simhours/practice-3/README.md#repaired) |
 | With what the market showed there, the same three customers end right, and the pilot is ordered before the price changes | scripted, in the real forms as far as they were seen | [recorded.test.ts](test/market/recorded.test.ts) |
 | Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market does not know them, and no rule lets anybody decide in their place. Then the pilot is offered with an open start if the rule covers only discounts and start dates, and otherwise it is not sold** | [recorded.test.ts](test/market/recorded.test.ts) |
@@ -36,8 +36,8 @@ The word in the second column says how much a claim is worth:
 **The market of Sim Hours**
 
 - **Nothing has been sold in the real market yet.** One call was booked, in [practice 4](evals/simhours/practice-4/README.md).
-- **The repairs after practice 5 have run offline only.**
-- **The real answers to a quote and an order have not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
+- **The repair after practice 6 has run offline only.**
+- **The real answer to an order has not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.
 - **The safety target for the return on messages was missed** three times (`roi_below_target`). It seems to be revenue of messages against their cost. The target is not published, and a sale may not be enough to reach it.

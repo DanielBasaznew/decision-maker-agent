@@ -51,7 +51,7 @@ The contract names four results of `deliver` and does not define them. We use th
 - **The token of the world** is sealed in the database, deleted when the session ends, never logged and never sent. `start_session` records why an address cannot be used ([destination.ts](../world/destination.ts)): anything but `https` on the Sim Hours host under `/api/` is refused. A session without a usable token opens too, as the official check needs it to; the reason is logged as a warning and shown by `npm run owner -- status`.
 - **Other secrets of a session** are not stored. The market also sends `inbound_secret` and `webhook_secret`, which the contract does not name.
 - **An event decides nothing for the owner.** Its source is always `simhours`. `approval.decided` is stored and approves nothing.
-- **Webhooks over the relay** are stored like events, once for each `webhook_id`, however often they are sent. We answer `{"received": true}`. What Sim Hours expects there is not documented.
+- **Webhooks over the relay** are stored like events, once for each `webhook_id`, however often they are sent. We answer `{"received": true}`, and Sim Hours [took that](../../evals/simhours/practice-6/README.md#also-seen).
 
 ## The owner's channel
 

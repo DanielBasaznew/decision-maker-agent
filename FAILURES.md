@@ -150,6 +150,7 @@ On 2026-12-25, after practice 4. [Before and after](evals/market-desk/README.md#
 | *Real market:* a rule about discounts and start dates held back every offer, and the owner's answer "needs no approval" was read as a refusal, because its status said `rejected` | [practice 5](evals/simhours/practice-5/README.md#why-the-pilot-was-not-sold) | The rule is read for what it covers, and the owner's words count next to the status |
 | *Real market:* the owner's decision came as a webhook and was refused as an unknown message | the same | Webhooks are stored like events, once |
 | The watcher called answers late that were in time | [the same](evals/simhours/practice-5/README.md#was-a-deliver-late) | It uses the limit of each call |
+| *Real market:* a case that was handed over while the owner was deciding was handed over again after the decision, under another name, so the ledger saw two acts | [practice 6](evals/simhours/practice-6/README.md) | The CRM is not told the same stage twice for one mail |
 
 ## Not solved
 

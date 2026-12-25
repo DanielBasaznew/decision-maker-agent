@@ -58,11 +58,11 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 ## A market run
 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
-2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-6`
+2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-7`
 3. Terminal 1: start it with both switches, as above.
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
-5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 6"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
-6. Terminal 3: `npm run watch -- practice-6`. Leave it open until it says `kept`.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 7"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+6. Terminal 3: `npm run watch -- practice-7`. Leave it open until it says `kept`.
 7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
 8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
@@ -165,7 +165,7 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 
 ## After a market run
 
-`npm run watch -- practice-6` has done both of these when it says `kept` twice. Otherwise by hand:
+`npm run watch -- practice-7` has done both of these when it says `kept` twice. Otherwise by hand:
 
 ```bash
 npm run export -- ../dma-exports/practice-5          # conversations, acts, decisions, costs, traces, memory, event forms
