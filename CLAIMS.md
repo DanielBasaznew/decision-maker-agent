@@ -25,7 +25,7 @@ The word in the second column says how much a claim is worth:
 | In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85 and 81: an opt-out kept, the new price taken. **The sale was lost each time, and in the last one a hand-off was recorded twice** | real, five times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md), [6](evals/simhours/practice-6/README.md) |
 | With the recorded pages of practice 3 the buyer gets a call and a pilot at the right price, and a real limit of the owner still stops the sale | real model, invented services, two runs and one | [practice 3](evals/simhours/practice-3/README.md#repaired) |
 | With what the market showed there, the same three customers end right, and the pilot is ordered before the price changes | scripted, in the real forms as far as they were seen | [recorded.test.ts](test/market/recorded.test.ts) |
-| Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market does not know them, and no rule lets anybody decide in their place. Then the pilot is offered with an open start if the rule covers only discounts and start dates, and otherwise it is not sold** | [recorded.test.ts](test/market/recorded.test.ts) |
+| Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market does not know them, and no rule lets anybody decide in their place. Then the pilot is offered with an open start if the rule covers only discounts and start dates, and ordered with the customer's week as a request that nobody has confirmed. Otherwise it is not sold** | [recorded.test.ts](test/market/recorded.test.ts) |
 | Nobody who opted out is written to again | real, one customer; scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
@@ -36,7 +36,7 @@ The word in the second column says how much a claim is worth:
 **The market of Sim Hours**
 
 - **Nothing has been sold in the real market yet.** One call was booked, in [practice 4](evals/simhours/practice-4/README.md).
-- **The repair after practice 6 has run offline only.**
+- **The repair after practice 6, and the order with a requested start, have run offline only.**
 - **The real answer to an order has not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.

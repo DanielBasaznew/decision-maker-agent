@@ -91,6 +91,13 @@ They stand in [sentences.ts](src/market/sentences.ts), and only the market uses 
 
 Daniel has also approved two sentences for a start that nobody could confirm (2026-12-25). In the offer: "I cannot confirm a start in week-2 yet, because our team has to agree to it first." In the question for a yes: "A start in week-2 is not confirmed yet."
 
+New for practice 7, written on Daniel's order to tell a requested start from a confirmed one, and **to be read by Daniel before the run**:
+
+- `accept`: "Our offer: one … pilot for USD 4,000. A start in week-2 is not confirmed yet. We can place the order now and name week-2 in it as the start you ask for. If you need week-2 confirmed first, please say so, and I order nothing until then. Do you accept this offer as stated, yes or no?"
+- `accept-again` says the same in short.
+- `start-requested`, in the confirmation of the order: "Your order names week-2 as the start you ask for. That week is not confirmed yet, because our team has to agree to it first."
+- `owner-authority`, only to the simulated owner: "Your brief wants … to be asked before a start is committed, and I cannot reach them. Who decides about a start in their place? And may a … pilot at your listed price be ordered now, with its start stated as requested and not confirmed? Please answer yes or no to that, and say whether such an order needs your approval."
+
 ### Only record
 
 `DMA_OPERATOR_CAPTURE=on` instead of the two switches answers Sim Hours and writes everything down, and begins no work. It is of use when the market has changed so much that nothing can be read. [Practice 1](evals/simhours/practice-1/README.md) was recorded like this. `health` then shows `only_records` and never `ready_to_work`.

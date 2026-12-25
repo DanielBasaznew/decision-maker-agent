@@ -168,6 +168,7 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 | One kind `market` in the ledger for all its acts, with the tool in the content | The guarantees are the same for each, and a kind for every tool would need a migration for every change of the market |
 | Answers are read by meaning, with several names for a field, and refused if unclear | No tool publishes the form of its answer |
 | Whoever a rule of the owner names is asked by code, and then the owner's approval comes before the offer (2026-12-25) | Naming the rule in the request was no consultation. An offer with a start week is a commitment already |
+| An order may name the week that the customer asks for, if it says that nobody has confirmed it (2026-12-25, before practice 7) | The owner's rule is about *committing* a start. An order with a requested week commits none, keeps the customer's own words, and leaves the week to those who may settle it. Refused: naming the week without that note, and taking "only in week-2" for a yes |
 | A 503 counts as unknown | Sim Hours documents outages in which the act happens |
 | `deliver` answers after the work on its event, within its deadline (2026-12-25; until then it answered first) | A phase of Sim Hours ends with the answer to its last event, and a customer is judged by then ([practice 3](../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong)). The work itself stays in the queue, so a restart or a late end loses nothing |
 

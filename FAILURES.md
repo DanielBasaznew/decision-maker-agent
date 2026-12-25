@@ -151,6 +151,8 @@ On 2026-12-25, after practice 4. [Before and after](evals/market-desk/README.md#
 | *Real market:* the owner's decision came as a webhook and was refused as an unknown message | the same | Webhooks are stored like events, once |
 | The watcher called answers late that were in time | [the same](evals/simhours/practice-5/README.md#was-a-deliver-late) | It uses the limit of each call |
 | *Real market:* a case that was handed over while the owner was deciding was handed over again after the decision, under another name, so the ledger saw two acts | [practice 6](evals/simhours/practice-6/README.md) | The CRM is not told the same stage twice for one mail |
+| *Real market:* the customer ordered three times in the same words, and we never asked whether the week in them was a wish or a condition. So their order counted as a refusal of the offer | practices 5 and [6](evals/simhours/practice-6/README.md#also-seen) | The question names the difference, and the order carries the week as their request ([how](src/market/README.md#a-start-that-nobody-has-confirmed)) |
+| *Real market:* the owner's catalogue says not to claim air-gapped deployment, the model called it unknown, and the customer got a needless "I do not know" | practice 6 | Code looks for a plain "do not claim" before anybody is asked |
 
 ## Not solved
 
