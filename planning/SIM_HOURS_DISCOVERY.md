@@ -144,6 +144,8 @@ Read from `my_agent_scenarios` shortly after 06:00 UTC. Nothing was started. Thi
 
 **Seen in the second practice session** (2026-12-25, 12:27 UTC): how the services answer, how long people take, and what a message costs. All of it is in [evals/simhours/practice-2](../evals/simhours/practice-2/README.md). 18 practice attempts are left. The page of the run says "Best of 20 runs (pass@20)" for the practice.
 
+**Seen in the third practice session** (2026-12-25, 13:29 UTC): when a phase ends, and the market's own figures for messages. [evals/simhours/practice-3](../evals/simhours/practice-3/README.md). 17 practice attempts are left.
+
 **Seen in the first practice session:** the calls, the 24 tools, the pace and the grade are in [evals/simhours/practice-1/](../evals/simhours/practice-1/README.md).
 
 ### Verified World-Side Market Service Tools, Idempotency & Reconciliation (`[VERIFIED-LIVE]` via `component_get`)

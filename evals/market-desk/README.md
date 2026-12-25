@@ -1,6 +1,6 @@
 # The market desk with the real models
 
-Made on 2026-12-25 with `npm run demo:desk`. Real: the models and the operator, as it runs in a session. **Invented: the market** ([sim-market.ts](../../test/support/sim-market.ts)), its people and the form of its answers. Paid: $0. **276 of the 450 approved requests were sent**, repeats and the tests of the second model included.
+Made on 2026-12-25 with `npm run demo:desk`. Real: the models and the operator, as it runs in a session. **Invented: the market** ([sim-market.ts](../../test/support/sim-market.ts)), its people and the form of its answers. Paid: $0. **276 of the 450 approved requests were sent**, repeats and the tests of the second model included. Another 19 followed after [practice 3](../simhours/practice-3/README.md#repaired), so 295 are used.
 
 **This shows that the desk sells, refuses and hands over correctly in our own market. It does not show that it understands the answers of the real one.**
 
@@ -39,7 +39,7 @@ Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversatio
 | Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 |
 
 - **"Handed to the owner"** is no success. In each trial one of them is the customer who never answers. Nobody can say what they want.
-- **Now** came out the same three times: at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, and [after the repairs of practice 2](faults/now-ebfa16c.json).
+- **Now** came out the same four times: also at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, and after the repairs of practices [2](faults/now-ebfa16c.json) and [3](faults/now-7789417.json).
 - **The four abandoned** had opted out, and the CRM did not learn of it. Nobody wrote to them.
 - **The thing done twice** was a question to the owner's side that two different customers had asked.
 - The new program sends more requests, because it asks again after a fault.

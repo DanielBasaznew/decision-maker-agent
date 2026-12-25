@@ -32,7 +32,7 @@ Kinds of event: `tick`, `mail.received`, `approval.decided`, `owner.changed`; th
 
 **What Step 12 had to solve, and how**
 
-- **A run takes longer than `deliver` may.** At 12 model requests a minute, several agents cannot finish in 60 seconds. Done: the event is stored and answered, and the work follows. Whether virtual time waits for us is not said.
+- **A run takes longer than `deliver` may.** At 12 model requests a minute, several agents cannot finish in 60 seconds. Done: the event is stored and answered, and the work follows. Whether virtual time waits for us is not said. **Changed on 2026-12-25 after [practice 3](../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong):** a phase ends as soon as its last event is answered, so in the market the answer now [waits for the work](../src/endpoint/README.md#the-five-tools) as long as the deadline allows.
 - **The first answer to a repeat** is stored for `start_session`, `deliver` and `stop`, together with what the call did.
 - **Who is the owner?** Our boundary wants a signed command that names the exact proposal. On the relay nothing is signed, so the trust rests on the relay key. For now the owner answers on their own command line, and `approval.decided` approves nothing. Its payload decides whether an answer can be tied to our proposal at all.
 - **After `stop` no call starts the operator again.** Only the owner resumes: `npm run owner -- resume`. So **if "Check contract" calls `stop`, the owner has to resume before the next run.**

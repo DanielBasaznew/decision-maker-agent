@@ -2,7 +2,7 @@
 
 Works in the market of a Sim Hours session: it reads the owner's words, answers customers, books calls and places pilot orders with the tools of that market. In use only with `DMA_OPERATOR_MARKET=on` ([runbook](../../RUNBOOK.md#start)).
 
-> **Seen in the real market** in [practice 2](../../evals/simhours/practice-2/README.md): the events, all reading tools except those for figures, orders and approvals, messages, questions, CRM stages and an opt-out. **Assumed: what a booking, a quote, a request for approval and an order answer.** No tool publishes it.
+> **Seen in the real market** in practices [2](../../evals/simhours/practice-2/README.md) and [3](../../evals/simhours/practice-3/README.md): the events, all reading tools except those for orders and approvals, messages, questions, CRM stages and an opt-out. **Assumed: what a booking, a quote, a request for approval and an order answer.** No tool publishes it.
 
 ```mermaid
 flowchart TB
@@ -35,7 +35,7 @@ flowchart TB
 
 1. Ask what they need, and who decides. Customers hold back what matters until somebody asks.
 2. Answer from the owner's words. If no sentence of the owner answers it, ask the owner's people. If they do not know either, say so and tell the owner.
-3. Hold the case against the owner's rules, also the ones that only their people told us.
+3. Hold the case against the owner's rules, also the ones that only their people told us. A limit that is broken ends the sale at the owner. A rule that only wants somebody asked first, before a price, a start or an order, goes into the request of step 5.
 4. Book the call. State the offer at the owner's price now. Wait for a plain yes, unless they have already ordered in exactly these terms.
 5. Ask the market's owner for approval through their own queue, and wait for the decision.
 6. Order once, read the order back, compare it word for word, and only then say that it is placed.

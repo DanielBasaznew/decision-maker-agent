@@ -57,10 +57,10 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 ## A market run
 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
-2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-3`
+2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-4`
 3. Terminal 1: start it with both switches, as above.
-4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all.
-5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 3"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 4"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
 6. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
 7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
@@ -71,7 +71,7 @@ While it runs, you decide nothing: the owner of the market is a person of the si
 
 ### Time and requests
 
-A practice takes about 12 real minutes, and a graded run about 60 by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practice 2 needed 5. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
+A practice takes about 12 real minutes, and a graded run about 60 by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practice 2 needed 5, practice 3 needed 10. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
 
 | Length | What happened in it | Requests, first and second model |
 | ---: | --- | ---: |
@@ -152,8 +152,8 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 ## After a market run
 
 ```bash
-npm run export -- ../dma-exports/practice-3          # conversations, acts, decisions, costs, traces, memory, event forms
-npm run backup -- ../dma-backups/after-practice-3    # the whole state, with its keys: keep it private
+npm run export -- ../dma-exports/practice-4          # conversations, acts, decisions, costs, traces, memory, event forms
+npm run backup -- ../dma-backups/after-practice-4    # the whole state, with its keys: keep it private
 ```
 
 Then `Ctrl-C` in terminal 1. An earlier session is in `data/runtime/sessions/`: give its file name as a second argument to `npm run export`. Read an export before you add it to Git.

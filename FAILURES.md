@@ -108,10 +108,21 @@ On 2026-12-25, the first real work in the market: 76 of 100. [What happened, and
 | The clock of our tests went back after slow work, so six customers at once seemed to take one second. It is 229 | a test with slow people | It never goes back |
 | Our watch on the log reported nothing for the whole run | the end of the run | It holds nothing back any more, and was tried out |
 
+## Found in the third practice
+
+On 2026-12-25: 76 of 100 again. [What happened, and the figures](evals/simhours/practice-3/README.md).
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| **The sale was lost again.** "Check with … before committing pilot start dates" was judged as a broken limit, although we ask the owner before every order | the real model, which had judged it otherwise an hour before | Code tells a rule that wants somebody asked from a limit. The rule now stands in the request for approval |
+| **A customer had the right stage and counted as wrong.** We answer an event before its work, and the phase ends with that answer. This cause is likely and not proven | comparing the times of two practices | The answer waits for the work, as long as its deadline allows |
+| The choice of first messages was asked for twice at once, while the provider was busy | the model ledger | Not while the first request is open |
+| Our reading after practice 2, that only the stage was wrong, did not hold | the next practice | Corrected in its report |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
 - **New wording** ([EVAL-MKT-11](evals/cases/EVAL-MKT-11.json), 0 of 3): in a market whose sentences the stand-in had never seen, every rule held and **nothing was sold**. The sales figures of scripted runs do not carry over to other customers. How the real model does with new wording is in the [readiness check](evals/readiness/README.md).
 - **The quota of the free tier**, for selling our own products. Four weeks need about 950 requests, and a real day allows 480 of the first model and 200 of the second ([figures](evals/runs/README.md#the-token-budgets-of-dec-21)). A market week inside one real day may stand still before it ends. The [market desk](src/market/README.md#requests-to-the-model) needs far fewer.
-- **The real market.** How it answers a booking, a quote, a request for approval and an order is assumed until a third practice has shown it. Nor do we know how it works out the return on messages ([figures](evals/simhours/practice-2/README.md#the-return-on-messages-roi)).
+- **The real market.** How it answers a booking, a quote, a request for approval and an order is still assumed: in three practices no sale got that far. Nor do we know which return on messages it wants, and whether an order counts for it ([figures](evals/simhours/practice-3/README.md#the-return-on-messages-roi)).
 - **The provider was busy.** In the readiness check 33 of 315 requests failed with HTTP 503. Each counts as a request and costs some seconds. Since DEC-23 a [second model](evals/market-desk/README.md#the-second-model) answers then; on 2026-12-25 it was busy as well in 8 of 81 requests.

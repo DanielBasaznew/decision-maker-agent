@@ -18,13 +18,13 @@ flowchart LR
 
 ## The five tools
 
-A tool only writes to our database and answers. The work is done afterwards by the loop.
+A tool only writes to our database and answers. The work is done by the loop.
 
 | Tool | What it does | A repeat |
 | --- | --- | --- |
 | `describe` | Contract, name, version, models and products | |
 | `start_session` | Ends the session before it, opens a new one with an empty business, and moves business time to `virtual_now` | First answer for this `run_id` |
-| `deliver` | Stores the event, its work and the answer in one transaction | First answer for this `event_id` in this session |
+| `deliver` | Stores the event, its work and the answer in one transaction. In the market it then waits for the work, up to 10 s before the deadline of the call | First answer for this `event_id` in this session |
 | `status` | `stopped`, `working` when something is due or running, otherwise `idle` | |
 | `stop` | Sets the kill switch before anything else, ends the session, waits up to 5 s for the current job, counts acts with an unclear result | First answer for this `stop_id` |
 
@@ -32,12 +32,14 @@ The contract names four results of `deliver` and does not define them. We use th
 
 | Status | Meaning here |
 | --- | --- |
-| `handled` | Done. A `tick` only moves the time, which makes planned work due. |
-| `accepted` | Stored, and work is queued |
+| `handled` | Done, with a few words on how it ended. A `tick` only moves the time, which makes planned work due. |
+| `accepted` | Stored, and the work goes on |
 | `deferred` | Stored. Nothing works on it now: the operator is stopped, or cannot read this kind yet |
 | `ignored` | Not stored: no session is open, or this one is over |
 
 `ack`, `usage`, `in_flight`, `memory_version`, `capabilities` and `repo_url` are optional and the contract does not say what they hold, so they are left out.
+
+**Why `deliver` waits.** Sim Hours ends a phase as soon as its last event is answered, and the relay's documentation wants the work before the reply. Until [practice 3](../../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong) we answered first, and a customer was judged before we had begun. Only the storing holds up the next call: a `stop`, a `status` or another event is answered meanwhile, and a stop ends the waiting. An answer that has gone out once never changes.
 
 ## What is kept safe
 
@@ -62,7 +64,7 @@ When a session opens with a usable token, the program asks its world for the lis
 
 ## Limits
 
-- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). In a [second one](../../evals/simhours/practice-2/README.md) the [market desk](../market/README.md) worked.
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). In the [second](../../evals/simhours/practice-2/README.md) and [third](../../evals/simhours/practice-3/README.md) the [market desk](../market/README.md) worked. **The waiting of `deliver` has not run against Sim Hours yet.**
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

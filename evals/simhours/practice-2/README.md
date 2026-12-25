@@ -2,6 +2,8 @@
 
 `market-week-practice` 1.2.1 with commit `4d8c416` and the market desk switched on, 12:27:39 to 12:39:43 UTC. It used the second of 20 attempts. **76 of 100, tier `above_average`.** A program that does nothing gets 47, the reference 100.
 
+> **After [practice 3](../practice-3/README.md) two readings below are corrected.** P3 counted as wrong most likely because we came too late, not only because of the stage. And naming evidence in a message does not bring engagement.
+
 The raw evidence is private and not in this repository: the market's answers, the database, the log and the exports. This file holds what follows from it. The people and companies in it are simulated.
 
 | Axis | Points | Why |

@@ -166,3 +166,4 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 | One kind `market` in the ledger for all its acts, with the tool in the content | The guarantees are the same for each, and a kind for every tool would need a migration for every change of the market |
 | Answers are read by meaning, with several names for a field, and refused if unclear | No tool publishes the form of its answer |
 | A 503 counts as unknown | Sim Hours documents outages in which the act happens |
+| `deliver` answers after the work on its event, within its deadline (2026-12-25; until then it answered first) | A phase of Sim Hours ends with the answer to its last event, and a customer is judged by then ([practice 3](../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong)). The work itself stays in the queue, so a restart or a late end loses nothing |
