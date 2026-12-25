@@ -166,6 +166,13 @@ describe("an acceptance", () => {
     assert.match(bench.sent(team).at(-1)!.text, /^Thank you, I have noted that you accept\..*\?$/);
   });
 
+  it("counts when the agent writes the word null for the scope it leaves out", async () => {
+    const team = await offered();
+    bench.will("conversation", [decide("accepted", "We accept the offer.", { scope: "null" }), reply("{{SAY-accepted}} {{ASK-written-spec}}")]);
+    await bench.writes(team, "We accept the offer.");
+    assert.match(bench.sales.accepted()[0]!.missing.join(" "), /What should the pilot cover\?/);
+  });
+
   it("that still lacks something is followed by two different reminders, and by no more", async () => {
     const team = await offered();
     bench.will("conversation", [decide("accepted", "We accept the offer."), reply("{{SAY-accepted}} {{ASK-written-spec}}")]);

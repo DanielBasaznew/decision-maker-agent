@@ -131,7 +131,9 @@ export class AgentRun {
     const tool = this.#deps.tools.get(call.name);
     if (!allowed || !tool) return refuse(`${agent.id} has no tool with this name`);
     if (call.rejected !== undefined) return refuse(call.rejected);
-    const parsed = tool.input.safeParse(call.input);
+    // The real model writes "null" as a word for a value it leaves out. Where the tool allows none, the word is read as it stands.
+    const without = tool.input.safeParse(noNullWords(call.input));
+    const parsed = without.success ? without : tool.input.safeParse(call.input);
     if (!parsed.success) return refuse(`invalid input: ${parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`);
     const input = parsed.data as Record<string, unknown>;
 
@@ -288,6 +290,12 @@ class NotNow extends Error {
 /** Refusals that say what was wrong with this one call. Everything else stops the run, and the worker decides what happens. */
 function canReact(error: unknown): error is Error {
   return [AccessError, MemoryError, ActionConflictError, ActionFailedError, NotAuthorizedError, WordingError].some((type) => error instanceof type);
+}
+
+function noNullWords(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(noNullWords);
+  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, noNullWords(each)]));
+  return value === "null" ? null : value;
 }
 
 function howToWork(turn: number, limit: number, owesAnswer: boolean): string {
