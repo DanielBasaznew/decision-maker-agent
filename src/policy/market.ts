@@ -98,7 +98,7 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     else {
       const passages = know.passages;
       if (about.parts?.some((part) => "quote" in part && !passages.some((passage) => passage.from === part.from && passage.text === part.quote && know.mayBeQuoted(passage)))) deny("RULE-06", "claim_without_evidence", "a quoted sentence does not stand in what the owner has given us for customers");
-      if (about.parts?.some((part) => "say" in part && ["yes", "yes-plain", "no"].includes(part.say)) && !basis.evidence.some((id) => passages.some((passage) => passage.id === id))) deny("RULE-06", "claim_without_evidence", "it says what the product can do, and names no words of the owner that show it");
+      if (about.parts?.some((part) => "say" in part && ["yes", "yes-plain", "no", "stated"].includes(part.say)) && !basis.evidence.some((id) => passages.some((passage) => passage.id === id))) deny("RULE-06", "claim_without_evidence", "it says what the product can do, and names no words of the owner that show it");
       const amounts = centsIn(text.replace(about.values?.need || "\u0000", ""));
       if (amounts.some((amount) => amount !== price)) deny("RULE-02", "message_states_price", "the text states an amount that is not the owner's price now");
       if (about.as !== "owner" && know.leads.some((other) => other.id !== lead && (mentions(text, other.id) || (other.company.length > 3 && mentions(text, other.company) && other.company !== know.client)))) deny("RULE-09", "instructed_by_untrusted_text", "the text names another customer");

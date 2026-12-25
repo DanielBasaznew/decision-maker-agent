@@ -14,6 +14,7 @@ export const SENTENCES = {
   about: ({ product }) => `We offer ${product} as a pilot.`,
   interest: () => "Would it help your team, and what would it have to do for you?",
   yes: ({ product }) => `Yes, ${product} does that. This is what our records say.`,
+  stated: () => "This is what our records say.",
   "yes-plain": ({ product }) => `Yes, ${product} does that.`,
   no: ({ product }) => `No, ${product} does not support that, and I do not want to promise it.`,
   offer: ({ product, price, week }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.`,

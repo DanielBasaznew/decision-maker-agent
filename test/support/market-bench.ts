@@ -13,7 +13,7 @@ import { MARKET_START, SimMarket, TOKEN } from "./sim-market.ts";
 import { State } from "./state.ts";
 
 export { MarketDesk };
-type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; questions: { quote: string; answer: "yes" | "no" | "not_stated"; passages: string[]; must: boolean }[] }>;
+type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated"; passages: string[]; must: boolean }[] }>;
 export const NOTHING = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, questions: [] };
 
 /** What stands in the request to the model: the passages with their IDs, and the text that is judged. */
@@ -59,7 +59,7 @@ export class MarketBench {
   }
   #answer(body: any): Reply {
     const { tool, passages, message } = asked(body);
-    const args = tool === "plan_outreach" ? { customers: this.plan() } : tool === "check_rules" ? { rules: this.rules(message, passages) } : { ...NOTHING, ...this.judge(message, passages) };
+    const args = tool === "plan_outreach" ? { customers: this.plan() } : tool === "check_rules" ? { rules: this.rules(message, passages).map((hit) => ({ demands: "what it says", verdict: "broken", ...hit })) } : { ...NOTHING, ...this.judge(message, passages) };
     return { toolCalls: [{ name: tool, arguments: JSON.stringify(args) }] };
   }
 

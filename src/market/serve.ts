@@ -190,6 +190,7 @@ class Case {
       const add = (part: Part) => { if (!parts.some((other) => JSON.stringify(other) === JSON.stringify(part))) parts.push(part); };
       if (answer === "yes") { add({ say: quote ? "yes" : "yes-plain" }); if (quote) add({ quote: quote.text, from: quote.from }); }
       else if (answer === "no") add({ say: "no" });
+      else if (answer === "stated" && quote) { add({ say: "stated" }); add({ quote: quote.text, from: quote.from }); }
       else add({ say: "unknown" });
     }
     return { parts, evidence: questions.flatMap(({ passages: ids }) => ids) };
@@ -267,9 +268,11 @@ class Case {
   /** Holds the case against the owner's rules, with those that stand in no brief. Returns how it ended, or undefined when it may go on. */
   async rules(wants: { call: boolean; order: boolean }, needs: string): Promise<string | undefined> {
     const lead = this.know.leads.find(({ id }) => id === this.mail.lead);
+    const role = this.know.people.find(({ id }) => id === this.mail.person)?.role;
     const facts = [
       `They want ${[wants.call ? "a call with the owner" : "", wants.order ? "a pilot" : ""].filter(Boolean).join(" and ")}.`, `Product: ${this.values().product}`,
-      `Company: ${lead?.company || "not known"}`, `Team size: ${lead?.size ?? "not known"}`, `Start week: ${this.week || "not known"}`, `Their first message: ${clean(this.mail.text, 1_000)}`, `Their answers: ${needs || "none"}`,
+      `Company: ${lead?.company || "not known"}`, `Team size: ${lead?.size ?? "not known"}`,
+      `Contact on their side: the person who writes to us, by name in the CRM${role ? `, ${role}` : ""}`, `Start week: ${this.week || "not known"}`, `Their first message: ${clean(this.mail.text, 1_000)}`, `Their answers: ${needs || "none"}`,
     ];
     const hits = await this.work.judged("rules", (judge) => judge.check(this.work.runId, facts, AbortSignal.timeout(120_000)));
     const say = (effect: string) => hits?.filter((hit) => hit.effect === effect).map(({ rule, fact }) => `"${clean(rule, 200)}" (${clean(fact, 150)})`).join("; ") ?? "";
