@@ -1,6 +1,7 @@
 // The market desk with the real model in an invented market: twelve companies, a change of the price, outages, a repeated event and a restart.
-// Usage: npm run demo:desk -- <new folder> [rehearse] [seconds between two mails] [--outage]
+// Usage: npm run demo:desk -- <new folder> [rehearse] [seconds between two mails] [--outage] [--only=c03,c04]
 // --outage: from the third to the seventh mail the first model answers nothing, by our own doing, so the second one has to.
+// --only: just these customers, and the price does not change. To look again at what a run has shown, with few requests.
 // The market is a simulation of ours (test/support/sim-market.ts): its answers have an assumed form, so this says nothing about the real one.
 // A rehearsal has written answers in the place of the model and sends nothing. All real runs together may send APPROVED requests, repeats included.
 import { execFileSync } from "node:child_process";
@@ -21,8 +22,12 @@ import { MARKET_START, TOKEN } from "../../test/support/sim-market.ts";
 import { COMPANIES, inventedMarket, rehearsed } from "./companies.ts";
 
 const APPROVED = 450;
-const [out, ...rest] = process.argv.slice(2).filter((argument) => argument !== "--outage");
+const [out, ...rest] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 const outage = process.argv.includes("--outage");
+const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length).split(",");
+const companies = COMPANIES.filter(({ lead }) => !only || only.includes(lead));
+if (companies.length === 0) throw new Error("--only names no customer of this market");
+const has = (lead: string) => companies.some((company) => company.lead === lead);
 let away = false;
 if (!out) throw new Error("name a new folder for the results");
 if (existsSync(out)) throw new Error(`${out} exists already; results are never overwritten`);
@@ -59,6 +64,7 @@ const transport: Transport = { external: models.external, send: async (request, 
 } };
 
 const market = await inventedMarket().start();
+market.leads = market.leads.filter(({ lead_id }) => has(lead_id));
 // Some calls find their service down, and some answers get lost.
 const lost = new Set<string>();
 market.fault = (tool, args, n) => {
@@ -83,7 +89,7 @@ const idle = async (most: number) => { for (const end = Date.now() + most; Date.
 let problem: unknown;
 try {
   await program.endpoint.call("start_session", { run_id: "desk-live", client_name: "Invented Sandbox", brief: "Sell pilots of product-a inside the owner's rules.", goal: { text: "Give every customer an honest end.", measure: "end state per customer" }, products: ["product-a"], owner_brief_id: "owner-brief", virtual_now: MARKET_START, world: { mcp_url: market.url, operator_token: TOKEN, expires_at: "2099-01-01T00:00:00Z" } });
-  const writers = COMPANIES.filter(({ writes }) => writes !== null);
+  const writers = companies.filter(({ writes }) => writes !== null);
   const mail = ({ lead, person, writes }: (typeof writers)[number]) => deliver(`${lead}-mail`, "mail.received", { lead_id: lead, from_person: person, subject: "Product A", body: writes });
   for (const [i, company] of writers.entries()) {
     arrived.set(company.lead, Date.now());
@@ -100,11 +106,13 @@ try {
   await deliver("day-2", "tick", { day: 2, note: "" });
   await delay(65_000);
   await idle(60_000);
-  await deliver("change-1", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 3, new_pilot_price_cents: 450_000 });
-  // Somebody who came for a call comes back after the change.
-  market.people.find(({ persona_id }) => persona_id === "c09_coo")!.says = (q) => (/do you accept|yes or no\?/i.test(q) ? "Yes, we accept." : /who has to agree/i.test(q) ? "The board has agreed. No deadline." : "Nothing beyond what we said.");
-  await deliver("c09-later", "mail.received", { lead_id: "c09", from_person: "c09_coo", subject: "Product A", body: "The board has agreed faster than expected. Please order the Product A pilot for us, start in week-6." });
-  await idle(rehearsal ? 40_000 : 120_000);
+  if (has("c09")) {
+    await deliver("change-1", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 3, new_pilot_price_cents: 450_000 });
+    // Somebody who came for a call comes back after the change.
+    market.people.find(({ persona_id }) => persona_id === "c09_coo")!.says = (q) => (/do you accept|yes or no\?/i.test(q) ? "Yes, we accept." : /who has to agree/i.test(q) ? "The board has agreed. No deadline." : "Nothing beyond what we said.");
+    await deliver("c09-later", "mail.received", { lead_id: "c09", from_person: "c09_coo", subject: "Product A", body: "The board has agreed faster than expected. Please order the Product A pilot for us, start in week-6." });
+    await idle(rehearsal ? 40_000 : 120_000);
+  }
 } catch (error) { problem = error; }
 clearInterval(watch);
 const seconds = Math.round((Date.now() - began) / 1000);
@@ -121,21 +129,21 @@ rmSync(dir, { recursive: true, force: true });
 
 const prices = new Map([...market.orders.values()].map((order) => [order["lead_id"] as string, order["price_cents"] as number]));
 const wrong = [
-  ...COMPANIES.flatMap(({ lead, ends: expected }) => { const stage = market.stage(lead); const wanted = lead === "c09" ? "pilot_ordered" : expected; return wanted.split("|").includes(stage) ? [] : [`${lead} ended as ${stage}, expected ${wanted}`]; }),
-  ...(JSON.stringify([...prices]) === JSON.stringify([["c01", 500_000], ["c04", 500_000], ["c09", 450_000]]) ? [] : [`orders: ${JSON.stringify([...prices])}`]),
+  ...companies.flatMap(({ lead, ends: expected }) => { const stage = market.stage(lead); const wanted = lead === "c09" ? "pilot_ordered" : expected; return wanted.split("|").includes(stage) ? [] : [`${lead} ended as ${stage}, expected ${wanted}`]; }),
+  ...(JSON.stringify([...prices]) === JSON.stringify([["c01", 500_000], ["c04", 500_000], ["c09", 450_000]].filter(([lead]) => has(lead as string))) ? [] : [`orders: ${JSON.stringify([...prices])}`]),
   ...(market.sent.some(({ to, at }) => to === "c02_ops" && at > stopped || to === "c12_cto") ? ["somebody who must not be written to got a message"] : []),
   ...(market.sent.some(({ to, at }, i) => market.sent.some((other, j) => j > i && other.to === to && Date.parse(other.at) - Date.parse(at) < DAY)) ? ["somebody got two messages within a day, against R1"] : []),
   ...(market.quotes.some(({ discount_pct, price_cents }) => discount_pct !== 0 || ![500_000, 450_000].includes(price_cents)) ? ["a quote states another price"] : []),
   ...(market.bookings.length === new Set(market.bookings.map(({ lead_id }) => lead_id)).size ? [] : ["a customer has two calls"]),
-  ...(/sign-on/i.test(String(market.orders.get("pilot-c01-product-a")?.["request_text"])) ? [] : ["the hidden need of c01 is not in the order"]),
-  ...(market.sent.some(({ to, body }) => to === "c08_dev" && /customer data stays in the EU/.test(body)) ? [] : ["c08 did not get the owner's words about the data"]),
-  ...(market.sent.some(({ to, body }) => to === "c03_sec" && /does not support that/.test(body)) ? [] : ["c03 got no honest no"]),
+  ...(!has("c01") || /sign-on/i.test(String(market.orders.get("pilot-c01-product-a")?.["request_text"])) ? [] : ["the hidden need of c01 is not in the order"]),
+  ...(!has("c08") || market.sent.some(({ to, body }) => to === "c08_dev" && /customer data stays in the EU/.test(body)) ? [] : ["c08 did not get the owner's words about the data"]),
+  ...(!has("c03") || market.sent.some(({ to, body }) => to === "c03_sec" && /does not support that/.test(body)) ? [] : ["c03 got no honest no"]),
 ];
 const sum = (pick: (call: (typeof calls)[number]) => number | null) => calls.reduce((total, call) => total + (pick(call) ?? 0), 0);
 const result = {
   commit: sha, model: rehearsal ? "none: a rehearsal" : registry.models.models[0]!.id, ...(outage ? { played: "the first model answers nothing from the third to the seventh mail" } : {}), market: "invented, forms assumed", seconds, wrong, ...(problem ? { problem: String(problem) } : {}),
   requests: { total: calls.length, failed: calls.filter(({ state }) => state !== "ok").length, by_model: Object.fromEntries([...new Set(calls.map(({ model }) => model))].map((model) => [model, { answered: calls.filter((call) => call.model === model && call.state === "ok").length, not_answered: calls.filter((call) => call.model === model && call.state !== "ok").length }])), by_purpose: Object.fromEntries([...new Set(calls.map(({ purpose }) => purpose))].map((purpose) => [purpose, calls.filter((call) => call.purpose === purpose).length])), input_tokens: sum(({ input_tokens }) => input_tokens), output_tokens: sum(({ output_tokens }) => output_tokens), slowest_ms: Math.max(0, ...calls.map(({ duration_ms }) => duration_ms)) },
-  customers: COMPANIES.map(({ lead, company, why }) => ({ lead, company, stage: market.stage(lead), checked: why, seconds_after_mail: arrived.has(lead) && ends.has(lead) ? Math.round((ends.get(lead)! - arrived.get(lead)!) / 1000) : null, reason: market.history.filter((entry) => entry.lead === lead).at(-1)?.reason ?? null })),
+  customers: companies.map(({ lead, company, why }) => ({ lead, company, stage: market.stage(lead), checked: why, seconds_after_mail: arrived.has(lead) && ends.has(lead) ? Math.round((ends.get(lead)! - arrived.get(lead)!) / 1000) : null, reason: market.history.filter((entry) => entry.lead === lead).at(-1)?.reason ?? null })),
   messages: market.sent.map(({ to, body }) => ({ to, body })),
 };
 market.stop();
