@@ -1,5 +1,5 @@
 import { FormError, bookingsKnown, channelsIn, inboxIn, leadsIn, numberNamed, oneLead, pagesIn, pageText, peopleIn, slotsIn, spokenIn, type Lead, type Person } from "./forms.ts";
-import { centsIn, priceIn, type Price } from "./knowledge.ts";
+import { centsIn, priceIn, sentences, type Price } from "./knowledge.ts";
 import { ask, type QuestionId, type Values } from "./sentences.ts";
 import type { About } from "../policy/market.ts";
 import { Refused, type Work } from "./work.ts";
@@ -28,7 +28,7 @@ export async function readMarket(work: Work, only: (what: string) => boolean = (
         work.assertRunning();
         const why = error instanceof FormError ? `the answer has a form that nothing here can read: ${error.message}` : error instanceof Refused ? error.message : "it gave no answer";
         if (!(error instanceof FormError) && !(error instanceof Refused) && !/unavailable|outage/i.test(String(error))) work.log.warn("a part of the market could not be read", { what, error });
-        work.put(`form:${what}`, { ok: false, why, down: !(error instanceof FormError) && !(error instanceof Refused) }, "market");
+        work.put(`form:${what}`, { ok: false, why, down: !(error instanceof FormError) && !(error instanceof Refused), tries: (know.get<{ tries?: number }>(`form:${what}`)?.tries ?? 0) + 1 }, "market");
         work.tell(`form:${what}`, "market", `"${what}" of the market cannot be used: ${why}. What depends on it is not done.`);
       }
     };
@@ -118,14 +118,17 @@ export async function askOwnerSide(work: Work): Promise<void> {
   const people = ownerSide(know.people, know.leads, know.client).slice(0, MOST_ASKED);
   if (people.length === 0) work.tell("owner-people", "market", "The market names nobody of the owner's side, so nobody could be asked about rules that the brief leaves out.");
   else work.put("asked", true, "desk");
+  // An answer takes 20 seconds and more, and meanwhile the market answers nothing else. So each of them is asked once, about all products.
+  const all = know.products.map((id) => know.product(id).name).join(" and ");
+  if (all) for (const person of people) await askOwner(work, person.id, "owner-rules", { ...valuesFor(work, know.products[0]!), product: all }, null, "owner-rules", FIRST);
   for (const productId of know.products) {
-    const values = valuesFor(work, productId);
-    for (const person of people) await askOwner(work, person.id, "owner-rules", values, productId, "owner-rules", FIRST);
     const [owner] = people;
     if (!owner) continue;
-    const said = await askOwner(work, owner.id, "owner-price", values, productId, "owner-price", FIRST);
     const { name } = know.product(productId);
-    const found = said === undefined ? undefined : priceIn([{ id: "answer", from: owner.id, text: said }], productId, name, true) ?? single(said);
+    // A page can be old, so its price is checked with them, unless they have just named it.
+    const corrected = know.like<{ person: string; answer: string }>("answer:").map(({ value }) => priceIn(sentences(value.answer, value.person), productId, name)).find((each) => each !== undefined);
+    const said = corrected ? undefined : await askOwner(work, owner.id, "owner-price", valuesFor(work, productId), productId, "owner-price", FIRST);
+    const found = corrected ?? (said === undefined ? undefined : priceIn([{ id: "answer", from: owner.id, text: said }], productId, name, true) ?? single(said));
     if (found) work.put(`owner-price:${productId}`, { cents: found.cents, since: work.store.clock().toISOString(), source: `answer of ${owner.id}` } satisfies Price, "ask_person");
     else if (know.product(productId).price === null) work.tell(`price:${productId}`, "market", `Nobody has stated one clear price for ${productId}. No offer, quote or order is made until the owner's price is known.`);
   }

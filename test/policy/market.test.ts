@@ -78,6 +78,19 @@ describe("acts in the market", () => {
     assert.match(await order({ accepted, approval: "apr-1" }), /has an order of this product already/);
   });
 
+  it("take the customer's own order for a yes only when it names this product, this price and this week, and is theirs", async () => {
+    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved" }, "test");
+    const { id } = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'requirement'")!;
+    const said = (reply: string) => bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", JSON.stringify({ reply }), id);
+    const order = (accepted = id) => attempt("crm_submit_delivery_order", { order_id: "pilot-p1-product-a", lead_id: "p1", product_id: "product-a", price_cents: 500_000, client_name: "c", request_text: "r", start_week: "week-2", approval_id: "apr-1" }, { as: "order", accepted, approval: "apr-1" });
+    for (const reply of ["Yes.", "We want a Product A pilot in week-2.", "We want a Product A pilot in week-3 at $5,000.", "We want a Product A pilot at $4,000.", "We want a Product A pilot at $5,000, but with SSO."]) { said(reply); assert.match(await order(), /no plain yes/, reply); }
+    const { id: owners } = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'owner-rules'")!;
+    bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", JSON.stringify({ reply: "We want a Product A pilot in week-2 at $5,000." }), owners);
+    assert.match(await order(owners), /no plain yes/, "words of the owner's side are not the customer's");
+    said("We want a Product A pilot in week-2 at $5,000.");
+    assert.equal(await order(), "sent");
+  });
+
   it("belong to the agent whose record lists the tool, and to the session that is open", async () => {
     assert.match(await attempt("crm_upsert_lead", { lead_id: "p1", stage: "qualified", reason: "r" }, { as: "record" }, { agent: agentWith(registry, "market_send_outreach") }), /no active agent may do this/);
     assert.match(await attempt("crm_request_discount", { lead_id: "p1" }, { as: "record" }), /no active agent may do this/);

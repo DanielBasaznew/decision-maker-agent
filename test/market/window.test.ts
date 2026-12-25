@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { MarketBench } from "../support/market-bench.ts";
 import { FALLBACK, PRIMARY } from "../support/mock-provider.ts";
-import { fill, virtualFrom } from "../support/market-window.ts";
+import { fill, slowPeople, virtualFrom } from "../support/market-window.ts";
 import { registryWith } from "../support/mock-provider.ts";
 
 // Runs of the length that they have in Sim Hours. Practice 1 took 12 real minutes for 7 simulated days. A graded run takes about 60 minutes for 28 days, by the
@@ -58,11 +58,12 @@ it("120 minutes: sixty mails, two outages, a used-up quota and a restart stay in
   t.diagnostic(JSON.stringify({ requests, slowest_seconds: Math.max(...took), typical_seconds: took.toSorted((a, b) => a - b)[30] }));
 });
 
-it("12 minutes: the recorded practice, with a model that is away for the first two minutes, is over in time", { timeout: 60_000 }, async (t) => {
+it("12 minutes: the recorded practice, with slow people and a model that is away for the first two minutes, is over in time", { timeout: 60_000 }, async (t) => {
   const { market, state } = bench;
   const began = state.wall!;
   const until = async (minute: number) => { while (state.wall! < began + minute * MINUTE) await bench.work(5_000); };
   bench.script = () => { state.wall! += 2_000; return state.wall! < began + 2 * MINUTE ? { status: 503 } : undefined; };
+  slowPeople(bench);
   const p1 = (at: string) => bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.", at);
   await bench.session();
   await p1("2026-12-23T09:00:00Z");
@@ -83,10 +84,11 @@ it("12 minutes: the recorded practice, with a model that is away for the first t
   t.diagnostic(JSON.stringify({ requests: count(bench) }));
 });
 
-it("60 minutes for 28 days: a mail every two minutes, and six at once in the middle, leave room in the quotas for more runs on the same day", { timeout: 100_000 }, async (t) => {
+it("60 minutes for 28 days: a mail every two minutes, six at once in the middle, and people who take 23 seconds to answer leave room in the quotas for more runs on the same day", { timeout: 100_000 }, async (t) => {
   const { market, state } = bench;
   const cases = fill(bench, 34);
   bench.script = () => { state.wall! += 2_000; return undefined; };
+  slowPeople(bench);
   await bench.session();
   const began = state.wall!;
   const virtual = virtualFrom(bench, 28 * 24);

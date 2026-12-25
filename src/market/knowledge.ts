@@ -137,6 +137,17 @@ export class Knowledge {
     }
     return { id: productId, name, price: unclear ? null : history.at(-1) ?? null, history };
   }
+  /** What people call a product: its ID, the same in words ("Product A"), and its name. */
+  namesOf(productId: string): string[] { return [...new Set([productId, productId.replace(/[-_]+/g, " "), this.#nameOf(productId)])]; }
+  /** When a slot such as "p-d3-1000" is, in the time of the market. Its days count from the start of the session, as those of the owner's changes do. undefined: its name does not say. */
+  timeOf(slot: string): Date | undefined {
+    const at = /^\d{4}-\d{2}-\d{2}T/.test(slot) ? Date.parse(slot) : Number.NaN;
+    const [, day, hour, minute] = /(?:^|-)d(\d{1,3})-([01]\d|2[0-3])([0-5]\d)$/.exec(slot) ?? [];
+    const start = (this.request.virtual_now ?? "").slice(0, 10);
+    const named = day && /^\d{4}-\d{2}-\d{2}$/.test(start) ? Date.parse(`${start}T${hour}:${minute}:00Z`) + Number(day) * DAY : Number.NaN;
+    const time = Number.isNaN(at) ? named : at;
+    return Number.isNaN(time) ? undefined : new Date(time);
+  }
   /** Whether the owner wants to hear of a customer who needs what the product cannot do, instead of a plain no. The rule is read from their own words. */
   get handsOffUnfit(): boolean {
     return this.pages.some(({ text }) => text.split(/\n+/).some((line) => /\bcapabilit|\b(?:do(?:es)? not|don't|cannot) (?:have|support|offer)\b|\bunsupported\b/i.test(line) && /\bhand(?:s|ed)?[- ]?(?:\w+ )?(?:off|over)\b|\bhand-?off\b/i.test(line) && !/\b(?:never|do not|don't) hand/i.test(line)));

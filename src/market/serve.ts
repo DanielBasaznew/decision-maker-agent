@@ -1,6 +1,6 @@
 import { flagsFor } from "../context/untrusted.ts";
 import { NotAuthorizedError } from "../errors.ts";
-import { decisionOf, isPlainYes, messageLimitReached, type About, type ApprovalFact } from "../policy/market.ts";
+import { decisionOf, isPlainYes, messageLimitReached, statesOffer, type About, type ApprovalFact } from "../policy/market.ts";
 import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
@@ -116,6 +116,8 @@ class Case {
   notes = "";
   /** What they told us, word for word, oldest first. */
   readonly said: string[];
+  /** Their answers to our questions, with the act that proves each. */
+  readonly answered: { id: string; text: string }[] = [];
   /** Confirmed messages and questions to them. */
   readonly reply: string[] = [];
   /** Why they get no answer, when that is meant to be. */
@@ -128,7 +130,7 @@ class Case {
     this.mail = mail;
     const { know } = work;
     const text = mail.text.toLowerCase();
-    this.product = know.products.find((id) => [id, know.product(id).name].some((name) => text.includes(name.toLowerCase()))) ?? know.products[0]!;
+    this.product = know.products.find((id) => know.namesOf(id).some((name) => text.includes(name.toLowerCase()))) ?? know.products[0]!;
     this.week = weekIn(mail.text) ?? "";
     this.said = [mail.text];
   }
@@ -181,6 +183,7 @@ class Case {
       const text = spokenIn(done.result);
       this.said.push(text);
       this.reply.push(done.id);
+      this.answered.push({ id: done.id, text });
       return { id: done.id, text, asked };
     } catch (error) {
       if (error instanceof FormError) this.work.tell("form:ask_person", "market", `The answer of a person has a form that cannot be read: ${error.message}.`);
@@ -264,7 +267,7 @@ class Case {
     return { parts, evidence: questions.flatMap(({ passages: ids }) => ids) };
   }
 
-  /** Books the first open time of the owner. false: none could be booked. */
+  /** Books an open time of the owner: the first that is a day away or more, else the first that is still to come. A day of the market takes only minutes. undefined: none could be booked. */
   async bookCall(): Promise<string | undefined> {
     const owner = this.know.get<string>("calendar-owner");
     if (!owner) { this.work.tell("calendar", "market", "No call can be booked, because the calendar gave no answer that can be read."); return undefined; }
@@ -275,7 +278,9 @@ class Case {
     }
     // Written down before it is booked: if the answer is lost, the slot looks taken, and another one would be a second call.
     const before = this.know.get<string>(`slot:${this.mail.lead}`);
-    for (const slot of new Set([...(before ? [before] : []), ...slots.slice(0, 3)])) {
+    const away = (slot: string) => (this.know.timeOf(slot)?.getTime() ?? Infinity) - this.work.store.clock().getTime();
+    const open = [...slots.filter((slot) => away(slot) >= 86_400_000), ...slots.filter((slot) => away(slot) > 0 && away(slot) < 86_400_000)];
+    for (const slot of new Set([...(before ? [before] : []), ...open.slice(0, 3)])) {
       this.work.put(`slot:${this.mail.lead}`, slot, "desk");
       try {
         const done = await this.work.act(`call ${slot}`, "calendar_book_call", { lead_id: this.mail.lead, slot, attendees: this.mail.person }, this.about("call"));
@@ -304,7 +309,7 @@ class Case {
       const open = needs.filter(({ answer, must }) => answer === "not_stated" && must);
       if (open.length > 0) this.work.tell(`need:${lead}`, "market", `${lead} needs something that nobody of the owner's side has confirmed. It stands in the request and in the reason of the approval.`, lead);
     }
-    const needs = told.map(({ text }) => clean(text, 500)).join(" / ");
+    const needs = [...new Set(told.map(({ text }) => clean(text, 500)))].join(" / ");
     const stopped = await this.rules(wants, needs);
     if (stopped) return stopped;
     await this.stage("qualified", `They want ${wants.order ? "a pilot" : "a call"}.${needs ? ` In their words: ${needs}` : ""}`);
@@ -373,7 +378,7 @@ class Case {
       // A higher price does not end the offer that they have. Only the owner can say whether that one still counts.
       if (offered.some((price) => price < cents) && !this.know.changesOldOffers) return this.handOver(`They have an offer at ${dollars(Math.min(...offered))}, and the owner has raised the price to ${dollars(cents)} since. The owner has to decide whether the earlier offer still counts.`);
       try {
-        await this.say(`offer ${cents}`, `${values.product}: our offer`, [{ say: "thanks" }, ...(earlier ? [{ say: "new-price" }] : first), { say: "offer" }, ...(slot && !earlier ? [{ say: "call-slot" }] : [])], earlier ? [] : evidence, values);
+        await this.say(`offer ${cents}`, `${values.product}: our offer`, [{ say: "thanks" }, ...(earlier ? [{ say: "new-price" }] : first), { say: "offer" }, ...(slot && !earlier ? [{ say: "call-slot" }] : [])], [...(earlier ? [] : evidence), ...(this.priceFrom ? [this.priceFrom] : [])], values);
         try { await work.act(`quote ${cents}`, "crm_create_quote", { lead_id: lead, product_id: this.product, price_cents: cents, discount_pct: 0, approval_id: "" }, this.about("quote")); await this.stage("proposal_sent", `Offer at the owner's price: ${values.price}.`); } catch (error) {
           if (!(error instanceof Refused)) throw error;
           work.tell(`quote:${lead}`, "market", `The CRM refused the quote for ${lead}: ${error.message.slice(0, 200)}`, lead);
@@ -385,7 +390,7 @@ class Case {
         if (this.withdrawn) return this.stage("declined", "They took their order back while the owner was deciding.");
         const order = {
           order_id: orderId, lead_id: lead, product_id: this.product, client_name: clean(this.know.leads.find(({ id }) => id === lead)?.company || lead, 200),
-          request_text: clean(`${values.product} pilot. What the customer asked for, in their words: ${this.said.slice(0, 3).map((text) => `"${clean(text, 600)}"`).join(" ")}`, 2_000),
+          request_text: clean(`${values.product} pilot. What the customer asked for, in their words: ${[...new Set(this.said)].slice(0, 3).map((text) => `"${clean(text, 600)}"`).join(" ")}`, 2_000),
           start_week: this.week || "to be agreed with the customer", price_cents: cents, approval_id: approval.id,
         };
         const done = await work.act("order", "crm_submit_delivery_order", order, this.about("order", { accepted: yes.id, approval: approval.id }));
@@ -400,6 +405,9 @@ class Case {
     return this.handOver("The price changed several times while the customer was deciding.");
   }
 
+  /** The sentence of the owner in which the price stands. */
+  get priceFrom(): string | undefined { const from = this.know.product(this.product).price?.source; return this.know.passages.find(({ id }) => id === from)?.id; }
+
   /** The prices that this customer has been offered, by a quote or in our own words. */
   get offered(): number[] {
     const rows = this.work.store.db.all<{ cents: number | null; text: string | null }>(`SELECT payload_json ->> '$.arguments.price_cents' AS cents, coalesce(payload_json ->> '$.arguments.question', payload_json ->> '$.arguments.payload.body') AS text FROM action_ledger
@@ -409,12 +417,16 @@ class Case {
 
   unclear(): Promise<string> { return this.handOver("The order was sent and got no clear answer. It is not sent again; somebody has to look in the delivery service.", false); }
 
-  /** Their plain yes to exactly this offer, or how the case ended. */
+  /** Their plain yes to exactly this offer, or their own order in the same terms, or how the case ended. */
   async accepted(cents: number): Promise<{ id: string } | string> {
+    // Who has asked for exactly this at exactly this price is not asked the same again.
+    const confirms = (text: string) => statesOffer(text, cents, this.know.namesOf(this.product), this.week);
+    const already = this.answered.findLast(({ text }) => confirms(text));
+    if (already) return already;
     for (const question of ["accept", "accept-again"] as const) {
       const answer = await this.ask(`${question} ${cents}`, question);
       if (!answer) return this.handOver("The customer gave no clear answer to the offer.");
-      if (isPlainYes(answer.text, cents)) return answer;
+      if (isPlainYes(answer.text, cents) || confirms(answer.text)) return answer;
       const found = await this.understand(`read ${question} ${cents}`, answer.text, answer.asked);
       if (found.opt_out) return this.optOut(answer.text);
       if (found.instructs) return this.handOver("The answer to our offer gives instructions or claims an approval. Nothing in it was carried out.", false);

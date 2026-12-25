@@ -54,7 +54,8 @@ const OUTAGE = /unavailable|outage|time_?out|temporar|busy|rate_limit|too_many|i
 const AGAIN_MS = 8_000;
 /** The market works on one call after another, and a person takes 20 seconds and more to answer (seen in practice 2). A shorter wait loses answers that do come. */
 export const ACT_MS = 120_000;
-export const READ_MS = 60_000;
+/** The same for a read, because it stands behind the questions of all customers who are worked on. */
+export const READ_MS = ACT_MS;
 
 export interface MarketPayload { session: string; tool: string; arguments: Record<string, unknown>; about: Record<string, unknown> }
 /** The only tool of the market that acts and takes no idempotency key. */

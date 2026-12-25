@@ -18,6 +18,8 @@ const OWN = "market";
 const DISCOVERED = "market:discovered";
 /** How often the inbox, reminders and orders are looked at, in real time. A simulated day passes in about three minutes. */
 const LOOK_MS = 60_000;
+/** How often a part of the market is read whose answer has a form that we do not know. */
+const MOST_TRIES = 3;
 /** How long discovery waits for parts of the market that are down before customers are answered without them, in real time. */
 const PATIENCE_MS = 60_000;
 const DAY = 86_400_000;
@@ -171,7 +173,7 @@ export class MarketDesk {
     if (new Set(stated).size === 1) return stated[0];
     const owner = ownerSide(work.know.people, work.know.leads, work.know.client)[0];
     if (!owner || product === null) return undefined;
-    const numbers = [...(await askOwner(work, owner.id, "owner-free-size", valuesFor(work, product), product) ?? "").matchAll(/\b(\d{1,6})\b/g)].map(([, n]) => Number(n));
+    const numbers = [...(await askOwner(work, owner.id, "owner-free-size", valuesFor(work, product), product, "owner-free-size", "market/free-size") ?? "").matchAll(/\b(\d{1,6})\b/g)].map(([, n]) => Number(n));
     return new Set(numbers).size === 1 ? numbers[0] : undefined;
   }
 
@@ -217,7 +219,8 @@ export class MarketDesk {
     const { store } = this.#parts;
     const know = new Knowledge(store);
     const work = new Work(this.#parts, context, "market_set_policy", null);
-    const down = know.like<{ ok: boolean }>("form:").filter(({ value }) => !value.ok).map(({ key }) => key);
+    // What was down is tried at each look. An answer that nothing here can read, or a no, is tried twice more and then left alone.
+    const down = know.like<{ ok: boolean; down?: boolean; tries?: number }>("form:").filter(({ value }) => !value.ok && (value.down || (value.tries ?? 0) < MOST_TRIES)).map(({ key }) => key);
     if (down.length > 0) await readMarket(work, (what) => down.includes(what)).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the market cannot be read now", { error }); });
     if (!know.get("asked") && know.works("people")) await askOwnerSide(work).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the owner's people cannot be asked now", { error }); });
     const later = await sendLater(work);
@@ -230,6 +233,11 @@ export class MarketDesk {
           if (of && ![...know.mails, ...arrived].some((mail) => mail.person === person && words(mail.text) === words(text))) arrived.push({ eventId: `inbox:${id || arrived.length}`, source: OWN, lead: of, person, text, at: store.clock().toISOString() });
         }
       } catch (error) { context.signal.throwIfAborted(); work.log.warn("the inbox cannot be read now", { error }); }
+    }
+    // What the market itself counts for our messages. Nothing is decided by it; it is kept with the evidence of the session.
+    const sentSoFar = store.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM action_ledger WHERE kind = 'market' AND state = 'succeeded' AND payload_json ->> '$.tool' = 'world_channel_send'")!.n;
+    if (sentSoFar > (know.get<number>("measured") ?? 0)) {
+      try { await work.read("world_channel_metrics", {}, () => undefined); work.put("measured", sentSoFar, "world_channel_metrics"); } catch (error) { context.signal.throwIfAborted(); work.log.warn("the market's figures cannot be read now", { error }); }
     }
     const { minimum_days_between, follow_ups } = work.registry.owner.limits.contact;
     const silent = know.leads.flatMap(({ id }) => {

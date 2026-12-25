@@ -25,5 +25,9 @@ export function fill(bench: MarketBench, many: number): Writer[] {
   });
   return cases;
 }
+/** Every answer of a person takes so long. In practice 2 it was 21 to 23 seconds, and no other call was answered meanwhile. */
+export function slowPeople(bench: MarketBench, ms = 23_000): void {
+  for (const person of bench.market.people) { const { says } = person; person.says = (question, asked) => { bench.state.wall! += ms; return says(question, asked); }; }
+}
 /** The clock of the market, which passes faster than ours by this factor since the start of the session. */
 export const virtualFrom = (bench: MarketBench, speed: number): (() => string) => { const began = bench.state.wall!; return () => new Date(Date.parse(MARKET_START) + (bench.state.wall! - began) * speed).toISOString(); };

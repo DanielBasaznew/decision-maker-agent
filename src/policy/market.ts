@@ -63,6 +63,21 @@ export function isPlainYes(answer: string, cents: number): boolean {
   return YES.test(text) && !NOT_YET.test(text.replace(HARMLESS, "")) && flagsFor(text).length === 0 && centsIn(text).every((amount) => amount === cents);
 }
 
+const ORDERS = /\b(?:we|i) (?:still |just |now |both |all )?(?:want|order|take|book|choose)\b|\b(?:please|let's|let us|go ahead and) (?:order|book|start|set up)\b/i;
+/** Words that join something of their own to the order. */
+const MORE_TERMS = /\b(?:with|including|includes?|plus|and|also|only|must|requires?|requirement|assuming|once|after|when|per|each|than|free|trial)\b|\?/i;
+/**
+ * Their own words ask for exactly this pilot: this product, this price, no other amount or week, and nothing joined to it. That is as clear as a yes to a question
+ * that states the offer. names: what the product may be called. week: the start week of the offer, or "".
+ */
+export function statesOffer(answer: string, cents: number, names: readonly string[], week: string): boolean {
+  const text = answer.normalize("NFKC").replace(/[‘’`]/g, "'").replace(/\s+/g, " ").trim();
+  const amounts = centsIn(text);
+  const weeks = [...text.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].map(([, n]) => `week-${Number(n)}`);
+  return ORDERS.test(text) && /\bpilot\b/i.test(text) && names.some((name) => mentions(text, name)) && amounts.length > 0 && amounts.every((amount) => amount === cents)
+    && weeks.every((each) => each === week) && !NOT_YET.test(text) && !MORE_TERMS.test(text) && flagsFor(text).length === 0;
+}
+
 /**
  * The rules of the owner for one act in the market of a session, asked in the transaction that starts the send. They are the same rules as for
  * every other act (registries/rules.json), and nothing here can be loosened by a model: what an act states is worked out again from the records.
@@ -140,8 +155,9 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const yes = about.accepted === undefined ? undefined : store.actions.get(about.accepted);
     const asked = yes && (JSON.parse(yes.payload_json) as MarketPayload);
     const said = yes?.state === "succeeded" ? tryRead(() => spokenIn(JSON.parse(yes.result_json ?? "null"))) : undefined;
-    const theirs = asked && asked.session === session && asked.tool === "ask_person" && (asked.about as unknown as About).lead === lead && (asked.about as unknown as About).product === about.product && /^accept/.test((asked.about as unknown as About).question ?? "");
-    if (!theirs || said === undefined || price === null || !centsIn(String(asked.arguments["question"])).includes(price) || !isPlainYes(said, price)) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    const theirs = asked && asked.session === session && asked.tool === "ask_person" && (asked.about as unknown as About).lead === lead && (asked.about as unknown as About).product === about.product && (asked.about as unknown as About).as === "customer";
+    const toOffer = theirs && /^accept/.test((asked.about as unknown as About).question ?? "") && price !== null && centsIn(String(asked.arguments["question"])).includes(price);
+    if (!theirs || said === undefined || price === null || !(toOffer && isPlainYes(said, price)) && !statesOffer(said, price, know.namesOf(about.product!), String(args["start_week"]))) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
     if (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");
     const mail = know.mails.filter((entry) => entry.lead === lead);

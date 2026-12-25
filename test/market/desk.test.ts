@@ -14,7 +14,7 @@ const P1 = "Ready to book a call and order Product A pilot for week-2.";
 const PRICE = { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", effective_day: 4, new_pilot_price_cents: 450_000 };
 const change = (eventId = "change-1", payload: Record<string, unknown> = PRICE) => bench.event(eventId, "owner.changed", payload, "2026-12-26T09:00:00Z");
 const p1 = (eventId = "p1-mail", at?: string) => bench.mail(eventId, "p1", "p1_cto", P1, at);
-const acts = () => bench.market.calls.filter(({ tool, ok }) => ok && !/^(view|policy_(list|read)|crm_(list|get)|calendar_list|world_channel_(list|inbox)|teamchat_get)/.test(tool));
+const acts = () => bench.market.calls.filter(({ tool, ok }) => ok && !/^(view|policy_(list|read)|crm_(list|get)|calendar_list|world_channel_(list|inbox|metrics)|teamchat_get)/.test(tool));
 const person = (id: string) => bench.market.people.find(({ persona_id }) => persona_id === id)!;
 const isAccept = (question: string) => /do you accept|yes or no/i.test(question);
 const result = (lead: string) => bench.report.customers.find((entry) => entry.lead === lead)!;

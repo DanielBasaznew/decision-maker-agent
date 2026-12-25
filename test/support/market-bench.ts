@@ -105,7 +105,7 @@ export class MarketBench {
       if (this.store.killSwitch.current()) return;
       if (await this.operator.runNext() !== undefined) continue;
       const due = this.store.queue.nextDue()?.getTime();
-      if (due === undefined || due > end) { this.state.wall = end; return; }
+      if (due === undefined || due > end) { this.state.wall = Math.max(this.state.wall!, end); return; }
       this.state.wall = Math.max(this.state.wall! + 1, due);
     }
     throw new Error("the work does not end");
