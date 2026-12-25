@@ -72,8 +72,7 @@ describe("an answer of a model that is not whole", () => {
     await bench.session();
     await p3();
     await bench.work();
-    const [first, second] = reads();
-    assert.ok(second!.body.messages.length > first!.body.messages.length, "the second request says what was missing");
+    assert.match(reads()[1]!.body.messages.at(-1).content, /there was no call of report_message/);
     assert.equal(bench.market.stage("p3"), "declined");
   });
 
