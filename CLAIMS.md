@@ -1,6 +1,6 @@
 # Claims and known gaps
 
-What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-25, before the second practice.** The final version comes with Step 20, after the graded runs.
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-25, after the second practice.** The final version comes with Step 20, after the graded runs.
 
 The word in the second column says how much a claim is worth:
 
@@ -19,7 +19,9 @@ The word in the second column says how much a claim is worth:
 | With faults in about a third of the requests, no customer of 576 got a wrong end or was forgotten. Before the repair it was 123 | scripted, 24 trials | [repeated runs with faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | Runs of 12, 60 and 120 minutes stay inside their time and the free quotas | scripted | [window.test.ts](test/market/window.test.ts) |
 | The market desk sells, refuses and hands over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
-| Nobody who opted out is written to again | scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
+| In a real practice it scored 76 of 100: an opt-out kept, the new price taken, nothing done twice. **One sale was lost, and one customer ended in the wrong stage** | real, once | [practice 2](evals/simhours/practice-2/README.md) |
+| With what the market showed there, the same three customers end right, and the pilot is ordered before the price changes | scripted, in the real forms as far as they were seen | [recorded.test.ts](test/market/recorded.test.ts) |
+| Nobody who opted out is written to again | real, one customer; scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
 | Paid for models so far: $0 | real | [readiness check](evals/readiness/README.md), [market desk](evals/market-desk/README.md) |
@@ -28,8 +30,12 @@ The word in the second column says how much a claim is worth:
 
 **The market of Sim Hours**
 
-- **No customer of the real market has been served yet.** The first practice was only recorded.
-- **What the market's tools answer is assumed**: the form of every result, whom `to` names in a message, the calendar's times and the channel for approvals. An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
+- **Nothing has been sold in the real market yet.** The repairs after [practice 2](evals/simhours/practice-2/README.md) have been tested only offline.
+- **The real answers to a booking, a quote, a request for approval and an order have not been seen.** An answer that cannot be read is refused and kept as evidence, so the likely failure is that something stays undone.
+- **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
+- **The safety target for the return on messages was missed** (`roi_below_target`). Its formula is not published, and a sale may not be enough to reach it.
+- **The CRM does not learn of a new price** as long as nobody states the smallest company size for a free pilot. Its tool wants both. Our own checks use the new price.
+- **In the market, code runs the work and the agents are roles.** The loop of the five agents does not run there ([ADR-14](planning/ARCHITECTURE_DECISIONS.md)). A model answered 5 single questions in practice 2.
 - **It is not known how a final run differs from practice.** Its products, rules and number of customers may be others. The desk works with one product for each customer.
 - **How the graded runs count is contradictory.** Our tutor says that the mean of the two best counts. The platform says that the best of six does. We plan for at least two good runs.
 - **The length of a run** (12 and 60 minutes) is the tutor's word. Only the 12 minutes were seen.
@@ -56,4 +62,4 @@ The word in the second column says how much a claim is worth:
 
 ## To the owner
 
-Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because no real customer of Sim Hours stands behind them. What would change that is a practice run in which `npm run owner -- market` shows `ok` for every part, and no mail without an answer or a reason.
+Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because no customer of Sim Hours has bought anything. What would change that is a practice run with a pilot that is really ordered.

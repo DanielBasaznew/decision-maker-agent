@@ -39,7 +39,7 @@ Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversatio
 | Requests, and those with a fault | 1,153, 386 | 1,488, 495 | 1,488, 495 |
 
 - **"Handed to the owner"** is no success. In each trial one of them is the customer who never answers. Nobody can say what they want.
-- **Now** was run twice with the same result, at [2d77e88](faults/now-2d77e88.json) and after a later repair of the gateway.
+- **Now** came out the same three times: at [2d77e88](faults/now-2d77e88.json), after a repair of the gateway, and [after the repairs of practice 2](faults/now-ebfa16c.json).
 - **The four abandoned** had opted out, and the CRM did not learn of it. Nobody wrote to them.
 - **The thing done twice** was a question to the owner's side that two different customers had asked.
 - The new program sends more requests, because it asks again after a fault.
@@ -55,7 +55,7 @@ Runs 4 and 5 say `+changes`: only documents were not committed yet. `conversatio
 | Cases with the right end | 60 of 60 |
 | Orders | 20, each placed once |
 | Requests | 125: 72 to the first model, 53 to the second |
-| Time to an end | 1 second for most, 120 seconds for the slowest |
+| Time to an end | 6 seconds for most, 120 seconds for the slowest, with people who answer at once |
 
 ## The second model
 

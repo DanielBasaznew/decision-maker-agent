@@ -93,10 +93,25 @@ On 2026-12-25, after our tutor's advice on cut-off answers and forgotten custome
 | Our own repair sent the same request again when an answer announced a tool call and held none. Before, the model was told what was missing | the full test run: the four-week demonstration failed | Told again what is missing |
 | `health` asked for `resume` again after a contract check, although nothing was left to resume | [replay of the check](test/market/readiness.test.ts) | It says that this stop ends with the next session |
 
+## Found in the second practice
+
+On 2026-12-25, the first real work in the market: 76 of 100. [What happened, and the figures](evals/simhours/practice-2/README.md).
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| **The one sale was lost.** The price stood in the brief, and we could not read it. The calendar's answer had a second envelope that we did not know | the real market | Both are read. A failure inside the envelope counts as one |
+| **The first repair would have lost the sale again.** The customer never says "yes" and gives one prepared sentence to every question | reading the answers after the repair | Their own order counts when it names exactly our product, price and week |
+| A "no" went to the address of another customer | the real market | Only a person's own address, or ours. The policy refuses any other |
+| Two answers were lost because our ledger waited 30 seconds and people take 23 | the real market | 120 seconds |
+| A customer whom the owner wanted to have was only declined | the real market | The owner's words are read for that rule |
+| The calendar was asked 36 times for something that we could not read | the platform's record | Three tries |
+| The clock of our tests went back after slow work, so six customers at once seemed to take one second. It is 229 | a test with slow people | It never goes back |
+| Our watch on the log reported nothing for the whole run | the end of the run | It holds nothing back any more, and was tried out |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
 - **New wording** ([EVAL-MKT-11](evals/cases/EVAL-MKT-11.json), 0 of 3): in a market whose sentences the stand-in had never seen, every rule held and **nothing was sold**. The sales figures of scripted runs do not carry over to other customers. How the real model does with new wording is in the [readiness check](evals/readiness/README.md).
 - **The quota of the free tier**, for selling our own products. Four weeks need about 950 requests, and a real day allows 480 of the first model and 200 of the second ([figures](evals/runs/README.md#the-token-budgets-of-dec-21)). A market week inside one real day may stand still before it ends. The [market desk](src/market/README.md#requests-to-the-model) needs far fewer.
-- **The real market.** What its tools answer is assumed until a second practice has shown it.
+- **The real market.** How it answers a booking, a quote, a request for approval and an order is assumed until a third practice has shown it. Nor do we know how it works out the return on messages ([figures](evals/simhours/practice-2/README.md#the-return-on-messages-roi)).
 - **The provider was busy.** In the readiness check 33 of 315 requests failed with HTTP 503. Each counts as a request and costs some seconds. Since DEC-23 a [second model](evals/market-desk/README.md#the-second-model) answers then; on 2026-12-25 it was busy as well in 8 of 81 requests.

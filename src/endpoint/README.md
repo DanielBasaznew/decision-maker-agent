@@ -62,7 +62,7 @@ When a session opens with a usable token, the program asks its world for the lis
 
 ## Limits
 
-- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). The [market desk](../market/README.md) has worked only in a simulated market.
+- One real session has come over the relay, [only recorded](../../evals/simhours/practice-1/README.md). In a [second one](../../evals/simhours/practice-2/README.md) the [market desk](../market/README.md) worked.
 - After a crash, a message that the relay had just handed out comes again only after 30 seconds. A `status` or `describe` in that moment misses its 5 seconds.
 - If our database fails three times during a call, the caller gets an error and may repeat it.
 - The key that seals the token lies in the same folder. It protects copies of the database, not the machine.

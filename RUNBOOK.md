@@ -57,10 +57,10 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 ## A market run
 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
-2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-2`
+2. Terminal 2: `npm run backup -- ../dma-backups/before-practice-3`
 3. Terminal 1: start it with both switches, as above.
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all.
-5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 2"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "practice 3"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
 6. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the practice is not graded, and the final run has 6 attempts.
 7. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 8. At the end: [export and backup](#after-a-market-run), then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
@@ -71,12 +71,12 @@ While it runs, you decide nothing: the owner of the market is a person of the si
 
 ### Time and requests
 
-A practice takes about 12 real minutes and a graded run about 60, by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model:
+A practice takes about 12 real minutes, and a graded run about 60 by our tutor's word. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practice 2 needed 5. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
 
 | Length | What happened in it | Requests, first and second model |
 | ---: | --- | ---: |
-| 12 minutes | The recorded practice, the first model away for two minutes | 8 and 7 |
-| 60 minutes | 34 customers, six of them at once | 63 and 0 |
+| 12 minutes | The recorded practice, the first model away for two minutes. The pilot is ordered before minute 6 | 10 and 5 |
+| 60 minutes | 34 customers. Six at once are served in 229 seconds | 63 and 0 |
 | 120 minutes | 60 customers, two outages, a used-up quota, a restart | 72 and 53 |
 
 So several graded runs fit into one day. The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`. That counts only what this operator has sent, and not what tests with the same key have used.
@@ -152,8 +152,8 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 ## After a market run
 
 ```bash
-npm run export -- ../dma-exports/practice-2          # conversations, acts, decisions, costs, traces, memory, event forms
-npm run backup -- ../dma-backups/after-practice-2    # the whole state, with its keys: keep it private
+npm run export -- ../dma-exports/practice-3          # conversations, acts, decisions, costs, traces, memory, event forms
+npm run backup -- ../dma-backups/after-practice-3    # the whole state, with its keys: keep it private
 ```
 
 Then `Ctrl-C` in terminal 1. An earlier session is in `data/runtime/sessions/`: give its file name as a second argument to `npm run export`. Read an export before you add it to Git.
