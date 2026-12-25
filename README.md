@@ -18,7 +18,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 
 | Implemented (Steps 5 to 18) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in the market (its scenario is not available yet) |
+| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in the market ([assigned since 2026-12-25](planning/SIM_HOURS_DISCOVERY.md#the-two-assigned-runs-2026-12-25)) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
 | Strict TypeScript project, locked install, build and tests | Market runs of Sim Hours (Step 19) |

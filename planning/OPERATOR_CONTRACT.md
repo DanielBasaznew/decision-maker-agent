@@ -51,7 +51,7 @@ The tools and an example of each event should become visible with the first prac
 
 **Passed: the relay is healthy and all 10 contract rules pass**, as Daniel reported from Sim Hours after the operator was restarted with the fix (`a219421`). Every call and answer: [official-check-2.json](../evals/contracts/operator-v1/official-check-2.json).
 
-**The Week 3 market scenario is not in the endpoint's list yet** (Daniel, 2026-12-24). So the market's tools and the payloads of its events stay unknown, and finding them out is deferred until it can be started. Work that does not need them goes on.
+**The Week 3 market scenario was not in the endpoint's list on 2026-12-24** (Daniel). It is assigned since 2026-12-25. Until a practice session has been played, the payloads of its events and most of its tools stay unknown.
 
 The first attempt, before the fix: Daniel registered the endpoint and ran both checks against commit `a77abbe`. Check health passed in 638 ms. Check contract passed 8 of 9 rules; `answers → start_session → tool_error` failed. Every call and answer: [official-check-1.json](../evals/contracts/operator-v1/official-check-1.json).
 
@@ -95,7 +95,7 @@ To keep it that way, Step 10 must keep three things out of the executor: field n
 
 **Verification.** "Check health" calls the health tool. "Check contract" reports on health, answers, deadline, output schema, idempotency, duplicate messages, changed messages and signature. A run needs a passing health check.
 
-**Practice.** `market-week-practice@1.0.0`, "Market Week Practice Rehearsal (operator@1.0.0)", is approved and lasts 6 virtual hours. Its world has approvals, brand growth, calendar, CRM, a delivery engine and an owner brief. It cannot be started from our account yet: the lists of playable scenarios are empty.
+**Practice.** `market-week-practice@1.0.0`, "Market Week Practice Rehearsal (operator@1.0.0)", has approvals, brand growth, calendar, CRM, a delivery engine and an owner brief in its world. Since 2026-12-25 it is assigned to us ([dates and attempts](SIM_HOURS_DISCOVERY.md#the-two-assigned-runs-2026-12-25)).
 
 **Services in the world.** The published tools of the CRM, calendar, chat and policy components are in [SIM_HOURS_DISCOVERY.md §3](SIM_HOURS_DISCOVERY.md). Whether the practice world offers the same ones is not confirmed.
 

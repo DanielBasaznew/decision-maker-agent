@@ -47,6 +47,8 @@ It prints `ready_to_work` and every problem in words, and ends with exit code 1 
 npm run owner -- resume "ready for the practice run"
 ```
 
+**Practice session 1 sells nothing.** The operator stores each event and the list of the market's tools, and sends nothing, because no reader and no adapter exists for them yet. It uses one of 10 attempts. End it when `npm run owner -- events` shows each kind of event, then [export](#after-a-market-run).
+
 A session that was stopped does not go on after that. Only a new session of Sim Hours starts work.
 
 ## Watch
