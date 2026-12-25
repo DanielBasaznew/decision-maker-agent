@@ -11,36 +11,41 @@ export interface WorkLoopOptions {
   nextDue: () => Date | undefined;
   now: () => Date;
   log: Logger;
+  /** Jobs at the same time, so that one that waits for a slow answer does not hold up the others. */
+  atOnce?: number;
 }
 
-/** Works on one job after another, and sleeps while nothing is due. It can be held, so that nothing runs while a session changes. */
+/** Works on one job after another, or on a few at a time, and sleeps while nothing is due. It can be held, so that nothing runs while a session changes. */
 export class WorkLoop {
   #options: WorkLoopOptions;
   #ended = new AbortController();
-  /** Aborts the job that is being worked on. */
-  #turn = new AbortController();
+  /** The jobs that are being worked on, each with the way to abort it. */
+  readonly #working = new Map<AbortController, Promise<unknown>>();
   #sleep = new AbortController();
-  #working: Promise<unknown> = Promise.resolve();
   #holds = 0;
-  #done: Promise<void> | undefined;
+  #done: Promise<unknown> | undefined;
 
   constructor(options: WorkLoopOptions) { this.#options = options; }
 
-  start(): void { this.#done ??= this.#run(); }
+  start(): void { this.#done ??= Promise.all(Array.from({ length: this.#options.atOnce ?? 1 }, () => this.#run())); }
 
   /** Something new may be due. */
-  wake(): void { this.#sleep.abort(); }
+  wake(): void {
+    const sleeping = this.#sleep;
+    this.#sleep = new AbortController();
+    sleeping.abort();
+  }
 
   /**
-   * Interrupts the current job, runs fn while nothing is being worked on, and goes on. A job that does not end within limitMs is
+   * Interrupts the current jobs, runs fn while nothing is being worked on, and goes on. A job that does not end within limitMs is
    * left alone; whatever it still tries to write is refused, if fn has taken its lease away.
    */
   async hold<T>(limitMs: number, fn: () => T): Promise<T> {
     this.#holds++;
-    this.#turn.abort();
+    this.#abortAll();
     try {
       const limit = new AbortController();
-      await Promise.race([this.#working, delay(limitMs, limit.signal)]);
+      await Promise.race([Promise.all(this.#working.values()), delay(limitMs, limit.signal)]);
       limit.abort();
       return fn();
     } finally {
@@ -51,23 +56,27 @@ export class WorkLoop {
 
   async stop(): Promise<void> {
     this.#ended.abort();
-    this.#turn.abort();
+    this.#abortAll();
     this.wake();
     await this.#done;
   }
 
+  #abortAll(): void { for (const turn of this.#working.keys()) turn.abort(); }
+
   async #run(): Promise<void> {
     const { runNext, log } = this.#options;
     while (!this.#ended.signal.aborted) {
-      this.#sleep = new AbortController();
+      // Taken before the work, so that a wake-up during it is not missed.
+      const sleep = this.#sleep.signal;
       let worked = false;
       if (this.#holds === 0) {
-        this.#turn = new AbortController();
-        const turn = runNext(AbortSignal.any([this.#turn.signal, this.#ended.signal])).then((state) => state !== undefined, (error: unknown) => { log.error("work failed", { error }); return false; });
-        this.#working = turn;
-        worked = await turn;
+        const turn = new AbortController();
+        const work = runNext(AbortSignal.any([turn.signal, this.#ended.signal])).then((state) => state !== undefined, (error: unknown) => { log.error("work failed", { error }); return false; });
+        this.#working.set(turn, work);
+        worked = await work;
+        this.#working.delete(turn);
       }
-      if (!worked) await delay(this.#pause(), this.#sleep.signal);
+      if (!worked) await delay(this.#pause(), sleep);
     }
   }
 

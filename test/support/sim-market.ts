@@ -20,7 +20,7 @@ export const MARKET_START = "2026-12-22T09:00:00.000Z";
 type Args = Record<string, any>;
 export interface SimPerson { persona_id: string; name: string; role: string; company: string; /** Answers a question. */ says: (question: string, asked: number) => string }
 export interface SimLead { lead_id: string; company: string; team_size: number; stage: string; contacts: string[] }
-export type Fault = "outage" | /** It happens, and the service says that it is down. */ "committed" | "refuse" | /** It happens, and the answer is lost. */ "lost" | /** Nothing happens, and the connection breaks. */ "drop" | { data: unknown };
+export type Fault = "outage" | /** It happens, and the service says that it is down. */ "committed" | "refuse" | /** It happens, and the answer is lost. */ "lost" | /** Nothing happens, and the connection breaks. */ "drop" | /** No answer ever comes. */ "hang" | { data: unknown };
 
 const yes = "Yes, we accept the offer as stated.";
 /** Customers and owner of an invented market with the same roles as the one that was seen. Every name is invented. */
@@ -70,6 +70,7 @@ export class SimMarket {
     mcp.setRequestHandler(ListToolsRequestSchema, () => ({ tools: TOOLS.map(({ name, description, input_schema }) => ({ name, description, inputSchema: input_schema as { type: "object" } })) }));
     mcp.setRequestHandler(CallToolRequestSchema, ({ params: { name, arguments: args = {} } }) => {
       const answer = this.#call(name, args);
+      if (answer === "hang") return new Promise<never>(() => undefined);
       if (answer === "gone") { request.socket.destroy(); return { content: [] }; }
       return { content: [{ type: "text", text: JSON.stringify({ grade: null, error: null, data: null, ...answer }) }], ...(answer.ok ? {} : { isError: true }) };
     });
@@ -89,7 +90,7 @@ export class SimMarket {
   of(tool: string): Args[] { return this.calls.filter((call) => call.tool === tool && call.ok).map(({ args }) => args); }
   stage(lead: string): string { return this.leads.find(({ lead_id }) => lead_id === lead)!.stage; }
 
-  #call(tool: string, args: Args): { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } } | "gone" {
+  #call(tool: string, args: Args): { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } } | "gone" | "hang" {
     const no = (code: string, message = code) => { this.calls.push({ tool, args, ok: false }); return { ok: false as const, error: { code, message } }; };
     const input = SCHEMAS.get(tool)?.safeParse(args);
     if (!input?.success) return no("invalid_input", input ? input.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`).join("; ") : "no such tool");
@@ -98,6 +99,7 @@ export class SimMarket {
     this.#counts.set(tool, n + 1);
     const fault = this.fault(tool, args, n);
     if (fault === "outage") return no("service_unavailable", "the service is down for a while");
+    if (fault === "hang") { this.calls.push({ tool, args, ok: false }); return "hang"; }
     if (fault === "refuse") return no("not_possible", "refused");
     if (fault === "drop") { this.calls.push({ tool, args, ok: false }); return "gone"; }
     const key = args["idempotency_key"] as string | undefined;

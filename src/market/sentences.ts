@@ -18,7 +18,8 @@ export const SENTENCES = {
   "yes-plain": ({ product }) => `Yes, ${product} does that.`,
   no: ({ product }) => `No, ${product} does not support that, and I do not want to promise it.`,
   offer: ({ product, price, week }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.`,
-  "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now, and this offer replaces the earlier one.`,
+  // It says nothing about an earlier offer: whether that one still counts is the owner's decision.
+  "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now.`,
   "call-slot": ({ slot }) => `Your call with the owner is booked for ${slot}. If that does not suit you any more, just write.`,
   "follow-up": () => "I wrote to you a few days ago and have not heard from you.",
 } as const satisfies Record<string, (values: Values) => string>;

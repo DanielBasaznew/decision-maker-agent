@@ -25,6 +25,9 @@ interface SessionRequest { client_name?: string; products?: string[]; owner_brie
 const DAY = 86_400_000;
 /** The owner's words count more than the number of a day beside them. */
 const NOW = /\b(?:effective|starting|from|as of) (?:now|today|immediately|this moment)\b|\bwith immediate effect\b/i;
+const OLD_OFFERS = /\b(?:all|any|every|existing|open|earlier|previous|outstanding|pending|old|sent)\b[^.]{0,40}\b(?:offers?|quotes?|proposals?)\b/i;
+const ENDS = /\b(?:replac\w+|void|cancel\w*|withdraw\w*|withdrawn|expir\w+|no longer|not (?:valid|honou?red)|re-?(?:issue|quote|price)\w*|also|includ\w+|appl(?:y|ies))\b/i;
+const KEEPS = /\b(?:still|remain\w*|stay\w*|honou?r(?:ed)?|keep\w*|not affected|do(?:es)? not apply|except\w*)\b/i;
 const HOW_OFTEN = /\b(?:messages?|e-?mails?|mails?|write|contact(?:ed)?|touch(?:es)?|outreach)\b(?=[^.]*\b(?:(?:per|a|each|every|one|in a) (?:\w+ )?(?:day|week|month)|daily|weekly|monthly)\b)|\b(?:once|twice|(?:per|a|each|every) (?:day|week|month))\b(?=[^.]*\b(?:messages?|e-?mails?|mails?|write|contact)\b)/i;
 const NUMBERS: Readonly<Record<string, number>> = { one: 1, a: 1, single: 1, two: 2, three: 3, four: 4, five: 5 };
 const MOST_MESSAGES = /\b(?<most>\d{1,3}|one|a single|a|single|two|three|four|five)\s+(?:\w+\s+){0,2}?(?:messages?|e-?mails?|mails?|contacts?|touch(?:es)?)\b[^.]{0,60}?\b(?:(?:per|a|each|every|in a|in one|within a)\s+(?:\w+\s+)?(?<span>day|week|month))\b/i;
@@ -133,6 +136,11 @@ export class Knowledge {
       history.push({ cents, since: at, source: `owner.changed ${eventId}` });
     }
     return { id: productId, name, price: unclear ? null : history.at(-1) ?? null, history };
+  }
+  /** Whether the owner's last change says itself what becomes of offers that customers already have. */
+  get changesOldOffers(): boolean {
+    const said = this.changes.at(-1)?.value?.new_rule ?? "";
+    return sentences(said, "change").some(({ text }) => OLD_OFFERS.test(text) && ENDS.test(text) && !KEEPS.test(text));
   }
   /** The days of the market count from the start of the session, and it is not known whether the first is 0 or 1. The earlier reading counts: the owner's change is not used late. */
   #isInForce(day: number | undefined): boolean {

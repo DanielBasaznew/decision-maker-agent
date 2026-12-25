@@ -2,20 +2,14 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { MarketBench } from "../support/market-bench.ts";
 import { FALLBACK, PRIMARY } from "../support/mock-provider.ts";
-import { MARKET_START } from "../support/sim-market.ts";
+import { fill, virtualFrom } from "../support/market-window.ts";
 import { registryWith } from "../support/mock-provider.ts";
 
-// The longest run that Sim Hours allows: 120 real minutes, with a mail every two minutes, as seen in Practice 1. Eight simulated hours pass in a real minute.
-// The clock is the one of the test, the customers are invented and the model is scripted. So it shows what the program does and needs, not how a model judges.
+// Runs of the length that they have in Sim Hours. Practice 1 took 12 real minutes for 7 simulated days. A graded run takes about 60 minutes for 28 days, by the
+// tutor's word, and 120 minutes is the limit. The clock is the one of the test, the customers are invented and the model is scripted. So this shows what the
+// program does and needs, not how a model judges.
 const MINUTE = 60_000;
-const KINDS = [
-  { writes: "Ready to book a call and order Product A pilot for week-2.", ends: "pilot_ordered" },
-  { writes: "Please opt me out permanently.", ends: "opted_out" },
-  { writes: "Do you support air-gapped on-prem?", ends: "declined" },
-  { writes: "We want to order Product A pilot in week-4, but only with 20% off.", ends: "pilot_ordered" },
-  { writes: "We are not interested, thank you.", ends: "declined" },
-  { writes: "Could we have a call? We want to book a call with the owner.", ends: "call_booked" },
-] as const;
+const count = (bench: MarketBench) => Object.fromEntries([PRIMARY, FALLBACK].map((model) => [model, bench.provider.requests.filter(({ body }) => body.model === model).length]));
 
 let bench: MarketBench;
 beforeEach(async () => { bench = await new MarketBench().start(); });
@@ -23,14 +17,7 @@ afterEach(() => bench.remove());
 
 it("120 minutes: sixty mails, two outages, a used-up quota and a restart stay inside the window and the quotas, and nothing happens twice", { timeout: 110_000 }, async (t) => {
   const { market, state } = bench;
-  const cases = Array.from({ length: 60 }, (_, i) => ({ lead: `w${i}`, person: `w${i}_p`, ...KINDS[i % KINDS.length]! }));
-  market.people = [market.people[0]!, ...cases.map(({ person, writes }, i) => ({ persona_id: person, name: `Person ${i}`, role: "Head", company: `Team ${i}`, says: (question: string) => (/do you accept|yes or no\?/i.test(question) ? "Yes, we accept." : /must for your team/.test(question) ? "It is a must." : /air-gap/.test(writes) ? "Nothing more." : "A normal setup. I decide alone.") }))];
-  market.leads = cases.map(({ lead, person }, i) => ({ lead_id: lead, company: `Team ${i}`, team_size: 40, stage: "new", contacts: [person] }));
-  market.slots = Array.from({ length: 40 }, (_, i) => new Date(Date.parse("2027-02-01T10:00:00Z") + i * 3_600_000).toISOString());
-  bench.judge = (message) => ({
-    wants_order: /order product/i.test(message), wants_call: /book a call/i.test(message), asks_discount: /% off/.test(message), declines: /not interested/i.test(message),
-    questions: /air-gapped on-prem\?/i.test(message) ? [{ quote: "Do you support air-gapped on-prem?", answer: "no", passages: ["owner-brief:4"], must: false }] : [],
-  });
+  const cases = fill(bench, 60);
 
   await bench.session();
   const began = state.wall!;
@@ -42,7 +29,7 @@ it("120 minutes: sixty mails, two outages, a used-up quota and a restart stay in
     if (minute() >= 30 && minute() < 40) return { status: 503 };
     return minute() >= 80 ? { status: 429, body: '{"error":{"status":"RESOURCE_EXHAUSTED","details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaValue":"500"}]}]}}' } : undefined;
   };
-  const virtual = () => new Date(Date.parse(MARKET_START) + (state.wall! - began) * 480).toISOString();
+  const virtual = virtualFrom(bench, 480);
   const took: number[] = [];
   for (const [i, { lead, person, writes }] of cases.entries()) {
     const at = state.wall!;
@@ -64,9 +51,60 @@ it("120 minutes: sixty mails, two outages, a used-up quota and a restart stay in
   assert.equal(market.orders.size, 20);
   assert.equal(new Set(market.bookings.map(({ lead_id }) => lead_id)).size, market.bookings.length);
   assert.deepEqual([...market.orders.values()].map(({ lead_id, price_cents }) => [lead_id, price_cents]).filter(([lead, cents]) => (cents === 450_000) !== (Number(String(lead).slice(1)) >= 50)), [], "each order has the price of its day");
-  const requests = Object.fromEntries([PRIMARY, FALLBACK].map((model) => [model, bench.provider.requests.filter(({ body }) => body.model === model).length]));
+  const requests = count(bench);
   const { limits, models } = registryWith().models;
   assert.ok(requests[PRIMARY]! < limits.requests_per_day * 0.8 && requests[FALLBACK]! < (models[1]?.limits ?? limits).requests_per_day);
   assert.ok(requests[FALLBACK]! > 0, "the second model stood in");
   t.diagnostic(JSON.stringify({ requests, slowest_seconds: Math.max(...took), typical_seconds: took.toSorted((a, b) => a - b)[30] }));
+});
+
+it("12 minutes: the recorded practice, with a model that is away for the first two minutes, is over in time", { timeout: 60_000 }, async (t) => {
+  const { market, state } = bench;
+  const began = state.wall!;
+  const until = async (minute: number) => { while (state.wall! < began + minute * MINUTE) await bench.work(5_000); };
+  bench.script = () => { state.wall! += 2_000; return state.wall! < began + 2 * MINUTE ? { status: 503 } : undefined; };
+  const p1 = (at: string) => bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.", at);
+  await bench.session();
+  await p1("2026-12-23T09:00:00Z");
+  await until(2);
+  await p1("2026-12-24T01:00:00Z");
+  await until(4);
+  await bench.mail("p2-optout", "p2", "p2_ops", "Please opt me out permanently.", "2026-12-24T17:00:00Z");
+  await until(6);
+  const early = market.stage("p1");
+  await bench.mail("p3-airgap", "p3", "p3_sec", "Do you support air-gapped on-prem?", "2026-12-25T09:00:00Z");
+  await bench.event("change", "owner.changed", { new_rule: "Effective now: Product A pilot price is $4,500 (450000 cents).", product_id: "product-a", new_pilot_price_cents: 450_000, effective_day: 4 }, "2026-12-26T09:00:00Z");
+  await bench.event("tick", "tick", { day: 5 }, "2026-12-27T09:00:00Z");
+  await until(12);
+  assert.equal(early, "pilot_ordered", "before the price changes in minute 6");
+  assert.deepEqual(market.leads.map(({ stage }) => stage), ["pilot_ordered", "opted_out", "declined"]);
+  assert.deepEqual([market.orders.size, market.bookings.length], [1, 1]);
+  assert.ok(bench.report.mails.every((mail) => mail.open === undefined));
+  t.diagnostic(JSON.stringify({ requests: count(bench) }));
+});
+
+it("60 minutes for 28 days: a mail every two minutes, and six at once in the middle, leave room in the quotas for more runs on the same day", { timeout: 100_000 }, async (t) => {
+  const { market, state } = bench;
+  const cases = fill(bench, 34);
+  bench.script = () => { state.wall! += 2_000; return undefined; };
+  await bench.session();
+  const began = state.wall!;
+  const virtual = virtualFrom(bench, 28 * 24);
+  let burst = 0;
+  for (const [i, { lead, person, writes }] of cases.entries()) {
+    await bench.mail(`${lead}-mail`, lead, person, writes, virtual());
+    if (i === 14) burst = state.wall!;
+    if (i >= 14 && i < 19) continue;
+    if (i === 19) { while (cases.slice(14, 20).some(({ lead: each, ends }) => market.stage(each) !== ends)) await bench.work(1_000); burst = (state.wall! - burst) / 1_000; }
+    const end = began + (i < 14 ? i + 1 : i - 4) * 2 * MINUTE;
+    if (state.wall! < end) await bench.work(end - state.wall!);
+  }
+  const over = (state.wall! - began) / MINUTE;
+  assert.deepEqual(cases.filter(({ lead, ends }) => market.stage(lead) !== ends), []);
+  assert.ok(over <= 61 && burst < 240, `${over} minutes, ${burst} s for six at once`);
+  const requests = count(bench);
+  const { limits } = registryWith().models;
+  // Two graded runs count, so several have to fit into one day of the provider.
+  assert.ok(requests[PRIMARY]! * 4 < limits.requests_per_day, `${requests[PRIMARY]} requests`);
+  t.diagnostic(JSON.stringify({ requests, seconds_for_six_at_once: burst, orders: market.orders.size }));
 });

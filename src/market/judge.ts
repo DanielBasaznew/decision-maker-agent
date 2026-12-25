@@ -1,5 +1,7 @@
 import * as z from "zod";
 import { flagsFor, fence, neutralise } from "../context/untrusted.ts";
+import { endingOf, notWhole } from "../model/ending.ts";
+import { ModelOutputError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { ModelAnswer, ToolSpec } from "../model/types.ts";
 import { agentWith } from "../policy/market.ts";
@@ -103,8 +105,11 @@ export class Judge {
     const args = await this.#one("market_send_reply", runId, "market.read", system, user, spec("report_message", "Reports what the message says.", Reading), signal);
     const found = Reading.parse(args);
     const rules = readByRules(text);
+    const quoted = found.questions.filter(({ quote }) => norm(text).includes(norm(quote)));
+    // They asked something, and none of the quotes stands in the text. Then their own questions go to the owner's people instead of being lost.
+    if (found.questions.length > 0 && quoted.length === 0) quoted.push(...rules.questions);
     const known = new Set(passages.map(({ id }) => id));
-    const questions = found.questions.filter(({ quote, must }) => norm(text).includes(norm(quote)) && (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
+    const questions = quoted.filter(({ quote, must }) => (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
       const real = each.passages.filter((id) => known.has(id));
       return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
     });
@@ -125,7 +130,13 @@ export class Judge {
     ].join("\n\n");
     const args = await this.#one("market_request_approval", runId, "market.check", system, fence("case", neutralise(facts.join("\n"))), spec("check_rules", "Reports the rules that this case breaks or triggers.", Check), signal);
     const texts = new Map(passages.map(({ id, text }) => [id, text]));
-    return Check.parse(args).rules.flatMap(({ passage, verdict, effect, fact }) => (verdict !== "kept" && texts.has(passage) ? [{ passage, rule: texts.get(passage)!, effect: verdict === "broken" ? effect : "tell_owner" as const, fact: verdict === "broken" ? fact : "not known to us" }] : []));
+    return Check.parse(args).rules.flatMap(({ passage: named, demands, verdict, effect, fact }): RuleHit[] => {
+      const passage = named.replace(/^\[|\]$/g, "").trim();
+      const rule = texts.get(passage);
+      if (verdict === "kept" || (rule === undefined && verdict !== "broken")) return [];
+      // A broken rule that points at no sentence of the owner is not dropped: the owner hears of it before they decide.
+      return [{ passage, rule: rule ?? demands, effect: verdict === "broken" && rule !== undefined ? effect : "tell_owner", fact: verdict === "broken" ? fact : "not known to us" }];
+    });
   }
 
   /** Whom the owner's rules let us write to first, and in which order. A customer that the answer does not name is not written to. */
@@ -154,11 +165,24 @@ export class Judge {
     if (fits.length < all.length) this.#leftOut(all.length - fits.length);
     return fits;
   }
+  /**
+   * One judgement, whole and in the form asked for. An answer that is neither leads to one more request, and that one is changed to fit what went wrong: less
+   * thinking and fewer words after a cut, and the faults by name after a wrong form. What the provider has withheld is not asked for again.
+   */
   async #one(work: string, runId: string, purpose: string, system: string, user: string, tool: ToolSpec, signal: AbortSignal): Promise<Record<string, unknown>> {
-    const answer = await this.#gateway.complete({ agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 15_000, optional: purpose === "market.plan" });
-    this.last = { request: answer.requestId, model: answer.model, ...(answer.insteadOf ? { instead_of: answer.insteadOf } : {}), stop: answer.stopReason };
-    const call = answer.toolCalls.find(({ name }) => name === tool.name);
-    if (!call) throw new Error(`the model gave no usable ${tool.name}: ${answer.rejectedCalls.map(({ reason }) => reason).join("; ").slice(0, 300) || answer.stopReason}`);
-    return call.arguments;
+    let change: { note: string; reasoningEffort?: "minimal" } | undefined;
+    for (;;) {
+      const answer = await this.#gateway.complete({
+        agentId: agentWith(this.#registry, work), runId, simulatedDay: this.#day, purpose, system, messages: [{ role: "user", content: change ? `${user}\n\n${change.note}` : user }], tools: [tool], toolChoice: "required", signal, timeoutMs: 15_000,
+        optional: purpose === "market.plan", ...(change?.reasoningEffort ? { reasoningEffort: change.reasoningEffort } : {}),
+      });
+      this.last = { request: answer.requestId, model: answer.model, ...(answer.insteadOf ? { instead_of: answer.insteadOf } : {}), stop: answer.stopReason };
+      const ending = endingOf(answer.stopReason);
+      const call = answer.toolCalls.find(({ name }) => name === tool.name);
+      if (ending === "normal" && call) return call.arguments;
+      const why = ending === "normal" ? answer.rejectedCalls.map(({ reason }) => reason).join("; ").slice(0, 300) || `there was no call of ${tool.name}` : notWhole(ending, answer.stopReason);
+      if (change || ending === "withheld") throw new ModelOutputError([why]);
+      change = ending === "cut_off" ? { note: `Your last answer was cut off. Think briefly and call ${tool.name} with the shortest values that are right.`, reasoningEffort: "minimal" } : { note: `Your last answer could not be used: ${neutralise(why)}. Call ${tool.name} once, with every field.` };
+    }
   }
 }

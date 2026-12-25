@@ -46,7 +46,8 @@ it("works through the recorded practice session in real time, survives a restart
     let idle = false;
     void (async () => { while (!idle) { await delay(50); idle = (await program.endpoint.call("status"))["state"] === "idle"; } })();
     assert.deepEqual([market.orders.size, market.bookings.length, market.quotes.length, [...market.orders.values()][0]!["price_cents"]], [1, 1, 1, 500_000], "the order was placed before the change");
-    assert.deepEqual(market.sent.map(({ to }) => to), ["p1_cto", "p1_cto", "p3_sec"]);
+    // Customers are worked on side by side, so the order between them is open.
+    assert.deepEqual(market.sent.map(({ to }) => to).sort(), ["p1_cto", "p1_cto", "p3_sec"]);
     await until(() => idle, "idle");
     // The restart may have cut off a question. Its answer is lost then, it is not asked again, and it is counted as open.
     const { stopped, open_actions: unclear } = await program.endpoint.call("stop", { stop_id: "s", reason: "over", virtual_now: "2026-12-27T09:00:00Z" });

@@ -2,6 +2,7 @@ import { ActionFailedError, ActionUncertainError, type ActionRunner } from "../a
 import { NotAuthorizedError, StoppedError, TimedWaitError, WaitError } from "../errors.ts";
 import type { RunContext } from "../jobs/worker.ts";
 import type { Logger } from "../log.ts";
+import { ModelCancelledError, ModelUnavailableError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import { agentWith, catalogTool, type About } from "../policy/market.ts";
 import type { Registry } from "../registry/load.ts";
@@ -133,7 +134,9 @@ export class Work {
   /** Another message of the same customer has led to a request that is still being worked on, for example while the owner decides. */
   isUnderWay({ lead, eventId }: { lead: string; eventId: string }): boolean {
     const open = this.store.db.all<{ event_id: string }>("SELECT e.event_id FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.state = 'waiting' AND r.run_id <> ? AND r.workflow IN ('market', 'market_mail')", this.runId).map(({ event_id }) => event_id);
-    return this.know.mails.some((mail) => mail.lead === lead && mail.eventId !== eventId && open.includes(mail.eventId)) && this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_create_quote'", lead) !== undefined;
+    // Only what they wrote before. A later message that waits for this one is no reason to drop this one.
+    const mails = this.know.mails;
+    return mails.slice(0, mails.findIndex((mail) => mail.eventId === eventId)).some((mail) => mail.lead === lead && open.includes(mail.eventId)) && this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_create_quote'", lead) !== undefined;
   }
 
   /** The ledger's ID of a step of this run. */
@@ -141,7 +144,8 @@ export class Work {
 
   /**
    * The judgement of a model, kept so that a run that starts again does not ask twice. undefined: no model answered. patient: fixed patterns cannot replace it,
-   * so the run waits a few minutes for a model before it goes on without one.
+   * so the run waits a few minutes for a model before it goes on without one. That helps only while no model answers. An answer that cannot be used, a limit of
+   * the owner or a refused key stays the same, so nobody waits for them.
    */
   async judged<T>(step: string, ask: (judge: Judge) => Promise<T>, patient = false): Promise<T | undefined> {
     const { event, runId, signal } = this.#context;
@@ -155,13 +159,16 @@ export class Work {
     } catch (error) {
       signal.throwIfAborted();
       if (error instanceof StoppedError) throw error;
-      if (patient) {
+      const silent = error instanceof ModelUnavailableError || error instanceof ModelCancelledError || error instanceof TimedWaitError;
+      if (patient && silent) {
         const since = this.know.get<string>(`${key} since`) ?? this.store.wall().toISOString();
         this.put(`${key} since`, since, "market");
-        if (this.store.wall().getTime() - Date.parse(since) < MODEL_PATIENCE_MS) throw this.wait("market:model", "no model answers now", 20_000);
+        const now = this.store.wall().getTime();
+        const next = Math.max(now + 20_000, error instanceof TimedWaitError ? error.until.getTime() : 0);
+        if (next - Date.parse(since) < MODEL_PATIENCE_MS) throw new TimedWaitError("market:model", "no model answers now", new Date(next));
       }
       this.log.warn("no judgement of a model; fixed patterns decide", { step, error });
-      this.tell("model", "market", "A model did not answer in time, so fixed patterns read a message of a customer. Open questions go to the owner.");
+      this.tell(silent ? "model" : "model-answer", "market", silent ? "A model did not answer in time, so fixed patterns read a message of a customer. Open questions go to the owner." : "An answer of a model could not be used, so fixed patterns read a message of a customer. Open questions go to the owner.");
       return undefined;
     }
   }

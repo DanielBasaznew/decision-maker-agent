@@ -88,6 +88,9 @@ function marketOf(store: Store, stateDir: string, log: Logger, problem: typeof w
 
 export interface RunningEndpoint { endpoint: Endpoint; address: string; stop: () => Promise<void> }
 
+/** Customers of a market are worked on side by side: a person there may take 45 seconds for an answer, or give none. */
+const MARKET_AT_ONCE = 4;
+
 /** Starts the endpoint. It answers the operator contract over one transport and works on what it was given. */
 export async function startEndpoint(config: Config, transport: EndpointConfig, log: Logger, options: ProgramOptions = {}): Promise<RunningEndpoint> {
   const unlock = lock(config.stateDir);
@@ -97,8 +100,8 @@ export async function startEndpoint(config: Config, transport: EndpointConfig, l
   const box = new SecretBox(stateKey);
   const { name, version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { name: string; version: string };
   const identity = { name, version };
-  const loop = new WorkLoop({ runNext: (signal) => operator.runNext(signal), nextDue: () => store.queue.nextDue(), now: store.wall, log });
   const { capture = false, market = false } = options;
+  const loop = new WorkLoop({ runNext: (signal) => operator.runNext(signal), nextDue: () => store.queue.nextDue(), now: store.wall, log, atOnce: market ? MARKET_AT_ONCE : 1 });
   const problemOf = options.worldProblem ?? worldProblem;
   const over = new AbortController();
   const recordWorld = async ({ runId, url, token }: { runId: string; url: string; token: string }): Promise<void> => {

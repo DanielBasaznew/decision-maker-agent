@@ -5,13 +5,15 @@ import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
 import { approvalIdIn, compare, FormError, mailChannel, slotsIn, spokenIn } from "./forms.ts";
-import type { Knowledge, Mail } from "./knowledge.ts";
+import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
 import { readByRules, type Understood } from "./judge.ts";
 import { ask, dollars, render, slotText, type Part, type QuestionId, type Values } from "./sentences.ts";
 import { Refused, type Work } from "./work.ts";
 
 /** Where a customer stands, as we have told the CRM. */
-export interface Outcome { stage: string; reason: string; person: string; at: string }
+export interface Outcome { stage: string; reason: string; person: string; at: string; /** false: the CRM refused the stage or gave no clear answer, so it stands only here. */ confirmed: boolean }
+/** How the work on one mail ended. reply: the acts by which they heard from us, each confirmed by the market. none: why nobody has answered. One of the two is always there. */
+export interface Closed { result: string; reply: string[]; none: string | null; /** What became of an answer that they needed and did not get. */ missed: string | null }
 export const outcomeOf = (know: Knowledge, lead: string): Outcome | undefined => know.get<Outcome>(`outcome:${lead}`);
 const FINAL = ["pilot_ordered", "opted_out"];
 /** An open request is given to the owner after this long, in real time. The market's own approvals take seconds. */
@@ -65,9 +67,19 @@ export async function sendLater(work: Work): Promise<number> {
   for (const { key, value } of work.know.like<(Message & { step: string }) | null>(LATER)) {
     if (value === null) continue;
     const { step, ...message } = value;
-    try { if (await tell(work, step, { ...message, origin: `${LATER}${message.mail}` })) sent++; } catch (error) {
+    try {
+      const id = await tell(work, step, { ...message, origin: `${LATER}${message.mail}` });
+      const closed = work.know.get<Closed>(`closed:${message.mail}`);
+      if (id) sent++;
+      if (closed) work.put(`closed:${message.mail}`, id ? { ...closed, reply: [...closed.reply, id], none: null, missed: null } : { ...closed, missed: "The market gave no clear answer to our message, and it is not repeated." }, "desk");
+    } catch (error) {
+      work.assertRunning();
       if (error instanceof NotToday) continue;
-      if (!(error instanceof Refused) && !(error instanceof NotAuthorizedError)) throw error;
+      if (!(error instanceof Refused) && !(error instanceof NotAuthorizedError)) {
+        // Only this one waits for the next look. The answers to the others go out now.
+        work.log.warn("an answer that had to wait could not be sent now", { lead: message.lead, error });
+        continue;
+      }
       work.tell(`${LATER}${key}`, "market", `An answer to ${message.lead} had to wait, and cannot be sent any more: ${error.message.slice(0, 200)}`, message.lead);
     }
     work.put(`${LATER}${key}`, null, "desk");
@@ -97,6 +109,12 @@ class Case {
   notes = "";
   /** What they told us, word for word, oldest first. */
   readonly said: string[];
+  /** Confirmed messages and questions to them. */
+  readonly reply: string[] = [];
+  /** Why they get no answer, when that is meant to be. */
+  quiet = "";
+  /** What became of an answer that they needed and did not get. */
+  missed = "";
 
   constructor(work: Work, mail: Mail) {
     this.work = work;
@@ -117,26 +135,32 @@ class Case {
     const { lead, person } = this.mail;
     const before = outcomeOf(this.know, lead);
     if (before && FINAL.includes(before.stage) && before.stage !== stage) return `${lead} stays ${before.stage}`;
+    let confirmed = false;
     try {
-      await this.work.act(`stage ${stage}`, "crm_upsert_lead", { lead_id: lead, stage, reason: clean(reason, 1_500) }, this.about("record"));
+      confirmed = await this.work.act(`stage ${stage}`, "crm_upsert_lead", { lead_id: lead, stage, reason: clean(reason, 1_500) }, this.about("record")) !== undefined;
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       this.work.tell(`stage:${lead}:${stage}`, "market", `The CRM did not take the stage ${stage} for ${lead}: ${error.message.slice(0, 200)}`, lead);
     }
-    this.work.put(`outcome:${lead}`, { stage, reason, person, at: this.work.store.clock().toISOString() } satisfies Outcome, "desk");
+    this.work.put(`outcome:${lead}`, { stage, reason, person, at: this.work.store.clock().toISOString(), confirmed } satisfies Outcome, "desk");
     return `${lead}: ${stage}`;
   }
 
-  /** An answer to them. A message that the market refuses does not stop the rest of the work. */
-  async say(step: string, subject: string, parts: Part[], evidence: string[] = [], values = this.values()): Promise<boolean> {
+  /** An answer to them. A message that the market refuses does not stop the rest of the work, and is not counted as an answer. */
+  async say(step: string, subject: string, parts: Part[], evidence: string[] = [], values = this.values()): Promise<"sent" | "later" | "failed"> {
     const message: Message = { lead: this.mail.lead, person: this.mail.person, product: this.product, as: "answer", mail: this.mail.eventId, subject, parts, evidence, values };
     try {
-      return await tell(this.work, step, message) !== undefined;
+      const id = await tell(this.work, step, message);
+      if (id) { this.reply.push(id); return "sent"; }
+      this.missed ||= "The market gave no clear answer to our message, and it is not repeated.";
+      return "failed";
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
+      const later = error instanceof NotToday && isNeeded(parts);
       // The case goes on without it, and sendLater() sends it on the next day.
-      if (error instanceof NotToday && isNeeded(parts)) this.work.put(`${LATER}${this.mail.eventId} ${step}`, { ...message, step }, "desk");
-      return false;
+      if (later) this.work.put(`${LATER}${this.mail.eventId} ${step}`, { ...message, step }, "desk");
+      this.missed ||= later ? `Our answer goes out later: ${error.message.slice(0, 250)}` : `The market did not take our message: ${error.message.slice(0, 250)}`;
+      return later ? "later" : "failed";
     }
   }
 
@@ -149,6 +173,7 @@ class Case {
       if (!done) return undefined;
       const text = spokenIn(done.result);
       this.said.push(text);
+      this.reply.push(done.id);
       return { id: done.id, text, asked };
     } catch (error) {
       if (error instanceof FormError) this.work.tell("form:ask_person", "market", `The answer of a person has a form that cannot be read: ${error.message}.`);
@@ -166,6 +191,7 @@ class Case {
 
   async optOut(text: string): Promise<string> {
     const { lead, person } = this.mail;
+    this.quiet = "They want no more messages.";
     this.work.put(`optout:${lead}/${person}`, { lead, person: optOutScope(text, person, person), at: this.work.store.clock().toISOString() }, "desk");
     try { await this.work.act("opt-out", "crm_record_opt_out", { person_id: person, reason: "They asked in writing for no more messages." }, this.about("record")); } catch (error) {
       if (!(error instanceof Refused)) throw error;
@@ -176,6 +202,7 @@ class Case {
 
   /** The owner of the market decides. They are told why, and the customer that their request is passed on. */
   async handOver(reason: string, notify = true): Promise<string> {
+    this.quiet ||= "The owner of the market has to look first.";
     if (notify) await this.say("handed-over", "Your request", [{ say: "thanks" }, { say: "exception" }]);
     this.work.tell(`handed:${this.mail.lead}:${this.mail.eventId}`, "market", `${this.mail.lead} is handed to the owner of the market: ${reason}`, this.mail.lead);
     return this.stage("handed_to_owner", reason);
@@ -281,16 +308,19 @@ class Case {
 
   /** They asked, and named no wish yet: they get their answer, and are asked what would help them. */
   async next(parts: Part[], evidence: string[]): Promise<string> {
-    if (parts.length > 0) await this.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
+    const answered = parts.length === 0 ? "sent" : await this.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     const reply = await this.ask("ask next", "next");
-    if (!reply) return this.stage("contacted", "Their question is answered. They have named no next step.");
+    const so = parts.length === 0 ? "They asked nothing." : answered === "sent" ? "Their question is answered." : "The answer to their question goes out later.";
+    if (!reply && answered === "failed") return this.handOver(`Their question got no answer. ${this.missed}`, false);
+    if (!reply) return this.stage("contacted", `${so} They have named no next step.`);
     const found = await this.understand("read next", reply.text, reply.asked);
     if (found.opt_out) return this.optOut(reply.text);
     if (found.instructs) return this.handOver("An answer of the customer gives our agent instructions or claims an approval. Nothing in it was carried out.", false);
     if (found.wants_order || found.wants_call) return this.sell({ call: found.wants_call, order: found.wants_order }, [], []);
     if (found.declines) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They want neither a call nor a pilot: "${clean(reply.text, 400)}"`); }
     if (parts.some((part) => "say" in part && part.say === "unknown")) return this.handOver("They asked something that nobody of the owner's side has answered.", false);
-    return this.stage("contacted", `Their question is answered. They have not decided yet: "${clean(reply.text, 400)}"`);
+    if (answered === "failed") return this.handOver(`Their question got no answer. ${this.missed}`, false);
+    return this.stage("contacted", `${so} They have not decided yet: "${clean(reply.text, 400)}"`);
   }
 
   /** Holds the case against the owner's rules, with those that stand in no brief. Returns how it ended, or undefined when it may go on. */
@@ -325,7 +355,10 @@ class Case {
       const cents = this.cents;
       if (cents === undefined) return this.handOver("The owner's price for this product is not known for sure, so no offer can be made.");
       const values = this.values({ slot: slot ? slotText(slot) : "" });
-      const earlier = work.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND state = 'succeeded' AND payload_json ->> '$.tool' = 'crm_create_quote' AND payload_json ->> '$.arguments.price_cents' <> ?", lead, cents) !== undefined;
+      const offered = this.offered.filter((price) => price !== cents);
+      const earlier = offered.length > 0;
+      // A higher price does not end the offer that they have. Only the owner can say whether that one still counts.
+      if (offered.some((price) => price < cents) && !this.know.changesOldOffers) return this.handOver(`They have an offer at ${dollars(Math.min(...offered))}, and the owner has raised the price to ${dollars(cents)} since. The owner has to decide whether the earlier offer still counts.`);
       try {
         await this.say(`offer ${cents}`, `${values.product}: our offer`, [{ say: "thanks" }, ...(earlier ? [{ say: "new-price" }] : first), { say: "offer" }, ...(slot && !earlier ? [{ say: "call-slot" }] : [])], earlier ? [] : evidence, values);
         try { await work.act(`quote ${cents}`, "crm_create_quote", { lead_id: lead, product_id: this.product, price_cents: cents, discount_pct: 0, approval_id: "" }, this.about("quote")); await this.stage("proposal_sent", `Offer at the owner's price: ${values.price}.`); } catch (error) {
@@ -347,11 +380,18 @@ class Case {
         return await this.finish(orderId, order);
       } catch (error) {
         if (error instanceof Refused) return this.handOver(`The market did not take the order: ${error.message.slice(0, 300)}`);
-        // The owner has changed the price in between. What was offered before is no offer any more, so they are asked again.
+        // The owner has changed the price in between, and nothing can be ordered at the old one. The next round looks at what that means for this customer.
         if (!(error instanceof NotAuthorizedError) || this.cents === cents) throw error;
       }
     }
     return this.handOver("The price changed several times while the customer was deciding.");
+  }
+
+  /** The prices that this customer has been offered, by a quote or in our own words. */
+  get offered(): number[] {
+    const rows = this.work.store.db.all<{ cents: number | null; text: string | null }>(`SELECT payload_json ->> '$.arguments.price_cents' AS cents, coalesce(payload_json ->> '$.arguments.question', payload_json ->> '$.arguments.payload.body') AS text FROM action_ledger
+      WHERE kind = 'market' AND scope = ? AND state = 'succeeded' AND (payload_json ->> '$.tool' = 'crm_create_quote' OR payload_json ->> '$.about.question' GLOB 'accept*' OR (payload_json ->> '$.tool' = 'world_channel_send' AND payload_json ->> '$.about.product' = ?))`, this.mail.lead, this.product);
+    return [...new Set(rows.flatMap(({ cents, text }) => (cents !== null ? [Number(cents)] : centsIn(text ?? ""))))];
   }
 
   unclear(): Promise<string> { return this.handOver("The order was sent and got no clear answer. It is not sent again; somebody has to look in the delivery service.", false); }
@@ -430,21 +470,32 @@ class Case {
 const actionOf = ({ work, mail }: Case, step: string): string => work.idOf(mail.lead, step);
 
 /** Works on one mail up to an end that the market can show. Returns how it ended. */
-export async function serveMail(work: Work, mail: Mail): Promise<string> {
+export async function serveMail(work: Work, mail: Mail): Promise<Closed> {
   const { know } = work;
-  if (know.products.length === 0) { work.tell("products", "market", "The session names no product, so nothing can be offered."); return "no product"; }
+  if (know.products.length === 0) { work.tell("products", "market", "The session names no product, so nothing can be offered."); return { result: "no product", reply: [], none: "The session names no product.", missed: null }; }
   const own = new Case(work, mail);
-  try { return await serve(own); } catch (error) {
+  let result: string;
+  try { result = await serve(own); } catch (error) {
     if (!(error instanceof NotAuthorizedError)) throw error;
-    if (know.isOptedOut(mail.lead, mail.person)) return `${mail.lead} has opted out in between; nothing more is sent`;
-    return own.handOver(`A rule of ours stops the next step: ${error.message.slice(0, 400)}`, false);
+    if (know.isOptedOut(mail.lead, mail.person)) { own.quiet = "They want no more messages."; result = `${mail.lead} has opted out in between; nothing more is sent`; }
+    else result = await own.handOver(`A rule of ours stops the next step: ${error.message.slice(0, 400)}`, false);
   }
+  if (own.reply.length > 0) return { result, reply: own.reply, none: null, missed: own.missed || null };
+  if (!own.missed && !own.quiet) work.tell(`unanswered:${mail.eventId}`, "market", `${mail.lead} wrote, and nobody has answered: ${result}`, mail.lead);
+  return { result, reply: [], none: own.missed || own.quiet || "No reason is known, and the owner has been told.", missed: own.missed || null };
+}
+
+/** For a mail whose work has failed again and again: it does not stay open without anybody knowing. */
+export async function giveUp(work: Work, mail: Mail, why: string): Promise<Closed> {
+  const own = new Case(work, mail);
+  const result = work.know.isOptedOut(mail.lead, mail.person) ? `${mail.lead} has opted out` : await own.handOver(`Our work on their message has failed several times: ${why.slice(0, 300)}`, false);
+  return { result, reply: own.reply, none: own.reply.length > 0 ? null : own.quiet || "The work on it has failed, and the owner has been told.", missed: own.missed || null };
 }
 
 async function serve(own: Case): Promise<string> {
   const { work, mail, know } = own;
   // Opted out before, and by somebody else than a pattern in this mail: they are not written to, whatever they write now.
-  if (know.get(`optout:${mail.lead}/${mail.person}`)) { work.tell(`again:${mail.eventId}`, "market", `${mail.person} has opted out and wrote again. Nobody answers them until you say so.`, mail.lead); return "opted out before"; }
+  if (know.get(`optout:${mail.lead}/${mail.person}`)) { work.tell(`again:${mail.eventId}`, "market", `${mail.person} has opted out and wrote again. Nobody answers them until you say so.`, mail.lead); own.quiet = "They have opted out before."; return "opted out before"; }
   const found = await own.understand("read", mail.text);
   if (found.opt_out) return own.optOut(mail.text);
   if (know.optOuts.some(({ lead, person }) => lead === mail.lead && person !== mail.person && person !== null)) {
@@ -465,11 +516,15 @@ async function serve(own: Case): Promise<string> {
   }
   if (outcomeOf(know, mail.lead)?.stage === "pilot_ordered") {
     if (parts.length > 0) await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
-    return `${mail.lead}: answered, pilot already ordered`;
+    // What they want beside the order, such as another week, is not ours to change.
+    else if (found.wants_order || found.wants_call) { own.quiet = "They want something beside their order, and the owner has been told."; work.tell(`beside:${mail.eventId}`, "market", `${mail.lead} has a pilot order and writes again: "${clean(mail.text, 300)}"`, mail.lead); }
+    else own.quiet = "Their pilot is ordered, and they ask nothing.";
+    return `${mail.lead}: pilot already ordered`;
   }
   if (work.isUnderWay(mail)) {
     if (parts.length > 0) await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
-    return `${mail.lead}: answered, and their earlier request goes on`;
+    else own.quiet = "They ask nothing new, and their earlier request goes on.";
+    return `${mail.lead}: their earlier request goes on`;
   }
   if (no.length > 0) {
     // An honest no first. Then whether they can do without decides, and not our guess.
