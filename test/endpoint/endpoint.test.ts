@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { CallRefusedError, TOOLS } from "../../src/endpoint/contract.ts";
-import { StoppedError } from "../../src/errors.ts";
+import { PermanentError, StoppedError, WaitError } from "../../src/errors.ts";
 import { MARKET_SOURCE } from "../../src/jobs/market.ts";
 import { KEPT_TABLES, SESSION_TABLES } from "../../src/store/sessions.ts";
 import { delay } from "../../src/util.ts";
@@ -46,7 +46,8 @@ describe("the five tools", () => {
 
   describe("that answers after the work", () => {
     const over = new AbortController();
-    const ended = (state: string) => bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", state)?.state === "succeeded" ? "p3: handed_to_owner" : undefined;
+    let status: "handled" | "deferred" = "handled";
+    const ended = (state: string) => bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", state)?.state === "succeeded" ? { status, summary: "p3: handed_to_owner" } : undefined;
     const held = (ms: number) => ({ sentAt: Date.now(), deadline: Date.now() + 10_000 + ms });
     beforeEach(async () => { await bench.remove(); bench = new EndpointBench({ endOf: ended, over: over.signal }); bench.loop.start(); await call("start_session", start()); });
 
@@ -56,6 +57,19 @@ describe("the five tools", () => {
       assert.deepEqual([await call("deliver", event(), held(5_000)), done], [{ event_id: "evt-1", status: "handled", summary: "p3: handed_to_owner" }, true]);
       assert.equal((await call("deliver", event("evt-1", { virtual_now: "2027-01-05T09:00:00Z" }), held(5_000)))["status"], "handled");
       assert.equal(bench.count("runs"), 1);
+    });
+
+    it("says deferred when something is still to come, and a repeat at a later time gets the same", async () => {
+      status = "deferred";
+      try {
+        const deferred = { event_id: "evt-1", status: "deferred", summary: "p3: handed_to_owner" };
+        assert.deepEqual([await call("deliver", event(), held(5_000)), await call("deliver", event("evt-1", { virtual_now: "2027-01-06T09:00:00Z" }), held(5_000))], [deferred, deferred]);
+      } finally { status = "handled"; }
+    });
+
+    it("never says that failed or parked work is done", async () => {
+      bench.work = async ({ event: { eventId } }) => { throw eventId === "evt-1" ? new PermanentError("cannot go on") : new WaitError("something", "not yet", () => true); };
+      assert.deepEqual((await Promise.all([call("deliver", event(), held(400)), call("deliver", event("evt-2"), held(400))])).map(({ status: said }) => said), ["accepted", "accepted"]);
     });
 
     it("answers in time when the work takes longer, and never changes an answer that is out", async () => {

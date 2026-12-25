@@ -30,7 +30,7 @@ describe("the relay connector", () => {
   it("brings the answer of a finished event, or of one that takes too long, before the deadline of its message, and lets a status through meanwhile", async () => {
     await bench.remove();
     const over = new AbortController();
-    bench = new EndpointBench({ over: over.signal, endOf: (id) => (bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", id)?.state === "succeeded" ? "p3: handed_to_owner" : undefined) });
+    bench = new EndpointBench({ over: over.signal, endOf: (id) => (bench.store.db.get<{ state: string }>("SELECT r.state FROM runs r JOIN inbound_events e ON e.id = r.event WHERE e.event_id = ?", id)?.state === "succeeded" ? { status: "handled" as const, summary: "p3: handed_to_owner" } : undefined) });
     bench.work = async ({ event: { eventId }, signal }) => { await delay(eventId === "quick" ? 500 : 60_000, signal); signal.throwIfAborted(); };
     connect();
     bench.loop.start();

@@ -27,7 +27,7 @@ export interface EndpointOptions {
    * With it, deliver answers after the work on its event, as the relay's documentation wants it, and not only after storing it. endOf says how the work on an
    * event ended, and undefined while it goes on. over: the program ends, so nobody waits any more.
    */
-  answerAfterWork?: { endOf: (eventId: string) => string | undefined; over: AbortSignal };
+  answerAfterWork?: { endOf: (eventId: string) => { status: "handled" | "deferred"; summary: string } | undefined; over: AbortSignal };
   /** Told when a session has opened whose world can be reached. It is not waited for. */
   onWorld?: (world: { runId: string; url: string; token: string }) => void;
   /** Told about each call after its answer is settled, also when it was refused. It may not throw. */
@@ -189,9 +189,9 @@ export class Endpoint {
       if (current?.run_id !== session.run_id || current.state !== "open") break;
       const end = after.endOf(eventId);
       if (end !== undefined) {
-        const done = { event_id: eventId, status: "handled" as const, summary: end.slice(0, 500) };
+        const done = { event_id: eventId, status: end.status, summary: end.summary.slice(0, 500) };
         const first = sessions.settle(session.run_id, "deliver", eventId, done);
-        log.info("the work on the event is done", { event: eventId, waited_ms: waited(), answer: first ? done.status : answer.status });
+        log.info("the work on the event has ended", { event: eventId, waited_ms: waited(), answer: first ? done.status : answer.status });
         return first ? done : answer;
       }
       if (waited() >= patience) break;

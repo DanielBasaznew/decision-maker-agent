@@ -34,12 +34,12 @@ The contract names four results of `deliver` and does not define them. We use th
 | --- | --- |
 | `handled` | Done, with a few words on how it ended. A `tick` only moves the time, which makes planned work due. |
 | `accepted` | Stored, and the work goes on |
-| `deferred` | Stored. Nothing works on it now: the operator is stopped, or cannot read this kind yet |
+| `deferred` | Stored, and something is still open that no work of ours will finish now: the operator is stopped, the event cannot be read, an answer has to wait for another day, or an act got no clear result |
 | `ignored` | Not stored: no session is open, or this one is over |
 
 `ack`, `usage`, `in_flight`, `memory_version`, `capabilities` and `repo_url` are optional and the contract does not say what they hold, so they are left out.
 
-**Why `deliver` waits.** Sim Hours ends a phase as soon as its last event is answered, and the relay's documentation wants the work before the reply. Until [practice 3](../../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong) we answered first, and a customer was judged before we had begun. Only the storing holds up the next call: a `stop`, a `status` or another event is answered meanwhile, and a stop ends the waiting. An answer that has gone out once never changes.
+**Why `deliver` waits.** Sim Hours ends a phase as soon as its last event is answered, and the relay's documentation wants the work before the reply. Until [practice 3](../../evals/simhours/practice-3/README.md#why-p3-counted-as-wrong) we answered first, and a customer was judged before we had begun. Only the storing holds up the next call: a `stop`, a `status` or another event is answered meanwhile, and a stop ends the waiting. An answer that has gone out once never changes. **`handled` is never said about unfinished work**: not while the run is waiting or has failed, nor while an earlier request of the same customer is open.
 
 ## What is kept safe
 

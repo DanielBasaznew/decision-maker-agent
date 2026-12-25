@@ -3,7 +3,7 @@ import type { Store } from "../store/store.ts";
 import type { MarketPayload } from "./wire.ts";
 import type { ApprovalFact } from "../policy/market.ts";
 import type { Closed, Outcome } from "./serve.ts";
-import { Knowledge } from "./knowledge.ts";
+import { Knowledge, READERS } from "./knowledge.ts";
 
 const ACTS = "SELECT action_id, scope, state, attempts, external_id, last_error, last_dispatched_at AS at, payload_json, result_json FROM action_ledger WHERE kind = 'market' ORDER BY rowid";
 interface Row { action_id: string; scope: string; state: string; attempts: number; external_id: string | null; last_error: string | null; at: string | null; payload_json: string; result_json: string | null }
@@ -26,18 +26,42 @@ export function marketReport(store: Store) {
     /** Every mail: answered by which confirmed acts, or why not. "open": still being worked on. */
     mails: know.mails.map(({ eventId, lead }) => { const closed = know.get<Closed>(`closed:${eventId}`); return { mail: eventId, lead, answered: closed ? closed.reply.length > 0 : false, ...(closed ? {} : { open: true }), ...(closed?.none ? { why_not: closed.none } : {}), ...(closed?.missed ? { missed: closed.missed } : {}) }; }),
     approvals: know.like<ApprovalFact>("approval:").map(({ key, value }) => ({ approval: key, ...value })),
+    /** Whom a rule of the owner wanted to be asked before an offer, and what they said. null: they could not be reached. */
+    consulted: Object.fromEntries(know.like<{ person: string; answer: string | null }[]>("consulted:").map(({ key, value }) => [key, value])),
     acts: Object.fromEntries([...new Set(acts.map(name))].map((each) => [each, acts.filter((act) => name(act) === each).length])),
     unclear: acts.filter(({ state }) => state === "uncertain" || state === "needs_owner").map(({ action_id, scope, state, payload, last_error }) => ({ action: action_id, tool: payload.tool, about: scope, state, why: last_error })),
   };
 }
 
-/** How the work on an event of the simulation ended, in a few words. undefined: it goes on. A decision of the owner wakes whoever waited for it, so its work is over when theirs is. */
-export function endOfWork(store: Store, eventId: string): string | undefined {
-  const own = store.db.get<{ kind: string; state: string; result: string | null }>("SELECT e.kind, r.state, a.result_json AS result FROM inbound_events e JOIN runs r ON r.event = e.id LEFT JOIN agent_runs a ON a.run_id = r.run_id WHERE e.source = ? AND e.event_id = ?", MARKET_SOURCE, eventId);
-  if (own?.state !== "succeeded") return undefined;
+/** How the work on an event ended, as Sim Hours may be told. deferred: something of it is still to come, or nothing could be done about it. */
+export interface EndOfWork { status: "handled" | "deferred"; summary: string }
+
+/**
+ * undefined: the work goes on. It never says "handled" while an earlier request of the same customer is open, an answer waits for another day, or an act has no
+ * clear result. A decision of the owner wakes whoever waited for it, so its work is over when theirs is.
+ */
+export function endOfWork(store: Store, eventId: string): EndOfWork | undefined {
+  const own = store.db.get<{ run: string; kind: string; payload: string; state: string; result: string | null }>("SELECT r.run_id AS run, e.kind, e.payload_json AS payload, r.state, a.result_json AS result FROM inbound_events e JOIN runs r ON r.event = e.id LEFT JOIN agent_runs a ON a.run_id = r.run_id WHERE e.source = ? AND e.event_id = ?", MARKET_SOURCE, eventId);
+  if (!own) return undefined;
+  const know = new Knowledge(store);
+  if (own.kind === "mail.received") {
+    const at = know.mails.findIndex((mail) => mail.eventId === eventId);
+    const mail = know.mails[at];
+    // The end of a mail is written with the end of its run, also when the work has failed for good and the owner has it.
+    if (mail) {
+      if (know.mails.slice(0, at + 1).some((each) => each.lead === mail.lead && !know.get(`closed:${each.eventId}`))) return undefined;
+      const { result, missed } = know.get<Closed>(`closed:${eventId}`)!;
+      const summary = missed ? `${result}. ${missed}` : result;
+      const later = know.like<unknown>(`later:${eventId} `).some(({ value }) => value !== null);
+      const unclear = store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND run_id = ? AND payload_json ->> '$.tool' <> 'ask_person' AND state NOT IN ('succeeded', 'failed')", own.run) !== undefined;
+      return { status: later || unclear ? "deferred" : "handled", summary: unclear ? `${summary}. An act got no clear answer, and the owner has to look.` : summary };
+    }
+  }
+  if (own.state !== "succeeded") return undefined;
+  if (Object.hasOwn(READERS, own.kind) && !READERS[own.kind as keyof typeof READERS].safeParse((JSON.parse(own.payload) as { payload: unknown }).payload).success) return { status: "deferred", summary: "Stored. Its form cannot be read, so nothing was done about it, and the owner has been told." };
   if (own.kind === "approval.decided" && store.db.get("SELECT 1 FROM runs WHERE workflow IN ('market', 'market_mail') AND state IN ('queued', 'running', 'waiting')")) return undefined;
   const { summary } = JSON.parse(own.result ?? "{}") as { summary?: unknown };
-  return typeof summary === "string" && summary ? summary : "The work on it is done.";
+  return { status: "handled", summary: typeof summary === "string" && summary ? summary : "The work on it is done." };
 }
 
 /** What was said in the market, both ways, in the order in which it was said. */

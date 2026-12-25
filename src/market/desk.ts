@@ -163,8 +163,8 @@ export class MarketDesk {
     const size = (change?.["min_free_company_size"] as unknown) ?? know.get<number>("min-free-size") ?? await this.#freeSize(work, product);
     let done = "the change counts from now on";
     if (cents !== undefined && typeof size === "number" && Number.isInteger(size) && size >= 0) {
-      try { await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }); done = "the CRM has the new policy"; } catch (error) { if (!(error instanceof Refused)) throw error; work.tell(`policy:${context.event.eventId}`, "market", "The CRM refused the owner's new policy. Our own checks use the new price all the same."); }
-    } else work.tell(`policy:${context.event.eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`);
+      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${context.event.eventId}`, "market", "The CRM refused the owner's new policy. Our own checks use the new price all the same."); }
+    } else { done = "the change counts for us from now on; the CRM was not told"; work.tell(`policy:${context.event.eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`); }
     return () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: done, report: "runtime" }); };
   }
 
@@ -248,6 +248,8 @@ export class MarketDesk {
     });
     return () => {
       for (const mail of arrived) { know.put(`inbox:${mail.eventId}`, mail, "world_channel_inbox"); this.#task(MAIL, mail.eventId, 8, mail); }
+      // Who waits without a time asks again, because a decision may have come without its event.
+      if (store.db.get("SELECT 1 FROM runs r WHERE r.state = 'waiting' AND r.waiting_for = 'market:approval' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id AND j.state = 'pending')")) store.queue.resume("market:approval");
       if (!know.get("planned") && know.works("channels") && !this.#isOpen(OUTREACH)) this.#task(OUTREACH, `plan:${Math.floor(store.wall().getTime() / PLAN_AGAIN_MS)}`, 5);
       for (const { id, n } of silent) this.#task(FIRST, `reminder-${n}:${id}`, 8, { lead: id, n });
       store.agentRuns.finish(context.runId, { status: later + arrived.length + silent.length > 0 ? "done" : "nothing_to_do", report: "runtime" });
