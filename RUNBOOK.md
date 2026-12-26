@@ -100,11 +100,13 @@ New for practice 7, written on Daniel's order to tell a requested start from a c
 
 In use in the market since practice 8, in words that were approved before for our own deliveries: `order-delivered` ("Your order is delivered. Please tell us whether it is what you expected.") when the delivery service shows an order as `live`, and `order-problem` when it shows a failure.
 
-New after graded run 1, written on Daniel's order to correct it. **Daniel has not read these words yet:**
+New after graded run 1. Daniel approved these three on 2026-12-26, on the condition that product, price and weeks always come from the current market. They do: each is a value that code fills in from the market's records.
 
 - `price`, to a customer who asks what it costs: "One … pilot costs USD 4,000."
 - `no-hurry`, to a customer who needs time: "There is no hurry. Just write when you are ready, and we go on from there."
 - `start-week`, a question to a customer whose week the owner's side excludes: "A start in week-4 is not possible for us. Our team starts pilots in week-1, week-2 or week-3. Which other week would suit you?" Without a week of theirs: "Our team starts pilots in …. Which week would suit you?"
+
+New for graded run 2, only to the simulated owner, once per session (`standing`). **Daniel has not read these words yet:** "A standing question, and no order yet: may I order pilots at your price in force without asking you each time? Only where the customer has agreed in writing, without a discount, with a start that your people allow, and where none of your rules asks for your approval. If that is right, please approve, or write that an order at the price in force does not need your approval. Every other order still comes to you one by one."
 
 ### Only record
 

@@ -236,6 +236,8 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 
 **What stays with code although an agent could do it:** the order of the steps in a sale. The lead agent plans the first messages and has no other work in a market. One run of it is what the work needs, and more runs would only cost requests.
 
+**Added on 2026-12-26, before graded run 2.** The owner's approval of `RULE-05` is asked for once for all orders at the price in force, and no longer only for each one. Their approval, or their own words that none is needed, is that approval. It frees no order with a discount, at another price or for a customer whom one of their rules singles out. And code checks who agrees: an engineer's wish for a pilot is no order of their team.
+
 **A plain opt-out still counts without a model.** Only words about somebody else, from a writer who wants an answer, are read first, and without a model they count as an opt-out too.
 
 **Alternatives.** Leave the comparison of days and sizes to the model: refused, because it had compared them wrongly or too early. More patterns for customers' words: refused, because each run brings new words. A general engine for rules: refused, three kinds of terms were enough.
