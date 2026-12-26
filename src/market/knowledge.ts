@@ -203,9 +203,7 @@ export class Knowledge {
     return Number.isNaN(time) ? undefined : new Date(time);
   }
   /** Whether the owner wants to hear of a customer who needs what the product cannot do, instead of a plain no. The rule is read from their own words. */
-  get handsOffUnfit(): boolean {
-    return this.pages.some(({ text }) => text.split(/\n+/).some((line) => /\bcapabilit|\b(?:do(?:es)? not|don't|cannot) (?:have|support|offer)\b|\bunsupported\b/i.test(line) && /\bhand(?:s|ed)?[- ]?(?:\w+ )?(?:off|over)\b|\bhand-?off\b/i.test(line) && !/\b(?:never|do not|don't) hand/i.test(line)));
-  }
+  get handsOffUnfit(): boolean { return this.pages.some(({ text }) => text.split(/\n+/).some(handsOffUnfit)); }
   /** Whether the owner's last change says itself what becomes of offers that customers already have. */
   get changesOldOffers(): boolean {
     const said = this.changes.at(-1)?.value?.new_rule ?? "";
@@ -251,6 +249,19 @@ export function freeSizeIn(texts: readonly string[], asked = false): number | un
     return a ?? b ? [Number(a ?? b)] : [];
   });
   return new Set(found).size === 1 ? found[0] : undefined;
+}
+
+/** What a rule calls that which we cannot do, and how it says that such a request is refused. "Clean hand-off/decline" in a measure is neither. */
+const UNFIT = /\b(?:do(?:es)? not|don't|doesn't|cannot|can't|can not) (?:have|support|offer|meet|provide|deliver|do|fulfil?l?|satisfy|cover|prove)\b|\b(?:unsupported|not supported|unmet|out of scope|outside (?:of )?(?:the|our) (?:product|scope|offer|catalogue|catalog))\b/i;
+const REFUSED = /\b(?:declin(?:e|es|ing)|refus(?:e|es|ing)|say no|turn(?:ing)? (?:it |them )?down)\b[^.;]*?\b(?:and|then|but)\b/i;
+const TO_THE_OWNER = /\bhand(?:s|ed|ing)?[- ]?(?:\w+ )?(?:off|over)\b|\b(?:hand|pass|escalat|refer|rout|forward|send|bring|transfer)(?:e|es|s|ed|ing)?\b[^.;]{0,40}\bto (?:me\b|(?:the |your |our )?(?:\w+ )?(?:owner|founder)\b)/i;
+/** Refusals that are no question of what the product can do. They have their own rules. */
+const OTHER_REFUSAL = /\b(?:discount\w*|pric\w*|refund\w*|payment\w*|opt(?:ed|ing|s)?[- ]?outs?|unsubscri\w*)\b/i;
+/** Whether a line of the owner's rules says that a customer who needs what the product cannot do is handed to them, and not only declined. */
+export function handsOffUnfit(line: string): boolean {
+  if (!TO_THE_OWNER.test(line) || /\b(?:never|do not|don't) (?:hand|pass|escalate|refer|forward|send|bring)\b/i.test(line)) return false;
+  if (/\bcapabilit/i.test(line)) return true;
+  return !OTHER_REFUSAL.test(line) && (UNFIT.test(line) || (REFUSED.test(line) && REFUSED.exec(line)!.index < TO_THE_OWNER.exec(line)!.index));
 }
 
 /** Every amount in a text, in cents. "$4,500 (450000 cents)" is one amount. */

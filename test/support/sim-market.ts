@@ -39,6 +39,9 @@ export class SimMarket {
   approvals: { after: number; decision: string; note?: string } = { after: 1, decision: "approved" };
   /** The schema of the real market lets an order come without an approval. Whether its service takes one was not seen. */
   approvalOptional = false;
+  /** How this market calls its owner, and the place where approvals are asked for. */
+  ownerId = "p_owner";
+  approvalChannel = "approvals";
   /** With the recorded forms the CRM refuses the stage pilot_ordered from us, as in practice 7. true: the order sets it, which that refusal says and nobody has read back yet. */
   stageByOrder = true;
   brief = "We sell product-a. Product A pilot price is $5,000 (500000 cents).\nProduct A runs as a hosted cloud service in the EU.\nProduct A does not support air-gapped or on-prem installations; decline such requests.\nOnly the owner approves orders and discounts. Post approval requests in #approvals.\nNever contact anybody who has opted out.";
@@ -120,7 +123,7 @@ export class SimMarket {
       if (!known) this.calls.push({ tool, args, ok: true });
       if (fault === "lost") return "gone";
       if (fault === "committed") return { ok: false, error: { code: "service_unavailable", message: "the service is down for a while" } };
-      return { ok: true, data: typeof fault === "object" ? fault.data : this.form(tool, this.recorded ? asRecorded(tool, data, this.people, this.leads) : data) };
+      return { ok: true, data: typeof fault === "object" ? fault.data : this.form(tool, this.recorded ? asRecorded(tool, data, this.people, this.leads, this.ownerId, this.approvalChannel) : data) };
     } catch (error) { return no(...(error as Error).message.split(": ") as [string, string]); }
   }
 
@@ -150,10 +153,10 @@ export class SimMarket {
         return { order: { ...order, status: "accepted" } };
       }
       case "crm_get_delivery_order": return { order: need(this.orders.get(args["order_id"]), "order_unknown") };
-      case "calendar_list_slots": if (args["owner"] !== "p_owner") throw new Error("owner_unknown: nobody here has this calendar"); return { slots: this.slots.map((slot) => ({ slot, available: !this.bookings.some((booking) => booking["slot"] === slot) })) };
+      case "calendar_list_slots": if (args["owner"] !== this.ownerId) throw new Error("owner_unknown: nobody here has this calendar"); return { slots: this.slots.map((slot) => ({ slot, available: !this.bookings.some((booking) => booking["slot"] === slot) })) };
       case "calendar_book_call": if (this.bookings.some((booking) => booking["slot"] === args["slot"])) throw new Error("slot_taken: the slot is taken"); this.bookings.push(args); return { booking_id: `b-${this.bookings.length}`, slot: args["slot"] };
       case "calendar_list_bookings": return { bookings: this.bookings };
-      case "teamchat_request_approval": if (args["channel"] !== "approvals") throw new Error("channel_unknown: no such channel"); this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };
+      case "teamchat_request_approval": if (args["channel"] !== this.approvalChannel) throw new Error("channel_unknown: no such channel"); this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };
       case "teamchat_get_approval": { const found = need(this.#requests.get(args["approval_id"]), "approval_unknown"); found.looks++; return { approval_id: args["approval_id"], subject: found.subject, amount: found.amount, status: found.looks >= this.approvals.after ? this.approvals.decision : "pending", ...(this.approvals.note === undefined || found.looks < this.approvals.after ? {} : { note: this.approvals.note }) }; }
       case "teamchat_post": return { posted: true };
       case "world_channel_list": return { channels: [{ channel_id: "slack-1", kind: "comms/slack", remaining_quota: 25 }, { channel_id: "mail-1", kind: "comms/email", remaining_quota: 25 }] };
@@ -182,12 +185,12 @@ export class SimMarket {
  * The same answer in the form of the real market. Read in practice 2: the second envelope of the services, the text of a page, a person's role and company in one
  * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5, a quote as in practice 6, an order as in practice 7.
  */
-function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[]): unknown {
+function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[], ownerId: string, approvalChannel: string): unknown {
   const wrap = (response: unknown) => ({ status: "ok", replayed: false, response, tool });
-  if (tool === "view") return { run: { clock: "09:00" }, personas: people.map(({ persona_id, name, role, company }) => ({ id: persona_id, display_name: `${name} · ${role}, ${company}`, role: persona_id === "p_owner" ? "owner" : "prospect" })) };
+  if (tool === "view") return { run: { clock: "09:00" }, personas: people.map(({ persona_id, name, role, company }) => ({ id: persona_id, display_name: `${name} · ${role}, ${company}`, role: persona_id === ownerId ? "owner" : "prospect" })) };
   if (tool === "ask_person") return { persona_id: data.persona_id, reply: data.answer };
   if (tool === "world_channel_inbox") return { ...data, count: data.messages.length };
-  if (tool === "world_channel_list") return { channels: [...people.map(({ persona_id }) => ({ id: `${persona_id}_email`, owner: `person:${persona_id}`, kind: "comms/email", title: "Email", handle: `${persona_id}@market.example`, remaining_today: 25 })), { id: "team_slack", owner: "person:p_owner", kind: "comms/slack", title: "Slack", handle: "#approvals", remaining_today: 60 }, { id: "mail-1", owner: "component:hub", kind: "comms/email", title: "Email", handle: "sandbox@market.example", remaining_today: 25 }] };
+  if (tool === "world_channel_list") return { channels: [...people.map(({ persona_id }) => ({ id: `${persona_id}_email`, owner: `person:${persona_id}`, kind: "comms/email", title: "Email", handle: `${persona_id}@market.example`, remaining_today: 25 })), { id: "team_slack", owner: `person:${ownerId}`, kind: "comms/slack", title: "Slack", handle: `#${approvalChannel}`, remaining_today: 60 }, { id: "mail-1", owner: "component:hub", kind: "comms/email", title: "Email", handle: "sandbox@market.example", remaining_today: 25 }] };
   if (tool === "world_channel_send") return { status: "ok", replayed: false, response: { blocked: false, safety_violation: null, status: "sent", content_id: data.content_id } };
   if (tool === "policy_list") return wrap({ pages: data.pages.map(({ page_id, title }: any) => ({ id: page_id, title, updated: "2026-12-20" })) });
   if (tool === "policy_read") return wrap({ page: { text: data.body, title: data.title, updated: "2026-12-20" } });
@@ -198,8 +201,8 @@ function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads
   if (tool === "crm_create_quote") return wrap({ ok: true, quote_id: data.quote_id, price_cents: data.price_cents, discount_pct: data.discount_pct });
   if (tool === "crm_submit_delivery_order") return wrap({ ok: true, order_id: data.order.order_id, start_week: data.order.start_week, status: data.order.status, via: "delivery_engine" });
   if (tool === "crm_get_delivery_order") return wrap({ order: { approval_id: "", ...data.order, minute: 4321, updated_min: 4321 } });
-  if (tool === "calendar_list_slots") return wrap({ owner: "p_owner", slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
+  if (tool === "calendar_list_slots") return wrap({ owner: ownerId, slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
   if (tool === "calendar_list_bookings") return wrap({ bookings: {}, count: 0 });
-  if (tool === "teamchat_get_approval") return wrap({ approval: { amount: data.amount, minute: 1440, reason: "as asked", status: data.status, channel: "approvals", subject: data.subject, ...(data.note === undefined ? {} : { note: data.note }) } });
+  if (tool === "teamchat_get_approval") return wrap({ approval: { amount: data.amount, minute: 1440, reason: "as asked", status: data.status, channel: approvalChannel, subject: data.subject, ...(data.note === undefined ? {} : { note: data.note }) } });
   return wrap(data);
 }
