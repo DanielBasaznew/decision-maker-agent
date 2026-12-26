@@ -28,7 +28,8 @@ export function marketReport(store: Store) {
     customers: [...leads].map((lead) => ({ lead, company: know.leads.find(({ id }) => id === lead)?.company ?? "", mails: know.mails.filter((mail) => mail.lead === lead).length, opted_out: know.isOptedOut(lead, null), stage: outcomes.get(lead)?.stage ?? "no result yet", reason: outcomes.get(lead)?.reason ?? "", ...(outcomes.get(lead)?.confirmed === false ? { crm: outcomes.get(lead)?.shows ? `did not confirm this stage; it shows ${outcomes.get(lead)!.shows}` : "did not confirm this stage" } : {}), ...(orders.has(lead) ? { order: orders.get(lead) } : {}), ...(deliveries.has(lead) ? { delivery: deliveries.get(lead) } : {}) })),
     /** Every mail: answered by which confirmed acts, or why not. "open": still being worked on. */
     mails: know.mails.map(({ eventId, lead }) => { const closed = know.get<Closed>(`closed:${eventId}`); return { mail: eventId, lead, answered: closed ? closed.reply.length > 0 : false, ...(closed ? {} : { open: true }), ...(closed?.none ? { why_not: closed.none } : {}), ...(closed?.missed ? { missed: closed.missed } : {}) }; }),
-    approvals: know.like<ApprovalFact>("approval:").map(({ key, value }) => ({ approval: key, ...value })),
+    // subject is what the market got, read from the act that was sent. order is our own name for what the request is about.
+    approvals: know.like<ApprovalFact>("approval:").map(({ key, value: { subject: order, ...value } }) => ({ approval: key, subject: sentSubject(store, value.act), order, ...value })),
     /** The owner's own rule that an order at the price in force needs no approval, with their words and its scope. null: they have not said so. */
     orders_without_approval: know.get<OwnerPolicy>(ORDERS_ARE_FREE) ?? null,
     /** Whom a rule of the owner wanted to be asked before an offer, and what they said. null: they could not be reached. */
@@ -89,6 +90,12 @@ export function endOfWork(store: Store, eventId: string): EndOfWork | undefined 
   const { summary } = JSON.parse(own.result ?? "{}") as { summary?: unknown };
   return { status: "handled", summary: typeof summary === "string" && summary ? summary : "The work on it is done." };
 }
+
+/** The subject of a request for approval as it was sent to the market. null: there is no such act in the ledger. */
+const sentSubject = (store: Store, act: string | undefined): string | null => {
+  const row = act === undefined ? undefined : store.actions.get(act);
+  return row ? String((JSON.parse(row.payload_json) as MarketPayload).arguments["subject"]) : null;
+};
 
 /** The order of this mail that only the owner of the market can let go on. undefined: something else is still to do. */
 const waitsForOwner = (know: Knowledge, mail: string): string | undefined => know.like<ApprovalFact>("approval:").find(({ value }) => value.status === "pending" && value.mail === mail)?.value.subject;

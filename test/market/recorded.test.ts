@@ -341,7 +341,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     const inOrder = [at("teamchat_request_approval"), committed(), bench.market.calls.findIndex(({ args }) => args["question"] === asks[0]), at("crm_submit_delivery_order")];
     assert.ok(inOrder.every((each, i) => each > (inOrder[i - 1] ?? 0)), inOrder.join());
     assert.equal(bench.market.of("teamchat_request_approval").length, 1);
-    assert.match(reason(), /no start is promised to them.*owner_ops could not be reached.*owner_finance could not be reached/);
+    assert.match(reason(), /no start is promised to them.*wants owner_ops and owner_finance to be asked before a discount or a start, and the market lists nobody of that name/);
     assert.ok(bench.store.db.all<{ text: string }>("SELECT text FROM owner_notices").some(({ text: message }) => /its start is open.*owner_ops and owner_finance could not be reached/.test(message)));
     assert.deepEqual(bench.report.consulted, { p1: [{ person: "owner_ops", answer: null }, { person: "owner_finance", answer: null }] });
   });

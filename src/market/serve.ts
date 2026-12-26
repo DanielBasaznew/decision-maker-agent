@@ -11,6 +11,7 @@ import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
 import { readByRules, type Understood } from "./judge.ts";
 import { ask, dollars, render, slotText, type Part, type QuestionId, type Values } from "./sentences.ts";
 import { sizesIn, startsUnder, startWeeksIn } from "./terms.ts";
+import type { MarketPayload } from "./wire.ts";
 import { Refused, type Work } from "./work.ts";
 
 /** Where a customer stands, as we have told the CRM. */
@@ -127,16 +128,22 @@ export function keepDecision(work: Work, id: string, fact: ApprovalFact): void {
 
 /**
  * Asks the owner ahead for the order of a customer who has said that they want a pilot. It is a request for this one order like every other: nothing is offered or
- * ordered by it, and when they accept later it is found again instead of being made twice. The owner took two to three days for each decision in the practices and
- * graded runs, and has answered a first request with a rule for all such orders. A question that belongs to no customer is refused, because the market decides by
- * the customer's ID.
+ * ordered by it, and when they accept later it is found again instead of being made twice. The market's owner decides two days of the market after a request, and has
+ * answered a first one with a rule for all such orders. The market's clock goes on about two real minutes after a mail, whatever we do. In practices 9 and 10 the
+ * request came after that, and so the decision came together with a new price. A question that belongs to no customer is refused, because the market decides by the
+ * customer's ID.
  */
 export async function askAhead(work: Work, mail: Mail): Promise<string> {
   const { know } = work;
   const own = new Case(work, mail);
   const { cents } = own;
-  if (cents === undefined || !know.asksAhead(mail.lead) || outcomeOf(know, mail.lead) === undefined || !WAY.includes(outcomeOf(know, mail.lead)!.stage)) return "Nothing is asked ahead.";
-  const asked = await own.request(orderIdOf(mail.lead, own.product), cents, "They have told us that they want a pilot, and have accepted nothing yet. Nothing is ordered before they accept in writing, and only with a start that your people allow. If an order like this does not need your approval, please say so.");
+  const at = outcomeOf(know, mail.lead)?.stage;
+  // While their message is open, nothing has been found that ends the sale. Afterwards the case has to be still on its way.
+  const goesOn = at === undefined ? know.get(`closed:${mail.eventId}`) === undefined : WAY.includes(at);
+  if (cents === undefined || !goesOn || !know.asksAhead(mail.lead)) return "Nothing is asked ahead.";
+  const missing = know.notListed(mail.lead).join(" and ");
+  const starts = missing ? `Your brief wants ${missing} to be asked before a discount or a start, and the market lists nobody of that name whom I could ask, so this order commits to neither.` : "The start has to be one that your people allow.";
+  const asked = await own.request(orderIdOf(mail.lead, own.product), cents, `They have told us that they want a pilot, and have accepted nothing yet. Nothing is ordered before they accept in writing. ${starts} If an order like this does not need your approval, please say so.`, missing !== "" || own.startOpen);
   if ("problem" in asked) return `The owner could not be asked ahead: ${asked.problem}`;
   work.put(`approval:${asked.id}`, asked.fact, "teamchat_request_approval");
   return `The owner is asked ahead for the order of ${mail.lead}.`;
@@ -721,14 +728,18 @@ export class Case {
    * The one request to the owner of the market for an order at a price and under the rules that count now, however often and for however many messages it is asked
    * for. The market knows a request by the customer's ID in its CRM, so that is the subject; the order, the price and the reason stand in the text.
    */
-  async request(orderId: string, cents: number, why: string): Promise<{ id: string; fact: ApprovalFact } | { problem: string }> {
+  async request(orderId: string, cents: number, why: string, startOpen = this.startOpen): Promise<{ id: string; fact: ApprovalFact } | { problem: string }> {
     const { work, mail: { lead } } = this;
-    const start = this.startOpen ? `. ${this.week ? `They ask for ${this.week}, and no start is promised to them` : "No start is promised"}` : this.week ? `, starting in ${this.week}` : "";
+    const start = startOpen ? `. ${this.week ? `They ask for ${this.week}, and no start is promised to them` : "No start is promised"}` : this.week ? `, starting in ${this.week}` : "";
     const reason = clean(`Order ${orderId}: pilot order of ${lead} at the price in force, ${dollars(cents)}, without a discount${start}. ${why}`, 1_800);
     let refused = "no channel for approvals is known";
     for (const channel of approvalChannels(work.know)) {
       try {
-        const done = await work.act(`approval ${cents} ${channel}`, "teamchat_request_approval", { channel, subject: lead, amount: cents, reason }, this.about("approval"), [], `approval/${orderId}/${work.know.rulesOf(lead)}`);
+        const [step, origin] = [`approval ${cents} ${channel}`, `approval/${orderId}/${work.know.rulesOf(lead)}`];
+        // Sent already, and nobody knows yet whether it arrived. It can only be repeated as it was, also when there is more to say by now.
+        const open = work.store.actions.get(work.idOf(lead, step, origin));
+        const same = open && open.state !== "succeeded" && open.state !== "failed" ? JSON.parse(open.payload_json) as MarketPayload : undefined;
+        const done = await work.act(step, "teamchat_request_approval", same?.arguments ?? { channel, subject: lead, amount: cents, reason }, (same?.about as About | undefined) ?? this.about("approval"), [], origin);
         if (!done) return { problem: "The request for the owner's approval got no clear answer." };
         const id = approvalIdIn(done.result);
         work.put("approval-channel", channel, "teamchat_request_approval");

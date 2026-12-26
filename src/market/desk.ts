@@ -37,7 +37,8 @@ const DECISIONS = "market_decisions";
 /** More parts than this make no sense for one mail. Then the fixed order ends it. */
 const MOST_PARTS = 16;
 const DECISIONS_MS = 10_000;
-/** Asks the market's owner ahead for the order of the first customer who wants a pilot. */
+const AHEAD_MS = 30_000;
+/** Asks the market's owner ahead for the order of the first customer who wants a pilot. It waits for nothing else, because the market's clock does not either. */
 const AHEAD = "market_ask_ahead";
 /** The source of the tasks that the desk gives itself. */
 const OWN = "market";
@@ -90,8 +91,17 @@ export class MarketDesk {
     if ((know.get("owner-stands-in") ?? false) !== standsIn) know.put("owner-stands-in", standsIn, "the operator's settings");
     this.#recover();
     resumeNextDay(store);
-    if (!know.get("discovery")) { this.#task(DISCOVERY, "discovery", 20); return; }
-    if (this.#withAgents) for (const { key, value } of know.like<ApprovalFact>("approval:")) if (value.status === "pending" && value.mail !== undefined) this.#task(DECISIONS, `decision:${key}:${value.mail}`, 8, { approval: key });
+    if (!know.get("discovery")) {
+      this.#task(DISCOVERY, "discovery", 20);
+      // The pages and the customers are read, and only the owner's side still has to answer. A mail that came meanwhile need not wait for that to be asked about.
+      if (know.get("read")) for (const mail of know.mails) this.#askAtOnce(know, mail);
+      return;
+    }
+    if (this.#withAgents) for (const { key, value } of know.like<ApprovalFact>("approval:")) if (value.status === "pending") {
+      if (value.mail !== undefined) this.#task(DECISIONS, `decision:${key}:${value.mail}`, 8, { approval: key });
+      // It was made ahead, and by now somebody waits for it. The market announces a decision itself, so this only catches one whose news got lost.
+      else if (store.db.get("SELECT 1 FROM runs WHERE state = 'waiting' AND waiting_for = ?", MARKET_APPROVAL)) this.#task(DECISIONS, `decision:${key}:${Math.floor(store.wall().getTime() / AHEAD_MS)}`, 3, { approval: key });
+    }
     this.#task(LOOK, `look:${Math.floor(store.wall().getTime() / LOOK_MS)}`, 1);
   }
 
@@ -159,11 +169,14 @@ export class MarketDesk {
     };
   };
 
+  /** At most one request goes out ahead in a session. The tasks run one after the other, and each looks again whether it is still wanted. */
+  #askAtOnce(know: Knowledge, { eventId, lead }: Mail): void { if (know.asksAheadAtOnce(lead)) this.#task(AHEAD, `ahead:${eventId}`, 5, { mail: eventId }); }
+
   #ahead: Workflow = async (context) => {
     const { store } = this.#parts;
     const mail = mailOf(store, (context.event.payload as { mail: string }).mail)!;
     const work = new Work(this.#parts, context, "market_request_approval", mail.lead, { about: { source: mail.source, eventId: mail.eventId } });
-    const summary = await this.#alone(work, mail.lead, () => askAhead(work, mail));
+    const summary = await this.#alone(work, AHEAD, () => askAhead(work, mail));
     return () => { store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
   };
 
@@ -234,7 +247,7 @@ export class MarketDesk {
     await this.#afterEarlier(mail);
     new Work(this.#parts, context, "market_send_reply", mail.lead);
     const goOn = await this.#following(context, mail);
-    return () => { goOn(); store.agentRuns.finish(context.runId, { status: "done", summary: "The agents have it.", report: "runtime" }); };
+    return () => { this.#askAtOnce(new Knowledge(store), mail); goOn(); store.agentRuns.finish(context.runId, { status: "done", summary: "The agents have it.", report: "runtime" }); };
   }
 
   /** One message of a customer after the other. An earlier one that only waits for the owner holds nothing up. */

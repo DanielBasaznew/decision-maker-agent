@@ -19,6 +19,8 @@ export const wantsAPilot = (texts: readonly string[]): boolean => {
   const said = texts.flatMap((text) => text.split(/(?<=[.!?])\s+|\n+/).map(plainly)).filter((sentence) => WANTS_A_PILOT.test(sentence));
   return said.length > 0 && !said.some((sentence) => /\b(?:not|no|never|neither|without|but|however|although|unless)\b|n't\b/.test(sentence));
 };
+/** They write that they order a pilot, and not only that one would interest them. */
+export const ordersAPilot = (texts: readonly string[]): boolean => wantsAPilot(texts) && texts.some((text) => /\b(?:order|buy|purchase|submit|sign)\b[^.!?]{0,60}\bpilots?\b|\bpilot orders?\b/.test(plainly(text)));
 const OPEN = /\b(?:not|never|if|once|when|until|unless|after|before|cannot|security)\b|n't\b/;
 /** Somebody says of themselves that the decision is theirs. */
 export const saysTheyDecide = (text: string): boolean => text.split(/(?<=[.!?])\s+|\n+/).map(plainly).some((said) => !OPEN.test(said)

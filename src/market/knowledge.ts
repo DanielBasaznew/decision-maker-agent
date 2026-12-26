@@ -1,10 +1,11 @@
 import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
+import { flagsFor } from "../context/untrusted.ts";
 import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
 import { fingerprint } from "../util.ts";
 import { orderIdOf, type ApprovalFact } from "../policy/market.ts";
-import { decides, namesOrderer, ORDERS_ARE_FREE, saysTheyDecide, wantsAPilot, type OwnerPolicy } from "./authority.ts";
+import { decides, namesOrderer, ordersAPilot, ORDERS_ARE_FREE, saysTheyDecide, wantsAPilot, type OwnerPolicy } from "./authority.ts";
 import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "./consult.ts";
 import { spokenIn, type Channel, type Lead, type Person } from "./forms.ts";
 import { coversSize, isInForce, sizesIn, startsUnder } from "./terms.ts";
@@ -152,7 +153,24 @@ export class Knowledge {
   asksAhead(lead: string): boolean {
     const [product] = this.products;
     return product !== undefined && this.product(product).price !== null && this.like("approval:").length === 0 && this.noApprovalNeeded(orderIdOf(lead, product)) === undefined
-      && this.approvalRules(lead).length === 0 && !this.optOuts.some((entry) => entry.lead === lead) && wantsAPilot(this.teamOf(lead).flatMap(({ id }) => this.wordsOf(id)));
+      && this.approvalRules(lead).length === 0 && !this.optOuts.some((entry) => entry.lead === lead)
+      && !this.mails.some((mail) => mail.lead === lead && (asksForSilence(mail.text) !== undefined || flagsFor(mail.text).some((flag) => flag !== "asks_about_others"))) && wantsAPilot(this.teamOf(lead).flatMap(({ id }) => this.wordsOf(id)));
+  }
+  /**
+   * The same while their message is still being worked on. They have to write that they order, and there must be nobody whom the owner wants to be asked first and
+   * who can be asked: what those say belongs in the request. Whom the market does not list cannot be asked, and an order without a discount and without a promised
+   * start needs them only where the rule is about more than that.
+   */
+  asksAheadAtOnce(lead: string): boolean {
+    if (!this.asksAhead(lead) || !ordersAPilot(this.mails.filter((mail) => mail.lead === lead).map(({ text }) => text))) return false;
+    return this.asksFirst.filter(({ text }) => this.isAbout(text, lead)).every(({ text }) => {
+      const named = namedIn(text, this.people, new Set());
+      return onlyDiscountOrStart(text) && named.every((id) => !this.people.some((person) => person.id === id) && !this.passages.some((other) => ownerMayDecide(other.text, id, named)));
+    });
+  }
+  /** Whom the owner wants to be asked about discounts and starts, and whom the market does not list. */
+  notListed(lead: string): string[] {
+    return [...new Set(this.asksFirst.filter(({ text }) => this.isAbout(text, lead)).flatMap(({ text }) => namedIn(text, this.people, new Set())))].filter((id) => !this.people.some((person) => person.id === id));
   }
   /** What this person has written to us or answered. */
   wordsOf(person: string): string[] {
