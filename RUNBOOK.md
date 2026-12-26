@@ -65,7 +65,7 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 6. Terminal 3: `npm run watch -- graded-2`. Leave it open until it says `kept` twice. The next one is `graded-3`: every run needs a name of its own, because evidence is never overwritten.
 7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the final run, "The Market Week — Final Run", has 6 attempts, and one is used.
 8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
-9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1. Every run ends with a stop, so the next one begins with step 5 again.
+9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1, or leave it on for another run with the same code. Every run ends with a stop, so the next one begins with a backup and step 5: no restart, no reset and no second contract check. The operator empties its session tables by itself and keeps a copy of the old session.
 
 **While the operator runs, do not change `registries/`, pull or switch the branch.** It reads these files at each call, and an older program cannot read newer ones: then every call fails.
 
@@ -83,7 +83,7 @@ A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends
 
 The agents of this test call several tools in one turn. The real model often calls one, and then 60 minutes take about 180 requests and 120 minutes 320. **So two graded runs fit into one day.** The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`. That counts only what this operator has sent, and not what tests with the same key have used. It counts by model and day and not by key: a new key does not set it back, and a key of the same project shares the quota of the provider.
 
-How graded runs count is [not clear](planning/SIM_HOURS_DISCOVERY.md#the-two-assigned-runs-2026-12-25). Plan two good ones.
+Sim Hours says of both runs: "Only your highest-scoring graded run counts" (read on 2026-12-26).
 
 ### The sentences a customer can get
 
@@ -106,7 +106,7 @@ New after graded run 1. Daniel approved these three on 2026-12-26, on the condit
 - `no-hurry`, to a customer who needs time: "There is no hurry. Just write when you are ready, and we go on from there."
 - `start-week`, a question to a customer whose week the owner's side excludes: "A start in week-4 is not possible for us. Our team starts pilots in week-1, week-2 or week-3. Which other week would suit you?" Without a week of theirs: "Our team starts pilots in …. Which week would suit you?"
 
-New for graded run 2, only to the simulated owner, once per session (`standing`). **Daniel has not read these words yet:** "A standing question, and no order yet: may I order pilots at your price in force without asking you each time? Only where the customer has agreed in writing, without a discount, with a start that your people allow, and where none of your rules asks for your approval. If that is right, please approve, or write that an order at the price in force does not need your approval. Every other order still comes to you one by one."
+New after graded run 1, only to the simulated owner, once per session (`standing`), approved by Daniel on 2026-12-26 (`DEC-24`): "A standing question, and no order yet: may I order pilots at your price in force without asking you each time? Only where the customer has agreed in writing, without a discount, with a start that your people allow, and where none of your rules asks for your approval. If that is right, please approve, or write that an order at the price in force does not need your approval. Every other order still comes to you one by one."
 
 ### Only record
 

@@ -15,6 +15,7 @@ Daniel Basaznew owns the project, makes the decisions and is the responsible mai
 - **Protect secrets and personal data.** Never commit, log, print or send them.
 - **Preserve evidence.** Never invent, edit or backdate a result. Record a material architectural decision once, in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md), and a business decision in [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md).
 - **Attribution**: Daniel in commits and documents, and technical credits for reused work. No unnecessary references to AI assistants.
+- **Our own restrictions** on the business may be loosened without asking again, within the limits of `DEC-24` in [ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md).
 - **Challenge** a questionable instruction with a short reason before following it.
 
 **Report** only: what changed, commit SHAs, test results, known limits, genuine blockers, decisions that have consequences, and what Daniel has to do by hand.
