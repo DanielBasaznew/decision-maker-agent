@@ -28,6 +28,8 @@ npm run demo:market -- ../my-sales-week  # the four-week sales week, in about a 
 
 The last command plays 28 simulated days with 38 teams, including outages, a restart, a price change and the owner's stop. It writes conversations, decisions, weekly reports and traces into the new folder. The run that we hand in was made with `--submit` and is in [evals/market/](evals/market/README.md), [traces/](traces/README.md) and [memory/](memory/README.md). Its figures are counted again by `node demo/market/figures.ts 20261224T183220Z-0b5b41e-market-scripted`.
 
+**What does it cost to run?** We paid $0, because the free tier was enough. On the paid tier the whole sales week with 38 teams would cost about $2.35, and one graded run about $0.09 ([how this is counted](evals/costs/README.md), `npm run costs`).
+
 **The operator itself**, for a market of Sim Hours, needs a relay key and a free Gemini key in `.env` ([.env.example](.env.example)):
 
 ```bash
@@ -96,6 +98,7 @@ Not built: a reader for a real directory of companies, and the hand-over to a co
 | `npm run demo:endpoint -- <new file>` | Our own contract check of the endpoint, with a stand-in for the relay |
 | `npm run backup -- <new folder>` | A checked copy of the whole state, keys included. `-- --check <folder>` proves that a copy is sound. |
 | `npm run export -- <new folder>` | The evidence of a session: conversations, acts, decisions, costs, traces, memory and the forms of events |
+| `npm run costs` | Counts again what the recorded model use would cost on the paid tier, and fails when [RESULTS.md](RESULTS.md) says something else. Offline |
 | `npm run registry:check` | Validate the registry and confirm that OFFER.md and RULES.md match it |
 | `npm run registry:update` | Record new versions after an edit and rewrite both documents |
 | `npm run registry:evidence` | Compare every cited evidence file with its hash. Needs the Week 2 repository. |

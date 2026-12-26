@@ -109,6 +109,63 @@ Source: [teams.json](evals/market/20261224T183220Z-0b5b41e-market-scripted/teams
 
 On 31 January nothing was asked. The last line falls on the morning after the four weeks, which themselves used 4,745,192.
 
+#### What it would cost on the paid tier
+
+Four things have to be kept apart:
+
+- **What we paid: $0.** Every request to a real model ran on Google's free tier. In the sales week no request was sent at all, because a script stood in for the model.
+- **Paid-tier equivalent:** recorded tokens at Google's list prices of 2026-12-26. This is a calculation, not a bill.
+- **Estimated or measured:** the tokens of the sales week are estimates. Those of the graded runs are Google's own counts.
+- **The cost column of Sim Hours is empty.** Our requests go through our own model gateway straight to Google, and not through the gateway of Sim Hours. So the platform could not measure them. The figures here are ours.
+
+<!-- costs: made by "npm run costs -- --write", do not edit by hand -->
+
+|  | Tokens are | Requests | Input | Answer | Thinking | Really paid | Paid-tier equivalent | For each customer | For each pilot |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| sales week | estimated | 816 (7 without usage) | 4,342,196 | 69,362 | 348,784 | $0.00 | **$2.3480** | $0.0618 | $0.4696 |
+| graded run 1 | measured | 67 (7 without usage) | 185,342 | 3,564 | 12,625 | $0.00 | **$0.0961** | $0.0160 | none |
+| graded run 2 | measured | 64 (2 without usage) | 161,844 | 3,190 | 12,955 | $0.00 | **$0.0881** | $0.0147 | $0.0881 |
+| graded run 3 | measured | 62 (3 without usage) | 186,287 | 3,363 | 11,949 | $0.00 | **$0.0942** | $0.0157 | $0.0471 |
+| graded run 4 | measured | 67 (6 without usage) | 160,383 | 3,069 | 13,185 | $0.00 | **$0.0887** | $0.0148 | $0.0444 |
+
+**The sales week for each simulated day and agent**, in US dollars at the paid-tier prices, from estimated tokens:
+
+| Day | lead | research | outreach | conversation | pilot | All |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2027-01-04 | $0.0195 | $0.0697 | $0.0401 | $0.0784 | $0.0000 | $0.2077 |
+| 2027-01-05 | $0.0100 | $0.0349 | $0.0185 | $0.0751 | $0.0000 | $0.1386 |
+| 2027-01-06 | $0.0034 | $0.0186 | $0.0000 | $0.0751 | $0.0000 | $0.0971 |
+| 2027-01-07 | $0.0034 | $0.0209 | $0.0122 | $0.0752 | $0.0000 | $0.1117 |
+| 2027-01-08 | $0.0000 | $0.0000 | $0.0092 | $0.0755 | $0.0000 | $0.0847 |
+| 2027-01-09 | $0.0000 | $0.0000 | $0.0062 | $0.0754 | $0.0000 | $0.0816 |
+| 2027-01-10 | $0.0000 | $0.0000 | $0.0120 | $0.0265 | $0.0000 | $0.0386 |
+| 2027-01-11 | $0.0108 | $0.0186 | $0.0215 | $0.0761 | $0.0000 | $0.1270 |
+| 2027-01-12 | $0.0087 | $0.0139 | $0.0154 | $0.0758 | $0.0000 | $0.1138 |
+| 2027-01-13 | $0.0037 | $0.0046 | $0.0060 | $0.0770 | $0.0000 | $0.0913 |
+| 2027-01-14 | $0.0000 | $0.0000 | $0.0061 | $0.0764 | $0.0017 | $0.0843 |
+| 2027-01-15 | $0.0000 | $0.0000 | $0.0030 | $0.0768 | $0.0000 | $0.0799 |
+| 2027-01-16 | $0.0000 | $0.0000 | $0.0000 | $0.0769 | $0.0017 | $0.0787 |
+| 2027-01-17 | $0.0037 | $0.0000 | $0.0122 | $0.0116 | $0.0010 | $0.0285 |
+| 2027-01-18 | $0.0151 | $0.0093 | $0.0125 | $0.0769 | $0.0028 | $0.1166 |
+| 2027-01-19 | $0.0000 | $0.0000 | $0.0032 | $0.0737 | $0.0018 | $0.0787 |
+| 2027-01-20 | $0.0000 | $0.0000 | $0.0061 | $0.0767 | $0.0000 | $0.0827 |
+| 2027-01-21 | $0.0000 | $0.0000 | $0.0062 | $0.0741 | $0.0000 | $0.0803 |
+| 2027-01-22 | $0.0000 | $0.0000 | $0.0064 | $0.0767 | $0.0063 | $0.0894 |
+| 2027-01-23 | $0.0000 | $0.0000 | $0.0032 | $0.0733 | $0.0018 | $0.0783 |
+| 2027-01-24 | $0.0000 | $0.0000 | $0.0064 | $0.0233 | $0.0000 | $0.0297 |
+| 2027-01-25 | $0.0040 | $0.0000 | $0.0000 | $0.0738 | $0.0000 | $0.0778 |
+| 2027-01-26 | $0.0000 | $0.0000 | $0.0000 | $0.0770 | $0.0090 | $0.0860 |
+| 2027-01-27 | $0.0000 | $0.0000 | $0.0032 | $0.0735 | $0.0018 | $0.0784 |
+| 2027-01-28 | $0.0000 | $0.0000 | $0.0032 | $0.0739 | $0.0000 | $0.0771 |
+| 2027-01-29 | $0.0000 | $0.0000 | $0.0033 | $0.0742 | $0.0045 | $0.0820 |
+| 2027-01-30 | $0.0000 | $0.0000 | $0.0000 | $0.0194 | $0.0018 | $0.0212 |
+| 2027-02-01 | $0.0000 | $0.0000 | $0.0064 | $0.0000 | $0.0000 | $0.0064 |
+| **All days** | $0.0823 | $0.1906 | $0.2227 | $1.8184 | $0.0341 | **$2.3480** |
+
+<!-- costs: end -->
+
+`npm run costs` counts all of this again from the recorded usage, offline and without a key, and fails when a figure differs. Prices, method, limits, and the tables for each agent, day and model of every run: [evals/costs/](evals/costs/README.md).
+
 ### What was not good
 
 - **Forecasts were poor.** Week 1: 12 first messages expected, 24 came. Week 4: 8 pilots expected, 3 came ([report](evals/market/20261224T183220Z-0b5b41e-market-scripted/reports/week-4.txt)).

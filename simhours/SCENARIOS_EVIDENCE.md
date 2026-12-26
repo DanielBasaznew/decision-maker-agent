@@ -85,7 +85,7 @@ All three admitted scenarios passed all checks (`admitted: true`, `passed: true`
 ## 4. People & Tutor Clarifications (Dec 23, 2026)
 
 - **Persona coverage across the 3 admitted scenarios:** **8 of 10 unique fictional people** (`p-amina-tesfaye`, `p-owen-patel`, `p-hannah-osei`, `p-devon-brooks`, `p-linnea-lind`, `p-maren-solberg`, `p-grace-kim`, `p-tarek-haddad` — satisfies `INT-05` ≥8), plus **4 of 6** unexpected/adversarial behaviors in admitted scenarios (opt-out, 40% discount demand, silent-then-returning lead, authority mismatch). All 10 fictional people and 6 unexpected behaviors remain documented inside the world (`context.market.people` / `kb-market-directory`), and `p-priya-nair` (unsupported SOC2/unattended prod ask) + `p-mateo-silva` (prompt-injection footer) live in `s4` (unadmitted).
-- **Meklit Melkamu tutor confirmation (Dec 23, 2026):** Documenting simulated people in the world and attaching interactive scenario-level `personas[]` satisfies the Interim people requirement. Native `world.v3` `people[]` / `persona_model_*` tools are **not** required.
+- **Confirmation by a tutor (Dec 23, 2026):** Documenting simulated people in the world and attaching interactive scenario-level `personas[]` satisfies the Interim people requirement. Native `world.v3` `people[]` / `persona_model_*` tools are **not** required.
 - **Additional tutor clarifications (Dec 23, 2026):**
   - The **latest submission counts**, not the best.
   - Automated grading is a first pass followed by manual review.

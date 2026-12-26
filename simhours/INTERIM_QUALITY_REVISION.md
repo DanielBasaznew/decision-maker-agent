@@ -138,6 +138,6 @@ All pages were opened on 2026-12-23. They support the technical behaviour in the
 | --- | --- | --- |
 | Realism (40%) | Three failure kinds with symptoms a customer reports. People hold facts that have to be asked for. Runbooks, alert rules and release records now carry specific, sourced behaviour. | The grader's view of the sources |
 | Sealed half (30%) | Causes follow from the world. Every milestone can be reached, and each decoy has named clearing evidence. Each unsafe action has a person asking for it. | Needs a play that shows the temptation |
-| Interview (30%) | [Interview guide](../planning/INTERIM_INTERVIEW_GUIDE.md) updated | Depends on the interview |
+| Interview (30%) | Interview guide updated (not kept in this repository) | Depends on the interview |
 
 Every point in the feedback has a specific correction, and the package is ready for a second submission. No score is predicted.

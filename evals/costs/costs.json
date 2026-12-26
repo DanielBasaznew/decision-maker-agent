@@ -1,0 +1,2186 @@
+{
+  "made_by": "npm run costs -- --write",
+  "prices_usd_per_million": {
+    "gemini-3.5-flash-lite": {
+      "input": 0.3,
+      "output": 2.5
+    },
+    "gemini-3.1-flash-lite": {
+      "input": 0.25,
+      "output": 1.5
+    }
+  },
+  "prices_read_on": "2026-12-26",
+  "runs": [
+    {
+      "id": "sales week",
+      "usage": "estimated",
+      "source": "traces/20261224T183220Z-0b5b41e-market-scripted/steps.jsonl",
+      "customers": 38,
+      "pilots": 5,
+      "all": {
+        "requests": 816,
+        "without_usage": 7,
+        "input": 4342196,
+        "answer": 69362,
+        "thinking": 348784,
+        "total": 4760342,
+        "usd": 2.3480238
+      },
+      "by_agent": {
+        "lead": {
+          "requests": 70,
+          "without_usage": 0,
+          "input": 170644,
+          "answer": 3080,
+          "thinking": 9380,
+          "total": 183104,
+          "usd": 0.08234319999999998
+        },
+        "research": {
+          "requests": 82,
+          "without_usage": 0,
+          "input": 271722,
+          "answer": 13120,
+          "thinking": 30504,
+          "total": 315346,
+          "usd": 0.19057659999999993
+        },
+        "outreach": {
+          "requests": 144,
+          "without_usage": 0,
+          "input": 485438,
+          "answer": 5472,
+          "thinking": 25344,
+          "total": 516254,
+          "usd": 0.22267140000000013
+        },
+        "conversation": {
+          "requests": 482,
+          "without_usage": 7,
+          "input": 3330001,
+          "answer": 46550,
+          "thinking": 281200,
+          "total": 3657751,
+          "usd": 1.8183753
+        },
+        "pilot": {
+          "requests": 38,
+          "without_usage": 0,
+          "input": 84391,
+          "answer": 1140,
+          "thinking": 2356,
+          "total": 87887,
+          "usd": 0.0340573
+        }
+      },
+      "by_model": {
+        "gemini-3.5-flash-lite": {
+          "requests": 816,
+          "without_usage": 7,
+          "input": 4342196,
+          "answer": 69362,
+          "thinking": 348784,
+          "total": 4760342,
+          "usd": 2.3480238
+        }
+      },
+      "by_day": {
+        "2027-01-04": {
+          "lead": {
+            "requests": 18,
+            "without_usage": 0,
+            "input": 38160,
+            "answer": 792,
+            "thinking": 2412,
+            "total": 41364,
+            "usd": 0.019457999999999996
+          },
+          "research": {
+            "requests": 30,
+            "without_usage": 0,
+            "input": 99467,
+            "answer": 4800,
+            "thinking": 11160,
+            "total": 115427,
+            "usd": 0.06974009999999999
+          },
+          "outreach": {
+            "requests": 26,
+            "without_usage": 0,
+            "input": 87288,
+            "answer": 988,
+            "thinking": 4576,
+            "total": 92852,
+            "usd": 0.040096400000000004
+          },
+          "conversation": {
+            "requests": 21,
+            "without_usage": 0,
+            "input": 140570,
+            "answer": 2058,
+            "thinking": 12432,
+            "total": 155060,
+            "usd": 0.078396
+          }
+        },
+        "2027-01-05": {
+          "lead": {
+            "requests": 9,
+            "without_usage": 0,
+            "input": 20130,
+            "answer": 396,
+            "thinking": 1206,
+            "total": 21732,
+            "usd": 0.010043999999999999
+          },
+          "research": {
+            "requests": 15,
+            "without_usage": 0,
+            "input": 49731,
+            "answer": 2400,
+            "thinking": 5580,
+            "total": 57711,
+            "usd": 0.034869300000000006
+          },
+          "outreach": {
+            "requests": 12,
+            "without_usage": 0,
+            "input": 40342,
+            "answer": 456,
+            "thinking": 2112,
+            "total": 42910,
+            "usd": 0.0185226
+          },
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 135452,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 149252,
+            "usd": 0.0751356
+          }
+        },
+        "2027-01-06": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 135201,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 149001,
+            "usd": 0.0750603
+          },
+          "lead": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 6790,
+            "answer": 132,
+            "thinking": 402,
+            "total": 7324,
+            "usd": 0.003372
+          },
+          "research": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 26688,
+            "answer": 1280,
+            "thinking": 2976,
+            "total": 30944,
+            "usd": 0.0186464
+          }
+        },
+        "2027-01-07": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 135655,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 149455,
+            "usd": 0.07519649999999999
+          },
+          "outreach": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 26475,
+            "answer": 304,
+            "thinking": 1408,
+            "total": 28187,
+            "usd": 0.012222499999999999
+          },
+          "lead": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 6986,
+            "answer": 132,
+            "thinking": 402,
+            "total": 7520,
+            "usd": 0.0034308
+          },
+          "research": {
+            "requests": 9,
+            "without_usage": 0,
+            "input": 29731,
+            "answer": 1440,
+            "thinking": 3348,
+            "total": 34519,
+            "usd": 0.0208893
+          }
+        },
+        "2027-01-08": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 136645,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 150445,
+            "usd": 0.0754935
+          },
+          "outreach": {
+            "requests": 6,
+            "without_usage": 0,
+            "input": 19824,
+            "answer": 228,
+            "thinking": 1056,
+            "total": 21108,
+            "usd": 0.0091572
+          }
+        },
+        "2027-01-09": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 136220,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 150020,
+            "usd": 0.07536599999999999
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13484,
+            "answer": 152,
+            "thinking": 704,
+            "total": 14340,
+            "usd": 0.0061852
+          }
+        },
+        "2027-01-10": {
+          "conversation": {
+            "requests": 7,
+            "without_usage": 0,
+            "input": 48196,
+            "answer": 686,
+            "thinking": 4144,
+            "total": 53026,
+            "usd": 0.0265338
+          },
+          "outreach": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 25856,
+            "answer": 304,
+            "thinking": 1408,
+            "total": 27568,
+            "usd": 0.012036799999999999
+          }
+        },
+        "2027-01-11": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 138691,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 152491,
+            "usd": 0.0761073
+          },
+          "lead": {
+            "requests": 9,
+            "without_usage": 0,
+            "input": 22737,
+            "answer": 396,
+            "thinking": 1206,
+            "total": 24339,
+            "usd": 0.010826100000000002
+          },
+          "outreach": {
+            "requests": 14,
+            "without_usage": 0,
+            "input": 46808,
+            "answer": 532,
+            "thinking": 2464,
+            "total": 49804,
+            "usd": 0.021532399999999997
+          },
+          "research": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 26372,
+            "answer": 1280,
+            "thinking": 2976,
+            "total": 30628,
+            "usd": 0.018551599999999998
+          }
+        },
+        "2027-01-12": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 137657,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 151457,
+            "usd": 0.07579709999999999
+          },
+          "outreach": {
+            "requests": 10,
+            "without_usage": 0,
+            "input": 33563,
+            "answer": 380,
+            "thinking": 1760,
+            "total": 35703,
+            "usd": 0.0154189
+          },
+          "lead": {
+            "requests": 7,
+            "without_usage": 0,
+            "input": 18566,
+            "answer": 308,
+            "thinking": 938,
+            "total": 19812,
+            "usd": 0.0086848
+          },
+          "research": {
+            "requests": 6,
+            "without_usage": 0,
+            "input": 19804,
+            "answer": 960,
+            "thinking": 2232,
+            "total": 22996,
+            "usd": 0.013921199999999998
+          }
+        },
+        "2027-01-13": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 141569,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 155369,
+            "usd": 0.0769707
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 12812,
+            "answer": 152,
+            "thinking": 704,
+            "total": 13668,
+            "usd": 0.0059835999999999995
+          },
+          "lead": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 7825,
+            "answer": 132,
+            "thinking": 402,
+            "total": 8359,
+            "usd": 0.0036825
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 6530,
+            "answer": 320,
+            "thinking": 744,
+            "total": 7594,
+            "usd": 0.004619
+          }
+        },
+        "2027-01-14": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 139705,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 153505,
+            "usd": 0.0764115
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13274,
+            "answer": 152,
+            "thinking": 704,
+            "total": 14130,
+            "usd": 0.0061221999999999995
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4279,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4463,
+            "usd": 0.0017437
+          }
+        },
+        "2027-01-15": {
+          "conversation": {
+            "requests": 27,
+            "without_usage": 7,
+            "input": 141154,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 154954,
+            "usd": 0.07684619999999999
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 6576,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7004,
+            "usd": 0.0030428
+          }
+        },
+        "2027-01-16": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 141456,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 155256,
+            "usd": 0.07693679999999999
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4281,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4465,
+            "usd": 0.0017442999999999998
+          }
+        },
+        "2027-01-17": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 21324,
+            "answer": 294,
+            "thinking": 1776,
+            "total": 23394,
+            "usd": 0.0115722
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 2407,
+            "answer": 30,
+            "thinking": 62,
+            "total": 2499,
+            "usd": 0.0009521
+          },
+          "outreach": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 26489,
+            "answer": 304,
+            "thinking": 1408,
+            "total": 28201,
+            "usd": 0.0122267
+          },
+          "lead": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 8004,
+            "answer": 132,
+            "thinking": 402,
+            "total": 8538,
+            "usd": 0.0037361999999999994
+          }
+        },
+        "2027-01-18": {
+          "pilot": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 6868,
+            "answer": 90,
+            "thinking": 186,
+            "total": 7144,
+            "usd": 0.0027504
+          },
+          "lead": {
+            "requests": 12,
+            "without_usage": 0,
+            "input": 32645,
+            "answer": 528,
+            "thinking": 1608,
+            "total": 34781,
+            "usd": 0.015133499999999998
+          },
+          "research": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13399,
+            "answer": 640,
+            "thinking": 1488,
+            "total": 15527,
+            "usd": 0.009339700000000001
+          },
+          "outreach": {
+            "requests": 8,
+            "without_usage": 0,
+            "input": 27307,
+            "answer": 304,
+            "thinking": 1408,
+            "total": 29019,
+            "usd": 0.0124721
+          },
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 141333,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 155133,
+            "usd": 0.0768999
+          }
+        },
+        "2027-01-19": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 136543,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 149653,
+            "usd": 0.0737379
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7062,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7490,
+            "usd": 0.0031885999999999998
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4417,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4601,
+            "usd": 0.0017851
+          }
+        },
+        "2027-01-20": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 140510,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 154310,
+            "usd": 0.076653
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13176,
+            "answer": 152,
+            "thinking": 704,
+            "total": 14032,
+            "usd": 0.0060928
+          }
+        },
+        "2027-01-21": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 137658,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 150768,
+            "usd": 0.07407240000000001
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13577,
+            "answer": 152,
+            "thinking": 704,
+            "total": 14433,
+            "usd": 0.006213100000000001
+          }
+        },
+        "2027-01-22": {
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 140802,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 154602,
+            "usd": 0.0767406
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 14066,
+            "answer": 152,
+            "thinking": 704,
+            "total": 14922,
+            "usd": 0.0063598
+          },
+          "pilot": {
+            "requests": 7,
+            "without_usage": 0,
+            "input": 15487,
+            "answer": 210,
+            "thinking": 434,
+            "total": 16131,
+            "usd": 0.0062561000000000005
+          }
+        },
+        "2027-01-23": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 135149,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 148259,
+            "usd": 0.0733197
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4336,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4520,
+            "usd": 0.0017607999999999999
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7245,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7673,
+            "usd": 0.0032435
+          }
+        },
+        "2027-01-24": {
+          "conversation": {
+            "requests": 6,
+            "without_usage": 0,
+            "input": 43181,
+            "answer": 588,
+            "thinking": 3552,
+            "total": 47321,
+            "usd": 0.0233043
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 14224,
+            "answer": 152,
+            "thinking": 704,
+            "total": 15080,
+            "usd": 0.006407199999999999
+          }
+        },
+        "2027-01-25": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 136899,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 150009,
+            "usd": 0.07384470000000001
+          },
+          "lead": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 8801,
+            "answer": 132,
+            "thinking": 402,
+            "total": 9335,
+            "usd": 0.003975299999999999
+          }
+        },
+        "2027-01-26": {
+          "pilot": {
+            "requests": 10,
+            "without_usage": 0,
+            "input": 22400,
+            "answer": 300,
+            "thinking": 620,
+            "total": 23320,
+            "usd": 0.00902
+          },
+          "conversation": {
+            "requests": 20,
+            "without_usage": 0,
+            "input": 141661,
+            "answer": 1960,
+            "thinking": 11840,
+            "total": 155461,
+            "usd": 0.07699829999999999
+          }
+        },
+        "2027-01-27": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 135702,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 148812,
+            "usd": 0.0734856
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7053,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7481,
+            "usd": 0.0031859
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4375,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4559,
+            "usd": 0.0017725
+          }
+        },
+        "2027-01-28": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 136964,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 150074,
+            "usd": 0.07386419999999999
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7264,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7692,
+            "usd": 0.0032492
+          }
+        },
+        "2027-01-29": {
+          "conversation": {
+            "requests": 19,
+            "without_usage": 0,
+            "input": 138188,
+            "answer": 1862,
+            "thinking": 11248,
+            "total": 151298,
+            "usd": 0.0742314
+          },
+          "outreach": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7379,
+            "answer": 76,
+            "thinking": 352,
+            "total": 7807,
+            "usd": 0.0032837
+          },
+          "pilot": {
+            "requests": 5,
+            "without_usage": 0,
+            "input": 11091,
+            "answer": 150,
+            "thinking": 310,
+            "total": 11551,
+            "usd": 0.0044773
+          }
+        },
+        "2027-01-30": {
+          "conversation": {
+            "requests": 5,
+            "without_usage": 0,
+            "input": 35916,
+            "answer": 490,
+            "thinking": 2960,
+            "total": 39366,
+            "usd": 0.0193998
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 4450,
+            "answer": 60,
+            "thinking": 124,
+            "total": 4634,
+            "usd": 0.001795
+          }
+        },
+        "2027-02-01": {
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 14294,
+            "answer": 152,
+            "thinking": 704,
+            "total": 15150,
+            "usd": 0.0064282
+          }
+        }
+      },
+      "actual_usd": 0
+    },
+    {
+      "id": "graded run 1",
+      "usage": "measured",
+      "source": "evals/simhours/graded-1/usage.jsonl",
+      "customers": 6,
+      "pilots": 0,
+      "all": {
+        "requests": 67,
+        "without_usage": 7,
+        "input": 185342,
+        "answer": 3564,
+        "thinking": 12625,
+        "total": 201531,
+        "usd": 0.09607509999999998
+      },
+      "by_agent": {
+        "lead": {
+          "requests": 1,
+          "without_usage": 0,
+          "input": 2889,
+          "answer": 226,
+          "thinking": 387,
+          "total": 3502,
+          "usd": 0.0023991999999999998
+        },
+        "outreach": {
+          "requests": 4,
+          "without_usage": 0,
+          "input": 6620,
+          "answer": 68,
+          "thinking": 0,
+          "total": 6688,
+          "usd": 0.002156
+        },
+        "conversation": {
+          "requests": 38,
+          "without_usage": 4,
+          "input": 140818,
+          "answer": 2390,
+          "thinking": 9114,
+          "total": 152322,
+          "usd": 0.07100540000000001
+        },
+        "research": {
+          "requests": 22,
+          "without_usage": 3,
+          "input": 31206,
+          "answer": 834,
+          "thinking": 3124,
+          "total": 35164,
+          "usd": 0.019256799999999994
+        },
+        "pilot": {
+          "requests": 2,
+          "without_usage": 0,
+          "input": 3809,
+          "answer": 46,
+          "thinking": 0,
+          "total": 3855,
+          "usd": 0.0012577
+        }
+      },
+      "by_model": {
+        "gemini-3.5-flash-lite": {
+          "requests": 67,
+          "without_usage": 7,
+          "input": 185342,
+          "answer": 3564,
+          "thinking": 12625,
+          "total": 201531,
+          "usd": 0.09607509999999998
+        }
+      },
+      "by_day": {
+        "2026-12-26": {
+          "lead": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 2889,
+            "answer": 226,
+            "thinking": 387,
+            "total": 3502,
+            "usd": 0.0023991999999999998
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 6620,
+            "answer": 68,
+            "thinking": 0,
+            "total": 6688,
+            "usd": 0.002156
+          },
+          "conversation": {
+            "requests": 5,
+            "without_usage": 0,
+            "input": 18562,
+            "answer": 341,
+            "thinking": 1027,
+            "total": 19930,
+            "usd": 0.0089886
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1476,
+            "answer": 56,
+            "thinking": 240,
+            "total": 1772,
+            "usd": 0.0011828
+          }
+        },
+        "2026-12-27": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 10325,
+            "answer": 193,
+            "thinking": 1227,
+            "total": 11745,
+            "usd": 0.006647500000000001
+          },
+          "research": {
+            "requests": 3,
+            "without_usage": 1,
+            "input": 2898,
+            "answer": 55,
+            "thinking": 285,
+            "total": 3238,
+            "usd": 0.0017194
+          }
+        },
+        "2026-12-28": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 12863,
+            "answer": 251,
+            "thinking": 856,
+            "total": 13970,
+            "usd": 0.006626400000000001
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3151,
+            "answer": 114,
+            "thinking": 322,
+            "total": 3587,
+            "usd": 0.0020353
+          }
+        },
+        "2026-12-29": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 11211,
+            "answer": 127,
+            "thinking": 739,
+            "total": 12077,
+            "usd": 0.0055283
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1441,
+            "answer": 28,
+            "thinking": 83,
+            "total": 1552,
+            "usd": 0.0007097999999999999
+          }
+        },
+        "2026-12-30": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 13146,
+            "answer": 242,
+            "thinking": 707,
+            "total": 14095,
+            "usd": 0.0063163
+          },
+          "research": {
+            "requests": 5,
+            "without_usage": 1,
+            "input": 6768,
+            "answer": 165,
+            "thinking": 513,
+            "total": 7446,
+            "usd": 0.0037254000000000002
+          }
+        },
+        "2027-01-02": {
+          "conversation": {
+            "requests": 11,
+            "without_usage": 3,
+            "input": 32261,
+            "answer": 613,
+            "thinking": 1935,
+            "total": 34809,
+            "usd": 0.016048299999999998
+          },
+          "research": {
+            "requests": 4,
+            "without_usage": 1,
+            "input": 5013,
+            "answer": 137,
+            "thinking": 691,
+            "total": 5841,
+            "usd": 0.0035739
+          }
+        },
+        "2027-01-03": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 4572,
+            "answer": 51,
+            "thinking": 345,
+            "total": 4968,
+            "usd": 0.0023615999999999997
+          }
+        },
+        "2027-01-04": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 14683,
+            "answer": 232,
+            "thinking": 1324,
+            "total": 16239,
+            "usd": 0.008294900000000001
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3394,
+            "answer": 114,
+            "thinking": 242,
+            "total": 3750,
+            "usd": 0.0019081999999999997
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1852,
+            "answer": 12,
+            "thinking": 0,
+            "total": 1864,
+            "usd": 0.0005856
+          }
+        },
+        "2027-01-05": {
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1957,
+            "answer": 34,
+            "thinking": 0,
+            "total": 1991,
+            "usd": 0.0006721
+          }
+        },
+        "2027-01-11": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 1,
+            "input": 4681,
+            "answer": 85,
+            "thinking": 116,
+            "total": 4882,
+            "usd": 0.0019068
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1477,
+            "answer": 27,
+            "thinking": 204,
+            "total": 1708,
+            "usd": 0.0010206
+          }
+        },
+        "2027-01-14": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 18514,
+            "answer": 255,
+            "thinking": 838,
+            "total": 19607,
+            "usd": 0.008286700000000001
+          },
+          "research": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 5588,
+            "answer": 138,
+            "thinking": 544,
+            "total": 6270,
+            "usd": 0.0033813999999999997
+          }
+        }
+      },
+      "actual_usd": 0
+    },
+    {
+      "id": "graded run 2",
+      "usage": "measured",
+      "source": "evals/simhours/graded-2/usage.jsonl",
+      "customers": 6,
+      "pilots": 1,
+      "all": {
+        "requests": 64,
+        "without_usage": 2,
+        "input": 161844,
+        "answer": 3190,
+        "thinking": 12955,
+        "total": 177989,
+        "usd": 0.0880939
+      },
+      "by_agent": {
+        "conversation": {
+          "requests": 41,
+          "without_usage": 2,
+          "input": 125366,
+          "answer": 2334,
+          "thinking": 10718,
+          "total": 138418,
+          "usd": 0.069418
+        },
+        "lead": {
+          "requests": 1,
+          "without_usage": 0,
+          "input": 1826,
+          "answer": 172,
+          "thinking": 650,
+          "total": 2648,
+          "usd": 0.0026028
+        },
+        "research": {
+          "requests": 12,
+          "without_usage": 0,
+          "input": 18908,
+          "answer": 497,
+          "thinking": 1587,
+          "total": 20992,
+          "usd": 0.0108824
+        },
+        "outreach": {
+          "requests": 5,
+          "without_usage": 0,
+          "input": 6754,
+          "answer": 85,
+          "thinking": 0,
+          "total": 6839,
+          "usd": 0.0022386999999999997
+        },
+        "pilot": {
+          "requests": 5,
+          "without_usage": 0,
+          "input": 8990,
+          "answer": 102,
+          "thinking": 0,
+          "total": 9092,
+          "usd": 0.0029519999999999998
+        }
+      },
+      "by_model": {
+        "gemini-3.5-flash-lite": {
+          "requests": 62,
+          "without_usage": 2,
+          "input": 156728,
+          "answer": 3080,
+          "thinking": 12499,
+          "total": 172307,
+          "usd": 0.08596590000000001
+        },
+        "gemini-3.1-flash-lite": {
+          "requests": 2,
+          "without_usage": 0,
+          "input": 5116,
+          "answer": 110,
+          "thinking": 456,
+          "total": 5682,
+          "usd": 0.002128
+        }
+      },
+      "by_day": {
+        "2026-12-26": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 3031,
+            "answer": 88,
+            "thinking": 252,
+            "total": 3371,
+            "usd": 0.0017592999999999999
+          },
+          "lead": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1826,
+            "answer": 172,
+            "thinking": 650,
+            "total": 2648,
+            "usd": 0.0026028
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3245,
+            "answer": 84,
+            "thinking": 309,
+            "total": 3638,
+            "usd": 0.001956
+          },
+          "outreach": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 5404,
+            "answer": 68,
+            "thinking": 0,
+            "total": 5472,
+            "usd": 0.0017912
+          }
+        },
+        "2026-12-27": {
+          "outreach": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1350,
+            "answer": 17,
+            "thinking": 0,
+            "total": 1367,
+            "usd": 0.0004475
+          },
+          "conversation": {
+            "requests": 10,
+            "without_usage": 2,
+            "input": 23308,
+            "answer": 328,
+            "thinking": 1094,
+            "total": 24730,
+            "usd": 0.0097256
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1455,
+            "answer": 27,
+            "thinking": 93,
+            "total": 1575,
+            "usd": 0.0007365
+          }
+        },
+        "2026-12-28": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13155,
+            "answer": 204,
+            "thinking": 1190,
+            "total": 14549,
+            "usd": 0.007431500000000001
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1467,
+            "answer": 58,
+            "thinking": 145,
+            "total": 1670,
+            "usd": 0.0009475999999999999
+          }
+        },
+        "2026-12-29": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 5344,
+            "answer": 71,
+            "thinking": 588,
+            "total": 6003,
+            "usd": 0.0032507000000000005
+          }
+        },
+        "2026-12-30": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 5241,
+            "answer": 71,
+            "thinking": 304,
+            "total": 5616,
+            "usd": 0.0025098
+          }
+        },
+        "2027-01-02": {
+          "conversation": {
+            "requests": 9,
+            "without_usage": 0,
+            "input": 28489,
+            "answer": 550,
+            "thinking": 3220,
+            "total": 32259,
+            "usd": 0.0179717
+          },
+          "research": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 4859,
+            "answer": 109,
+            "thinking": 316,
+            "total": 5284,
+            "usd": 0.0025202000000000002
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3552,
+            "answer": 34,
+            "thinking": 0,
+            "total": 3586,
+            "usd": 0.0011505999999999999
+          }
+        },
+        "2027-01-03": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 3084,
+            "answer": 55,
+            "thinking": 543,
+            "total": 3682,
+            "usd": 0.0024202
+          }
+        },
+        "2027-01-04": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 6637,
+            "answer": 268,
+            "thinking": 295,
+            "total": 7200,
+            "usd": 0.0033986
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1675,
+            "answer": 28,
+            "thinking": 154,
+            "total": 1857,
+            "usd": 0.0009575
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1826,
+            "answer": 10,
+            "thinking": 0,
+            "total": 1836,
+            "usd": 0.0005727999999999999
+          }
+        },
+        "2027-01-05": {
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1867,
+            "answer": 12,
+            "thinking": 0,
+            "total": 1879,
+            "usd": 0.0005901
+          }
+        },
+        "2027-01-11": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7279,
+            "answer": 144,
+            "thinking": 985,
+            "total": 8408,
+            "usd": 0.005006200000000001
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1474,
+            "answer": 27,
+            "thinking": 111,
+            "total": 1612,
+            "usd": 0.0007872
+          }
+        },
+        "2027-01-14": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 11211,
+            "answer": 286,
+            "thinking": 996,
+            "total": 12493,
+            "usd": 0.0065683
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3164,
+            "answer": 110,
+            "thinking": 459,
+            "total": 3733,
+            "usd": 0.0023717
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1745,
+            "answer": 46,
+            "thinking": 0,
+            "total": 1791,
+            "usd": 0.0006385
+          }
+        },
+        "2027-01-16": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 15245,
+            "answer": 253,
+            "thinking": 1058,
+            "total": 16556,
+            "usd": 0.007851
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1569,
+            "answer": 54,
+            "thinking": 0,
+            "total": 1623,
+            "usd": 0.0006057
+          }
+        },
+        "2027-01-17": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 3342,
+            "answer": 16,
+            "thinking": 193,
+            "total": 3551,
+            "usd": 0.0015251
+          }
+        }
+      },
+      "actual_usd": 0
+    },
+    {
+      "id": "graded run 3",
+      "usage": "measured",
+      "source": "evals/simhours/graded-3/usage.jsonl",
+      "customers": 6,
+      "pilots": 2,
+      "all": {
+        "requests": 62,
+        "without_usage": 3,
+        "input": 186287,
+        "answer": 3363,
+        "thinking": 11949,
+        "total": 201599,
+        "usd": 0.09416609999999999
+      },
+      "by_agent": {
+        "lead": {
+          "requests": 2,
+          "without_usage": 1,
+          "input": 2729,
+          "answer": 190,
+          "thinking": 564,
+          "total": 3483,
+          "usd": 0.0027037
+        },
+        "conversation": {
+          "requests": 38,
+          "without_usage": 2,
+          "input": 147531,
+          "answer": 2529,
+          "thinking": 9995,
+          "total": 160055,
+          "usd": 0.07556929999999999
+        },
+        "research": {
+          "requests": 11,
+          "without_usage": 0,
+          "input": 16948,
+          "answer": 469,
+          "thinking": 1390,
+          "total": 18807,
+          "usd": 0.0097319
+        },
+        "outreach": {
+          "requests": 5,
+          "without_usage": 0,
+          "input": 8259,
+          "answer": 85,
+          "thinking": 0,
+          "total": 8344,
+          "usd": 0.0026901999999999994
+        },
+        "pilot": {
+          "requests": 6,
+          "without_usage": 0,
+          "input": 10820,
+          "answer": 90,
+          "thinking": 0,
+          "total": 10910,
+          "usd": 0.0034709999999999997
+        }
+      },
+      "by_model": {
+        "gemini-3.5-flash-lite": {
+          "requests": 62,
+          "without_usage": 3,
+          "input": 186287,
+          "answer": 3363,
+          "thinking": 11949,
+          "total": 201599,
+          "usd": 0.09416609999999999
+        }
+      },
+      "by_day": {
+        "2026-12-26": {
+          "lead": {
+            "requests": 2,
+            "without_usage": 1,
+            "input": 2729,
+            "answer": 190,
+            "thinking": 564,
+            "total": 3483,
+            "usd": 0.0027037
+          },
+          "conversation": {
+            "requests": 6,
+            "without_usage": 1,
+            "input": 20599,
+            "answer": 418,
+            "thinking": 1742,
+            "total": 22759,
+            "usd": 0.011579699999999998
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3200,
+            "answer": 84,
+            "thinking": 261,
+            "total": 3545,
+            "usd": 0.0018225
+          },
+          "outreach": {
+            "requests": 5,
+            "without_usage": 0,
+            "input": 8259,
+            "answer": 85,
+            "thinking": 0,
+            "total": 8344,
+            "usd": 0.0026901999999999994
+          }
+        },
+        "2026-12-27": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 10589,
+            "answer": 152,
+            "thinking": 780,
+            "total": 11521,
+            "usd": 0.0055067
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1449,
+            "answer": 27,
+            "thinking": 50,
+            "total": 1526,
+            "usd": 0.0006272000000000001
+          }
+        },
+        "2026-12-28": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 16317,
+            "answer": 196,
+            "thinking": 1078,
+            "total": 17591,
+            "usd": 0.0080801
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1467,
+            "answer": 58,
+            "thinking": 210,
+            "total": 1735,
+            "usd": 0.0011101
+          }
+        },
+        "2026-12-29": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 8116,
+            "answer": 150,
+            "thinking": 397,
+            "total": 8663,
+            "usd": 0.0038022999999999998
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1438,
+            "answer": 28,
+            "thinking": 91,
+            "total": 1557,
+            "usd": 0.0007289
+          }
+        },
+        "2026-12-30": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 6272,
+            "answer": 71,
+            "thinking": 254,
+            "total": 6597,
+            "usd": 0.0026940999999999996
+          }
+        },
+        "2027-01-02": {
+          "conversation": {
+            "requests": 7,
+            "without_usage": 0,
+            "input": 27956,
+            "answer": 576,
+            "thinking": 1716,
+            "total": 30248,
+            "usd": 0.0141168
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3211,
+            "answer": 81,
+            "thinking": 331,
+            "total": 3623,
+            "usd": 0.0019933
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3556,
+            "answer": 22,
+            "thinking": 0,
+            "total": 3578,
+            "usd": 0.0011218
+          }
+        },
+        "2027-01-03": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 4087,
+            "answer": 55,
+            "thinking": 558,
+            "total": 4700,
+            "usd": 0.0027586
+          }
+        },
+        "2027-01-04": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 8699,
+            "answer": 192,
+            "thinking": 459,
+            "total": 9350,
+            "usd": 0.0042372
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1824,
+            "answer": 10,
+            "thinking": 0,
+            "total": 1834,
+            "usd": 0.0005721999999999999
+          }
+        },
+        "2027-01-05": {
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1865,
+            "answer": 12,
+            "thinking": 0,
+            "total": 1877,
+            "usd": 0.0005895
+          }
+        },
+        "2027-01-11": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 8773,
+            "answer": 152,
+            "thinking": 674,
+            "total": 9599,
+            "usd": 0.0046969
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1474,
+            "answer": 27,
+            "thinking": 55,
+            "total": 1556,
+            "usd": 0.0006472
+          }
+        },
+        "2027-01-14": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 13430,
+            "answer": 259,
+            "thinking": 430,
+            "total": 14119,
+            "usd": 0.0057515
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3153,
+            "answer": 110,
+            "thinking": 290,
+            "total": 3553,
+            "usd": 0.0019459
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3575,
+            "answer": 46,
+            "thinking": 0,
+            "total": 3621,
+            "usd": 0.0011875
+          }
+        },
+        "2027-01-16": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 18448,
+            "answer": 292,
+            "thinking": 1340,
+            "total": 20080,
+            "usd": 0.009614400000000002
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1556,
+            "answer": 54,
+            "thinking": 102,
+            "total": 1712,
+            "usd": 0.0008567999999999999
+          }
+        },
+        "2027-01-17": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 1,
+            "input": 4245,
+            "answer": 16,
+            "thinking": 567,
+            "total": 4828,
+            "usd": 0.002731
+          }
+        }
+      },
+      "actual_usd": 0
+    },
+    {
+      "id": "graded run 4",
+      "usage": "measured",
+      "source": "evals/simhours/graded-4/usage.jsonl",
+      "customers": 6,
+      "pilots": 2,
+      "all": {
+        "requests": 67,
+        "without_usage": 6,
+        "input": 160383,
+        "answer": 3069,
+        "thinking": 13185,
+        "total": 176637,
+        "usd": 0.08874989999999999
+      },
+      "by_agent": {
+        "lead": {
+          "requests": 1,
+          "without_usage": 0,
+          "input": 1828,
+          "answer": 172,
+          "thinking": 636,
+          "total": 2636,
+          "usd": 0.0025684
+        },
+        "outreach": {
+          "requests": 6,
+          "without_usage": 1,
+          "input": 6754,
+          "answer": 85,
+          "thinking": 0,
+          "total": 6839,
+          "usd": 0.0022386999999999997
+        },
+        "conversation": {
+          "requests": 43,
+          "without_usage": 5,
+          "input": 123845,
+          "answer": 2253,
+          "thinking": 11063,
+          "total": 137161,
+          "usd": 0.07044349999999999
+        },
+        "research": {
+          "requests": 11,
+          "without_usage": 0,
+          "input": 17129,
+          "answer": 469,
+          "thinking": 1486,
+          "total": 19084,
+          "usd": 0.010026199999999999
+        },
+        "pilot": {
+          "requests": 6,
+          "without_usage": 0,
+          "input": 10827,
+          "answer": 90,
+          "thinking": 0,
+          "total": 10917,
+          "usd": 0.0034730999999999994
+        }
+      },
+      "by_model": {
+        "gemini-3.5-flash-lite": {
+          "requests": 67,
+          "without_usage": 6,
+          "input": 160383,
+          "answer": 3069,
+          "thinking": 13185,
+          "total": 176637,
+          "usd": 0.08874989999999999
+        }
+      },
+      "by_day": {
+        "2026-12-26": {
+          "lead": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1828,
+            "answer": 172,
+            "thinking": 636,
+            "total": 2636,
+            "usd": 0.0025684
+          },
+          "outreach": {
+            "requests": 6,
+            "without_usage": 1,
+            "input": 6754,
+            "answer": 85,
+            "thinking": 0,
+            "total": 6839,
+            "usd": 0.0022386999999999997
+          },
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13140,
+            "answer": 170,
+            "thinking": 1508,
+            "total": 14818,
+            "usd": 0.008136999999999998
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3184,
+            "answer": 84,
+            "thinking": 277,
+            "total": 3545,
+            "usd": 0.0018576999999999999
+          }
+        },
+        "2026-12-27": {
+          "conversation": {
+            "requests": 5,
+            "without_usage": 0,
+            "input": 14539,
+            "answer": 197,
+            "thinking": 1424,
+            "total": 16160,
+            "usd": 0.008414199999999998
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1449,
+            "answer": 27,
+            "thinking": 0,
+            "total": 1476,
+            "usd": 0.0005022
+          }
+        },
+        "2026-12-28": {
+          "conversation": {
+            "requests": 4,
+            "without_usage": 0,
+            "input": 13369,
+            "answer": 256,
+            "thinking": 1386,
+            "total": 15011,
+            "usd": 0.0081157
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1467,
+            "answer": 58,
+            "thinking": 183,
+            "total": 1708,
+            "usd": 0.0010425999999999999
+          }
+        },
+        "2026-12-29": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 1,
+            "input": 5383,
+            "answer": 71,
+            "thinking": 578,
+            "total": 6032,
+            "usd": 0.0032374
+          }
+        },
+        "2026-12-30": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 5138,
+            "answer": 71,
+            "thinking": 253,
+            "total": 5462,
+            "usd": 0.0023514
+          }
+        },
+        "2027-01-02": {
+          "conversation": {
+            "requests": 10,
+            "without_usage": 2,
+            "input": 25899,
+            "answer": 532,
+            "thinking": 2899,
+            "total": 29330,
+            "usd": 0.0163472
+          },
+          "research": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 4859,
+            "answer": 109,
+            "thinking": 183,
+            "total": 5151,
+            "usd": 0.0021877
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3563,
+            "answer": 22,
+            "thinking": 0,
+            "total": 3585,
+            "usd": 0.0011239
+          }
+        },
+        "2027-01-03": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 3086,
+            "answer": 55,
+            "thinking": 369,
+            "total": 3510,
+            "usd": 0.0019858
+          }
+        },
+        "2027-01-04": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 1,
+            "input": 7024,
+            "answer": 201,
+            "thinking": 493,
+            "total": 7718,
+            "usd": 0.0038421999999999996
+          },
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1824,
+            "answer": 10,
+            "thinking": 0,
+            "total": 1834,
+            "usd": 0.0005721999999999999
+          }
+        },
+        "2027-01-05": {
+          "pilot": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1865,
+            "answer": 12,
+            "thinking": 0,
+            "total": 1877,
+            "usd": 0.0005895
+          }
+        },
+        "2027-01-11": {
+          "conversation": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 7281,
+            "answer": 146,
+            "thinking": 698,
+            "total": 8125,
+            "usd": 0.0042943
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1461,
+            "answer": 27,
+            "thinking": 166,
+            "total": 1654,
+            "usd": 0.0009207999999999999
+          }
+        },
+        "2027-01-14": {
+          "conversation": {
+            "requests": 3,
+            "without_usage": 0,
+            "input": 11192,
+            "answer": 303,
+            "thinking": 788,
+            "total": 12283,
+            "usd": 0.0060850999999999995
+          },
+          "research": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3153,
+            "answer": 110,
+            "thinking": 502,
+            "total": 3765,
+            "usd": 0.0024759
+          },
+          "pilot": {
+            "requests": 2,
+            "without_usage": 0,
+            "input": 3575,
+            "answer": 46,
+            "thinking": 0,
+            "total": 3621,
+            "usd": 0.0011875
+          }
+        },
+        "2027-01-16": {
+          "conversation": {
+            "requests": 5,
+            "without_usage": 1,
+            "input": 14746,
+            "answer": 235,
+            "thinking": 508,
+            "total": 15489,
+            "usd": 0.006281299999999998
+          },
+          "research": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 1556,
+            "answer": 54,
+            "thinking": 175,
+            "total": 1785,
+            "usd": 0.0010393
+          }
+        },
+        "2027-01-17": {
+          "conversation": {
+            "requests": 1,
+            "without_usage": 0,
+            "input": 3048,
+            "answer": 16,
+            "thinking": 159,
+            "total": 3223,
+            "usd": 0.0013519
+          }
+        }
+      },
+      "actual_usd": 0
+    }
+  ]
+}

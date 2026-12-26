@@ -45,6 +45,7 @@ The word in the second column says how much a claim is worth:
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
 | **An approved pilot order goes through the Factory contract v1 front door of our Week 2 harness**, is built, released and delivered there, and `order_status` brings the news to the customer. A lost answer and a restart make no second order | the harness's real code (`4d20e97`) in a copy on this machine; scripted models, simulated world | [the program of graded run 4](evals/readiness/product-1-f27569c/summary.json), [what was real in it](evals/readiness/README.md#product-1-the-week-2-harness) |
 | Paid for models so far: $0 | real | [readiness check](evals/readiness/README.md), [market desk](evals/market-desk/README.md) |
+| On the paid tier the sales week would cost about $2.35, and graded runs 3 and 4 about $0.09 each. This is a calculation, not a bill | list prices of 2026-12-26; tokens estimated for the sales week, measured by Google for the graded runs | `npm run costs`, [method and tables](evals/costs/README.md) |
 
 ## Known gaps
 
@@ -65,7 +66,8 @@ The word in the second column says how much a claim is worth:
 - **Nothing is posted in the public channels of a market.** The grader notes it as `no_channel_sends` in every graded run. It cost no point in runs 3 and 4. It would need texts that the owner has approved.
 - **Both hidden requirements were found late** (`disclosed_late` in all four grades), although they count as found.
 - **A network that is gone for more than about 35 seconds right before a deadline** still loses that answer.
-- **Cost was not measured by Sim Hours**, because our model calls do not go through it. The figures for the graded runs are ours.
+- **Cost was not measured by Sim Hours.** Our model gateway sends requests straight to Google, and Sim Hours measures only what goes through its own. The figures for the graded runs are ours.
+- **Two parts of our cost figures are assumptions.** Google's reported total is more than input and answer together. We take the rest for thinking and price it as output. Requests that ended with an error came back without a token count, so they are counted but not priced.
 
 **Models**
 
