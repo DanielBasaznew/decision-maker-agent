@@ -50,6 +50,14 @@ describe("the judgement of a model about a message", () => {
     for (const text of ["Confirmed: the evidence looks solid. Marta is ready to submit our pilot order for week-2 at $4,000.", "We want to start once our order is confirmed.", "Our team has approved it. We order now.", "Go ahead."]) assert.equal(understood(text, found, []).later, false, text);
   });
 
+  // The second model reported the first of these as an opt-out on 2026-12-26.
+  it("keeps a plain no apart from an opt-out, and in doubt it is an opt-out", () => {
+    const found = { opt_out: true, wants_call: false, wants_order: false, declines: true, asks_discount: false, instructs: false, later: false, questions: [] };
+    assert.equal(understood("We went with somebody else, so no pilot from our side. Good luck.", found, []).opt_out, false);
+    for (const text of ["Not for us, and leave us alone.", "No thanks. Take me off this.", "We decided against it. Do not write again.", "Not interested, lose my address."]) assert.equal(understood(text, found, []).opt_out, true, text);
+    assert.equal(understood("We went with somebody else.", { ...found, declines: false }, []).opt_out, true, "without a no the word of the model counts");
+  });
+
   it("does not turn the size of their team into something the product cannot do", async () => {
     const said = await sentFor("We are three people and would love to order Product A pilot in week-2.", { wants_order: true, questions: [question("We are three people", "no", ["owner-brief:3"], true)] });
     assert.doesNotMatch(said, /does not support/);

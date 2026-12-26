@@ -81,6 +81,8 @@ const ASKS = /\?/;
 const OTHER_FACT = /\b(?:team|people|persons|employees|size|week-?\s?\d+|trade|country|legal|contract)\b/i;
 /** "Can you do that?" after a wish for a discount is about the discount, and that has its own answer. */
 const ABOUT_THE_DISCOUNT = /\b(?:discount|cheaper|price|\d+\s?%)|^(?:can|could|would|will|is|are) (?:you|we|that|this|it)\b[^?]{0,12}\b(?:do|offer|accept|agree|manage|possible|ok|okay|fine)\b[^?]{0,12}\??$/i;
+/** Anything that could be about being written to. A no to the product without one word of it is a no, and no opt-out: that would close the door to the whole person. */
+const ABOUT_CONTACT = /\b(?:contact\w*|messag\w*|e-?mails?|mails?|writ\w*|calls?|calling|lists?|reach\w*|stop\w*|address\w*|(?:un)?subscri\w*|remov\w*|take me|delet\w*|spam\w*|bother\w*|leave|alone|quiet|silence|again|any ?more|outreach|hear|never|opt\w*|out|forget|data)\b/;
 /** What they say about themselves is no question about the product. The rules on who may be a customer are checked on their own. */
 const ABOUT_THEM = /^(?:hi,? |hello,? )?we(?: are|'re| have)\b[^?]*\b(?:people|persons|employees|engineers|developers|staff|team)\b[^?]*$/i;
 /** The quote stands in a question. What a model takes from a plain statement about themselves is none. */
@@ -122,7 +124,7 @@ export function understood(text: string, found: z.infer<typeof Reading>, passage
     if (each.answer === "price") return { ...each, passages: real };
     return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
   });
-  return { ...found, questions, later: found.later || THEIRS_DECIDES.test(norm(text)), opt_out: found.opt_out || asksForSilence(text) === "writer", instructs: found.instructs || rules.instructs, by: "model" };
+  return { ...found, questions, later: found.later || THEIRS_DECIDES.test(norm(text)), opt_out: (found.opt_out && !(found.declines && !ABOUT_CONTACT.test(norm(text)))) || asksForSilence(text) === "writer", instructs: found.instructs || rules.instructs, by: "model" };
 }
 /** The context shows an ID in brackets, and a model may repeat them. */
 const bare = (id: string): string => id.replace(/^\[|\]$/g, "").trim();
