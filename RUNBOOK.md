@@ -91,7 +91,7 @@ They stand in [sentences.ts](src/market/sentences.ts), and only the market uses 
 
 Daniel has also approved two sentences for a start that nobody could confirm (2026-12-25). In the offer: "I cannot confirm a start in week-2 yet, because our team has to agree to it first." In the question for a yes: "A start in week-2 is not confirmed yet."
 
-New for practice 7, written on Daniel's order to tell a requested start from a confirmed one, and **to be read by Daniel before the run**:
+New for practice 7, written on Daniel's order to tell a requested start from a confirmed one, and approved by Daniel on 2026-12-26:
 
 - `accept`: "Our offer: one … pilot for USD 4,000. A start in week-2 is not confirmed yet. We can place the order now and name week-2 in it as the start you ask for. If you need week-2 confirmed first, please say so, and I order nothing until then. Do you accept this offer as stated, yes or no?"
 - `accept-again` says the same in short.
