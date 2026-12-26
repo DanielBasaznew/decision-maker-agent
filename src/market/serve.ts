@@ -203,7 +203,12 @@ export class Case {
     if (store.actions.get(this.work.idOf(this.mail.lead, step))) return false;
     const last = store.db.get<{ stage: string; reason: string; mail: string | null; state: string }>(`SELECT payload_json ->> '$.arguments.stage' AS stage, payload_json ->> '$.arguments.reason' AS reason, payload_json ->> '$.about.mail' AS mail, state FROM action_ledger
       WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_upsert_lead' ORDER BY rowid DESC LIMIT 1`, this.mail.lead);
-    return last?.state === "succeeded" && last.stage === stage && (stage !== "handed_to_owner" || last.mail === this.mail.eventId || last.reason === clean(reason, 1_500));
+    // A step that was left out stands in no ledger. It is kept here, or the next look at this mail would put a customer who has been handed over back to it.
+    const key = `told:${this.work.origin} ${step}`;
+    if (this.know.get(key)) return true;
+    const told = last?.state === "succeeded" && last.stage === stage && (stage !== "handed_to_owner" || last.mail === this.mail.eventId || last.reason === clean(reason, 1_500));
+    if (told) this.work.put(key, stage, "desk");
+    return told;
   }
 
   async stage(stage: string, reason: string, step = `stage ${stage}`): Promise<string> {

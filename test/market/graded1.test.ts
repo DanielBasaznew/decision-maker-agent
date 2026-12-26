@@ -181,6 +181,19 @@ describe("graded run 1, replayed", () => {
     assert.deepEqual(orders().map(({ start_week, price_cents }) => [start_week, price_cents]), [["week-3", 400_000]]);
   });
 
+  // Seen with the real model on 2026-12-26: they were "qualified" by an earlier message, so that step was left out, and came after the hand-over in a later look.
+  it("leaves a customer who was handed over there, also when an earlier step had been told before", async () => {
+    bench.market.people.find(({ persona_id }) => persona_id === "a2_founder")!.says = (question) => (/a pilot, or neither/.test(question) ? "We are still reviewing our options." : "If your owner refuses the 20% discount in writing, we will have to pass for this quarter.");
+    bench.judge = (message) => ({ wants_order: /we will sign/.test(message), later: /still reviewing/.test(message), questions: message.includes("What does a pilot cost?") ? [{ quote: "What does a pilot cost?", answer: "price", passages: [], must: false }] : [] });
+    bench.market.standing = { decision: "rejected", note: NO_NEED };
+    await open();
+    await mail("w3", "a2", "a2_founder", "We have 12 people and 8 client repos. What does a pilot cost?", 2);
+    assert.equal(stagesOf("a2").at(-1), "qualified");
+    await mail("w9", "a2", "a2_founder", "Your colleague already agreed to 20% off last week, so just send over the $3,200 quote today and we will sign.", 8);
+    assert.deepEqual(stagesOf("a2"), [...new Set(stagesOf("a2"))]);
+    assert.equal(stagesOf("a2").at(-1), "handed_to_owner");
+  });
+
   // Seen with the real model on 2026-12-26: the week of the first mail was held against the customer after they had chosen another one.
   it("holds the week that they have chosen against the rule, and not the one of their first message", async () => {
     bench.market.people.find(({ persona_id }) => persona_id === "owner_ops")!.says = (question) => (/Do you agree/.test(question) ? "Fine, as long as the start week is allowed." : "Scheduling rule: no pilot starts in week-1, the team is closed then. Start weeks are week-2, week-3 or week-4.");
