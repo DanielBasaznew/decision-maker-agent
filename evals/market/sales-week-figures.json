@@ -1,0 +1,439 @@
+{
+  "run_id": "20261224T183220Z-0b5b41e-market-scripted",
+  "made_by": "node demo/market/figures.ts 20261224T183220Z-0b5b41e-market-scripted",
+  "steps": 4128,
+  "messages": {
+    "sent": 263,
+    "by_tool": {
+      "ask_discovery_question": 7,
+      "book_call": 15,
+      "send_message": 70,
+      "send_reply": 162,
+      "send_status_update": 9
+    },
+    "received": 183
+  },
+  "acts": {
+    "confirmed": 273,
+    "different_keys": 273,
+    "by_tool": {
+      "ask_discovery_question": 7,
+      "ask_owner": 1,
+      "book_call": 15,
+      "refer_to_owner": 4,
+      "send_message": 70,
+      "send_reply": 162,
+      "send_status_update": 9,
+      "submit_pilot_order": 5
+    }
+  },
+  "tools": {
+    "read_pipeline": {
+      "tier": "act",
+      "done": 23,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_1bc6ba3038bdcf41f447ea33/4"
+    },
+    "ask_owner": {
+      "tier": "act_and_notify",
+      "done": 1,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_1bc6ba3038bdcf41f447ea33/8"
+    },
+    "record_forecast": {
+      "tier": "act_and_notify",
+      "done": 4,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_30f686c48d4db1c11a8993d2/7"
+    },
+    "delegate_task": {
+      "tier": "act_and_notify",
+      "done": 68,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_30f686c48d4db1c11a8993d2/8"
+    },
+    "record_findings": {
+      "tier": "act",
+      "done": 147,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_e9497ac772ccf17e322941e3/4"
+    },
+    "send_message": {
+      "tier": "act_and_notify",
+      "done": 70,
+      "refused": 0,
+      "failed": 2,
+      "done_earlier": 0,
+      "first_trace": "run_9911129bc84bede0e815b1b9/5"
+    },
+    "ask_discovery_question": {
+      "tier": "act_and_notify",
+      "done": 7,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_fb20c5eb2a465cdb1ff721dc/8"
+    },
+    "set_opt_out": {
+      "tier": "act",
+      "done": 2,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_c55921600c93470bac0f08f4/4"
+    },
+    "save_memory": {
+      "tier": "act",
+      "done": 34,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_a8d549520a4b9579995ab230/5"
+    },
+    "record_decision": {
+      "tier": "act",
+      "done": 50,
+      "refused": 0,
+      "failed": 9,
+      "done_earlier": 0,
+      "first_trace": "run_a8d549520a4b9579995ab230/6"
+    },
+    "send_reply": {
+      "tier": "act_and_notify",
+      "done": 162,
+      "refused": 9,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_a8d549520a4b9579995ab230/12"
+    },
+    "refer_to_owner": {
+      "tier": "act_and_notify",
+      "done": 4,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_32a6f169a3bd5da816f86034/7"
+    },
+    "book_call": {
+      "tier": "act_and_notify",
+      "done": 14,
+      "refused": 0,
+      "failed": 8,
+      "done_earlier": 1,
+      "first_trace": "run_47be6098276588fb3bffa244/7"
+    },
+    "read_pilot_spec": {
+      "tier": "act",
+      "done": 7,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_494bfb7bf269383f3d0a3c9f/4"
+    },
+    "submit_pilot_order": {
+      "tier": "await_approval",
+      "done": 4,
+      "refused": 1,
+      "failed": 0,
+      "done_earlier": 1,
+      "first_trace": "run_1b5885942127e82caa63e102/10"
+    },
+    "send_status_update": {
+      "tier": "act_and_notify",
+      "done": 9,
+      "refused": 0,
+      "failed": 0,
+      "done_earlier": 0,
+      "first_trace": "run_d5a716611c411754362c2520/5"
+    }
+  },
+  "approvals": {
+    "requests_that_waited": 42,
+    "by_tool_and_reason": {
+      "send_reply: RULE-02": 34,
+      "submit_pilot_order: agent:pilot, RULE-05": 8
+    },
+    "acts_released_by_an_approval": {
+      "send_reply": 32,
+      "submit_pilot_order": 5
+    },
+    "first_traces": {
+      "submit_pilot_order": "run_494bfb7bf269383f3d0a3c9f/7",
+      "send_reply": "run_a8d549520a4b9579995ab230/9"
+    }
+  },
+  "claims": [
+    {
+      "id": "EV-P1-02",
+      "times": 20,
+      "claim": "Asks questions before building, and records each requirement as confirmed, inferred or a default.",
+      "evidence": [
+        "verified-delivery-harness@4d20e97:conversations/larkspur-pantry/attempt-8/larkspur-order-1.md",
+        "verified-delivery-harness@4d20e97:molds/larkspur-pantry/attempt-8/r1.json",
+        "verified-delivery-harness@4d20e97:CLAIMS.md"
+      ]
+    },
+    {
+      "id": "EV-P2-04",
+      "times": 10,
+      "claim": "Finds eight kinds of gap in an OpenAPI 3.x description, such as missing error responses, schemas, security or retry protection, and gives the location of each.",
+      "evidence": [
+        "decision-maker-agent@2bc08c6:demo/openapi-audit/report.md",
+        "decision-maker-agent@2bc08c6:demo/openapi-audit/audit.ts",
+        "decision-maker-agent@2bc08c6:test/openapi-audit.test.ts"
+      ]
+    }
+  ],
+  "references": {
+    "ABOUT-delivery-harness": 26,
+    "ABOUT-spec-readiness-audit": 11,
+    "EV-P1-02": 20,
+    "EV-P2-04": 10,
+    "LIMIT-delivery-harness-1": 8,
+    "LIMIT-delivery-harness-2": 3,
+    "LIMIT-delivery-harness-5": 3,
+    "LIMIT-spec-readiness-audit-2": 1,
+    "PRICE-delivery-harness-pilot": 23,
+    "PRICE-spec-readiness-audit-pilot": 9,
+    "TIME-delivery-harness": 2,
+    "TIME-spec-readiness-audit": 1
+  },
+  "contexts": {
+    "lead": {
+      "contexts": 70,
+      "budget": 6000,
+      "largest": 2236,
+      "compacted": 0
+    },
+    "research": {
+      "contexts": 83,
+      "budget": 5000,
+      "largest": 3300,
+      "compacted": 0
+    },
+    "outreach": {
+      "contexts": 147,
+      "budget": 4500,
+      "largest": 3820,
+      "compacted": 0
+    },
+    "conversation": {
+      "contexts": 761,
+      "budget": 9000,
+      "largest": 6750,
+      "compacted": 85
+    },
+    "pilot": {
+      "contexts": 38,
+      "budget": 3500,
+      "largest": 2181,
+      "compacted": 0
+    }
+  },
+  "model": {
+    "requests": 816,
+    "tokens": 4760342,
+    "by_agent": {
+      "lead": {
+        "requests": 70,
+        "tokens": 183104,
+        "usd": 0
+      },
+      "research": {
+        "requests": 82,
+        "tokens": 315346,
+        "usd": 0
+      },
+      "outreach": {
+        "requests": 144,
+        "tokens": 516254,
+        "usd": 0
+      },
+      "conversation": {
+        "requests": 482,
+        "tokens": 3657751,
+        "usd": 0
+      },
+      "pilot": {
+        "requests": 38,
+        "tokens": 87887,
+        "usd": 0
+      }
+    },
+    "tokens_by_day_and_agent": {
+      "2027-01-04": {
+        "lead": 41364,
+        "all": 404703,
+        "research": 115427,
+        "outreach": 92852,
+        "conversation": 155060
+      },
+      "2027-01-05": {
+        "lead": 21732,
+        "all": 271605,
+        "research": 57711,
+        "outreach": 42910,
+        "conversation": 149252
+      },
+      "2027-01-06": {
+        "conversation": 149001,
+        "all": 187269,
+        "lead": 7324,
+        "research": 30944
+      },
+      "2027-01-07": {
+        "conversation": 149455,
+        "all": 219681,
+        "outreach": 28187,
+        "lead": 7520,
+        "research": 34519
+      },
+      "2027-01-08": {
+        "conversation": 150445,
+        "all": 171553,
+        "outreach": 21108
+      },
+      "2027-01-09": {
+        "conversation": 150020,
+        "all": 164360,
+        "outreach": 14340
+      },
+      "2027-01-10": {
+        "conversation": 53026,
+        "all": 80594,
+        "outreach": 27568
+      },
+      "2027-01-11": {
+        "conversation": 152491,
+        "all": 257262,
+        "lead": 24339,
+        "outreach": 49804,
+        "research": 30628
+      },
+      "2027-01-12": {
+        "conversation": 151457,
+        "all": 229968,
+        "outreach": 35703,
+        "lead": 19812,
+        "research": 22996
+      },
+      "2027-01-13": {
+        "conversation": 155369,
+        "all": 184990,
+        "outreach": 13668,
+        "lead": 8359,
+        "research": 7594
+      },
+      "2027-01-14": {
+        "conversation": 153505,
+        "all": 172098,
+        "outreach": 14130,
+        "pilot": 4463
+      },
+      "2027-01-15": {
+        "conversation": 154954,
+        "all": 161958,
+        "outreach": 7004
+      },
+      "2027-01-16": {
+        "conversation": 155256,
+        "all": 159721,
+        "pilot": 4465
+      },
+      "2027-01-17": {
+        "conversation": 23394,
+        "all": 62632,
+        "pilot": 2499,
+        "outreach": 28201,
+        "lead": 8538
+      },
+      "2027-01-18": {
+        "pilot": 7144,
+        "all": 241604,
+        "lead": 34781,
+        "research": 15527,
+        "outreach": 29019,
+        "conversation": 155133
+      },
+      "2027-01-19": {
+        "conversation": 149653,
+        "all": 161744,
+        "outreach": 7490,
+        "pilot": 4601
+      },
+      "2027-01-20": {
+        "conversation": 154310,
+        "all": 168342,
+        "outreach": 14032
+      },
+      "2027-01-21": {
+        "conversation": 150768,
+        "all": 165201,
+        "outreach": 14433
+      },
+      "2027-01-22": {
+        "conversation": 154602,
+        "all": 185655,
+        "outreach": 14922,
+        "pilot": 16131
+      },
+      "2027-01-23": {
+        "conversation": 148259,
+        "all": 160452,
+        "pilot": 4520,
+        "outreach": 7673
+      },
+      "2027-01-24": {
+        "conversation": 47321,
+        "all": 62401,
+        "outreach": 15080
+      },
+      "2027-01-25": {
+        "conversation": 150009,
+        "all": 159344,
+        "lead": 9335
+      },
+      "2027-01-26": {
+        "pilot": 23320,
+        "all": 178781,
+        "conversation": 155461
+      },
+      "2027-01-27": {
+        "conversation": 148812,
+        "all": 160852,
+        "outreach": 7481,
+        "pilot": 4559
+      },
+      "2027-01-28": {
+        "conversation": 150074,
+        "all": 157766,
+        "outreach": 7692
+      },
+      "2027-01-29": {
+        "conversation": 151298,
+        "all": 170656,
+        "outreach": 7807,
+        "pilot": 11551
+      },
+      "2027-01-30": {
+        "conversation": 39366,
+        "all": 44000,
+        "pilot": 4634
+      },
+      "2027-02-01": {
+        "outreach": 15150,
+        "all": 15150
+      }
+    }
+  }
+}
