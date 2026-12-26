@@ -233,6 +233,24 @@ export function sentences(text: string, from: string): Passage[] {
   }).map((part, i) => ({ id: `${from}:${i + 1}`, from, ...part }));
 }
 
+const LEAST_SIZE = /\b(?:at least|minimum(?: (?:size|of|is))*|min\.?|no (?:fewer|less) than|from|starts? (?:at|with)|smallest\b[^.\d]{0,60}?\b(?:is|has|:))\s*(\d{1,6})\b(?![.,:]?\d|\s*(?:%|days?|weeks?|cents))|\b(\d{1,6})(?: \w+)? (?:or more|and (?:up|more)|upwards)\b/;
+const A_COMPANY = /\b(?:people|persons|employees|staff|engineers|developers|seats|headcount|compan(?:y|ies)|teams?|size)\b/;
+/**
+ * The smallest company size for a free pilot, where the owner's words state it as such. asked: the text answers our question for it. Any other number in it, a
+ * largest size, or two different ones state none: a guess would become a rule in the CRM.
+ */
+export function freeSizeIn(texts: readonly string[], asked = false): number | undefined {
+  const found = texts.flatMap((text) => text.split(/(?<=[.!?])\s+|\n+/)).flatMap((sentence) => {
+    const plain = sentence.replace(/_/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    const named = /\bmin(?:imum)? free company size\W{0,4}(?:is |of )?(\d{1,6})\b(?![.,]\d)/.exec(plain)?.[1] ?? (asked ? /^(?:it(?:'s| is) |about )?(\d{1,6})(?: (?:people|persons|employees))?[.!]?$/.exec(plain)?.[1] : undefined);
+    if (named !== undefined) return [Number(named)];
+    if ((!asked && !/\bfree\b/.test(plain)) || !A_COMPANY.test(plain) || /\b(?:not|never|no longer|if|unless|except)\b|n't\b/.test(plain)) return [];
+    const [, a, b] = LEAST_SIZE.exec(plain) ?? [];
+    return a ?? b ? [Number(a ?? b)] : [];
+  });
+  return new Set(found).size === 1 ? found[0] : undefined;
+}
+
 /** Every amount in a text, in cents. "$4,500 (450000 cents)" is one amount. */
 export function centsIn(text: string): number[] {
   const cents = [...text.matchAll(/(?:(\d[\d,]*)\s*cents\b|cents\s*[:=]?\s*(\d[\d,]*))/gi)].map(([, a, b]) => Number((a ?? b)!.replaceAll(",", "")));

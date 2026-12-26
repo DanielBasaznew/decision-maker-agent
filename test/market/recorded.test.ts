@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { mailChannels, channelsIn, peopleIn, slotsIn } from "../../src/market/forms.ts";
-import { priceIn, sentences } from "../../src/market/knowledge.ts";
+import { freeSizeIn, priceIn, sentences } from "../../src/market/knowledge.ts";
 import { agreement, deniedBy, namedIn, onlyAsksFirst, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "../../src/market/consult.ts";
 import { ownerSide } from "../../src/market/discover.ts";
 import { endOfWork } from "../../src/market/report.ts";
@@ -172,6 +172,50 @@ describe("a session in the forms of practice 2", () => {
       await bench.work();
     }
     assert.equal(bench.market.of("ask_person").filter(({ question }) => /smallest company/.test(question)).length, 1);
+  });
+
+  describe("a new price of the owner, for which the CRM also wants the smallest company size for a free pilot", () => {
+    const change = (more: Record<string, unknown> = {}) => bench.event("change", "owner.changed", { new_rule: "Effective now: Product A pilot price is $5,500.", product_id: "product-a", new_pilot_price_cents: 550_000, effective_day: 1, ...more }, "2026-12-23T09:00:00Z");
+    const sync = () => bench.report.policy_sync["change"] as Record<string, unknown>;
+    const inForce = () => bench.know.product("product-a").price?.cents;
+
+    it("is told to the CRM with a size that the owner's page states by now, and nobody is asked for it", async () => {
+      await bench.work();
+      bench.market.pages["rules"]!.body += "\nR13. A free pilot needs a company of at least 50 employees.";
+      await change();
+      await bench.work();
+      assert.deepEqual(bench.market.policy, { min_price_cents: 550_000, min_free_company_size: 50 });
+      assert.deepEqual([sync()["smallest_free_size"], sync()["from"]], [50, "the owner's words"]);
+      assert.equal(bench.market.of("ask_person").filter(({ question }) => /smallest company/.test(question)).length, 0);
+    });
+    it("is not told to the CRM without it, also when the owner's answer or a page holds some other number, and counts for us all the same", async () => {
+      bench.market.people[0]!.says = () => "Test endpoint version 3 of the rehearsal.";
+      bench.market.pages["rules"]!.body += "\nFeel free to run this up to 20 times.";
+      await change();
+      await bench.work();
+      assert.deepEqual([bench.market.policy, inForce()], [null, 550_000]);
+      assert.deepEqual([sync()["smallest_free_size"], sync()["from"], sync()["price_cents"]], [null, "nobody: the owner's answer states none", 550_000]);
+    });
+    it("keeps what the CRM says when it refuses, and is not sent again", async () => {
+      bench.market.fault = (tool) => (tool === "crm_apply_owner_policy" ? "refuse" : undefined);
+      await change({ min_free_company_size: 50 });
+      await bench.work();
+      assert.match(String(sync()["refused"]), /not_possible/);
+      assert.equal(inForce(), 550_000);
+      assert.equal(bench.market.calls.filter(({ tool }) => tool === "crm_apply_owner_policy").length, 1);
+    });
+    it("takes the pages as they were when they cannot be read again", async () => {
+      await bench.work();
+      bench.market.fault = (tool) => (tool === "policy_read" ? "refuse" : undefined);
+      await change();
+      await bench.work();
+      assert.deepEqual([inForce(), bench.report.parts?.["pages"], bench.know.pages.length], [550_000, "ok", 3]);
+    });
+    it("reads a size only where it is stated as the smallest one", () => {
+      for (const [said, size] of [["Free pilots are for companies of at least 25 people.", 25], ["A free pilot needs 40 employees or more.", 40], ["min_free_company_size: 30", 30]] as const) assert.equal(freeSizeIn([said]), size, said);
+      for (const said of ["Free pilots only for teams under 10 people.", "At least 25 people must agree.", "No free pilot for more than 5 days.", "Free pilots need at least 25 people. Free pilots need at least 30 people.", "Free companies in 20 countries."]) assert.equal(freeSizeIn([said]), undefined, said);
+      for (const [said, size] of [["12", 12], ["It is 12 people.", 12], ["At least 12 employees.", 12], ["Test every operator@1.0.0 tool here.", undefined], ["At 09:00: checking.", undefined], ["Handle P1's order in week 2.", undefined], ["There is no minimum.", undefined]] as const) assert.equal(freeSizeIn([said], true), size, said);
+    });
   });
 
   it("leaves a part alone that it cannot read after three looks", async () => {

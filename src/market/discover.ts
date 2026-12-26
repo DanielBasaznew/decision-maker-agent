@@ -85,6 +85,19 @@ async function readPages(work: Work, read: Read): Promise<void> {
   if (known === 0) throw problem ?? new FormError("there is no page");
 }
 
+/** Reads the owner's pages once more, because a change can stand in them. Only what has been read counts: a page that gives no answer now keeps its earlier text. */
+export async function readPagesAgain(work: Work): Promise<void> {
+  const { know } = work;
+  await work.reading(async (read) => {
+    for (const { id, title } of know.pages) {
+      const page = await read("policy_read", { page_id: id });
+      const text = pageText(page);
+      if (text !== know.pages.find((each) => each.id === id)?.text) work.put(`page:${id}`, { id, title, text }, "policy_read");
+      keepNumbers(work, page);
+    }
+  });
+}
+
 /** Prices that the owner's pages state for the products of this session. */
 function statedPrices(work: Work): void {
   const { know } = work;

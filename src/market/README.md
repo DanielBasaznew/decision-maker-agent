@@ -142,4 +142,4 @@ A person takes 21 to 23 seconds to answer, and the market answers nothing else m
 - No discount can be given, also not an approved one: `teamchat_request_approval` conveys none, by its own description.
 - A question to a person is limited to 500 characters, so a very long quote is cut.
 - Only the email channel is used. We publish no post on LinkedIn, though the market offers it.
-- The smallest company size for a free pilot is asked for once. Without it the CRM is not told of a new price.
+- The CRM takes a new price only together with the smallest company size for a free pilot, and its tool has no partial update. The size is looked for in the change, in the market's fields and in the owner's pages, which are read once more for it, and then the owner is asked once. A number counts only where it is stated as that size. Without it the CRM is not told, and our own checks use the new price. `npm run owner -- market` shows under `policy_sync` where the size came from and what the CRM said. The export keeps the tool's schema, the pages and the answers.

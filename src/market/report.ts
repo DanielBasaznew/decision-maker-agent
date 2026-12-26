@@ -29,6 +29,8 @@ export function marketReport(store: Store) {
     approvals: know.like<ApprovalFact>("approval:").map(({ key, value }) => ({ approval: key, ...value })),
     /** Whom a rule of the owner wanted to be asked before an offer, and what they said. null: they could not be reached. */
     consulted: Object.fromEntries(know.like<{ person: string; answer: string | null }[]>("consulted:").map(({ key, value }) => [key, value])),
+    /** What became of each change of the owner in the CRM, and where the company size came from that its tool wants. */
+    policy_sync: Object.fromEntries(know.like<Record<string, unknown>>("policy-sync:").map(({ key, value }) => [key, value])),
     /** Who did the work: the agents in the shared executor, or fixed rules. Each run of an agent has its own checkpoints and trace. */
     work: workOf(store),
     acts: Object.fromEntries([...new Set(acts.map(name))].map((each) => [each, acts.filter((act) => name(act) === each).length])),

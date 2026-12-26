@@ -10,10 +10,10 @@ import type { Agent } from "../registry/schema.ts";
 import { resumeNextDay } from "../schedule/scheduler.ts";
 import { fingerprint } from "../util.ts";
 import { marketAssignment } from "./assignment.ts";
-import { askOwner, askOwnerSide, ownerSide, readMarket, valuesFor } from "./discover.ts";
+import { askOwner, askOwnerSide, ownerSide, readMarket, readPagesAgain, valuesFor } from "./discover.ts";
 import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
 import { decidedIn, FormError, inboxIn } from "./forms.ts";
-import { Knowledge, READERS, type Mail } from "./knowledge.ts";
+import { freeSizeIn, Knowledge, READERS, type Mail } from "./knowledge.ts";
 import { APPROVAL_MS, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
 import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
 import { marketTools, openLeads, PLANNING } from "./tools.ts";
@@ -326,21 +326,36 @@ export class MarketDesk {
     const change = know.changes.find(({ eventId }) => eventId === context.event.eventId)?.value;
     const product = change?.product_id && know.products.includes(change.product_id) ? change.product_id : know.products.length === 1 ? know.products[0]! : null;
     const cents = product === null ? undefined : know.product(product).price?.cents;
-    const size = (change?.["min_free_company_size"] as unknown) ?? know.get<number>("min-free-size") ?? await this.#freeSize(work, product);
+    const { size, from } = await this.#freeSize(work, product, change?.["min_free_company_size"]);
+    let refused: string | undefined;
     let done = "the change counts from now on";
-    if (cents !== undefined && typeof size === "number" && Number.isInteger(size) && size >= 0) {
-      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${context.event.eventId}`, "market", "The CRM refused the owner's new policy. Our own checks use the new price all the same."); }
+    if (cents !== undefined && size !== undefined) {
+      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; refused = error.message.slice(0, 300); done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${context.event.eventId}`, "market", `The CRM refused the owner's new policy: ${refused} Our own checks use the new price all the same.`); }
     } else { done = "the change counts for us from now on; the CRM was not told"; work.tell(`policy:${context.event.eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`); }
+    work.put(`policy-sync:${context.event.eventId}`, { price_cents: cents ?? null, smallest_free_size: size ?? null, from, result: done, ...(refused ? { refused } : {}) }, "desk");
     return () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: done, report: "runtime" }); };
   }
 
-  async #freeSize(work: Work, product: string | null): Promise<number | undefined> {
-    const stated = work.know.passages.filter(({ text }) => /\bfree\b/i.test(text)).flatMap(({ text }) => [...text.matchAll(/\b(\d{1,6})\b(?!\s*(?:%|days?|weeks?|cents))/g)].map(([, n]) => Number(n)));
-    if (new Set(stated).size === 1) return stated[0];
+  /** The smallest company size for a free pilot, and who has stated it. The CRM takes no new price without it. It is never guessed. */
+  async #freeSize(work: Work, product: string | null, told: unknown): Promise<{ size?: number; from: string }> {
+    const isSize = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+    if (isSize(told)) return { size: told, from: "the owner's change" };
+    const known = () => {
+      const field = work.know.get<number>("min-free-size");
+      if (isSize(field)) return { size: field, from: "a field of the market" };
+      const stated = freeSizeIn(work.know.passages.map(({ text }) => text));
+      return stated === undefined ? undefined : { size: stated, from: "the owner's words" };
+    };
+    const before = known();
+    if (before) return before;
+    try { await readPagesAgain(work); } catch (error) { work.assertRunning(); work.log.warn("the owner's pages cannot be read again now", { error }); }
+    const after = known();
+    if (after) return after;
     const owner = ownerSide(work.know.people, work.know.leads, work.know.client)[0];
-    if (!owner || product === null) return undefined;
-    const numbers = [...(await askOwner(work, owner.id, "owner-free-size", valuesFor(work, product), product, "owner-free-size", "market/free-size") ?? "").matchAll(/\b(\d{1,6})\b/g)].map(([, n]) => Number(n));
-    return new Set(numbers).size === 1 ? numbers[0] : undefined;
+    if (!owner || product === null) return { from: "nobody: the owner could not be asked" };
+    const answer = await askOwner(work, owner.id, "owner-free-size", valuesFor(work, product), product, "owner-free-size", "market/free-size");
+    const size = answer === undefined ? undefined : freeSizeIn([answer], true);
+    return size === undefined ? { from: answer === undefined ? "nobody: the owner gave no answer" : "nobody: the owner's answer states none" } : { size, from: "the owner's answer" };
   }
 
   /** The lead agent decides once whom we may write to first. Without its answer nobody is written to unasked. */
