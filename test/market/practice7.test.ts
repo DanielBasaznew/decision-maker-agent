@@ -52,7 +52,7 @@ describe("an order and what the delivery service says about it", () => {
     // The owner has not decided for longer than 150 seconds. That is no hand-off, and the customer, who has accepted, is not told that we cannot agree.
     assert.deepEqual([stages(), mails(/cannot agree/)], [["qualified", "call_booked", "proposal_sent"], 0]);
     assert.match(p1().reason, /has accepted, and the owner has not decided/);
-    assert.equal(endOfWork(bench.store, "p1-mail")?.status, "accepted");
+    assert.equal(endOfWork(bench.store, "p1-mail")?.status, "deferred");
     await decided();
     await bench.mail("p3-airgap", "p3", "p3_sec", "Do you support air-gapped on-prem?");
     await bench.work();

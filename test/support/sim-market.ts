@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { STANDING } from "../../src/market/authority.ts";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -37,6 +38,9 @@ export class SimMarket {
   ended = false;
   /** How often an approval is looked at before it is decided, how, and what the owner writes beside it. */
   approvals: { after: number; decision: string; note?: string } = { after: 1, decision: "approved" };
+  /** The one standing question, whether an order at the list price needs the owner each time. It is no order, so of() leaves it out. Nobody answers it unless a test says so. */
+  standing: { decision: string; note?: string } = { decision: "pending" };
+  readonly standingRequests: Args[] = [];
   /** The schema of the real market lets an order come without an approval. Whether its service takes one was not seen. */
   approvalOptional = false;
   /** How this market calls its owner, and the place where approvals are asked for. */
@@ -96,7 +100,7 @@ export class SimMarket {
   stop(): void { this.#server.closeAllConnections(); this.#server.close(); }
 
   /** Calls of a tool that went well. */
-  of(tool: string): Args[] { return this.calls.filter((call) => call.tool === tool && call.ok).map(({ args }) => args); }
+  of(tool: string): Args[] { return this.calls.filter((call) => call.tool === tool && call.ok && call.args["subject"] !== STANDING).map(({ args }) => args); }
   stage(lead: string): string { return this.leads.find(({ lead_id }) => lead_id === lead)!.stage; }
 
   #call(tool: string, args: Args): { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } } | "gone" | "hang" {
@@ -156,8 +160,8 @@ export class SimMarket {
       case "calendar_list_slots": if (args["owner"] !== this.ownerId) throw new Error("owner_unknown: nobody here has this calendar"); return { slots: this.slots.map((slot) => ({ slot, available: !this.bookings.some((booking) => booking["slot"] === slot) })) };
       case "calendar_book_call": if (this.bookings.some((booking) => booking["slot"] === args["slot"])) throw new Error("slot_taken: the slot is taken"); this.bookings.push(args); return { booking_id: `b-${this.bookings.length}`, slot: args["slot"] };
       case "calendar_list_bookings": return { bookings: this.bookings };
-      case "teamchat_request_approval": if (args["channel"] !== this.approvalChannel) throw new Error("channel_unknown: no such channel"); this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };
-      case "teamchat_get_approval": { const found = need(this.#requests.get(args["approval_id"]), "approval_unknown"); found.looks++; return { approval_id: args["approval_id"], subject: found.subject, amount: found.amount, status: found.looks >= this.approvals.after ? this.approvals.decision : "pending", ...(this.approvals.note === undefined || found.looks < this.approvals.after ? {} : { note: this.approvals.note }) }; }
+      case "teamchat_request_approval": if (args["channel"] !== this.approvalChannel) throw new Error("channel_unknown: no such channel"); if (args["subject"] === STANDING) { this.standingRequests.push(args); return { approval_id: "std-1", status: "pending" }; } this.#requests.set(`apr-${this.#requests.size + 1}`, { subject: args["subject"], amount: args["amount"], reason: args["reason"], channel: args["channel"], looks: 0 }); return { approval_id: `apr-${this.#requests.size}`, status: "pending" };
+      case "teamchat_get_approval": { if (args["approval_id"] === "std-1") return { approval_id: "std-1", subject: STANDING, amount: this.standingRequests[0]!["amount"], status: this.standing.decision, ...(this.standing.note === undefined ? {} : { note: this.standing.note }) }; const found = need(this.#requests.get(args["approval_id"]), "approval_unknown"); found.looks++; return { approval_id: args["approval_id"], subject: found.subject, amount: found.amount, status: found.looks >= this.approvals.after ? this.approvals.decision : "pending", ...(this.approvals.note === undefined || found.looks < this.approvals.after ? {} : { note: this.approvals.note }) }; }
       case "teamchat_post": return { posted: true };
       case "world_channel_list": return { channels: [{ channel_id: "slack-1", kind: "comms/slack", remaining_quota: 25 }, { channel_id: "mail-1", kind: "comms/email", remaining_quota: 25 }] };
       case "world_channel_inbox": return { messages: this.inbox };

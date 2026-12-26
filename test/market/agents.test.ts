@@ -116,14 +116,14 @@ describe("the decision of the owner of the market", () => {
     once();
   });
 
-  it("is what a deliver says while it is missing: accepted, never handled, and the operator is working", async () => {
+  it("is what a deliver says while it is missing: deferred, never handled, and the operator is working", async () => {
     bench.market.approvals.after = 1_000;
     await bench.session();
     await p1();
     await untilWaiting();
     await bench.operator.runNext();
     const answer = () => ({ event_id: "p1-mail", ...endOfWork(bench.store, "p1-mail")! });
-    assert.deepEqual(answer(), { event_id: "p1-mail", status: "accepted", summary: "The work goes on when the owner has decided on pilot-p1-product-a." });
+    assert.deepEqual(answer(), { event_id: "p1-mail", status: "deferred", summary: "The work goes on when the owner has decided on pilot-p1-product-a." });
     assert.deepEqual(await bench.endpoint.call("status"), { state: "working" });
     bench.market.approvals.after = 1;
     await bench.work();

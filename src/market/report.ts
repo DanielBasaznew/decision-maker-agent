@@ -47,10 +47,11 @@ function workOf(store: Store) {
 }
 
 /**
- * How the work on an event ended, as Sim Hours may be told. deferred: something of it is still to come, or nothing could be done about it. accepted: all that
- * we can do is done, and the owner of the market has to decide. Their time stands still while Sim Hours waits for our answer, so holding it back helps nobody.
+ * How the work on an event ended, as Sim Hours may be told. deferred: something of it is still to come, or nothing could be done about it. That is also the word
+ * while the owner of the market decides: the published contract of the sibling front door says that it means "accepted, will act later (for example, waiting for
+ * an approval)". Their time stands still while Sim Hours waits for our answer, so holding it back helps nobody.
  */
-export interface EndOfWork { status: "handled" | "deferred" | "accepted"; summary: string }
+export interface EndOfWork { status: "handled" | "deferred"; summary: string }
 
 /**
  * undefined: the work goes on. It never says "handled" while an earlier request of the same customer is open, an answer waits for another day, or an act has no
@@ -68,7 +69,7 @@ export function endOfWork(store: Store, eventId: string): EndOfWork | undefined 
       const undone = know.mails.slice(0, at + 1).filter((each) => each.lead === mail.lead && !know.get(`closed:${each.eventId}`));
       const waiting = undone.map((each) => waitsForOwner(store, know, each.eventId));
       if (waiting.some((name) => name === undefined)) return undefined;
-      if (waiting.length > 0) return { status: "accepted", summary: `The work goes on when the owner has decided on ${waiting.join(" and ")}.` };
+      if (waiting.length > 0) return { status: "deferred", summary: `The work goes on when the owner has decided on ${waiting.join(" and ")}.` };
       // What our records say and the CRM has refused is not done in the market.
       const refused = know.get<Outcome>(`outcome:${mail.lead}`)?.confirmed === false || store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_record_opt_out' AND state = 'failed'", mail.lead) !== undefined;
       const { result, missed } = know.get<Closed>(`closed:${eventId}`)!;

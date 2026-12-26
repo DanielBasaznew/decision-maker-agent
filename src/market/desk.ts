@@ -15,7 +15,7 @@ import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
 import { decidedIn, FormError, inboxIn } from "./forms.ts";
 import { wantsOrdersApproved } from "./consult.ts";
 import { ChatPayload, DeliveryPayload, freeSizeIn, Knowledge, READERS, SOURCE, type Mail } from "./knowledge.ts";
-import { APPROVAL_MS, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
+import { APPROVAL_MS, askStanding, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
 import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
 import { marketTools, openLeads, PLANNING } from "./tools.ts";
 import { sizesIn } from "./terms.ts";
@@ -37,6 +37,8 @@ const DECISIONS = "market_decisions";
 /** More parts than this make no sense for one mail. Then the fixed order ends it. */
 const MOST_PARTS = 16;
 const DECISIONS_MS = 10_000;
+/** Asks the market's owner once whether orders at the list price need them each time. */
+const STANDING_TASK = "market_standing";
 /** The source of the tasks that the desk gives itself. */
 const OWN = "market";
 const DISCOVERED = "market:discovered";
@@ -69,7 +71,7 @@ export class MarketDesk {
   constructor(parts: MarketParts) { this.#parts = parts; }
 
   get workflows(): Record<string, Workflow> {
-    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp, [NEXT]: this.#next, [CLOSE]: this.#end, [DECISIONS]: this.#decisions };
+    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp, [NEXT]: this.#next, [CLOSE]: this.#end, [DECISIONS]: this.#decisions, [STANDING_TASK]: this.#standing };
   }
   /** For the executor: the tools of a market, and what a task in it needs beside the agent's record. */
   get tools(): AgentTool[] { return marketTools(this.#parts); }
@@ -101,7 +103,7 @@ export class MarketDesk {
     const now = store.wall().getTime();
     const failed = store.db.all<{ run: string; workflow: string; error: string | null; event_id: string; failures: number; at: string }>(
       `SELECT r.run_id AS run, r.workflow, r.last_error AS error, e.event_id, COUNT(*) AS failures, MAX(j.updated_at) AS at FROM runs r JOIN inbound_events e ON e.id = r.event JOIN jobs j ON j.run_id = r.run_id AND j.state = 'failed'
-       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP, NEXT, CLOSE, DECISIONS].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
+       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP, NEXT, CLOSE, DECISIONS, STANDING_TASK].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
     // An agent whose run has failed is not asked again. What it has done is in the ledger, so the desk looks at the case and goes on from there.
     for (const { run, payload } of store.db.all<{ run: string; payload: string }>("SELECT r.run_id AS run, e.payload_json AS payload FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.workflow = ? AND r.state = 'failed' AND e.payload_json ->> '$.market' IS NOT NULL", AGENT_WORKFLOW)) this.#task(NEXT, `next:${run}`, 8, { ...(JSON.parse(payload) as TaskPayload).market, failed: true });
     for (const { run, workflow, error, event_id: eventId, failures, at } of failed) {
@@ -153,7 +155,13 @@ export class MarketDesk {
       store.agentRuns.finish(context.runId, { status: "done", acts: ["market_ask_person"], report: "runtime" });
       store.queue.resume(DISCOVERED);
       this.#task(OUTREACH, "plan", 5);
+      if (know.asksStanding) this.#task(STANDING_TASK, "standing", 5);
     };
+  };
+
+  #standing: Workflow = async (context) => {
+    const summary = await askStanding(new Work(this.#parts, context, "market_request_approval", null));
+    return () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
   };
 
   /** What Sim Hours delivers. A kind, or a form of a known kind, that nothing here can read is kept and waits. */

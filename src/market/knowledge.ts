@@ -3,8 +3,9 @@ import { amountsIn, contactsIn } from "../policy/text.ts";
 import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
 import type { ApprovalFact } from "../policy/market.ts";
+import { decides, namesOrderer, saysTheyDecide, STANDING } from "./authority.ts";
 import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "./consult.ts";
-import type { Channel, Lead, Person } from "./forms.ts";
+import { spokenIn, type Channel, type Lead, type Person } from "./forms.ts";
 import { coversSize, isInForce, sizesIn, startsUnder } from "./terms.ts";
 
 export const SOURCE = "simhours";
@@ -131,9 +132,39 @@ export class Knowledge {
     const answers = this.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "rejected");
     if (answers.some(({ value }) => value.subject === order && !ordersNeedNoApproval(value.note ?? ""))) return undefined;
     const lead = this.leads.map(({ id }) => id).filter((each) => order.startsWith(`pilot-${each}-`)).sort((a, b) => b.length - a.length)[0] ?? "";
-    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? "")) ?? this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer));
+    // Asked once for all such orders (STANDING), they may also simply say yes. That holds for the price that the question named.
+    const allowed = this.like<ApprovalFact>("approval:").find(({ value }) => value.subject === STANDING && value.status === "approved" && value.cents === this.product(order.slice(`pilot-${lead}-`.length)).price?.cents);
+    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? "")) ?? allowed ?? this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer));
     if (said === undefined) return undefined;
     return this.approvalRules(lead).length > 0 ? undefined : said.key;
+  }
+  /** Nothing says yet whether each order at the list price needs the owner, and there is a customer for whom no rule of theirs asks for it. */
+  get asksStanding(): boolean {
+    return !this.like<ApprovalFact>("approval:").some(({ value }) => value.subject === STANDING || ordersNeedNoApproval(value.note ?? "")) && this.leads.some(({ id }) => this.approvalRules(id).length === 0);
+  }
+  /** What this person has written to us or answered. */
+  wordsOf(person: string): string[] {
+    const spoken = this.#store.db.all<{ result: string }>("SELECT result_json AS result FROM action_ledger WHERE kind = 'market' AND state = 'succeeded' AND payload_json ->> '$.tool' = 'ask_person' AND payload_json ->> '$.arguments.persona_id' = ?", person).flatMap(({ result }) => { try { return [spokenIn(JSON.parse(result))]; } catch { return []; } });
+    return [...this.mails.filter((mail) => mail.person === person).map(({ text }) => text), ...spoken];
+  }
+  /**
+   * Whether an agreement of this person binds their team. An engineer, a contractor or a security lead can want a pilot and does not order it, unless they say that
+   * they decide, or their words name the colleague who orders, that one does decide and has written to us
+   * themselves. An answer to our question is no such message: it may be a no. Of a role that we cannot place nobody claims that it may not.
+   */
+  mayOrder(lead: string, person: string, words: string): boolean {
+    const role = (id: string) => decides(this.people.find((each) => each.id === id)?.role ?? "");
+    if (role(person) !== false || this.wordsOf(person).some(saysTheyDecide)) return true;
+    return this.teamOf(lead).some(({ id, name }) => id !== person && role(id) === true && this.mails.some((mail) => mail.person === id) && !this.isOptedOut(lead, id) && namesOrderer(words, name));
+  }
+  /** Who can agree for a team when the writer cannot. undefined: nobody is known, or somebody there wants no messages and only the writer may be answered. */
+  deciderOf(lead: string, person: string): string | undefined {
+    if (this.optOuts.some((entry) => entry.lead === lead)) return undefined;
+    return this.teamOf(lead).find(({ id, role }) => id !== person && decides(role) === true)?.id;
+  }
+  teamOf(lead: string): Person[] {
+    const record = this.leads.find(({ id }) => id === lead);
+    return this.people.filter(({ id, company }) => record?.people.includes(id) || (!!record?.company && company.toLowerCase() === record.company.toLowerCase()));
   }
   /** The rules of the owner that want their own approval for this customer. One about small companies is none for a large one, and one about discounts is none for an order without any. */
   approvalRules(lead: string): Passage[] {

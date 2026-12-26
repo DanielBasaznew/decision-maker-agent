@@ -74,6 +74,13 @@ describe("acts in the market", () => {
     bench.know.put("approval:apr-1", { subject: "pilot-p3-product-a", cents: 500_000, status: "approved" }, "test");
     assert.match(await order({ accepted, approval: "apr-1" }), /has not approved exactly this order/);
     bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved" }, "test");
+    const people = bench.know.people;
+    // Who says that they decide may order in any role, so here they have said nothing about it.
+    bench.store.db.run("UPDATE action_ledger SET result_json = replace(result_json, 'I decide alone, and', 'Of course') WHERE result_json LIKE '%I decide alone%'");
+    const role = (each: string) => bench.know.put("people", people.map((one) => (one.id === "p1_cto" ? { ...one, role: each } : one)), "test");
+    role("Staff Engineer");
+    assert.match(await order({ accepted, approval: "apr-1" }), /does not decide about a purchase there/, "the same yes, of somebody who cannot order");
+    bench.know.put("people", people, "test");
     assert.equal(await order({ accepted, approval: "apr-1" }), "sent");
     assert.match(await order({ accepted, approval: "apr-1" }), /has an order of this product already/);
   });

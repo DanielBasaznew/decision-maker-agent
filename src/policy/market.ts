@@ -248,12 +248,13 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     const start = String(args["start_week"]);
     const requested = weekIn(start);
     // Their own order in the mail counts when it holds these very terms. Its week is the one that is ordered.
-    const ordered = written === undefined || price === null || know.isOptedOut(written.lead, written.person) ? undefined : ordersInMail(written.text, price, know.namesOf(about.product!));
+    const ordered = written === undefined || price === null || know.isOptedOut(written.lead, written.person) || !know.mayOrder(written.lead, written.person, written.text) ? undefined : ordersInMail(written.text, price, know.namesOf(about.product!));
     const byMail = ordered !== undefined && (ordered === "" || ordered === start);
     const pending = requested !== undefined && start === openStart(requested);
     const inQuestion = (asked?.about as unknown as About | undefined)?.values?.asked;
     const agrees = pending ? (toOffer && inQuestion === requested ? agreesToRequest : undefined) : toOffer ? agreesTo : statesOffer;
     if (!byMail && (!theirs || said === undefined || price === null || !agrees?.(said, price, know.namesOf(about.product!), pending ? requested : start === requested ? start : ""))) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    else if (!byMail && !know.mayOrder(lead!, String((asked!.about as unknown as About).person), said!)) deny("RULE-05", "customer_agreement_missing", "whoever said yes does not decide about a purchase there, and names nobody who does");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
     const free = args["approval_id"] === "" && about.approval !== undefined && know.noApprovalNeeded(String(args["order_id"])) === about.approval;
     if (!free && (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval)) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");

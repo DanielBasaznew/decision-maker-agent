@@ -3,6 +3,7 @@ import { NotAuthorizedError, TimedWaitError, WaitError } from "../errors.ts";
 import { agreesTo, agreesToRequest, BY_MAIL, isReadyToOrder, messageLimitReached, isPlainYes, openStart, orderIdOf, ordersInMail, statesOffer, tiesTheStart, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
 import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
+import { STANDING } from "./authority.ts";
 import { agreement, asksAboutDiscountOrStart, deniedBy, namedIn, onlyDiscountOrStart, ownerRank } from "./consult.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
 import { approvalIdIn, compare, decidedIn, FormError, mailChannels, slotsIn, spokenIn, stageIn, statusIn } from "./forms.ts";
@@ -107,6 +108,39 @@ export async function sendLater(work: Work): Promise<number> {
   return sent;
 }
 
+/** Where the owner of the market may be asked for an approval: the channel that worked before, then those that their words and the channel list name. */
+function approvalChannels(know: Knowledge): Set<string> {
+  const chats = know.channels.flatMap(({ id, handle }) => (handle?.startsWith("#") && /approv|owner|sales|deal/i.test(handle) ? [handle.slice(1), handle, id] : []));
+  const named = know.passages.flatMap(({ text }) => [...text.matchAll(/#([a-z][a-z0-9_-]{1,40})\b/g)].map(([, name]) => name!)).filter((name) => /approv|owner|sales|deal/.test(name));
+  return new Set([know.get<string>("approval-channel"), ...named, ...chats, "approvals", "owner", "sales", "general"].filter((each): each is string => !!each));
+}
+
+/**
+ * Asks the owner of the market once, at the beginning, whether an order at their price in force needs them each time. RULE-05 wants their approval, and they take
+ * days for a decision. In practices 5 to 8 and in graded run 1 they answered the first request of a sale with "does not need my approval", and by then the sale
+ * was late or lost. Nothing is allowed by asking: until they answer, and for every order that one of their rules singles out, each order is still asked for.
+ */
+export async function askStanding(work: Work): Promise<string> {
+  const { know } = work;
+  const product = know.products.find((id) => know.product(id).price !== null);
+  if (product === undefined || !know.asksStanding) return "The owner is not asked about orders at the list price.";
+  const cents = know.product(product).price!.cents;
+  const reason = "A standing question, and no order yet: may I order pilots at your price in force without asking you each time? Only where the customer has agreed in writing, without a discount, with a start that your people allow, and where none of your rules asks for your approval. If that is right, please approve, or write that an order at the price in force does not need your approval. Every other order still comes to you one by one.";
+  for (const channel of approvalChannels(know)) {
+    try {
+      const done = await work.act(`standing ${channel}`, "teamchat_request_approval", { channel, subject: STANDING, amount: cents, reason }, { as: "approval", product });
+      if (!done) break;
+      work.put("approval-channel", channel, "teamchat_request_approval");
+      work.put(`approval:${approvalIdIn(done.result)}`, { subject: STANDING, cents, status: "pending", act: done.id } satisfies ApprovalFact, "teamchat_request_approval");
+      return "The owner is asked once about all orders at the list price.";
+    } catch (error) {
+      if (!(error instanceof Refused) && !(error instanceof FormError)) throw error;
+      if (!(error instanceof Refused) || !/channel/i.test(error.message)) break;
+    }
+  }
+  return "The owner could not be asked about orders at the list price. Each order is asked for.";
+}
+
 /** What this person has already answered to the same question, for example when another customer asked it. */
 function answerBefore(work: Work, person: string, question: string): string | undefined {
   const row = work.store.db.get<{ result: string }>("SELECT result_json AS result FROM action_ledger WHERE kind = 'market' AND state = 'succeeded' AND payload_json ->> '$.tool' = 'ask_person' AND payload_json ->> '$.arguments.persona_id' = ? AND payload_json ->> '$.arguments.question' = ? ORDER BY updated_at DESC LIMIT 1", person, question);
@@ -135,7 +169,7 @@ export class Case {
   /** What they told us, word for word, oldest first. */
   readonly said: string[];
   /** Their answers to our questions, with the act that proves each. */
-  readonly answered: { id: string; text: string }[] = [];
+  readonly answered: { id: string; text: string; person: string }[] = [];
   /** Confirmed messages and questions to them. */
   readonly reply: string[] = [];
   /** Why they get no answer, when that is meant to be. */
@@ -231,16 +265,16 @@ export class Case {
   }
 
   /** Asks them, and returns their words. undefined: no answer that can be used. */
-  async ask(step: string, question: QuestionId, more: Partial<Values> = {}): Promise<{ id: string; text: string; asked: string } | undefined> {
+  async ask(step: string, question: QuestionId, more: Partial<Values> = {}, person = this.mail.person): Promise<{ id: string; text: string; asked: string } | undefined> {
     const values = this.values(more);
     const asked = ask(question, values);
     try {
-      const done = await askPerson(this.work, step, this.mail.person, { ...this.about("customer"), as: "customer", question, values });
+      const done = await askPerson(this.work, step, person, { ...this.about("customer"), person, as: "customer", question, values });
       if (!done) return undefined;
       const text = spokenIn(done.result);
       this.said.push(text);
       this.reply.push(done.id);
-      this.answered.push({ id: done.id, text });
+      this.answered.push({ id: done.id, text, person });
       return { id: done.id, text, asked };
     } catch (error) {
       if (error instanceof FormError) this.work.tell("form:ask_person", "market", `The answer of a person has a form that cannot be read: ${error.message}.`);
@@ -442,8 +476,8 @@ export class Case {
     return this.handOver(`${reason}${slot ? ` Their call is booked for ${slot}.` : ""}`, false);
   }
 
-  /** The start week of the complete order that stands in their mail, for this price. undefined: there is none. */
-  ordered(cents: number): string | undefined { return ordersInMail(this.mail.text, cents, this.know.namesOf(this.product)); }
+  /** The start week of the complete order that stands in their mail, for this price. undefined: there is none, or whoever wrote it does not decide. */
+  ordered(cents: number): string | undefined { return this.know.mayOrder(this.mail.lead, this.mail.person, this.mail.text) ? ordersInMail(this.mail.text, cents, this.know.namesOf(this.product)) : undefined; }
 
   /**
    * A week that the owner's side excludes is no reason to give the pilot up: they are told so, and asked for another one. Returns why it has to go to the owner,
@@ -644,10 +678,14 @@ export class Case {
     // Who has asked for exactly this at exactly this price is not asked the same again.
     // They cannot have agreed to an open start before they heard of it.
     if (!this.startOpen && this.ordered(cents) === this.week) return { id: `${BY_MAIL}${this.mail.eventId}` };
-    const already = this.startOpen ? undefined : this.answered.findLast(({ text }) => statesOffer(text, cents, this.know.namesOf(this.product), this.week));
+    const already = this.startOpen ? undefined : this.answered.findLast(({ text, person }) => statesOffer(text, cents, this.know.namesOf(this.product), this.week) && this.know.mayOrder(this.mail.lead, person, text));
     if (already) return already;
+    // An engineer may want the pilot and cannot order it. Then whoever decides there is asked, and not the writer.
+    const { lead, person } = this.mail;
+    const who = this.know.mayOrder(lead, person, "") ? person : this.know.deciderOf(lead, person);
+    if (who === undefined) return this.handOver(`${person} wants the pilot, and nobody there who decides about it is known to us.`);
     for (const question of ["accept", "accept-again"] as const) {
-      const answer = await this.ask(`${question} ${cents}`, question);
+      const answer = await this.ask(`${question} ${cents}`, question, {}, who);
       if (!answer) return this.handOver("The customer gave no clear answer to the offer.");
       const pending = this.startOpen && this.week !== "";
       // Who has called the week a condition before has to say yes in so many words. Their order in the same words again does not take it back.
@@ -679,10 +717,8 @@ export class Case {
     if (free !== undefined) return { id: free, free: true };
     const first = work.know.asksBeforeOffer(this.mail.lead);
     const why = `${rule ? `Your rule asks for your written approval: "${clean(rule, 400)}" They have ${size} people. ` : ""}${this.startOpen ? "Nothing is ordered before they accept." : accepted ? "The customer has accepted." : first ? "You want to be asked before we commit to it, so the customer has no offer yet, and nothing is ordered before they accept." : "Nothing is ordered before they accept these terms."}`;
-    const chats = work.know.channels.flatMap(({ id, handle }) => (handle?.startsWith("#") && /approv|owner|sales|deal/i.test(handle) ? [handle.slice(1), handle, id] : []));
-    const named = work.know.passages.flatMap(({ text }) => [...text.matchAll(/#([a-z][a-z0-9_-]{1,40})\b/g)].map(([, name]) => name!)).filter((name) => /approv|owner|sales|deal/.test(name));
     let refused = "no channel for approvals is known";
-    for (const channel of new Set([work.know.get<string>("approval-channel"), ...named, ...chats, "approvals", "owner", "sales", "general"].filter((each): each is string => !!each))) {
+    for (const channel of approvalChannels(work.know)) {
       let id: string;
       let asked: string;
       try {

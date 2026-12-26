@@ -10,6 +10,7 @@ import { ACT_MS, readAnswer } from "../../src/market/wire.ts";
 import { agreesToRequest, judgeMarket, statesOffer, type ApprovalFact } from "../../src/policy/market.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
+import { STANDING } from "../../src/market/authority.ts";
 import { MarketBench } from "../support/market-bench.ts";
 
 // The forms that the real market answered in practice 2. The names and texts here are invented.
@@ -281,7 +282,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
   const sell = async () => { await bench.session(); await bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2."); await bench.work(); };
   /** What the customer can take as a commitment. */
   const committed = () => bench.market.calls.findIndex(({ tool, args }) => tool === "crm_create_quote" || (tool === "world_channel_send" && /Our offer/.test(args["payload"].body)));
-  const at = (tool: string, who?: string) => bench.market.calls.findIndex(({ tool: name, args }) => name === tool && (who === undefined || (args["persona_id"] === who && /Do you agree\?/.test(args["question"]))));
+  const at = (tool: string, who?: string) => bench.market.calls.findIndex(({ tool: name, args }) => name === tool && args["subject"] !== STANDING && (who === undefined || (args["persona_id"] === who && /Do you agree\?/.test(args["question"]))));
   const both = (answer = "Yes, agreed.") => { bench.market.people.push(...["owner_ops", "owner_finance"].map((id) => person(id, id, "Lead", (question) => (/Do you agree/.test(question) ? answer : "Nothing new.")))); };
   const reason = () => String(bench.market.of("teamchat_request_approval")[0]?.["reason"]);
   beforeEach(async () => {
@@ -718,7 +719,7 @@ describe("how the work on an event ended", () => {
   afterEach(() => bench.remove());
   const end = (id: string) => endOfWork(bench.store, id);
 
-  it("is accepted, and never handled, while the customer's sale waits for the owner, also for their next message", async () => {
+  it("is deferred, and never handled, while the customer's sale waits for the owner, also for their next message", async () => {
     bench.market.approvals.after = 100;
     bench.judge = (message) => ({ wants_order: /order product/i.test(message) });
     assert.equal(end("p1-mail"), undefined);
@@ -727,7 +728,7 @@ describe("how the work on an event ended", () => {
     await bench.work();
     await bench.mail("p1-more", "p1", "p1_cto", "Any news?");
     await bench.work(400_000);
-    const waiting = { status: "accepted", summary: "The work goes on when the owner has decided on pilot-p1-product-a." };
+    const waiting = { status: "deferred", summary: "The work goes on when the owner has decided on pilot-p1-product-a." };
     assert.deepEqual([end("p1-mail"), end("p1-more")], [waiting, waiting]);
     assert.ok(bench.report.mails.find(({ mail }) => mail === "p1-more")!.open === undefined, "the second message itself is done");
     bench.market.approvals.after = 1;
