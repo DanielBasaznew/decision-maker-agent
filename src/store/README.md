@@ -1,6 +1,6 @@
 # Durable state
 
-One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. [The endpoint](../endpoint/README.md) brings in the events. Adapters for the market's services are not built yet.
+One SQLite file holds everything the operator must remember to continue after a crash. [The executor](../executor/README.md) runs agents on it. [The policy gate](../policy/README.md) decides what may be sent. [The endpoint](../endpoint/README.md) brings in the events. [The market desk](../market/README.md) holds the adapter for the services of a market.
 
 | Table | Holds |
 | --- | --- |
@@ -110,7 +110,7 @@ If lookup stays unavailable until the attempts are used up, the run fails and th
 - A completed action is never sent again.
 - An unknown result is never treated as a failure, and never repeated blindly.
 
-**Depends on the service.** SQLite cannot make an outside effect happen exactly once. That needs lookup or idempotency keys at the other side, and an adapter that describes them truthfully. Without either, we only promise not to send again after an unclear result. The owner decides. The mock services are ours: no real service has been tested.
+**Depends on the service.** SQLite cannot make an outside effect happen exactly once. That needs lookup or idempotency keys at the other side, and an adapter that describes them truthfully. Without either, we only promise not to send again after an unclear result. The owner decides. Our own services are local ones. The market's tools take a key, except `ask_person`, and [wire.ts](../market/wire.ts) says so.
 
 **Limits**
 

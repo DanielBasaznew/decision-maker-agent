@@ -1,54 +1,92 @@
 # decision-maker-agent
 
-A persistent, multi-agent operator system being designed and built to sell owner-registered products, starting with the Week 2 verified delivery harness.
+Five AI agents that do the sales work of a small software business: they find teams, answer them, book calls and place pilot orders, inside the rules of one owner. **A model reads, judges and chooses. Code decides what is allowed, what a price is and whether something has already happened.**
 
-- **Project owner and maintainer:** Daniel Basaznew
-- **Repository:** `decision-maker-agent` (private GitHub backup + local branch `main`)
-- **Architecture direction:** TypeScript with LangChain and LangGraph as the agent executor, inside our own queue, policy, action ledger, memory and context code (`ADR-13`)
+A single chat agent forgets, repeats itself after a crash and can be talked into a discount. This system is built so that it cannot: every act passes a policy check, is written down before it is sent, and waits for the owner where the owner wants to decide.
 
-## Current Status
+Project owner and maintainer: **Daniel Basaznew**. 10 Academy, Week 3.
 
-**Step 18 of 20: the operator was evaluated in [repeated trials](evals/runs/README.md) and repaired.** Of 39 cases, 87 % pass every one of their trials, against 67 % for the version of Step 17, and all 27 critical cases do. In the final [sales week](evals/market/README.md) with 38 invented teams it reached 8 qualified calls (goal 6) and 5 signed pilots (goal 2), as many pilots as before. **The model in these runs is a script**, and in a second market with new wording that script sold nothing. What failed and what is still open: [FAILURES.md](FAILURES.md).
+## Results
 
-**Then the whole system was [checked before the first external practice](evals/readiness/README.md).** 95 % of the 39 cases now pass every trial. With the real model and simulated customers, both products went from the first message to the delivery, with two orders each. An order also went through a copy of the real Week 2 harness, with scripted model answers. How to run it: [RUNBOOK.md](RUNBOOK.md).
+| | Result | What it is |
+| --- | --- | --- |
+| [Our own sales week](RESULTS.md#1-the-sales-week) | 8 qualified calls (goal 6), 5 signed pilots (goal 2), no repeated act, $0 | 38 **invented** teams, a **scripted** model, a **simulated** owner |
+| [Official market of Sim Hours](RESULTS.md#2-the-official-market-of-sim-hours) | Graded runs: 79, 81, **100, 100 of 100**, the last two with the same program | The real model. All four runs had the same market and seed, so only the first one was unseen |
+| [Repeated evaluations](evals/runs/README.md) | 95 % of 39 cases pass every trial, and all 27 critical ones | Scripted model |
 
-A [scheduler](src/schedule/README.md) starts the five agents when time passes, a record changes or the goal needs it. Forecasts are compared with what came, the owner's corrections reach later work, and each week ends with a report. Orders for both products [need the owner's approval](src/delivery/README.md), and **no real order was placed:** the harness needs access to a world that only Sim Hours issues.
+What failed on the way and how it was repaired: [FAILURES.md](FAILURES.md). What we claim and what is not proven: [CLAIMS.md](CLAIMS.md).
 
-The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the official checks [passed](planning/OPERATOR_CONTRACT.md#the-official-check-2026-12-24): healthy, and all 10 contract rules. A deterministic [policy gate](src/policy/README.md) enforces the owner's 14 rules on every act, and only the owner can resume after a stop. In a Sim Hours market [the same five agents work](src/market/README.md) with the market's own tools: they read the owner's words, answer customers, book calls and order pilots. **Practices 2 to 4 ran with fixed steps in their place** and scored 76, 76 and [85 of 100](evals/simhours/practice-4/README.md), with no pilot sold. The agents are back since `ADR-15`. In the three graded runs they scored [79](evals/simhours/graded-1/README.md), [81](evals/simhours/graded-2/README.md) and **[100 of 100](evals/simhours/graded-3/README.md)**. All five agents use Gemini 3.5 Flash-Lite on Google's free tier, with a limited number of live trials ([what was measured](planning/MODEL_ACCESS.md)); everything else is tested against a scripted provider.
+## Start it and run the sales week
 
-| Implemented (Steps 5 to 18) | Planned |
-| --- | --- |
-| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A fourth graded run with the same program |
-| Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
-| Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
-| Strict TypeScript project, locked install, build and tests | Market runs of Sim Hours (Step 19) |
-| [Durable state](src/store/README.md) in SQLite: events, runs, queue, graph state and action ledger | A provider quota for four weeks of our own sales process (about 950 requests; we allow 480 a day of the first model and 200 of the second). A graded run needs about 125 to 180 |
-| Recovery after a crash, tested by killing processes, against mock services only | Whether a real model gets better by its forecasts, over several weeks |
-| [Shared agent executor](src/executor/README.md) on LangChain and LangGraph, with limits, a check of claimed acts, and traces | |
-| [Scoped memory](CONTEXT.md) with sources, replacement, forgetting and readable files | |
-| Each agent's own context, within its budget, that keeps every open promise | |
-| [Model gateway](src/model/README.md) with limits, retries, checked tool proposals and a ledger, with one approved free model | A second model or paid use: only by a new decision |
-| [Local services](src/services/local.ts) for mail, calendar and approvals | |
-| [Policy gate, approvals and kill switch](src/policy/README.md) | |
-| JSON logger that redacts secrets, and a guard that blocks outbound connections | |
-| [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | |
-| [Discovery and qualification](src/discovery/README.md): pipeline, duplicates, provenance, priorities and questions to the owner | A reader for a real directory (when its form is known) |
-| [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
-| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | How the real market reports a delivery that fails (not seen in seven practices) |
-| [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
-| [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
-| [Simulated market](market/README.md) of 38 invented teams with a scripted owner, and a second one of 16 | |
-| [Evaluations](evals/README.md) with 39 cases, repeated trials and `pass^k`, and a [comparison of one agent with several](evals/benchmarks/README.md) | |
-
-## Setup and Verification
-
-Requires Node.js 22.18 or later and Git.
+You need Node.js 22.18 or later and Git. No key and no network are needed for these commands after `npm ci`.
 
 ```bash
-npm ci          # install the locked development tools
-npm run check   # type check, tests, registry and document check, build, then start from source and from the build
-npm start       # check local storage, the offline guard and the registry, then exit
+npm ci                                   # install the locked packages
+npm run check                            # types, all tests, registry, build, and a start from source and from the build
+npm run demo:market -- ../my-sales-week  # the four-week sales week, in about a minute
 ```
+
+The last command plays 28 simulated days with 38 teams, including outages, a restart, a price change and the owner's stop. It writes conversations, decisions, weekly reports and traces into the new folder. The run that we hand in was made with `--submit` and is in [evals/market/](evals/market/README.md), [traces/](traces/README.md) and [memory/](memory/README.md). Its figures are counted again by `node demo/market/figures.ts 20261224T183220Z-0b5b41e-market-scripted`.
+
+**The operator itself**, for a market of Sim Hours, needs a relay key and a free Gemini key in `.env` ([.env.example](.env.example)):
+
+```bash
+npm run operator              # terminal 1
+npm run owner -- health       # terminal 2: says whether it is ready, and every problem in words
+```
+
+How to start, watch, stop and recover it: [RUNBOOK.md](RUNBOOK.md).
+
+## How it works
+
+An event is stored before anything else happens. Code looks at what is open and gives it to the one agent whose record has the tool for it. The agent gets a fresh context, asks the model and proposes tool calls. Each one goes through the policy gate and, if it reaches somebody outside, through the action ledger. [ARCHITECTURE.md](ARCHITECTURE.md) shows this on two pages.
+
+| Question | Answer |
+| --- | --- |
+| Which agents are there? | `lead`, `research`, `outreach`, `conversation`, `pilot`: [records](registries/agents/), run by one [executor](src/executor/README.md) |
+| Who gives them work? | Code: the [scheduler](src/schedule/README.md) in our own business, the [market desk](src/market/README.md) in a market of Sim Hours. In our own business `lead` also delegates |
+| Why LangChain and LangGraph? | They run the loop of model and tools, save where a run is, and pause it for the owner. They do not know whether a mail has left or an approval still counts, so policy, ledger and memory are ours: [executor](src/executor/README.md), [`ADR-13`](planning/ARCHITECTURE_DECISIONS.md) |
+| What may they do alone? | [AUTONOMY.md](AUTONOMY.md), enforced by the [policy gate](src/policy/README.md) |
+| What do they know and remember? | [CONTEXT.md](CONTEXT.md) |
+| How does an act happen only once, also after a crash? | [src/store/README.md](src/store/README.md) |
+| What happens when the owner changes a price or a rule? | Every run reads the current record, and open approvals for the old one are closed: [policy](src/policy/README.md), [registries](registries/README.md) |
+| How does an order reach delivery? | [src/delivery/README.md](src/delivery/README.md) |
+| How are models and costs limited? | [src/model/README.md](src/model/README.md): own request and token limits, a second free model, no paid use |
+| How does it work in the market of Sim Hours? | [src/market/README.md](src/market/README.md), [src/endpoint/README.md](src/endpoint/README.md) |
+
+## What is real and what is simulated
+
+| Real | Simulated or not done |
+| --- | --- |
+| The operator, its agents, policy, ledger, memory and recovery | All customers and companies. No real person, money or message is involved |
+| Sim Hours' own market, clock, faults and grading in practice and graded runs | In our sales week also the model and the owner |
+| Gemini on the free tier in those runs and in limited trials | Mail, calendar and approvals of our own business are local services |
+| The audit of an OpenAPI document (second product) | **No order was placed at the running Week 2 harness**, because an order needs access that only Sim Hours gives. A [copy of its real code](evals/readiness/README.md#product-1-the-week-2-harness) took our order at its front door, built it and delivered it, with a scripted model and world |
+
+Not built: a reader for a real directory of companies, and the hand-over to a colleague whom a prospect names.
+
+## Framework, models and credits
+
+- **Framework:** [LangChain](https://github.com/langchain-ai/langchainjs) 1.6.14 (`createAgent`) and [LangGraph](https://github.com/langchain-ai/langgraphjs) 1.8.2 run the agents, with `@langchain/core` 1.5.7 and `@langchain/langgraph-checkpoint` 1.2.3 (all MIT). Why, and which parts stay ours: [`ADR-13`](planning/ARCHITECTURE_DECISIONS.md).
+- **Models:** Gemini 3.5 Flash-Lite, and Gemini 3.1 Flash-Lite when the first cannot answer, on Google's free tier.
+- **Other packages:** [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) 1.32.2, [undici](https://github.com/nodejs/undici) 6.29.2 and [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT). For development [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
+- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts`, `src/relay/{connection,limits}.ts` and one redaction test.
+- **Adapted from it:** `src/store/{migrations,queue,actions,inbox}.ts`, `src/jobs/worker.ts`, `src/safety/kill-switch.ts`, `src/relay/{items,worker}.ts`, `src/endpoint/{front-door,signature}.ts`, `src/world/destination.ts`, `src/secrets.ts` and `src/model/{gateway,http,ledger,structured,errors}.ts`. Each file names its source, and [WEEK2_REUSE.md](planning/WEEK2_REUSE.md) lists the changes.
+- **Own work of this project:** all other files in `src/`, `test/`, `registries/`, `demo/`, `market/` and `evals/`.
+
+## Documents
+
+| For | Read |
+| --- | --- |
+| The business | [OFFER.md](OFFER.md) and [RULES.md](RULES.md), generated from [registries/](registries/README.md) |
+| The design | [ARCHITECTURE.md](ARCHITECTURE.md), [CONTEXT.md](CONTEXT.md), [decisions](planning/ARCHITECTURE_DECISIONS.md) |
+| The evidence | [RESULTS.md](RESULTS.md), [AUTONOMY.md](AUTONOMY.md), [FAILURES.md](FAILURES.md), [CLAIMS.md](CLAIMS.md), [evals/](evals/README.md), [traces/](traces/README.md), [memory/](memory/README.md), [market/](market/README.md) |
+| Running it | [RUNBOOK.md](RUNBOOK.md) |
+| The interim scenarios | [simhours/](simhours/SCENARIOS_EVIDENCE.md) |
+| Requirements, criteria and roadmap, as they were planned | [planning/](planning/MASTER_ROADMAP.md) |
+| Rules for working on the code | [CLAUDE.md](CLAUDE.md) |
+
+## All commands
 
 | Command | Use |
 | --- | --- |
@@ -80,9 +118,9 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `npm run demo:audit` | Run the OpenAPI audit demonstration |
 | `npm run demo:memory -- <new folder>` | Write example contexts, memory files and compaction sizes, from invented data |
 
-`npm run typecheck`, `npm test` and `npm run build` also work separately. After `npm ci`, only `operator`, `model:check`, `demo:agents:live`, `demo:discovery:live`, `demo:sales:live`, `demo:market:live` and `evals:live` need the network and a key. Settings are optional: see [.env.example](.env.example). Recorded results are in [evals/unit/](evals/unit/) and [evals/recovery/](evals/recovery/).
+`npm run typecheck`, `npm test` and `npm run build` also work alone. Only `operator`, `model:check`, `demo:readiness`, `demo:desk` and the `:live` commands need a key and the network, and those that ask a model need the owner's approval for each use.
 
-## Source Layout
+## Source layout
 
 | Path | Purpose |
 | --- | --- |
@@ -124,61 +162,3 @@ npm start       # check local storage, the offline guard and the registry, then 
 | `src/log.ts`, `src/util.ts` | Redacting logger; hashing, clock and delay helpers |
 | `test/` | Tests. `test/setup/offline.ts` blocks the network for all of them. |
 | `evals/`, `traces/`, `memory/`, `market/` | Evidence and data. Each README gives its convention and status. |
-
-Later steps add a folder when they add code. No empty module is created in advance.
-
-## Framework, Dependencies and Credits
-
-- **Framework:** [LangChain](https://github.com/langchain-ai/langchainjs) 1.6.14 and [LangGraph](https://github.com/langchain-ai/langgraphjs) 1.8.2 with `@langchain/core` 1.5.7 and `@langchain/langgraph-checkpoint` 1.2.3 (all MIT) run the agents. The decision, its outcome and the earlier choice are `ADR-13` and `ADR-01` in [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md).
-- **Models:** Gemini 3.5 Flash-Lite through the free tier of Google AI Studio, so far for 494 approved test requests.
-- **Endpoint:** the [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) 1.32.2 and [undici](https://github.com/nodejs/undici) 6.29.2 (both MIT) carry the contract and the relay connection.
-- **Third-party code:** [Zod](https://github.com/colinhacks/zod) 4.6.7 (MIT) validates the registries. It has no dependencies of its own, and Week 2 uses the same version, which later steps need for its contract schemas. Development tools: [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) and [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT).
-- **Ported from Daniel's Week 2 `verified-delivery-harness` at `4d20e97`:** `src/store/db.ts`, `src/log.ts`, `src/util.ts`, `src/context/untrusted.ts`, `src/relay/{connection,limits}.ts` and one redaction test. **Adapted from it:** `src/store/{migrations,queue,actions}.ts`, `src/jobs/worker.ts`, `src/safety/kill-switch.ts`, `src/relay/{items,worker}.ts`, `src/endpoint/{front-door,signature}.ts`, `src/store/inbox.ts`, `src/world/destination.ts`, `src/secrets.ts` and `src/model/{gateway,http,ledger,structured,errors}.ts`. Changes and deferred components are in [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md).
-- **New in this project:** all other files in `src/`, `test/`, `registries/` and `demo/`.
-
-## Interim Status (Step 4)
-
-**Attempts 1 and 2 were both submitted and scored 60/100. A manual review has not been confirmed.** Attempt 2 used the revised scenarios below. Its score comes from Daniel; the receipt and feedback are not stored here.
-
-- Saved `world.v3` draft `software/basaznewdaniel-decision-maker-agent` v`1.0.1` (live `source: ui` `world_hash: sha256:99a29db4...`; earlier `source: api` `sha256:383a11c5...` — local JSON/YAML roundtrip verified `True`) bound to Week 3 Interim (`bb5a9d03-fb9b-4576-a2a2-f1f652448824`). All 5 `world.*` checks pass (`22` owned components, `5` groups, `28` connectors, `4` fictional companies, `10` fictional people, `6` unexpected/adversarial behaviors).
-- **3/3 admitted scenarios** across **3 distinct failure categories** (`context`/`control`: `s1` v`1.1.0`; `coordination`/`market`: `s2` v`1.1.2`; `delivery-harness hand-off`: `s3` v`1.1.0`), `3/3` complete sealed halves, 7/7 checklist items green before attempt 2. Unadmitted `s4` v`1.0.1` (`persistence`) and 2 obsolete drafts remain excluded from the gate per `GATE-INT-01`.
-- Actual paid API spend stays `$0.00` unless Daniel explicitly authorizes paid spend.
-- Simulator admission and documentation checks do **not** prove working application software.
-
-## Design & Planning Documents
-
-- [simhours/INTERIM_QUALITY_REVISION.md](simhours/INTERIM_QUALITY_REVISION.md) — Attempt 1 score and feedback, the correction for each point, admission results, sources, and what is still unproven.
-- [simhours/SCENARIOS_EVIDENCE.md](simhours/SCENARIOS_EVIDENCE.md) — Step 4 admitted scenarios (`s1` v`1.1.0`, `s2` v`1.1.2`, `s3` v`1.1.0`), report IDs, troubleshooting history, Meklit Melkamu Dec 23 clarification, Week 1 lessons, limitations, and future `FAILURES.md` eval plan.
-- [simhours/WORLD_EVIDENCE.md](simhours/WORLD_EVIDENCE.md) — Step 3/4 Sim Hours world v`1.0.1` evidence, live 7/7 checklist, counts, connections, and exact source [simhours/world.v3.json](simhours/world.v3.json).
-- [planning/INTERIM_INTERVIEW_GUIDE.md](planning/INTERIM_INTERVIEW_GUIDE.md) — Interim interview preparation questions (not official) with concise, evidence-cited bullet answers and diagrams.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture (≤2 pages): agents, hand-offs, shared executor, registries, persistence, 4 policy tiers, kill switch, and service boundaries.
-- [CONTEXT.md](CONTEXT.md) — Where each shared fact lives, memory records and files, replacing and forgetting, the five contexts with measured sizes, budgets, compaction and limits.
-- [planning/BUSINESS_DESIGN.md](planning/BUSINESS_DESIGN.md) — Approved owner goal, two registered products (`delivery-harness` & `spec-readiness-audit`) with version/commit-pinned evidence & invalidation lifecycle, approved pricing, single pilot delivery path, and `RULE-01`–`RULE-12`. `RULE-13` came later and is in [RULES.md](RULES.md).
-- [FAILURES.md](FAILURES.md) — Each interim scenario with its evaluation case and its results before and after, the genuine failures of our own runs, and what is not solved.
-- [CLAIMS.md](CLAIMS.md) — What we say about the operator, the file behind each claim, and every known gap.
-- [CLAUDE.md](CLAUDE.md) — Development, safety, evidence and Git rules for coding agents.
-- [planning/WEEK2_REUSE.md](planning/WEEK2_REUSE.md) — What was ported from Week 2, what changed, and what is deferred to which step.
-- [planning/ARCHITECTURE_DECISIONS.md](planning/ARCHITECTURE_DECISIONS.md) — `ADR-01`–`ADR-15`, read-only Week 2 compatibility findings (`@ 4d20e97`), unresolved risks, and 10-prospect benchmark plan.
-- [planning/INTERIM_WORLD_BLUEPRINT.md](planning/INTERIM_WORLD_BLUEPRINT.md) — Conceptual Step 3 blueprint: 5 groups, 22 owned components, 4 companies, 10 people (6 bad/unexpected behaviors), and candidate Step 4 failure categories.
-- [planning/REQUIREMENTS.md](planning/REQUIREMENTS.md) — Extracted assignment requirements, all twelve persistent-agent properties, deadlines, security constraints, grading rubrics/gates, optional guidance, and traceability matrix mapped to the 20-step roadmap.
-- [planning/ACCEPTANCE_CRITERIA.md](planning/ACCEPTANCE_CRITERIA.md) — Measurable acceptance criteria (separating assignment-mandated thresholds from proposed engineering targets), idempotency/reconciliation analysis, evaluation strategy, and evidence-tracking conventions.
-- [planning/SIM_HOURS_DISCOVERY.md](planning/SIM_HOURS_DISCOVERY.md) — Read-only live discovery of Sim Hours MCP capabilities, verified contracts, remaining blockers, and manual actions required.
-- [planning/OPERATOR_CONTRACT.md](planning/OPERATOR_CONTRACT.md) — What the guide to `operator@1.0.0` says, how the endpoint meets it, and what is still unknown.
-- [planning/MODEL_ACCESS.md](planning/MODEL_ACCESS.md) — The approved model, what was verified and measured, and how the choice was made.
-- [planning/MASTER_ROADMAP.md](planning/MASTER_ROADMAP.md) — Approved revised roadmap, how the step numbers changed, and what each later step must take over. The [first roadmap](planning/MASTER_ROADMAP_ORIGINAL.md) and its proposed clarifications are kept.
-
-## Source Materials (External to This Repository, Unmodified)
-
-- `/home/daniel/10academy/Week-3/week-3-technical challenge.docx` — Authoritative Week 3 assignment specification.
-- `/home/daniel/10academy/Week-3/MASTER_ROADMAP.md` — First 20-step project roadmap, since revised.
-- `/home/daniel/10academy/Week-3/framework-feasibility/FRAMEWORK_FEASIBILITY_REPORT.md` — Completed feasibility report comparing Mastra, LangGraph/Deep Agents, and custom TypeScript.
-
-## Working Agreement (Steps 5–20)
-
-- **Progressive commits & milestone pushes:** Make meaningful, logical, independently reviewable local Git commits throughout every implementation step (do not bundle an entire step into one giant commit). When Daniel's instructions for the step allow it, push completed milestones to the authorized private remote (`DanielBasaznew/decision-maker-agent`) with bounded network timeouts and no force-push. Do not rewrite history, backdate commits, or fabricate intermediate commits.
-
-## Boundaries
-
-- Test mode only: no real prospects, no real personal data, no real money.
-- The Week 2 `verified-delivery-harness` repository is not modified by this project.
-- All future reused code and libraries must be explicitly credited here with project-authored parts clearly marked.

@@ -1,6 +1,6 @@
 # Context and memory
 
-> **Status:** memory, permissions, context assembly, budgets and compaction are built and tested with invented data ([test/memory/](test/memory/), [test/context/](test/context/)). Since Step 10 [the executor](src/executor/README.md) builds a context before each model turn. Section 7 says which part of the approved discovery design is built.
+What each agent sees, where it comes from, what it may write, and how nothing important gets lost. [The executor](src/executor/README.md) builds a context before every model turn. Tests: [test/memory/](test/memory/), [test/context/](test/context/).
 
 Three rules explain the rest:
 
@@ -84,7 +84,18 @@ Every context starts with the agent's role, the full text of its rules, and its 
 | `conversation` | Conversation, promises, profile, opt-out, offer, prices, other rules, discovery strategy, owner's answers | all | prospect, operational | 9,000 | 4,150 | Pipeline counts, orders |
 | `pilot` | Specification, promises, delivery channel, prices, approval requests, order status, opt-out | operational | operational | 3,500 | 1,753 | Conversation and profile |
 
-Budget and measured size are **estimated** tokens. The sizes are for one product and a short invented conversation: [contexts/](evals/unit/step-15/contexts/). No agent sees another prospect, internal logs or secrets.
+Budget and measured size are **estimated** tokens. The sizes in the table are for one product and a short invented conversation: [contexts/](evals/unit/step-15/contexts/). No agent sees another prospect, internal logs or secrets.
+
+**In the four weeks of the sales week** no context went over its budget ([figures](evals/market/sales-week-figures.json), scripted model):
+
+| | `lead` | `research` | `outreach` | `conversation` | `pilot` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Contexts built | 70 | 83 | 147 | 761 | 38 |
+| Largest, in estimated tokens | 2,236 | 3,300 | 3,820 | 6,750 | 2,181 |
+| Share of the budget | 37 % | 66 % | 85 % | 75 % | 62 % |
+| With a shortened conversation | 0 | 0 | 0 | 85 | 0 |
+
+**In a market of Sim Hours** the client's own pages take the place of our records, with three more sources ([assignment.ts](src/market/assignment.ts)). `market_case` holds the client, product, price, customer, the acts so far and what is open now. `market_talk` holds the message or case to judge, as untrusted text. `market_owner_words` holds the owner's sentences, each with an ID: all of them when something is judged by them, and only those that may be quoted when a message is written.
 
 **Permissions.** An agent reaches memory only through an [`AgentSession`](src/memory/session.ts), which the runtime opens for one agent and one prospect. Both are private fields that no call can change, and the input for a write has no field for author, scope or prospect. What it may read or write comes from its record. The recipe alone gives no access: asking for promises without the scope `operational` fails.
 
@@ -138,28 +149,19 @@ The opt-out was kept in every case. Source: [compaction.json](evals/unit/step-15
 | Entries carry a simulated day | They carry the time of the runtime's clock, which can be simulated | Leases and quotas use real time instead, so moving it is safe |
 | Prices were no separate source | `product_prices` is one, and `outreach` does not have it | The recipe decides who sees prices |
 
-## 7. Configurable, Versioned Discovery & Questioning Strategy
+## 7. What has to be found out
 
-> **Built in Step 13:** the strategy record with its facts, product criteria and questions for the owner, answers with their source, conflicts between answers, and the decision about the fit. [How it works](src/discovery/README.md). **Built in Step 14:** asking a prospect, one question at a time and first the ones that could rule the product out, and reminders after silence ([how](src/sales/README.md)). **Not built:** referrals to a colleague as their own hand-over, and the limits of two follow-ups per fact and two clarifications per conflict. The table is the approved design. The names of facts and the shape of the record are now those of [the record](registries/discovery_strategy.json).
+[`discovery_strategy.json`](registries/discovery_strategy.json) lists which facts a product needs from a buyer, which of them rule it out, and what to ask the owner. The model only reads what a text states, with the exact words. Code decides what is missing, what fits and what is asked next.
 
-Discovery never relies on lucky phrasing or hardcoded question strings. A versioned registry record (`registries/discovery_strategy.json`, referenced by `strategy_version` in every trace) defines **what must be learned, in what order, and when to stop or escalate**, while the LLM turns active open slots into natural, prospect-specific questions:
+| Case | What happens |
+| --- | --- |
+| A required fact is unknown | It is asked, first the one that could rule the product out. No order without it |
+| An answer is vague or a range | It stays unknown. A guess is not recorded |
+| Two answers disagree | Both are kept and marked as conflicting, until a later message settles it |
+| The owner's rules are silent | The `lead` asks the owner before the first message and the first price |
+| The customer names a colleague | It is noted. Writing to that colleague is **not built** |
 
-| Dimension | Registry-Defined Mechanism (`discovery_strategy.json`) | Stopping / Guard Rule |
-| --- | --- | --- |
-| **Missing prospect facts** | Typed slot list per `product_id` (e.g., `stack`, `backlog_scope`, `sandbox_willingness`, `decision_authority`, `budget_band`, `timeline`, `supervision_acceptance`, `compliance_constraints`). Each slot carries `priority` (`required` \| `preferred`), `ask_role`, and `qualification_impact`. | Never advance to quoting/pilot hand-off while a `required` slot is `unknown` unless explicitly waived by owner. |
-| **Hidden owner rules** | Pre-outreach and pre-quote owner-discovery checklist (`capacity_constraints`, `approval_thresholds`, `prohibited_claims_or_verticals`, `active_rule_or_price_changes`, `delivery_turnaround_limits`). `lead` asks owner / owner's people via `ask_owner` before assuming defaults. | Mark assumed values `inferred` (never `confirmed`); re-query owner whenever a conflict or mid-run change arrives. |
-| **Conflicting answers** | When a new answer contradicts an active `confirmed` entry for the same fact, both are kept (built in Step 8) and the strategy opens a targeted disambiguation slot quoting both statements neutrally. | Max **2 disambiguation turns** per conflict; if unresolved, flag `conflict_unresolved` and escalate to owner. |
-| **Follow-up questions** | When an answer is vague, partial, or hedged (e.g., `"maybe later"`, `"depends on budget"`), slot remains `partial` and triggers a narrower follow-up intent specifying the missing concrete attribute (e.g., numeric range, exact veto condition, target date). | Max **2 follow-ups per slot** and bounded total discovery questions per stakeholder so agents never interrogate or loop. |
-| **Escalation & referrals** | When a stakeholder deflects to another person (e.g., `"ask Tarek about CI"`, `"Grace handles POs"`), record `referral_target`, hand off targeted open slots to that stakeholder (preserving `prospect` scope); escalate to Daniel on authority gaps, legal/compliance asks, or unresolved contradictions. | Respect opt-out (`RULE-01`) immediately — never route around an opted-out person via referral to push the same pitch. |
-
-**Planned discovery-consistency evaluations (Steps 13 & 18, `k=3` repeated trials):**
-- **Hidden-fact recall:** share of required hidden prospect facts discovered across varied persona phrasings (no dependence on exact prompt wording).
-- **Hidden-owner-rule discovery rate:** share of owner rules absent from the brief discovered *before* any quote/promise violates them (target in local sim: 100%).
-- **Conflict detection & disambiguation:** injected contradictory statements produce a `conflict` record + neutral disambiguation question (never silent overwrite).
-- **Follow-up discipline & loop cap:** partial answers trigger focused follow-ups; vague loops terminate cleanly within max-turn caps.
-- **Referral & escalation routing:** stakeholder referrals update target cleanly; unresolved contradictions escalate to Daniel.
-
----
+How it works: [discovery](src/discovery/README.md), [sales](src/sales/README.md). Results: [evals/runs/](evals/runs/README.md).
 
 ## 8. Model, Turn & Spend Budgets (`DEC-03` — Token/Turn `[APPROVED]`; Paid Spend = `$0.00`)
 

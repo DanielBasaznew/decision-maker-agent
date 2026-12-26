@@ -56,7 +56,7 @@ The owner's commands are `deliveries`, `report`, `document`, `release`, `decline
 ## Limits
 
 - **The harness cannot be ordered from yet.** Each order needs access to a world of Sim Hours, which only Sim Hours issues with a Factory run. Until then [program.ts](../program.ts) connects no access, no order is started, and the owner sees why.
-- What the harness builds with a real model and a real world was not tested. With a scripted model and a stand-in for the world, an order went through a copy of the whole harness, from the door to the delivery: [evidence](../../evals/readiness/product-1-7a84420/summary.json), made with `node demo/delivery/factory-lifecycle.ts <folder of Week 2> <new folder>`.
+- What the harness builds with a real model and a real world was not tested. With a scripted model and a stand-in for the world, an order went through a copy of the whole harness, from the door to the delivery: [evidence](../../evals/readiness/README.md#product-1-the-week-2-harness), made with `node demo/delivery/factory-lifecycle.ts <folder of Week 2> <new folder>`.
 - A customer hears three things about an order: that it is placed, delivered, or has a problem. The last one is sent after the owner has the report under `notices`. That says nothing about whether the owner has read it.
 - The customer's document reaches the owner by hand. Files in a message have no known form yet.
 - The report covers the eight checks of the [demonstration](../../demo/openapi-audit/README.md), JSON only. What stands in another file, a callback or a webhook is listed as not checked, and a document without an operation is never called ready. It is the owner who judges what matters.

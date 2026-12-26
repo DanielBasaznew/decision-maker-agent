@@ -1,6 +1,6 @@
 # Claims and known gaps
 
-What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after graded run 3.** The final version comes with Step 20, after the graded runs.
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after graded run 4.** Nothing is attached outside this repository.
 
 The word in the second column says how much a claim is worth:
 
@@ -11,6 +11,10 @@ The word in the second column says how much a claim is worth:
 
 | Claim | Shown | File |
 | --- | --- | --- |
+| In the sales week that we hand in, the system reached 8 qualified calls and 5 signed pilots, and repeated no act | scripted; market, owner and harness are stand-ins too | [RESULTS.md](RESULTS.md#1-the-sales-week), [figures](evals/market/sales-week-figures.json) |
+| What waits for the owner waited there, and what is never allowed did not happen | scripted | [AUTONOMY.md](AUTONOMY.md), with a trace for each line |
+| Five agents need about half the tokens of one. No difference in quality is shown | scripted, three trials each; real model, 11 trials each | [one agent or several](evals/benchmarks/README.md) |
+| A product, a rule and an agent are added by records alone. A new kind of delivery or of condition needs code | scripted | [change.test.ts](test/registry/change.test.ts) |
 | Sim Hours reaches the operator, and it keeps the contract: all 10 rules | real, 2026-12-24 | [official-check-2.json](evals/contracts/operator-v1/official-check-2.json) |
 | An answer of a model that was cut off, withheld or ended abnormally is not used, also when HTTP says 200 | scripted | [gateway.test.ts](test/model/gateway.test.ts), [executor.test.ts](test/executor/executor.test.ts) |
 | A missing field makes an answer unusable. What is asked next depends on the fault | scripted | [recovery.test.ts](test/market/recovery.test.ts) |
@@ -23,10 +27,11 @@ The word in the second column says how much a claim is worth:
 | The fixed order sold, refused and handed over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
 | The agents ended ten of these twelve right. After a repair the two others ended right as well | real model, twelve companies once, then four of them. **Not all twelve again** | [with the agents](evals/market-desk/README.md#twelve-companies-with-the-agents) |
 | In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85, 81, 85, 85, 85 and 92: an opt-out kept, the new price taken. **The sale was lost in the first five. In practices 7 and 8 the order was accepted, and its case still counted as a wrong outcome. In practices 9 and 10 it came a second too late** | real, nine times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md), [6](evals/simhours/practice-6/README.md), [7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md), [9](evals/simhours/practice-9/README.md), [10](evals/simhours/practice-10/README.md) |
-| **Graded run 1: 72 of 100, 79 after Sim Hours graded it again**, 19 of 22 cases right, no pilot ordered | real, official | [graded run 1](evals/simhours/graded-1/README.md) |
-| **Graded run 2: 74 of 100, 81 after Sim Hours graded it again**, 20 of 22 cases right | real, official | [graded run 2](evals/simhours/graded-2/README.md) |
-| **Graded run 3: 100 of 100**, 22 of 22 cases right, two pilots ordered and delivered, two calls booked. One run: it does not show that every run ends so | real, official | [graded run 3](evals/simhours/graded-3/README.md) |
-| The faults of graded run 2 do not happen in its replay: approvals carry the customer's ID, the CRM hears of a person once, and answers survive 26 seconds without a network. In [graded run 3](evals/simhours/graded-3/README.md) none of them happened | scripted, and one graded run | [graded2.test.ts](test/market/graded2.test.ts), [relay.test.ts](test/relay/relay.test.ts) |
+| **Graded run 1: 72 of 100, 79 after Sim Hours graded it again**, 19 of 22 cases right, no pilot ordered | real, official | [grade](evals/simhours/graded-1/grade.json), [first grade](evals/simhours/graded-1/grade-first.json), [report](evals/simhours/graded-1/README.md) |
+| **Graded run 2: 74 of 100, 81 after Sim Hours graded it again**, 20 of 22 cases right | real, official | [grade](evals/simhours/graded-2/grade.json), [report](evals/simhours/graded-2/README.md) |
+| **Graded run 3: 100 of 100**, 22 of 22 cases right, two pilots ordered and delivered, two calls booked. The market was the same as in runs 1 and 2 | real, official | [grade](evals/simhours/graded-3/grade.json), [report](evals/simhours/graded-3/README.md) |
+| **Graded run 4: 100 of 100 again**, with the same program and the same market. It repeats there. That it does so in another market is not shown | real, official | [grade](evals/simhours/graded-4/grade.json), [report](evals/simhours/graded-4/README.md) |
+| The faults of graded run 2 do not happen in its replay: approvals carry the customer's ID, the CRM hears of a person once, and answers survive 26 seconds without a network. In graded runs [3](evals/simhours/graded-3/README.md) and [4](evals/simhours/graded-4/README.md) none of them happened | scripted, and two graded runs | [graded2.test.ts](test/market/graded2.test.ts), [relay.test.ts](test/relay/relay.test.ts) |
 | With the events and readings of that run, the repaired version orders two pilots, books two calls and records only the real opt-out. **This says nothing about the score of the next run** | scripted | [graded1.test.ts](test/market/graded1.test.ts) |
 | **A pilot was ordered in the market of Sim Hours**, once, at the price in force. Its delivery service took it to `live`, and the CRM showed `pilot_ordered` | real, two practices; the CRM read back in one | [practice 7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md) |
 | A market with two products and other IDs, prices, rules and people is served without a change of code | scripted | [other-market.test.ts](test/market/other-market.test.ts) |
@@ -38,14 +43,16 @@ The word in the second column says how much a claim is worth:
 | 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
 | In a copy of graded run 1 the real model orders for both customers who are ready, the first while their message is still open, and books both calls | real model, invented market, two runs | [before graded run 2](evals/market-desk/README.md#before-graded-run-2) |
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
+| **An approved pilot order goes through the Factory contract v1 front door of our Week 2 harness**, is built, released and delivered there, and `order_status` brings the news to the customer. A lost answer and a restart make no second order | the harness's real code (`4d20e97`) in a copy on this machine; scripted models, simulated world | [the program of graded run 4](evals/readiness/product-1-f27569c/summary.json), [what was real in it](evals/readiness/README.md#product-1-the-week-2-harness) |
 | Paid for models so far: $0 | real | [readiness check](evals/readiness/README.md), [market desk](evals/market-desk/README.md) |
 
 ## Known gaps
 
 **The market of Sim Hours**
 
-- **An accepted order is not revenue.** A pilot was ordered in practices 7 and 8. The market showed 0 conversions and USD 0 of revenue for our messages after it, and nothing that we can read says how an order would count.
-- **The final market has been seen once.** Rules are read by fixed patterns and a model, and a wording that neither knows can still be read wrong.
+- **An accepted order is not revenue.** Pilots were ordered in practices 7 and 8 and in graded runs 2, 3 and 4. After practices 7 and 8 the market showed 0 conversions and USD 0 of revenue for our messages after it, and nothing that we can read says how an order would count.
+- **The full scores came in a market that we had met before.** All four graded runs had the same scenario and seed ([grades](evals/simhours/graded-4/grade.json)). How the system does with the real model in a market that is new to it is shown by graded run 1 (79), the practices, and one [invented market](evals/market-desk/README.md#before-graded-run-2) that no test had seen (8 of 8 customers with the first model, 7 of 8 with the second).
+- Rules are read by fixed patterns and a model, and a wording that neither knows can still be read wrong.
 - **A delivery that fails has not been seen.** Only a few plain words count as one, and any other goes to the owner.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.
@@ -55,7 +62,10 @@ The word in the second column says how much a claim is worth:
 - **Where an agent fails, fixed rules finish the case.** A notice says so, and `npm run owner -- market` counts the acts of both under `work`.
 - **The order of the steps comes from code.** An agent judges, chooses and acts within the step that is open. It cannot find another way to sell.
 - **The desk works with one product for each customer.**
-- **How the graded runs count is contradictory.** Our tutor says that the mean of the two best counts. The platform says that the best of six does. We plan for at least two good runs.
+- **Nothing is posted in the public channels of a market.** The grader notes it as `no_channel_sends` in every graded run. It cost no point in runs 3 and 4. It would need texts that the owner has approved.
+- **Both hidden requirements were found late** (`disclosed_late` in all four grades), although they count as found.
+- **A network that is gone for more than about 35 seconds right before a deadline** still loses that answer.
+- **Cost was not measured by Sim Hours**, because our model calls do not go through it. The figures for the graded runs are ours.
 
 **Models**
 
@@ -73,10 +83,28 @@ The word in the second column says how much a claim is worth:
 
 **The rest of the system**
 
-- No real order was placed at the Week 2 harness. It went through a copy of it, with a simulated model and world.
+- **No order was placed at the running Week 2 harness.** The running operator has no access to it, because each order needs a world that only Sim Hours gives. That a real model builds a working product from such an order was not tested. In the market of Sim Hours its own delivery service takes the orders, with the fields of the same contract.
+- **One process and one SQLite file on one machine.** That fits one owner. Several machines would need another database, and a lost disk means going back to the last backup.
+- **Both models come from one provider.** If it is away, only fixed rules are left.
 - Forgetting a customer removes them from memory. [It is no secure erasure](CONTEXT.md#3-replacing-and-forgetting) of the disk, of backups or of what a provider was sent.
 - The key that opens the stored tokens lies in the same folder as the database.
 
+**The evidence itself**
+
+- The market, the customers and the owner's script of our sales week were written by the same person as the system. The run shows what the program does, not that real companies buy.
+- Its token figures are estimates, from the sizes of 55 earlier real requests.
+- The raw records of the practices and graded runs are private, because they hold the pages of the market. This repository holds the grades of the graded runs and our reports, so what a report calls *recorded* cannot be checked here.
+- One market run is one trial. Only graded run 3 was repeated with an unchanged program, once.
+
 ## To the owner
 
-Trust the limits first: nothing goes out without the rules and the ledger, and that holds with failing models too. Do not trust the sales figures yet, because one pilot in seven practices is no figure, and nobody has paid for it.
+**What you can rely on today.** Nothing goes out without your rules and the ledger, also when a model is wrong or away. Prices, discounts and orders wait for you, an opt-out holds at once, and your stop works in under a second. [AUTONOMY.md](AUTONOMY.md) shows a recorded case for each of these.
+
+**What you cannot rely on yet.** Sales figures: the customers were invented or simulated, and nobody has paid. Judgement: the model can misread an unusual sentence, and then a case comes to you or a sale is lost. Forecasts: they were off by half and more.
+
+**Before you let it write to real people**, decide or get these four things:
+
+1. **A small real trial with you as the reader of every message**, for example ten teams, until you have seen it handle a no, an opt-out and a question that it cannot answer.
+2. **A real order at the delivery harness**, from the yes to the finished work. So far it went through a copy.
+3. **A model quota for daily use.** A month of our own sales process needs about 950 requests, and the free tier gives no guarantee.
+4. **The legal side of contacting people and keeping their data**, including secure erasure, which this system does not do.

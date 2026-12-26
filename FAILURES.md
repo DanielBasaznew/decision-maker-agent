@@ -54,7 +54,6 @@ The check before the first external practice, on 2026-12-25. Evidence: [evals/re
 | "Agreed, we take the offer as it stands" was no yes | Step 18, real model | It is one. "As agreed with Ben" is still not |
 | *Real model:* outreach read, looked at the offer, drafted, and had no turn left to send | real model | Every agent hears one turn ahead that only its report is left |
 | *Real model:* one question in each answer, although a pilot needs eight facts, so no order came about | Step 18 and real model | Up to three questions in one answer |
-
 | *Real model:* facts were lost because it named the text wrongly, and it asked for them again | real model | The exact words decide which text is meant. The ID of another team's text is still refused |
 | *Real model:* tasks that ended without an answer to the customer | real model | It is told once that nobody has answered, and then the owner sees the team, also while a reminder is planned |
 | *Real model:* a confirmed yes without a question for what was missing, so the order waited for nothing | real model | Such an answer has to ask |
@@ -180,7 +179,7 @@ On 2026-12-26, after [graded run 1](evals/simhours/graded-1/README.md) (72 of 10
 | "We went with somebody else" was recorded as an opt-out | the same, second model | A no without a word about contact is a no |
 | One request that hung took a minute of the two that a `deliver` has | the same, second model | A request in a market is given up after 25 seconds and sent again |
 
-On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 100). All eight [new cases](test/market/graded2.test.ts) failed before, none does now. The three *graded* faults did not come back in [graded run 3](evals/simhours/graded-3/README.md) (100 of 100).
+On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 100). All eight [new cases](test/market/graded2.test.ts) failed before, none does now. The three *graded* faults did not come back in graded runs [3](evals/simhours/graded-3/README.md) and [4](evals/simhours/graded-4/README.md) (100 of 100 each).
 
 | What went wrong | Found by | What changed |
 | --- | --- | --- |

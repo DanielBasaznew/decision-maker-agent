@@ -2,7 +2,7 @@
 
 Runs all five agents with the same code. Which agent, with which instructions, tools, context and limits, comes from the event and the registry. LangChain runs the loop of model and tools, LangGraph keeps the run's position, and everything that decides, sends or remembers is ours.
 
-**Nothing here reaches a prospect.** The tools exist only as mocks ([demo/agents/](../../demo/agents/)), and an act through a service that is not listed as sandbox is refused by [the policy gate](../policy/README.md).
+**No tool acts by itself.** Each proposal goes through [the policy gate](../policy/README.md), which refuses any service that is not listed as sandbox. The tools are in [src/tools/](../tools/) and, for a market of Sim Hours, in [tools.ts](../market/tools.ts). [demo/agents/](../../demo/agents/) replaces them with mocks.
 
 ```mermaid
 flowchart TB
@@ -118,8 +118,7 @@ Tracing to LangSmith is switched off in code, whatever the environment says.
 
 ## Limits of this version
 
-- Tested with local services and a scripted model. The tools of Steps 14 and 15 are still mocks.
-- With the real model, three of five agents finished their task. See [MODEL_ACCESS.md](../../planning/MODEL_ACCESS.md).
+- Tested with local services and a scripted model, and used with the real model in [the market of Sim Hours](../../evals/simhours/graded-3/README.md).
 - One tool call at a time and one run per worker. Two runs about the same prospect wait for each other.
 - **An attempt at the model that brought no answer is a line `model_attempt`** with its HTTP status and reason, taken from the ledger, also when the run failed or crashed. Traces recorded before Step 18 do not have these lines.
 - Traces hold names, counts and reasons, no text. To see what a model wrote, look at the ledger or at memory.

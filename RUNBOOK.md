@@ -63,7 +63,7 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
 5. Terminal 2, **after the checks**: `npm run owner -- resume "graded 4"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
 6. Terminal 3: `npm run watch -- graded-4`. Leave it open until it says `kept` twice. Every run needs a name of its own, because evidence is never overwritten.
-7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the final run, "The Market Week — Final Run", has 6 attempts, and three are used.
+7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the final run, "The Market Week — Final Run", has 6 attempts, and four are used.
 8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1, or leave it on for another run with the same code. Every run ends with a stop, so the next one begins with a backup and step 5: no restart, no reset and no second contract check. The operator empties its session tables by itself and keeps a copy of the old session.
 
@@ -73,7 +73,7 @@ While it runs, you decide nothing: the owner of the market is a person of the si
 
 ### Time and requests
 
-A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents needed 14, 18, 16 and 16 in practices 5 to 8, 67 in graded run 1, 64 in graded run 2 and 62 in graded run 3. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
+A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents needed 14, 18, 16 and 16 in practices 5 to 8, 67 in graded run 1, 64 in graded run 2, 62 in graded run 3 and 67 in graded run 4. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
 
 | Length | What happened in it | Requests, first and second model |
 | ---: | --- | ---: |
@@ -83,7 +83,7 @@ A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends
 
 The agents of this test call several tools in one turn. The real model often calls one, and then 60 minutes take about 180 requests and 120 minutes 320. **So two graded runs fit into one day.** The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`. That counts only what this operator has sent, and not what tests with the same key have used. It counts by model and day and not by key: a new key does not set it back, and a key of the same project shares the quota of the provider.
 
-Sim Hours says of both runs: "Only your highest-scoring graded run counts" (read on 2026-12-26). Our tutor says that the mean of the two best counts, and that a practice counts for nothing. We follow the tutor.
+Sim Hours counts the "Mean of your 2 best runs (pass*2, up to 6 runs)" (read in the debrief of graded run 4 on 2026-12-26). It said earlier that only the best run counts. A practice counts for nothing.
 
 ### The sentences a customer can get
 
