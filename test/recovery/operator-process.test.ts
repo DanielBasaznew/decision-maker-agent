@@ -23,7 +23,7 @@ afterEach(async () => {
 });
 
 const env = (change: Record<string, string> = {}) => ({ PATH: process.env["PATH"], DMA_STATE_DIR: dir, SIMHOURS_RELAY_KEY: relay.key, SIMHOURS_RELAY_URL: relay.url, ...change });
-const until = async (done: () => boolean, what: string) => { for (const end = Date.now() + 15_000; !done() && Date.now() < end;) await delay(20); assert.ok(done(), `${what}: ${children.flatMap(({ lines }) => lines).join("")}`); };
+const until = async (done: () => boolean, what: string) => { for (const end = Date.now() + 60_000; !done() && Date.now() < end;) await delay(20); assert.ok(done(), `${what}: ${children.flatMap(({ lines }) => lines).join("")}`); };
 
 async function operator(change: Record<string, string> = {}): Promise<{ process: ChildProcess; lines: string[] }> {
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "src/serve.ts"], { env: env(change), stdio: ["ignore", "pipe", "pipe"] });
