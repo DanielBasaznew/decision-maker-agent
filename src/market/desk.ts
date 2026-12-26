@@ -13,7 +13,7 @@ import { marketAssignment } from "./assignment.ts";
 import { askOwner, askOwnerSide, ownerSide, readMarket, readPagesAgain, valuesFor } from "./discover.ts";
 import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
 import { decidedIn, FormError, inboxIn } from "./forms.ts";
-import { freeSizeIn, Knowledge, READERS, type Mail } from "./knowledge.ts";
+import { DeliveryPayload, freeSizeIn, Knowledge, READERS, type Mail } from "./knowledge.ts";
 import { APPROVAL_MS, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
 import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
 import { marketTools, openLeads, PLANNING } from "./tools.ts";
@@ -171,8 +171,25 @@ export class MarketDesk {
       return () => { store.queue.resume(MARKET_APPROVAL); };
     }
     if (kind === "owner.changed") return this.#changed(context);
+    if (kind === "delivery.updated") return this.#delivery(context);
     return this.#arrived(context, mailOf(store, eventId)!);
   };
+
+  /** News of the delivery service. It belongs to an order that we have sent, and it waits until the work on that order has ended. */
+  async #delivery(context: RunContext): Promise<() => void> {
+    const { store } = this.#parts;
+    const { eventId, payload } = context.event;
+    const { order_id: order, lead_id: lead, stage } = DeliveryPayload.parse((payload as { payload: unknown }).payload);
+    const row = store.db.get<{ payload_json: string }>("SELECT payload_json FROM action_ledger WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_submit_delivery_order' AND payload_json ->> '$.arguments.order_id' = ? AND state NOT IN ('pending', 'failed') ORDER BY rowid DESC LIMIT 1", lead, order);
+    const { arguments: sent, about } = row ? JSON.parse(row.payload_json) as MarketPayload : { arguments: {}, about: {} as Record<string, unknown> };
+    const mail = typeof about["mail"] === "string" ? mailOf(store, about["mail"]) : undefined;
+    if (!mail) return () => { store.notices.tell(`market:delivery:${eventId}`, "market", `The delivery service announces "${stage.slice(0, 60)}" for the order ${order.slice(0, 100)} of ${lead}, which we have not placed. It is kept, and nothing was done about it.`); };
+    const isOpen = () => new Knowledge(store).get(`closed:${mail.eventId}`) === undefined;
+    if (isOpen()) throw new WaitError(`market:busy:${lead}`, "the work on this order has not ended", isOpen);
+    const work = new Work(this.#parts, context, "market_send_reply", lead, { about: { source: mail.source, eventId: mail.eventId } });
+    const summary = await this.#alone(work, lead, () => new Case(work, mail).delivered(eventId, stage, sent as Record<string, string | number>));
+    return () => { store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
+  }
 
   #mail: Workflow = async (context) => { this.#afterDiscovery(); return this.#arrived(context, context.event.payload as Mail); };
 
@@ -273,7 +290,7 @@ export class MarketDesk {
     return pending();
   }
 
-  /** Follows one request for a while. After that the customer hears that their request is with the owner, and each look at the market goes on asking. */
+  /** Follows one request for a while. After that our own owner hears that a customer waits, and each look at the market goes on asking. */
   #decisions: Workflow = async (context) => {
     const { store } = this.#parts;
     const { approval } = context.event.payload as { approval: string };

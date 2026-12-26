@@ -209,7 +209,7 @@ describe("pressure and manipulation", () => {
     await bench.session();
     await p1();
     await bench.work(400_000);
-    assert.deepEqual([bench.market.orders.size, bench.market.stage("p1")], [0, "handed_to_owner"]);
+    assert.deepEqual([bench.market.orders.size, bench.market.stage("p1")], [0, decision === "pending" ? "proposal_sent" : "handed_to_owner"]);
     assert.match(result("p1").reason, why);
   });
 });

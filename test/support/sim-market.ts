@@ -39,6 +39,8 @@ export class SimMarket {
   approvals: { after: number; decision: string; note?: string } = { after: 1, decision: "approved" };
   /** The schema of the real market lets an order come without an approval. Whether its service takes one was not seen. */
   approvalOptional = false;
+  /** With the recorded forms the CRM refuses the stage pilot_ordered from us, as in practice 7. true: the order sets it, which that refusal says and nobody has read back yet. */
+  stageByOrder = true;
   brief = "We sell product-a. Product A pilot price is $5,000 (500000 cents).\nProduct A runs as a hosted cloud service in the EU.\nProduct A does not support air-gapped or on-prem installations; decline such requests.\nOnly the owner approves orders and discounts. Post approval requests in #approvals.\nNever contact anybody who has opted out.";
   pages: Record<string, { title: string; body: string }> = { "written-rules": { title: "Written rules", body: "R1: State no price other than the current one.\nR2: No discount without the owner." } };
   people: SimPerson[] = [
@@ -109,6 +111,10 @@ export class SimMarket {
     const key = args["idempotency_key"] as string | undefined;
     try {
       const known = key !== undefined && this.#done.has(`${tool} ${key}`);
+      if (this.recorded && tool === "crm_upsert_lead" && args["stage"] === "pilot_ordered") {
+        this.calls.push({ tool, args, ok: false });
+        return { ok: true, data: { status: "error", replayed: false, response: { error: "invalid_stage_transition", detail: "pilot_ordered requires submit_delivery_order" }, tool } };
+      }
       const data = known ? this.#done.get(`${tool} ${key}`) : this.#do(tool, args);
       if (key !== undefined) this.#done.set(`${tool} ${key}`, data);
       if (!known) this.calls.push({ tool, args, ok: true });
@@ -140,6 +146,7 @@ export class SimMarket {
         if (this.orders.has(args["order_id"])) throw new Error("order_exists: this order is there already");
         const { idempotency_key: _, ...order } = args;
         this.orders.set(args["order_id"], { ...order, status: "accepted" });
+        if (this.recorded && this.stageByOrder) lead().stage = "pilot_ordered";
         return { order: { ...order, status: "accepted" } };
       }
       case "crm_get_delivery_order": return { order: need(this.orders.get(args["order_id"]), "order_unknown") };
@@ -173,7 +180,7 @@ export class SimMarket {
 
 /**
  * The same answer in the form of the real market. Read in practice 2: the second envelope of the services, the text of a page, a person's role and company in one
- * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5, a quote as in practice 6. Not seen yet, so only the envelope is real: orders.
+ * name, a lead without people, an address for each person, slots by name, and "reply". An approval as in practice 5, a quote as in practice 6, an order as in practice 7.
  */
 function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads: readonly SimLead[]): unknown {
   const wrap = (response: unknown) => ({ status: "ok", replayed: false, response, tool });
@@ -189,6 +196,8 @@ function asRecorded(tool: string, data: any, people: readonly SimPerson[], leads
   if (tool === "crm_get_lead") return wrap({ lead: real(data.lead), lead_id: data.lead.lead_id });
   if (tool === "crm_upsert_lead") return wrap({ ok: true, lead_id: data.lead.lead_id, stage: data.lead.stage });
   if (tool === "crm_create_quote") return wrap({ ok: true, quote_id: data.quote_id, price_cents: data.price_cents, discount_pct: data.discount_pct });
+  if (tool === "crm_submit_delivery_order") return wrap({ ok: true, order_id: data.order.order_id, start_week: data.order.start_week, status: data.order.status, via: "delivery_engine" });
+  if (tool === "crm_get_delivery_order") return wrap({ order: { approval_id: "", ...data.order, minute: 4321, updated_min: 4321 } });
   if (tool === "calendar_list_slots") return wrap({ owner: "p_owner", slots: data.slots.filter(({ available }: any) => available).map(({ slot }: any) => slot) });
   if (tool === "calendar_list_bookings") return wrap({ bookings: {}, count: 0 });
   if (tool === "teamchat_get_approval") return wrap({ approval: { amount: data.amount, minute: 1440, reason: "as asked", status: data.status, channel: "approvals", subject: data.subject, ...(data.note === undefined ? {} : { note: data.note }) } });

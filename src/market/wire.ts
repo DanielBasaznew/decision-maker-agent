@@ -32,7 +32,7 @@ function unwrapped(data: unknown): Answer {
   const inner = wrapped ? data["response"] ?? null : data;
   const no = (code: unknown, from: unknown): Answer => {
     const error = isRecord(from) && isRecord(from["error"]) ? from["error"] : {};
-    return { ok: false, code: String(error["code"] ?? code).slice(0, 100), message: String(error["message"] ?? (isRecord(from) ? from["message"] ?? from["reason"] ?? from["error"] ?? "" : "")).slice(0, 400) };
+    return { ok: false, code: String(error["code"] ?? code).slice(0, 100), message: [error["message"] ?? (isRecord(from) ? from["message"] ?? from["reason"] ?? from["error"] : undefined), isRecord(from) ? from["detail"] : undefined].filter((part) => typeof part === "string" && part !== "").join(": ").slice(0, 400) };
   };
   if (wrapped && !/^(ok|success|succeeded)$/i.test(String(data["status"]))) return no(data["status"], isRecord(inner) ? { ...data, ...inner } : data);
   if (wrapped && isRecord(inner) && inner["ok"] === false) return no("refused", inner);

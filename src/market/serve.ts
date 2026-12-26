@@ -5,19 +5,30 @@ import { optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
 import { agreement, deniedBy, namedIn, ownerRank } from "./consult.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
-import { approvalIdIn, compare, decidedIn, FormError, mailChannels, slotsIn, spokenIn } from "./forms.ts";
+import { approvalIdIn, compare, decidedIn, FormError, mailChannels, slotsIn, spokenIn, stageIn, statusIn } from "./forms.ts";
 import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
 import { readByRules, type Understood } from "./judge.ts";
 import { ask, dollars, render, slotText, type Part, type QuestionId, type Values } from "./sentences.ts";
 import { Refused, type Work } from "./work.ts";
 
 /** Where a customer stands, as we have told the CRM. */
-export interface Outcome { stage: string; reason: string; person: string; at: string; /** false: the CRM refused the stage or gave no clear answer, so it stands only here. */ confirmed: boolean }
+export interface Outcome { stage: string; reason: string; person: string; at: string; /** false: the CRM refused the stage or gave no clear answer, so it stands only here. */ confirmed: boolean; /** The stage that the CRM showed instead when it was read back. */ shows?: string }
 /** How the work on one mail ended. reply: the acts by which they heard from us, each confirmed by the market. none: why nobody has answered. One of the two is always there. */
 export interface Closed { result: string; reply: string[]; none: string | null; /** What became of an answer that they needed and did not get. */ missed: string | null }
 export const outcomeOf = (know: Knowledge, lead: string): Outcome | undefined => know.get<Outcome>(`outcome:${lead}`);
-const FINAL = ["pilot_ordered", "opted_out"];
-/** An open request counts as handed to the owner after this long, in real time. A later decision still counts. */
+/** The order service sets this stage itself. The CRM refuses it from anybody else: "pilot_ordered requires submit_delivery_order" (practice 7). */
+const ORDERED = "pilot_ordered";
+const FINAL = [ORDERED, "opted_out"];
+/** How far an order has got, as the delivery service says it at crm_get_delivery_order. events: what it announced, in the order in which that arrived. told: our messages about it. */
+export interface Delivery { order: string; status: string | null; events: { event: string; stage: string }[]; told: string[] }
+/** The words of the service that were seen, in their order (practice 7). Any other word is told to the owner and interpreted by nobody. */
+const PROGRESS = ["accepted", "building", "live"];
+const LIVE = PROGRESS.at(-1);
+/** Not seen yet. Plain words for an end without a delivery, and only when the service itself shows one. */
+const FAILED = /^(?:failed|rejected|refused|cancell?ed|aborted)$/i;
+/** So long the service may show less than it has announced, in real time. */
+const CATCH_UP_MS = 60_000;
+/** After this long without a decision, in real time, our own owner is told that a customer waits. Nothing ends by it, and a later decision counts. */
 export const APPROVAL_MS = 150_000;
 /** An order waits this long for a calendar that is down, in real time. Then it goes on, and the call is booked later. */
 const CALENDAR_MS = 45_000;
@@ -29,7 +40,7 @@ const MOST_OFFERS = 3;
 interface Message { lead: string; person: string; product: string; as: "answer" | "first"; mail: string | null; subject: string; parts: Part[]; evidence: string[]; values?: Values; /** What the message belongs to, when another run than the one of its mail sends it. */ origin?: string }
 
 /** Holds what the customer cannot learn otherwise. An offer is also stated in the question whether they accept it, and thanks can be left out. */
-const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
+const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown", "order-delivered", "order-problem"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
 /** Our limit on messages to this person is reached for now. */
 class NotToday extends Refused {}
 const LATER = "later:";
@@ -163,14 +174,34 @@ export class Case {
     const before = outcomeOf(this.know, lead);
     if (before && FINAL.includes(before.stage) && before.stage !== stage) return `${lead} stays ${before.stage}`;
     let confirmed = this.#told(stage, step);
+    let shows: string | undefined;
+    // Where another service sets the stage, the CRM is read first and told only what it does not show.
+    if (!confirmed && stage === ORDERED) { shows = await this.#shown(`${step} before`); confirmed = shows === stage; }
     if (!confirmed) try {
       confirmed = await this.work.act(step, "crm_upsert_lead", { lead_id: lead, stage, reason: clean(reason, 1_500) }, this.about("record")) !== undefined;
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
-      this.work.tell(`stage:${lead}:${stage}`, "market", `The CRM did not take the stage ${stage} for ${lead}: ${error.message.slice(0, 200)}`, lead);
+      shows = await this.#shown(`${step} after`);
+      confirmed = shows === stage;
+      if (!confirmed) this.work.tell(`stage:${lead}:${stage}`, "market", `The CRM did not take the stage ${stage} for ${lead}: ${error.message.slice(0, 200)}${shows ? `. It shows ${shows}.` : ""}`, lead);
     }
-    this.work.put(`outcome:${lead}`, { stage, reason, person, at: this.work.store.clock().toISOString(), confirmed } satisfies Outcome, "desk");
+    this.work.put(`outcome:${lead}`, { stage, reason, person, at: this.work.store.clock().toISOString(), confirmed, ...(shows && !confirmed ? { shows } : {}) } satisfies Outcome, "desk");
     return `${lead}: ${stage}`;
+  }
+
+  /** The stage that the CRM itself shows. Each look is kept under its name, so a run that starts again comes to the same end. undefined: it cannot be read. */
+  async #shown(name: string): Promise<string | undefined> {
+    const key = `crm-shows:${this.work.origin} ${name}`;
+    const known = this.know.get<string>(key);
+    if (known !== undefined) return known;
+    try {
+      const stage = await this.work.read("crm_get_lead", { lead_id: this.mail.lead }, stageIn);
+      this.work.put(key, stage, "crm_get_lead");
+      return stage;
+    } catch (error) {
+      if (!(error instanceof Refused) && !(error instanceof FormError)) throw error;
+      return undefined;
+    }
   }
 
   /** An answer to them. A message that the market refuses does not stop the rest of the work, and is not counted as an answer. */
@@ -613,7 +644,7 @@ export class Case {
       if (!waits) return { id };
       work.undecided(accepted);
       if (work.store.wall().getTime() - Date.parse(work.store.actions.get(asked)!.first_sent_at!) > APPROVAL_MS) {
-        // The case is with the owner now, and it stays open: their decision may come hours later. Then an event, or the look at the market, wakes this run.
+        // The case stays open: their decision may come hours later. Then an event, or the look at the market, wakes this run.
         await this.leaveUndecided(accepted);
         throw new WaitError("market:approval", "the owner of the market has not decided yet", () => true);
       }
@@ -622,8 +653,18 @@ export class Case {
     return { problem: `The owner could not be asked for approval: ${refused.slice(0, 200)}` };
   }
 
-  /** The owner has not decided for a while. The customer hears that their request is with the owner, and the case stays open. */
-  leaveUndecided(accepted: boolean): Promise<string> { return this.handOver(`${accepted ? "The customer has accepted, and the" : "The customer wants a pilot, and the"} owner has not decided on the order yet.${this.unreached.length > 0 ? ` ${this.notReached}` : ""}`, true, "stage handed_to_owner, undecided"); }
+  /**
+   * The owner has not decided for a while. That is no end and no hand-off: the request is with them already, and the CRM keeps the stage that is true. Who has
+   * no offer yet hears that the owner decides. Who has accepted one has been told what happens next.
+   */
+  async leaveUndecided(accepted: boolean): Promise<void> {
+    const { work, mail: { lead, eventId } } = this;
+    const reason = `${accepted ? "The customer has accepted, and the" : "The customer wants a pilot, and the"} owner has not decided on the order yet.${this.unreached.length > 0 ? ` ${this.notReached}` : ""}`;
+    if (!accepted) await this.say("handed-over", "Your request", [{ say: "thanks" }, { say: "exception" }]);
+    work.tell(`undecided:${lead}:${eventId}`, "market", `${lead} waits for the owner of the market: ${reason}`, lead);
+    const before = outcomeOf(this.know, lead);
+    if (before && !FINAL.includes(before.stage)) work.put(`outcome:${lead}`, { ...before, reason } satisfies Outcome, "desk");
+  }
 
   /** Looks the order up at the service, word for word, and only then says that it is placed. */
   async finish(orderId: string, order: Record<string, string | number>): Promise<string> {
@@ -640,12 +681,57 @@ export class Case {
       work.tell(`order:${lead}`, "market", `The order of ${lead} was accepted but could not be read back: ${error.message.slice(0, 200)}`, lead);
     }
     work.put(`order:${lead}`, { order: orderId, status: checked }, "crm_get_delivery_order");
-    const result = await this.stage("pilot_ordered", `Pilot ordered at ${dollars(Number(price_cents))}, start: ${start_week}. Accepted by the customer. ${order["approval_id"] === "" ? "The owner has said that an order at the price in force needs no approval." : "Approved by the owner."} ${checked}`);
+    const result = await this.stage(ORDERED, `Pilot ordered at ${dollars(Number(price_cents))}, start: ${start_week}. Accepted by the customer. ${order["approval_id"] === "" ? "The owner has said that an order at the price in force needs no approval." : "Approved by the owner."} ${checked}`);
     if (this.startOpen) work.tell(`start:${lead}`, "market", `The pilot of ${lead} is ordered and its start is open${this.week ? `; they ask for ${this.week}` : ""}. ${this.unreached.join(" and ")} could not be reached and has to agree to a start first.`, lead);
     const requested = weekIn(String(start_week));
     const pending = requested !== undefined && start_week === openStart(requested);
     await this.say("order-confirmed", "Your pilot is ordered", [{ say: "order-confirmed" }, ...(pending ? [{ say: "start-requested" }] : [])], [], this.values(pending ? { week: "", asked: requested } : {}));
     return result;
+  }
+
+  /**
+   * The delivery service has announced something about an order of ours. What it shows itself counts, so it does not matter in which order, or how often, its
+   * news arrives. sent: the order as we sent it. Nothing is ordered here.
+   */
+  async delivered(eventId: string, stage: string, sent: Readonly<Record<string, string | number>>): Promise<string> {
+    const { work, know, mail: { lead, person } } = this;
+    const order = String(sent["order_id"]);
+    const say = (name: string, text: string) => work.tell(`delivery:${order}:${name}`, "market", text, lead);
+    let status: string | null = null;
+    let different: string[] = [];
+    try {
+      ({ status, different } = await work.read("crm_get_delivery_order", { order_id: order }, (data) => ({ status: statusIn(data).toLowerCase(), ...compare(data, Object.fromEntries(["order_id", "lead_id", "product_id", "start_week", "price_cents"].map((name) => [name, sent[name]!]))) })));
+    } catch (error) {
+      if (!(error instanceof Refused) && !(error instanceof FormError)) throw error;
+      say("unread", `The delivery service announces "${stage}" for the order of ${lead}, and the order cannot be read there: ${error.message.slice(0, 200)}`);
+    }
+    if (status !== null && PROGRESS.includes(stage) && PROGRESS.indexOf(status) >= 0 && PROGRESS.indexOf(status) < PROGRESS.indexOf(stage)) {
+      const key = `delivery-since:${eventId}`;
+      const now = work.store.wall().getTime();
+      const since = know.get<number>(key) ?? now;
+      work.put(key, since, "desk");
+      if (now - since < CATCH_UP_MS) throw work.wait("market:delivery", `the delivery service has announced ${stage} and still shows ${status}`, 10_000);
+      say(`behind ${stage}`, `The delivery service has announced "${stage}" for the order of ${lead}, and still shows "${status}". What it shows counts, and the customer was told nothing about it.`);
+    }
+    const before = know.get<Delivery>(`delivery:${lead}`);
+    const known: Delivery = before?.order === order ? before : { order, status: null, events: [], told: [] };
+    const now: Delivery = { ...known, status: status ?? known.status, events: [...known.events.filter(({ event }) => event !== eventId), { event: eventId, stage }] };
+    work.put(`delivery:${lead}`, now, "crm_get_delivery_order");
+    if (different.length > 0) { say("different", `The delivery service shows another order for ${lead} than the one we sent. Different: ${different.join(", ")}.`); return `${lead}: the delivery service shows another order`; }
+    const outcome = outcomeOf(know, lead);
+    if (outcome?.stage === ORDERED && !outcome.confirmed) {
+      const shows = await this.#shown(`${eventId} stage`);
+      const { shows: _, ...rest } = outcome;
+      if (shows) work.put(`outcome:${lead}`, { ...rest, confirmed: shows === ORDERED, ...(shows === ORDERED ? {} : { shows }) } satisfies Outcome, "crm_get_lead");
+    } else if (status !== null && outcome?.stage !== ORDERED) say("there", `The delivery service shows the order ${order} of ${lead} as "${status}", although our records say ${outcome?.stage ?? "nothing"} about them. Nothing is ordered again.`);
+    if (status === null) return `${lead}: the order cannot be read at the delivery service`;
+    const news = status === LIVE ? "order-delivered" : FAILED.test(status) ? "order-problem" : undefined;
+    if (news === "order-problem") say(status, `The delivery of the order of ${lead} has ended without a result: the service shows "${status}". Nothing is ordered again; the owner has to decide.`);
+    else if (news === undefined && !PROGRESS.includes(status)) say(status, `The delivery service shows the order of ${lead} as "${status}", a word that was not seen before. The customer was told nothing about it.`);
+    const start = String(sent["start_week"]);
+    if (news === "order-delivered" && start === openStart(weekIn(start) ?? "")) say("live", `The delivery service shows the pilot of ${lead} as live, and nobody had confirmed its start. The order says: ${start}.`);
+    if (news !== undefined && !know.isOptedOut(lead, person) && await this.say(news, "Your request", [{ say: news }]) === "sent") work.put(`delivery:${lead}`, { ...now, told: [...new Set([...now.told, news])] }, "desk");
+    return `${lead}: the delivery service shows ${status}`;
   }
 }
 
@@ -719,7 +805,7 @@ async function serve(own: Case): Promise<string> {
     return own.stage("declined", `They said no: "${clean(mail.text, 400)}"`);
   }
   // The order of this very mail is no earlier one: its run goes on, for example with the call that they want too.
-  if (outcomeOf(know, mail.lead)?.stage === "pilot_ordered" && !work.store.actions.get(actionOf(own, "order"))) {
+  if (outcomeOf(know, mail.lead)?.stage === ORDERED && !work.store.actions.get(actionOf(own, "order"))) {
     if (parts.length > 0) await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     // What they want beside the order, such as another week, is not ours to change.
     else if (found.wants_order || found.wants_call) { own.quiet = "They want something beside their order, and the owner has been told."; work.tell(`beside:${mail.eventId}`, "market", `${mail.lead} has a pilot order and writes again: "${clean(mail.text, 300)}"`, mail.lead); }

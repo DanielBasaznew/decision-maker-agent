@@ -3,7 +3,7 @@ import { AGENT_WORKFLOW } from "../jobs/worker.ts";
 import type { Store } from "../store/store.ts";
 import type { MarketPayload } from "./wire.ts";
 import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
-import type { Closed, Outcome } from "./serve.ts";
+import type { Closed, Delivery, Outcome } from "./serve.ts";
 import { Knowledge, READERS } from "./knowledge.ts";
 
 const ACTS = "SELECT action_id, scope, state, attempts, external_id, last_error, last_dispatched_at AS at, payload_json, result_json FROM action_ledger WHERE kind = 'market' ORDER BY rowid";
@@ -16,6 +16,7 @@ export function marketReport(store: Store) {
   const session = store.sessions.current();
   const outcomes = new Map(know.like<Outcome>("outcome:").map(({ key, value }) => [key, value]));
   const orders = new Map(know.like<{ order: string; status: string }>("order:").map(({ key, value }) => [key, value]));
+  const deliveries = new Map(know.like<Delivery>("delivery:").map(({ key, value }) => [key, value]));
   const leads = new Set([...know.leads.map(({ id }) => id), ...know.mails.map(({ lead }) => lead), ...outcomes.keys()]);
   const name = ({ payload, state }: { payload: MarketPayload; state: string }) => `${payload.tool} ${state}`;
   return {
@@ -23,7 +24,7 @@ export function marketReport(store: Store) {
     discovery: know.get("discovery") ? "done" : know.get("read") ? "asking the owner's people" : session?.state === "open" ? "not finished" : "none",
     parts: Object.fromEntries(know.like<{ ok: boolean; why?: string }>("form:").map(({ key, value }) => [key, value.ok ? "ok" : value.why ?? "cannot be read"])),
     products: know.products.map((id) => know.product(id)),
-    customers: [...leads].map((lead) => ({ lead, company: know.leads.find(({ id }) => id === lead)?.company ?? "", mails: know.mails.filter((mail) => mail.lead === lead).length, opted_out: know.isOptedOut(lead, null), stage: outcomes.get(lead)?.stage ?? "no result yet", reason: outcomes.get(lead)?.reason ?? "", ...(outcomes.get(lead)?.confirmed === false ? { crm: "did not confirm this stage" } : {}), ...(orders.has(lead) ? { order: orders.get(lead) } : {}) })),
+    customers: [...leads].map((lead) => ({ lead, company: know.leads.find(({ id }) => id === lead)?.company ?? "", mails: know.mails.filter((mail) => mail.lead === lead).length, opted_out: know.isOptedOut(lead, null), stage: outcomes.get(lead)?.stage ?? "no result yet", reason: outcomes.get(lead)?.reason ?? "", ...(outcomes.get(lead)?.confirmed === false ? { crm: outcomes.get(lead)?.shows ? `did not confirm this stage; it shows ${outcomes.get(lead)!.shows}` : "did not confirm this stage" } : {}), ...(orders.has(lead) ? { order: orders.get(lead) } : {}), ...(deliveries.has(lead) ? { delivery: deliveries.get(lead) } : {}) })),
     /** Every mail: answered by which confirmed acts, or why not. "open": still being worked on. */
     mails: know.mails.map(({ eventId, lead }) => { const closed = know.get<Closed>(`closed:${eventId}`); return { mail: eventId, lead, answered: closed ? closed.reply.length > 0 : false, ...(closed ? {} : { open: true }), ...(closed?.none ? { why_not: closed.none } : {}), ...(closed?.missed ? { missed: closed.missed } : {}) }; }),
     approvals: know.like<ApprovalFact>("approval:").map(({ key, value }) => ({ approval: key, ...value })),

@@ -2,6 +2,7 @@ import type { RunContext } from "../jobs/worker.ts";
 import { agentWith, catalogTool, type About } from "../policy/market.ts";
 import type { Registry } from "../registry/load.ts";
 import type { Store } from "../store/store.ts";
+import { FormError } from "./forms.ts";
 import type { Judging } from "./judge.ts";
 import { Knowledge, type Mail, type Passage } from "./knowledge.ts";
 import type { Part, QuestionId } from "./sentences.ts";
@@ -99,6 +100,8 @@ export class Stepwise extends Work {
     this.#nobodyMissing();
     // The desk asks the market for each decision and writes it down (MarketDesk).
     if (tool === "teamchat_get_approval") { const known = this.know.get<T>(`approval:${String(args["approval_id"])}`); if (known !== undefined) return known; }
+    // The CRM is looked at by whoever keeps it up to date. A look at our records does not ask it.
+    if (tool === "crm_get_lead") { if (this.#look) throw new FormError("the CRM is not asked here"); return super.read(tool, args, form); }
     const step: Step = { tool: READS_FOR[tool] ?? "", name: tool };
     if (!this.#allowed(step)) throw new StillOpen([step]);
     return super.read(tool, args, form);

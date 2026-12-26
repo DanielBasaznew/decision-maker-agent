@@ -14,7 +14,9 @@ export const ChangePayload = z.looseObject({ product_id: id.optional(), new_pilo
   .refine((value) => value.new_rule !== undefined || value.new_pilot_price_cents !== undefined, "says neither a rule nor a price");
 /** Seen in practice 5, as a webhook over the relay. It only says that there is something to look at: the desk asks teamchat_get_approval before it uses a decision. */
 export const DecisionPayload = z.looseObject({ approval_id: z.string().min(1).max(200) });
-export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload } as const;
+/** Seen in practice 7, three times for one order: accepted, building, live. The desk asks crm_get_delivery_order before it uses one. */
+export const DeliveryPayload = z.looseObject({ lead_id: id, order_id: z.string().min(1).max(200), stage: z.string().trim().min(1).max(100) });
+export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload, "delivery.updated": DeliveryPayload } as const;
 
 export interface Mail { eventId: string; source: string; lead: string; person: string; text: string; at: string }
 export interface Page { id: string; title: string; text: string }

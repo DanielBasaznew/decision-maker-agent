@@ -73,6 +73,9 @@ export function leadIn(entry: Record_): Lead {
 export const leadsIn = (data: unknown): Lead[] => need("list of leads", entries(data, "lead_id", (entry) => pick(entry, "lead_id", "id") !== undefined)).map(leadIn);
 export const oneLead = (data: unknown): Lead => leadIn(isRecord(data) && isRecord(data["lead"]) ? data["lead"] : need("lead", isRecord(data) ? data : undefined));
 
+/** The stage that the CRM shows for one lead. The lead is not named again inside (practice 7). */
+export const stageIn = (data: unknown): string => need("stage of the lead", pick(inside(data, "lead"), "stage", "pipeline_stage"));
+
 export interface Channel { id: string; kind: string; remaining: number | null; /** The person whose own address it is. */ person?: string; /** Its name in a chat, such as #approvals. */ handle?: string }
 export function channelsIn(data: unknown): Channel[] {
   return need("list of channels", entries(data, "channel_id", (entry) => pick(entry, "channel_id", "id") !== undefined)).map((entry) => {
@@ -108,6 +111,9 @@ export function slotsIn(data: unknown, now: Date): string[] {
     return slot === undefined ? [] : [slot];
   }).filter((slot) => { const at = Date.parse(slot); return !/^\d{4}-\d{2}-\d{2}/.test(slot) || Number.isNaN(at) || at > now.getTime(); });
 }
+
+/** How far the delivery service has got with an order, in its own word. */
+export const statusIn = (data: unknown): string => need("status of the order", pick(inside(data, "order"), "status", "stage", "state"));
 
 /** Lets a result through when its fields say what the caller expects. Missing fields are no contradiction, and are named. */
 export function compare(data: unknown, expected: Readonly<Record<string, string | number>>): { different: string[]; missing: string[] } {
