@@ -38,7 +38,7 @@ describe("the market of a session, from mail to result", () => {
     assert.match(market.sent[2]!.body, /No, Product A does not support that/);
     assert.ok(!market.sent.some(({ body }) => /decline such|owner approves|discount/i.test(body)), "our own instructions reach no customer");
     // Every order of the steps counts: the offer before the yes, the yes before the approval, the approval before the order, and only then the good news.
-    const order = acts().filter(({ args }) => args["lead_id"] === "p1" || args["to"] === "p1_cto" || args["persona_id"] === "p1_cto" || args["subject"] === "pilot-p1-product-a").map(({ tool, args }) => args["stage"] ?? tool);
+    const order = acts().filter(({ args }) => args["lead_id"] === "p1" || args["to"] === "p1_cto" || args["persona_id"] === "p1_cto" || args["subject"] === "p1").map(({ tool, args }) => args["stage"] ?? tool);
     assert.deepEqual(order, ["ask_person", "ask_person", "qualified", "calendar_book_call", "call_booked", "world_channel_send", "crm_create_quote", "proposal_sent", "ask_person", "teamchat_request_approval", "crm_submit_delivery_order", "pilot_ordered", "world_channel_send"]);
     assert.deepEqual(bench.report.customers.map(({ stage }) => stage), ["pilot_ordered", "opted_out", "declined"]);
     assert.ok(bench.provider.requests.length <= (bench.agents ? 14 : 5), `${bench.provider.requests.length} requests to the model`);

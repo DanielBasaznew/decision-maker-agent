@@ -2,8 +2,9 @@ import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
 import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
-import type { ApprovalFact } from "../policy/market.ts";
-import { decides, namesOrderer, saysTheyDecide, STANDING } from "./authority.ts";
+import { fingerprint } from "../util.ts";
+import { orderIdOf, type ApprovalFact } from "../policy/market.ts";
+import { decides, namesOrderer, ORDERS_ARE_FREE, saysTheyDecide, wantsAPilot, type OwnerPolicy } from "./authority.ts";
 import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "./consult.ts";
 import { spokenIn, type Channel, type Lead, type Person } from "./forms.ts";
 import { coversSize, isInForce, sizesIn, startsUnder } from "./terms.ts";
@@ -124,7 +125,7 @@ export class Knowledge {
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
   /**
-   * The approval in whose answer the owner has said that an order at the price in force needs none, or their answer to our question about it. It counts for every order of the session at that price,
+   * The owner's own statement that an order at the price in force needs no approval, by the name under which it is kept. It counts for every order of the session at that price,
    * for none while a sentence of the owner wants orders approved or the owner asked first, and never for
    * an order that they have refused themselves.
    */
@@ -132,15 +133,26 @@ export class Knowledge {
     const answers = this.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "rejected");
     if (answers.some(({ value }) => value.subject === order && !ordersNeedNoApproval(value.note ?? ""))) return undefined;
     const lead = this.leads.map(({ id }) => id).filter((each) => order.startsWith(`pilot-${each}-`)).sort((a, b) => b.length - a.length)[0] ?? "";
-    // Asked once for all such orders (STANDING), they may also simply say yes. That holds for the price that the question named.
-    const allowed = this.like<ApprovalFact>("approval:").find(({ value }) => value.subject === STANDING && value.status === "approved" && value.cents === this.product(order.slice(`pilot-${lead}-`.length)).price?.cents);
-    const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? "")) ?? allowed ?? this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer));
+    const said = this.get<OwnerPolicy>(ORDERS_ARE_FREE) ? ORDERS_ARE_FREE : this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer))?.key;
     if (said === undefined) return undefined;
-    return this.approvalRules(lead).length > 0 ? undefined : said.key;
+    return this.approvalRules(lead).length > 0 ? undefined : said;
   }
-  /** Nothing says yet whether each order at the list price needs the owner, and there is a customer for whom no rule of theirs asks for it. */
-  get asksStanding(): boolean {
-    return !this.like<ApprovalFact>("approval:").some(({ value }) => value.subject === STANDING || ordersNeedNoApproval(value.note ?? "")) && this.leads.some(({ id }) => this.approvalRules(id).length === 0);
+  /** Which rules on the owner's approval count for this customer now, as a short name. Another rule makes another name, and then an approval that was given before does not count. */
+  rulesOf(lead: string): string { return fingerprint(this.approvalRules(lead).map(({ text }) => text)).slice(0, 12); }
+  /** The request for the one order of this product that this customer can have, at the price and under the rules that count now. */
+  approvalOf(lead: string, product: string): { key: string; value: ApprovalFact } | undefined {
+    const cents = this.product(product).price?.cents;
+    const rules = this.rulesOf(lead);
+    return this.like<ApprovalFact>("approval:").findLast(({ value }) => value.subject === orderIdOf(lead, product) && value.cents === cents && value.rules === rules);
+  }
+  /**
+   * The owner has said nothing yet about orders at the price in force, and this customer has told us that they want a pilot. Then their order is asked for ahead,
+   * once in a session. The owner takes days, and whoever accepts later need not wait for that.
+   */
+  asksAhead(lead: string): boolean {
+    const [product] = this.products;
+    return product !== undefined && this.product(product).price !== null && this.like("approval:").length === 0 && this.noApprovalNeeded(orderIdOf(lead, product)) === undefined
+      && this.approvalRules(lead).length === 0 && !this.optOuts.some((entry) => entry.lead === lead) && wantsAPilot(this.teamOf(lead).flatMap(({ id }) => this.wordsOf(id)));
   }
   /** What this person has written to us or answered. */
   wordsOf(person: string): string[] {

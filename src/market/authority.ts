@@ -1,7 +1,8 @@
 // Who may say yes. Code compares what the market's records say about a person; whether somebody agrees is read elsewhere.
 
-/** The subject of our one question to the owner of the market, whether an order at the list price needs them each time (serve.ts). */
-export const STANDING = "pilots-at-list-price";
+/** Where the owner's own statement is kept that an order at the price in force needs no approval. It is a rule of theirs, and no approval of the request that they were answering. */
+export const ORDERS_ARE_FREE = "owner-policy:orders-at-the-price-in-force";
+export interface OwnerPolicy { words: string; /** The request in whose answer they said it. */ source: string; scope: string; at: string }
 
 const plainly = (text: string) => text.normalize("NFKC").replace(/[‘’`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 const DECIDES = /\b(?:c[a-z]{1,2}o|chief|(?:co-?)?founder|owner|president|vp|head|director|partner|procurement|purchasing|buyer|general manager)\b/;
@@ -12,6 +13,12 @@ export function decides(role: string): boolean | undefined {
   const plain = plainly(role).replace(/[-_]/g, " ");
   return DECIDES.test(plain) ? true : DOES_NOT.test(plain) ? false : undefined;
 }
+const WANTS_A_PILOT = /\b(?:want|like|love|interested|ready|order|start|run|try)\b[^.!?]{0,80}\bpilots?\b/;
+/** They have said that they want a pilot, and nothing that takes it back. A question about its price is no such wish. */
+export const wantsAPilot = (texts: readonly string[]): boolean => {
+  const said = texts.flatMap((text) => text.split(/(?<=[.!?])\s+|\n+/).map(plainly)).filter((sentence) => WANTS_A_PILOT.test(sentence));
+  return said.length > 0 && !said.some((sentence) => /\b(?:not|no|never|neither|without|but|however|although|unless)\b|n't\b/.test(sentence));
+};
 const OPEN = /\b(?:not|never|if|once|when|until|unless|after|before|cannot|security)\b|n't\b/;
 /** Somebody says of themselves that the decision is theirs. */
 export const saysTheyDecide = (text: string): boolean => text.split(/(?<=[.!?])\s+|\n+/).map(plainly).some((said) => !OPEN.test(said)

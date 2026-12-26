@@ -5,7 +5,6 @@ import { marketWorkflow, MARKET_WORKFLOW } from "../jobs/market.ts";
 import { AGENT_WORKFLOW, type RunContext, type Workflow } from "../jobs/worker.ts";
 import { ProspectId } from "../memory/schema.ts";
 import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
-import { STANDING } from "./authority.ts";
 import { asksForSilence } from "../policy/opt-out.ts";
 import type { Agent } from "../registry/schema.ts";
 import { resumeNextDay } from "../schedule/scheduler.ts";
@@ -16,7 +15,7 @@ import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
 import { decidedIn, FormError, inboxIn } from "./forms.ts";
 import { wantsOrdersApproved } from "./consult.ts";
 import { ChatPayload, DeliveryPayload, freeSizeIn, Knowledge, READERS, SOURCE, type Mail } from "./knowledge.ts";
-import { APPROVAL_MS, askStanding, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
+import { APPROVAL_MS, askAhead, Case, giveUp, keepDecision, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
 import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
 import { marketTools, openLeads, PLANNING } from "./tools.ts";
 import { sizesIn } from "./terms.ts";
@@ -38,8 +37,8 @@ const DECISIONS = "market_decisions";
 /** More parts than this make no sense for one mail. Then the fixed order ends it. */
 const MOST_PARTS = 16;
 const DECISIONS_MS = 10_000;
-/** Asks the market's owner once whether orders at the list price need them each time. */
-const STANDING_TASK = "market_standing";
+/** Asks the market's owner ahead for the order of the first customer who wants a pilot. */
+const AHEAD = "market_ask_ahead";
 /** The source of the tasks that the desk gives itself. */
 const OWN = "market";
 const DISCOVERED = "market:discovered";
@@ -50,6 +49,7 @@ const MOST_TRIES = 3;
 /** How long discovery waits for parts of the market that are down before customers are answered without them, in real time. */
 const PATIENCE_MS = 60_000;
 const DAY = 86_400_000;
+const IN_CRM = "the CRM has the new policy";
 /** Failed work begins again after these pauses, in real time. Then the owner is told. Discovery never gives up, because all the rest waits for it. */
 const AGAIN_AFTER_MS = [10_000, 45_000];
 /** How often the choice of first messages is asked for again while no model answers. */
@@ -72,7 +72,7 @@ export class MarketDesk {
   constructor(parts: MarketParts) { this.#parts = parts; }
 
   get workflows(): Record<string, Workflow> {
-    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp, [NEXT]: this.#next, [CLOSE]: this.#end, [DECISIONS]: this.#decisions, [STANDING_TASK]: this.#standing };
+    return { [DISCOVERY]: this.#discover, [MARKET_WORKFLOW]: this.#event, [MAIL]: this.#mail, [OUTREACH]: this.#outreach, [FIRST]: this.#first, [LOOK]: this.#look, [GIVE_UP]: this.#giveUp, [NEXT]: this.#next, [CLOSE]: this.#end, [DECISIONS]: this.#decisions, [AHEAD]: this.#ahead };
   }
   /** For the executor: the tools of a market, and what a task in it needs beside the agent's record. */
   get tools(): AgentTool[] { return marketTools(this.#parts); }
@@ -91,7 +91,7 @@ export class MarketDesk {
     this.#recover();
     resumeNextDay(store);
     if (!know.get("discovery")) { this.#task(DISCOVERY, "discovery", 20); return; }
-    if (this.#withAgents) for (const { key, value } of know.like<ApprovalFact>("approval:")) if (value.status === "pending") this.#task(DECISIONS, `decision:${key}`, 8, { approval: key });
+    if (this.#withAgents) for (const { key, value } of know.like<ApprovalFact>("approval:")) if (value.status === "pending" && value.mail !== undefined) this.#task(DECISIONS, `decision:${key}:${value.mail}`, 8, { approval: key });
     this.#task(LOOK, `look:${Math.floor(store.wall().getTime() / LOOK_MS)}`, 1);
   }
 
@@ -104,7 +104,7 @@ export class MarketDesk {
     const now = store.wall().getTime();
     const failed = store.db.all<{ run: string; workflow: string; error: string | null; event_id: string; failures: number; at: string }>(
       `SELECT r.run_id AS run, r.workflow, r.last_error AS error, e.event_id, COUNT(*) AS failures, MAX(j.updated_at) AS at FROM runs r JOIN inbound_events e ON e.id = r.event JOIN jobs j ON j.run_id = r.run_id AND j.state = 'failed'
-       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP, NEXT, CLOSE, DECISIONS, STANDING_TASK].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
+       WHERE r.state = 'failed' AND r.workflow IN ('${[DISCOVERY, MARKET_WORKFLOW, MAIL, OUTREACH, FIRST, GIVE_UP, NEXT, CLOSE, DECISIONS, AHEAD].join("', '")}') GROUP BY r.run_id ORDER BY r.rowid`);
     // An agent whose run has failed is not asked again. What it has done is in the ledger, so the desk looks at the case and goes on from there.
     for (const { run, payload } of store.db.all<{ run: string; payload: string }>("SELECT r.run_id AS run, e.payload_json AS payload FROM runs r JOIN inbound_events e ON e.id = r.event WHERE r.workflow = ? AND r.state = 'failed' AND e.payload_json ->> '$.market' IS NOT NULL", AGENT_WORKFLOW)) this.#task(NEXT, `next:${run}`, 8, { ...(JSON.parse(payload) as TaskPayload).market, failed: true });
     for (const { run, workflow, error, event_id: eventId, failures, at } of failed) {
@@ -156,13 +156,15 @@ export class MarketDesk {
       store.agentRuns.finish(context.runId, { status: "done", acts: ["market_ask_person"], report: "runtime" });
       store.queue.resume(DISCOVERED);
       this.#task(OUTREACH, "plan", 5);
-      if (know.asksStanding) this.#task(STANDING_TASK, "standing", 5);
     };
   };
 
-  #standing: Workflow = async (context) => {
-    const summary = await askStanding(new Work(this.#parts, context, "market_request_approval", null));
-    return () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
+  #ahead: Workflow = async (context) => {
+    const { store } = this.#parts;
+    const mail = mailOf(store, (context.event.payload as { mail: string }).mail)!;
+    const work = new Work(this.#parts, context, "market_request_approval", mail.lead, { about: { source: mail.source, eventId: mail.eventId } });
+    const summary = await this.#alone(work, mail.lead, () => askAhead(work, mail));
+    return () => { store.agentRuns.finish(context.runId, { status: "done", summary, report: "runtime" }); };
   };
 
   /** What Sim Hours delivers. A kind, or a form of a known kind, that nothing here can read is kept and waits. */
@@ -178,7 +180,8 @@ export class MarketDesk {
     }
     // The event only says that there is something to look at. What was decided is asked of the market itself.
     if (kind === "approval.decided") {
-      if (this.#withAgents) await this.#askDecisions(new Work(this.#parts, context, "market_request_approval", null));
+      // Without agents, whoever waits for a request asks for it. Nobody waits for one that was made ahead.
+      if (this.#withAgents || new Knowledge(store).like<ApprovalFact>("approval:").some(({ value }) => value.mail === undefined && value.status === "pending")) await this.#askDecisions(new Work(this.#parts, context, "market_request_approval", null));
       return () => { store.queue.resume(MARKET_APPROVAL); };
     }
     if (kind === "owner.changed") return this.#changed(context);
@@ -249,8 +252,8 @@ export class MarketDesk {
     const know = new Knowledge(store);
     if (know.get(`closed:${mail.eventId}`)) return () => {};
     let standing = await standingOf(this.#parts, mail);
-    // The owner may have answered the standing question by now, and then this order is not asked for as well.
-    if (standing.state === "open" && standing.steps[0]?.tool === "market_request_approval" && await this.#standingAnswered(context)) standing = await standingOf(this.#parts, mail);
+    // The owner may have answered a request that was made ahead by now. Then this order is not asked for as well, or need not wait.
+    if (standing.state !== "done" && (standing.state === "undecided" || standing.steps[0]?.tool === "market_request_approval") && await this.#answeredAhead(context)) standing = await standingOf(this.#parts, mail);
     const close = (why: string | null) => () => { if (why) log.warn("the fixed order ends the work on a mail", { event: mail.eventId, why }); this.#task(CLOSE, `close:${mail.eventId}`, 8, { mail: mail.eventId, why }); };
     if (standing.state === "done") return close(null);
     const [step] = standing.steps as [Step];
@@ -314,7 +317,7 @@ export class MarketDesk {
     for (const { key, value } of pending()) {
       try {
         const { status, by, note } = await work.read("teamchat_get_approval", { approval_id: key }, decidedIn);
-        if (status !== "pending") work.put(`approval:${key}`, { ...value, status, ...(by ? { by } : {}), ...(note ? { note } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
+        if (status !== "pending") keepDecision(work, key, { ...value, status, ...(by ? { by } : {}), ...(note ? { note } : {}) });
       } catch (error) {
         if (!(error instanceof FormError) && !(error instanceof Refused)) throw error;
         work.log.warn("a decision of the owner cannot be read", { approval: key, error });
@@ -323,10 +326,10 @@ export class MarketDesk {
     return pending();
   }
 
-  /** Whether the owner has answered our standing question since we looked last. Nothing else looks at it, because no customer waits for it. */
-  async #standingAnswered(context: RunContext): Promise<boolean> {
+  /** Whether the owner has answered a request that was made ahead since we looked last. Only #look asks for it, because no customer waits for it. */
+  async #answeredAhead(context: RunContext): Promise<boolean> {
     const work = new Work(this.#parts, context, "market_request_approval", null);
-    const isOpen = () => work.know.like<ApprovalFact>("approval:").some(({ value }) => value.subject === STANDING && value.status === "pending");
+    const isOpen = () => work.know.like<ApprovalFact>("approval:").some(({ value }) => value.mail === undefined && value.status === "pending");
     if (!isOpen()) return false;
     await this.#askDecisions(work).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the decisions of the owner cannot be read now", { error }); });
     return !isOpen();
@@ -340,11 +343,10 @@ export class MarketDesk {
     const open = (await this.#askDecisions(work)).find(({ key }) => key === approval);
     store.queue.resume(MARKET_APPROVAL);
     const row = open?.value.act === undefined ? undefined : store.actions.get(open.value.act);
-    const about = row && (JSON.parse(row.payload_json) as MarketPayload).about;
-    const mail = typeof about?.["mail"] === "string" ? mailOf(store, about["mail"]) : undefined;
+    const mail = open?.value.mail === undefined ? undefined : mailOf(store, open.value.mail);
     if (mail) store.queue.resume(`market:busy:${mail.lead}`);
     if (open && row && mail) {
-      if (store.wall().getTime() - Date.parse(row.first_sent_at!) <= APPROVAL_MS) throw work.wait(`market:decision:${approval}`, "the owner of the market has not decided yet", DECISIONS_MS);
+      if (store.wall().getTime() - Date.parse(open.value.since!) <= APPROVAL_MS) throw work.wait(`market:decision:${approval}`, "the owner of the market has not decided yet", DECISIONS_MS);
       const of = new Work(this.#parts, context, "market_send_reply", mail.lead, { about: { source: mail.source, eventId: mail.eventId } });
       if (!of.know.isOptedOut(mail.lead, mail.person)) await this.#alone(of, mail.lead, () => { const own = new Case(of, mail); own.unreached = open.value.without ?? []; return own.leaveUndecided(open.value.accepted === true); });
     }
@@ -366,7 +368,9 @@ export class MarketDesk {
   #close(context: RunContext, mail: Mail, closed: Closed): () => void {
     const { store } = this.#parts;
     return () => {
-      new Knowledge(store).put(`closed:${mail.eventId}`, closed, "desk");
+      const know = new Knowledge(store);
+      know.put(`closed:${mail.eventId}`, closed, "desk");
+      if (know.asksAhead(mail.lead)) this.#task(AHEAD, "ahead", 5, { mail: mail.eventId });
       store.queue.resume(`market:busy:${mail.lead}`);
       store.agentRuns.finish(context.runId, { status: "done", summary: closed.result, report: "runtime", ...(closed.none ? { no_reply: closed.none } : {}) });
     };
@@ -401,8 +405,11 @@ export class MarketDesk {
     const { size, from } = await this.#freeSize(work, product, change?.["min_free_company_size"], change?.new_rule);
     let refused: string | undefined;
     let done = "the change counts from now on";
-    if (cents !== undefined && size !== undefined) {
-      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }, [], `${SOURCE}/${eventId}`) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; refused = error.message.slice(0, 300); done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${eventId}`, "market", `The CRM refused the owner's new policy: ${refused} Our own checks use the new price all the same.`); }
+    // The same change under another event is no second change. What the CRM was told last still counts there.
+    const last = know.like<{ price_cents: number | null; smallest_free_size: number | null; result: string }>("policy-sync:").at(-1)?.value;
+    if (cents !== undefined && size !== undefined && last?.result === IN_CRM && last.price_cents === cents && last.smallest_free_size === size) done = IN_CRM;
+    else if (cents !== undefined && size !== undefined) {
+      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }, [], `${SOURCE}/${eventId}`) ? IN_CRM : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; refused = error.message.slice(0, 300); done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${eventId}`, "market", `The CRM refused the owner's new policy: ${refused} Our own checks use the new price all the same.`); }
     } else { done = "the change counts for us from now on; the CRM was not told"; work.tell(`policy:${eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`); }
     work.put(`policy-sync:${eventId}`, { price_cents: cents ?? null, smallest_free_size: size ?? null, from, result: done, ...(refused ? { refused } : {}) }, "desk");
     return done;

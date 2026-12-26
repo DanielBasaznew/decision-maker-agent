@@ -71,9 +71,11 @@ describe("acts in the market", () => {
     assert.match(await order({}), /no plain yes[\s\S]*has not approved/);
     const accepted = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'accept'")!.id;
     assert.match(await order({ accepted, approval: "apr-1" }), /^(?![\s\S]*plain yes)[\s\S]*has not approved exactly this order/, "the approval is still pending");
-    bench.know.put("approval:apr-1", { subject: "pilot-p3-product-a", cents: 500_000, status: "approved" }, "test");
+    bench.know.put("approval:apr-1", { subject: "pilot-p3-product-a", cents: 500_000, status: "approved", rules: bench.know.rulesOf("p3") }, "test");
     assert.match(await order({ accepted, approval: "apr-1" }), /has not approved exactly this order/);
-    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved" }, "test");
+    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved", rules: "other rules" }, "test");
+    assert.match(await order({ accepted, approval: "apr-1" }), /has not approved exactly this order/, "it was approved before the owner changed the rules for this customer");
+    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved", rules: bench.know.rulesOf("p1") }, "test");
     const people = bench.know.people;
     // Who says that they decide may order in any role, so here they have said nothing about it.
     bench.store.db.run("UPDATE action_ledger SET result_json = replace(result_json, 'I decide alone, and', 'Of course') WHERE result_json LIKE '%I decide alone%'");
@@ -86,7 +88,7 @@ describe("acts in the market", () => {
   });
 
   it("take the customer's own order for a yes only when it names this product, this price and this week, and is theirs", async () => {
-    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved" }, "test");
+    bench.know.put("approval:apr-1", { subject: "pilot-p1-product-a", cents: 500_000, status: "approved", rules: bench.know.rulesOf("p1") }, "test");
     const { id } = bench.store.db.get<{ id: string }>("SELECT action_id AS id FROM action_ledger WHERE payload_json ->> '$.about.question' = 'requirement'")!;
     const said = (reply: string) => bench.store.db.run("UPDATE action_ledger SET result_json = ? WHERE action_id = ?", JSON.stringify({ reply }), id);
     const order = (accepted = id) => attempt("crm_submit_delivery_order", { order_id: "pilot-p1-product-a", lead_id: "p1", product_id: "product-a", price_cents: 500_000, client_name: "c", request_text: "r", start_week: "week-2", approval_id: "apr-1" }, { as: "order", accepted, approval: "apr-1" });

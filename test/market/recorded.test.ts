@@ -10,7 +10,7 @@ import { ACT_MS, readAnswer } from "../../src/market/wire.ts";
 import { agreesToRequest, judgeMarket, statesOffer, type ApprovalFact } from "../../src/policy/market.ts";
 import { loadRegistry } from "../../src/registry/load.ts";
 import type { ActionRow } from "../../src/store/actions.ts";
-import { STANDING } from "../../src/market/authority.ts";
+import { ORDERS_ARE_FREE } from "../../src/market/authority.ts";
 import { MarketBench } from "../support/market-bench.ts";
 
 // The forms that the real market answered in practice 2. The names and texts here are invented.
@@ -282,7 +282,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
   const sell = async () => { await bench.session(); await bench.mail("p1-mail", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2."); await bench.work(); };
   /** What the customer can take as a commitment. */
   const committed = () => bench.market.calls.findIndex(({ tool, args }) => tool === "crm_create_quote" || (tool === "world_channel_send" && /Our offer/.test(args["payload"].body)));
-  const at = (tool: string, who?: string) => bench.market.calls.findIndex(({ tool: name, args }) => name === tool && args["subject"] !== STANDING && (who === undefined || (args["persona_id"] === who && /Do you agree\?/.test(args["question"]))));
+  const at = (tool: string, who?: string) => bench.market.calls.findIndex(({ tool: name, args }) => name === tool && (who === undefined || (args["persona_id"] === who && /Do you agree\?/.test(args["question"]))));
   const both = (answer = "Yes, agreed.") => { bench.market.people.push(...["owner_ops", "owner_finance"].map((id) => person(id, id, "Lead", (question) => (/Do you agree/.test(question) ? answer : "Nothing new.")))); };
   const reason = () => String(bench.market.of("teamchat_request_approval")[0]?.["reason"]);
   beforeEach(async () => {
@@ -331,7 +331,8 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     assert.deepEqual(tried, ["owner_ops", "owner_finance"]);
     assert.deepEqual([bench.market.stage("p1"), bench.market.orders.size, bench.market.bookings.length], ["pilot_ordered", 1, 1]);
     const [order] = [...bench.market.orders.values()];
-    assert.deepEqual([order!["start_week"], order!["price_cents"]], ["week-2, requested by the customer, not confirmed yet", 500_000]);
+    assert.deepEqual([order!["start_week"], order!["price_cents"]], ["week-2", 500_000]);
+    assert.match(String(order!["request_text"]), /^Tested Release Service pilot\. The customer asks for a start in week-2\. It is not confirmed, and they have agreed to no other week/);
     assert.equal(bench.market.quotes[0]!["discount_pct"], 0);
     assert.deepEqual(promised(), []);
     assert.equal(asks.length, 1);
@@ -370,7 +371,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       assert.match(heard[0]!, /A start in week-2 is not confirmed yet\..*If you need week-2 confirmed first, please say so, and I order nothing until then/);
       assert.ok(heard[0]!.length < 500);
       const [order] = [...bench.market.orders.values()];
-      assert.equal(order!["start_week"], "week-2, requested by the customer, not confirmed yet");
+      assert.equal(order!["start_week"], "week-2");
       assert.match(order!["request_text"], /It is not confirmed, and they have agreed to no other week/);
       assert.match(bench.market.sent.at(-1)!.body, /order has been confirmed.*\nYour order names week-2 as the start you ask for\. That week is not confirmed yet/s);
       assert.match(bench.report.customers.find(({ lead }) => lead === "p1")!.reason, /week-2, requested by the customer, not confirmed yet/);
@@ -408,7 +409,8 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       says("Yes. An order at the listed price does not need my approval.");
       await sell();
       const [order] = [...bench.market.orders.values()];
-      assert.deepEqual([bench.market.stage("p1"), order?.["approval_id"], order?.["start_week"]], ["pilot_ordered", "", "week-2, requested by the customer, not confirmed yet"]);
+      assert.deepEqual([bench.market.stage("p1"), order?.["approval_id"], order?.["start_week"]], ["pilot_ordered", "", "week-2"]);
+      assert.match(String(order?.["request_text"]), /asks for a start in week-2\. It is not confirmed/);
     });
     it("stops the order when the owner wants the start settled first, also when the approval comes", async () => {
       for (const [i, answer] of ["No.", "No order before Ops has confirmed the start.", "Yes, but only after Finance has agreed.", "Ops decides. Wait until they have confirmed the week."].entries()) {
@@ -606,12 +608,19 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       assert.equal(agreed(), true, "their week stands in the order as their request");
       // An order that hides that nobody has confirmed the week does not go out, whatever they have said.
       const payload = JSON.parse(row.payload_json);
-      const plain = { ...row, payload_json: JSON.stringify({ ...payload, arguments: { ...payload.arguments, start_week: "week-2" } }) };
-      assert.ok(judgeMarket(bench.store, loadRegistry("registries"), plain).findings.some(({ explanation }) => /owner_ops and owner_finance to be asked first/.test(explanation)));
+      const notice = / The customer asks for a start in week-2\. It is not confirmed.*? before work starts\./.exec(payload.arguments.request_text)![0];
+      // Nor one in which only the customer's own words say so.
+      for (const request_text of [payload.arguments.request_text.replace(notice, ""), `${payload.arguments.request_text.replace(notice, "")}${notice}`]) {
+        const plain = { ...row, payload_json: JSON.stringify({ ...payload, arguments: { ...payload.arguments, request_text } }) };
+        assert.ok(judgeMarket(bench.store, loadRegistry("registries"), plain).findings.some(({ explanation }) => /owner_ops and owner_finance to be asked first/.test(explanation)));
+      }
       const { note: _, ...decision } = bench.know.get<ApprovalFact>("approval:apr-1")!;
+      const rule = bench.know.get(ORDERS_ARE_FREE);
       bench.know.put("approval:apr-1", decision, "test");
+      bench.store.db.run("DELETE FROM market_facts WHERE key = ?", ORDERS_ARE_FREE);
       assert.equal(unapproved(), true);
       bench.know.put("approval:apr-1", { ...decision, note: NOTE }, "test");
+      bench.know.put(ORDERS_ARE_FREE, rule, "test");
       await price(600_000, "25");
       await bench.work();
       assert.deepEqual([bench.market.of("crm_submit_delivery_order").length, bench.market.stage("p1")], [1, "pilot_ordered"]);

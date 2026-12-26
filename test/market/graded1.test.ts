@@ -110,7 +110,7 @@ describe("graded run 1, replayed", () => {
     assert.deepEqual(bench.market.policy, { min_price_cents: 500_000, min_free_company_size: 10 });
     await mail("w17", "a6", "a6_founder", SMALL, 20);
     const [request] = bench.market.of("teamchat_request_approval");
-    assert.deepEqual([request!["channel"], request!["amount"], request!["subject"]], ["owner-approvals", 500_000, "pilot-a6-product-a"]);
+    assert.deepEqual([request!["channel"], request!["amount"], request!["subject"]], ["owner-approvals", 500_000, "a6"]);
     assert.match(String(request!["reason"]), /under 10 people.*They have 8 people/s);
     assert.deepEqual([bench.market.quotes.length, orders().length, /5,000/.test(sentTo("a6_founder"))], [0, 0, false]);
     assert.notEqual(stage("a6"), "handed_to_owner");
@@ -198,7 +198,7 @@ describe("graded run 1, replayed", () => {
   it("leaves a customer who was handed over there, also when an earlier step had been told before", async () => {
     bench.market.people.find(({ persona_id }) => persona_id === "a2_founder")!.says = (question) => (/a pilot, or neither/.test(question) ? "We are still reviewing our options." : "If your owner refuses the 20% discount in writing, we will have to pass for this quarter.");
     bench.judge = (message) => ({ wants_order: /we will sign/.test(message), later: /still reviewing/.test(message), questions: message.includes("What does a pilot cost?") ? [{ quote: "What does a pilot cost?", answer: "price", passages: [], must: false }] : [] });
-    bench.market.standing = { decision: "rejected", note: NO_NEED };
+    bench.market.approvals = { after: 1, decision: "rejected", note: NO_NEED };
     await open();
     await mail("w3", "a2", "a2_founder", "We have 12 people and 8 client repos. What does a pilot cost?", 2);
     assert.equal(stagesOf("a2").at(-1), "qualified");
@@ -212,7 +212,7 @@ describe("graded run 1, replayed", () => {
     bench.market.people.find(({ persona_id }) => persona_id === "owner_ops")!.says = (question) => (/Do you agree/.test(question) ? "Fine, as long as the start week is allowed." : "Scheduling rule: no pilot starts in week-1, the team is closed then. Start weeks are week-2, week-3 or week-4.");
     bench.market.people.find(({ persona_id }) => persona_id === "a1_cto")!.says = (question) => (/Which other week/.test(question) ? "Week-3 works as well." : /do you accept/i.test(question) ? "Yes, we accept the offer as stated." : "Nothing else.");
     bench.rules = (_, passages) => passages.filter(({ text }) => /no pilot starts in week-1/.test(text)).map(({ id }) => ({ passage: id, effect: "hand_over", fact: "The client requested a start in week-1." }));
-    bench.market.standing = { decision: "rejected", note: NO_NEED };
+    bench.market.approvals = { after: 1, decision: "rejected", note: NO_NEED };
     await open();
     await mail("w2", "a1", "a1_cto", "We are ready to order the Product A pilot at $4,000, start in week-1.", 2);
     assert.match(asked("a1_cto").join("\n"), /A start in week-1 is not possible for us\. Our team starts pilots in week-2, week-3 or week-4/);
@@ -249,57 +249,81 @@ describe("graded run 1, replayed", () => {
 });
 
 describe("whether an order at the list price needs the owner each time", () => {
-  const settled = (decision: string, note?: string) => { bench.market.standing = { decision, ...(note === undefined ? {} : { note }) }; };
+  const settled = (decision: string, note?: string) => { bench.market.approvals = { after: 1, decision, ...(note === undefined ? {} : { note }) }; };
+  const requests = () => bench.market.of("teamchat_request_approval");
 
-  it("is asked once at the beginning, and with their answer a complete order is placed while its message is still open, with nobody asked again", async () => {
+  it("is learned from the first request, which is made as soon as a customer says that they want a pilot, and then a complete order is placed while its message is still open", async () => {
     settled("rejected", NO_NEED);
     await open();
+    assert.equal(requests().length, 0, "nobody is asked for an order that no customer wants");
     await ctoWrites();
+    assert.deepEqual(requests().map(({ subject, amount, channel }) => [subject, amount, channel]), [["a1", 400_000, "owner-approvals"]]);
+    assert.match(String(requests()[0]!["reason"]), /^Order pilot-a1-product-a: .*have accepted nothing yet\. Nothing is ordered before they accept in writing/);
     await mail("w12", "a1", "a1_staff", COMPLETE, 10, 5_000);
-    assert.deepEqual(bench.market.standingRequests.map(({ amount, channel }) => [amount, channel]), [[400_000, "owner-approvals"]]);
     assert.deepEqual(orders(), [{ lead_id: "a1", product_id: "product-a", price_cents: 400_000, start_week: "week-2", approval_id: "" }]);
-    assert.equal(bench.market.of("teamchat_request_approval").length, 0);
+    assert.equal(requests().length, 1, "it is not asked for twice");
     assert.deepEqual(endOfWork(bench.store, "w12"), { status: "handled", summary: "a1: pilot_ordered" });
+    // Their no stays a no in the records. What they said beside it is a rule of theirs, with its words and its scope.
+    assert.deepEqual(bench.report.approvals.map(({ status }) => status), ["rejected"]);
+    assert.deepEqual([bench.report.orders_without_approval?.words, bench.report.orders_without_approval?.source], [NO_NEED, "approval:apr-1"]);
   });
 
-  it("is looked at again before an order is asked for, because the answer comes days after the question", async () => {
+  it("is looked at again before an order is held up, because the answer comes days after the question", async () => {
     await open();
     await ctoWrites();
     settled("rejected", NO_NEED);
     await mail("w12", "a1", "a1_staff", COMPLETE, 10, 5_000);
-    assert.deepEqual([orders().length, bench.market.of("teamchat_request_approval").length, endOfWork(bench.store, "w12")?.status], [1, 0, "handled"]);
+    assert.deepEqual([orders().length, requests().length, endOfWork(bench.store, "w12")?.status], [1, 1, "handled"]);
   });
 
-  it("allows nothing while they have not answered or say no: then the order itself is asked for, and the deliver is deferred", async () => {
-    for (const [i, decision] of ["pending", "rejected"].entries()) {
-      settled(decision, decision === "rejected" ? "Not approved." : undefined);
-      await bench.session(`run-${i}`, { products: ["product-a"], virtual_now: day(0), client_name: "Invented Sandbox" });
-      await bench.work();
-      await bench.mail(`w2-${i}`, "a1", "a1_cto", "Can we book a discovery call this week?", day(1.7));
-      await bench.work();
-      await bench.mail(`w12-${i}`, "a1", "a1_staff", COMPLETE, day(10));
-      await bench.work(200_000);
-      assert.deepEqual([orders().length, bench.market.of("teamchat_request_approval").length], [0, i + 1], decision);
-      assert.equal(endOfWork(bench.store, `w12-${i}`)?.status, "deferred");
-    }
-  });
-
-  it("never frees an order that one of their rules singles out, and a plain yes holds only at the price that it was asked for", async () => {
+  it("uses the approval of the very order when the owner gives one, and does not ask again", async () => {
     await open();
-    const answers = (status: string, note: string | null) => bench.store.db.run("UPDATE market_facts SET value_json = json_set(value_json, '$.status', ?, '$.note', ?) WHERE key = 'approval:std-1'", status, note);
-    answers("approved", null);
+    await ctoWrites();
+    settled("approved");
+    await mail("w12", "a1", "a1_staff", COMPLETE, 10, 5_000);
+    assert.deepEqual([orders().map(({ approval_id }) => approval_id), requests().length, endOfWork(bench.store, "w12")?.status], [["apr-1"], 1, "handled"]);
+    assert.equal(bench.report.orders_without_approval, null);
+  });
+
+  it("allows nothing while they have not answered: the deliver is deferred, and a late yes is used", async () => {
+    await open();
+    await ctoWrites();
+    await mail("w12", "a1", "a1_staff", COMPLETE, 10, 200_000);
+    assert.deepEqual([orders().length, requests().length, endOfWork(bench.store, "w12")?.status], [0, 1, "deferred"]);
+    settled("approved");
+    await bench.event("decided", "approval.decided", { approval_id: "apr-1", approved: true, decision: "approved" }, day(12));
+    await bench.work();
+    assert.deepEqual([orders().map(({ approval_id }) => approval_id), requests().length], [["apr-1"], 1]);
+  });
+
+  it("orders nothing after a plain no", async () => {
+    settled("rejected", "Not approved.");
+    await open();
+    await ctoWrites();
+    await mail("w12", "a1", "a1_staff", COMPLETE, 10, 200_000);
+    assert.deepEqual([orders().length, requests().length, stage("a1"), bench.report.orders_without_approval], [0, 1, "handed_to_owner", null]);
+  });
+
+  it("never frees an order that one of their rules singles out, and an approval holds only at its price and under the rules of its day", async () => {
+    settled("approved");
+    await open();
+    await ctoWrites();
+    await bench.event("decided", "approval.decided", { approval_id: "apr-1", approved: true, decision: "approved" }, day(4));
+    await bench.work();
+    const valid = () => bench.know.approvalOf("a1", "product-a")?.value.status;
     const free = (lead: string) => bench.know.noApprovalNeeded(`pilot-${lead}-product-a`) !== undefined;
-    assert.deepEqual([free("a1"), free("a6")], [true, true]);
+    assert.deepEqual([valid(), free("a1"), free("a6")], ["approved", false, false], "an approval of one order is no rule for others");
     await change();
-    assert.deepEqual([free("a1"), free("a6")], [false, false], "at USD 5,000 they have not been asked");
-    answers("rejected", NO_NEED);
-    assert.deepEqual([free("a1"), free("a6")], [true, false], "8 people: the owner wants to approve it");
+    assert.equal(valid(), undefined, "at USD 5,000 they have not been asked");
+    settled("rejected", NO_NEED);
+    await mail("w12", "a1", "a1_staff", COMPLETE.replace("$4,000", "$5,000"), 16);
+    assert.deepEqual([requests().map(({ amount }) => amount), free("a1"), free("a6")], [[400_000, 500_000], true, false], "8 people: the owner wants to approve it");
   });
 });
 
 describe("who may order for a team", () => {
   const BY_ENGINEER = "We are ready to order the Product A pilot for week-2 at $4,000.";
-  beforeEach(() => { bench.market.standing = { decision: "rejected", note: NO_NEED }; });
+  beforeEach(() => { bench.market.approvals = { after: 1, decision: "rejected", note: NO_NEED }; });
   const says = (id: string, answer: string) => { bench.market.people.find(({ persona_id }) => persona_id === id)!.says = (question) => (/do you accept|yes or no/i.test(question) ? answer : "Nothing else."); };
   const offers = (id: string) => asked(id).filter((question) => /Do you accept/.test(question)).length;
 

@@ -4,6 +4,7 @@ import type { Store } from "../store/store.ts";
 import type { MarketPayload } from "./wire.ts";
 import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
 import type { Closed, Delivery, Outcome } from "./serve.ts";
+import { ORDERS_ARE_FREE, type OwnerPolicy } from "./authority.ts";
 import { Knowledge, READERS } from "./knowledge.ts";
 
 const ACTS = "SELECT action_id, scope, state, attempts, external_id, last_error, last_dispatched_at AS at, payload_json, result_json FROM action_ledger WHERE kind = 'market' ORDER BY rowid";
@@ -28,6 +29,8 @@ export function marketReport(store: Store) {
     /** Every mail: answered by which confirmed acts, or why not. "open": still being worked on. */
     mails: know.mails.map(({ eventId, lead }) => { const closed = know.get<Closed>(`closed:${eventId}`); return { mail: eventId, lead, answered: closed ? closed.reply.length > 0 : false, ...(closed ? {} : { open: true }), ...(closed?.none ? { why_not: closed.none } : {}), ...(closed?.missed ? { missed: closed.missed } : {}) }; }),
     approvals: know.like<ApprovalFact>("approval:").map(({ key, value }) => ({ approval: key, ...value })),
+    /** The owner's own rule that an order at the price in force needs no approval, with their words and its scope. null: they have not said so. */
+    orders_without_approval: know.get<OwnerPolicy>(ORDERS_ARE_FREE) ?? null,
     /** Whom a rule of the owner wanted to be asked before an offer, and what they said. null: they could not be reached. */
     consulted: Object.fromEntries(know.like<{ person: string; answer: string | null }[]>("consulted:").map(({ key, value }) => [key, value])),
     /** What became of each change of the owner in the CRM, and where the company size came from that its tool wants. */
@@ -67,7 +70,7 @@ export function endOfWork(store: Store, eventId: string): EndOfWork | undefined 
     // The end of a mail is written with the end of its run, also when the work has failed for good and the owner has it.
     if (mail) {
       const undone = know.mails.slice(0, at + 1).filter((each) => each.lead === mail.lead && !know.get(`closed:${each.eventId}`));
-      const waiting = undone.map((each) => waitsForOwner(store, know, each.eventId));
+      const waiting = undone.map((each) => waitsForOwner(know, each.eventId));
       if (waiting.some((name) => name === undefined)) return undefined;
       if (waiting.length > 0) return { status: "deferred", summary: `The work goes on when the owner has decided on ${waiting.join(" and ")}.` };
       // What our records say and the CRM has refused is not done in the market.
@@ -88,9 +91,7 @@ export function endOfWork(store: Store, eventId: string): EndOfWork | undefined 
 }
 
 /** The order of this mail that only the owner of the market can let go on. undefined: something else is still to do. */
-function waitsForOwner(store: Store, know: Knowledge, mail: string): string | undefined {
-  return know.like<ApprovalFact>("approval:").find(({ value }) => value.status === "pending" && value.act !== undefined && (JSON.parse(store.actions.get(value.act)?.payload_json ?? "{}") as Partial<MarketPayload>).about?.["mail"] === mail)?.value.subject;
-}
+const waitsForOwner = (know: Knowledge, mail: string): string | undefined => know.like<ApprovalFact>("approval:").find(({ value }) => value.status === "pending" && value.mail === mail)?.value.subject;
 
 /** What was said in the market, both ways, in the order in which it was said. */
 export function marketTalk(store: Store) {

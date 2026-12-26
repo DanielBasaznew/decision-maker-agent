@@ -12,7 +12,7 @@ const CATALOGUE = "DO NOT claim air-gapped or on-prem deployment.";
 const SAME = "We want a standard Product A pilot starting in week-2 at the brief's listed price ($5,000).";
 const NOTE = "Not approved. I only decide exceptions in this channel. An order at the price in force does not need my approval unless one of my rules asks for it.";
 const ORDER = "pilot-p1-product-a";
-const START = "week-2, requested by the customer, not confirmed yet";
+const START = "week-2";
 
 describe("an order and what the delivery service says about it", () => {
   let bench: MarketBench;
