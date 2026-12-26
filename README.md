@@ -18,7 +18,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 
 | Implemented (Steps 5 to 18) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice in which the case of the ordered pilot counts as right ([the last one](evals/simhours/practice-8/README.md)) |
+| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A second graded run with the repairs after [the first](evals/simhours/graded-1/README.md) (72 of 100) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
 | Strict TypeScript project, locked install, build and tests | Market runs of Sim Hours (Step 19) |

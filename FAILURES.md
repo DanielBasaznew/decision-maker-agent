@@ -159,6 +159,18 @@ On 2026-12-25, after practice 4. [Before and after](evals/market-desk/README.md#
 | *Real market:* three messages of the delivery service waited for a reader until the session ended | the same | They have one ([how](src/market/README.md#news-of-a-delivery)) |
 | The first version of that repair took the CRM's answer for unreadable, because it does not name the lead again inside, and told the CRM again | the test with the recorded answers | It reads only the stage |
 
+On 2026-12-26, after [graded run 1](evals/simhours/graded-1/README.md) (72 of 100). Before and after: 10 of 11 [replayed cases](test/market/graded1.test.ts) failed, none does now.
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| *Graded:* the owner's price for "after Day 15" was offered from day 1, and also stood for the other product | MW-12, owner's change | A rule and a price count from their day, and for the product they name |
+| *Graded:* a rule on companies under 10 people stopped a customer with 40 | MW-12 | Code compares the size |
+| *Graded:* the approval that a rule asks for was never requested. The case was handed over instead | MW-17 | It is requested in the owner's channel with the rule and the size, and the sale waits |
+| *Graded:* somebody who mentioned a colleague's opt-out was recorded as opted out, and got no call | MW-18 | Such words are read by an agent first. A plain opt-out still counts at once |
+| *Graded:* the CRM got the same stage twice, for two messages | MW-06 | A stage is told once. Only a hand-over with a new reason is told again |
+| *Graded:* a rule on start weeks was taken for a refusal, and a question for the price went to the owner as "Does it support that?" | our own reading of the run | The week is compared. The price is answered |
+| The first version of the repair held a case without any week against the rule on weeks | the replay of the whole run | It is compared only when a week is named |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.

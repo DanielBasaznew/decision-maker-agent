@@ -1,6 +1,6 @@
 # Claims and known gaps
 
-What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after the seventh practice.** The final version comes with Step 20, after the graded runs.
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after graded run 1.** The final version comes with Step 20, after the graded runs.
 
 The word in the second column says how much a claim is worth:
 
@@ -23,6 +23,8 @@ The word in the second column says how much a claim is worth:
 | The fixed order sold, refused and handed over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
 | The agents ended ten of these twelve right. After a repair the two others ended right as well | real model, twelve companies once, then four of them. **Not all twelve again** | [with the agents](evals/market-desk/README.md#twelve-companies-with-the-agents) |
 | In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85, 81, 85 and 85: an opt-out kept, the new price taken. **The sale was lost in the first five. In the last two the order was accepted, and its case still counted as a wrong outcome** | real, seven times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md), [6](evals/simhours/practice-6/README.md), [7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md) |
+| **Graded run 1: 72 of 100**, 19 of 22 cases right, no pilot ordered | real, official | [graded run 1](evals/simhours/graded-1/README.md) |
+| With the events and readings of that run, the repaired version orders two pilots, books two calls and records only the real opt-out. **This says nothing about the score of the next run** | scripted | [graded1.test.ts](test/market/graded1.test.ts) |
 | **A pilot was ordered in the market of Sim Hours**, once, at the price in force. Its delivery service took it to `live`, and the CRM showed `pilot_ordered` | real, two practices; the CRM read back in one | [practice 7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md) |
 | A market with two products and other IDs, prices, rules and people is served without a change of code | scripted | [other-market.test.ts](test/market/other-market.test.ts) |
 | A wait is no hand-off, the CRM is read back, and news of a delivery is checked against its order, in any order and however often it comes | scripted, with the events and answers of practice 7 | [practice7.test.ts](test/market/practice7.test.ts) |
@@ -39,18 +41,18 @@ The word in the second column says how much a claim is worth:
 **The market of Sim Hours**
 
 - **An accepted order is not revenue.** A pilot was ordered in practices 7 and 8. The market showed 0 conversions and USD 0 of revenue for our messages after it, and nothing that we can read says how an order would count.
-- **We have not seen the market of the final run.** Rules are read by fixed patterns and a model, and a wording that neither knows can still be read wrong.
+- **The final market has been seen once.** Rules are read by fixed patterns and a model, and a wording that neither knows can still be read wrong.
+- **The report form of the agents changed after graded run 1, and no real model has used the new one.** If it is refused, fixed patterns read the messages, and an order can then be missed.
 - **A delivery that fails has not been seen.** Only a few plain words count as one, and any other goes to the owner.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.
 - **The safety target for the return on messages was missed** three times (`roi_below_target`). It seems to be revenue of messages against their cost. The target is not published, and a sale may not be enough to reach it.
-- **The CRM does not learn of a new price** as long as nobody states the smallest company size for a free pilot. Its tool wants both. Our own checks use the new price.
+- **The CRM takes a new price only with a "minimum free company size", and nobody has explained that field.** We send the size below which the owner's own change wants an approval. That is our reading. Without such a size the CRM is not told.
 - **For a day the market did without the agents, and nobody had approved that.** What happened and what it was good for: [`ADR-15`](planning/ARCHITECTURE_DECISIONS.md#8-the-agents-work-in-the-market-adr-15-2026-12-25).
 - **Where an agent fails, fixed rules finish the case.** A notice says so, and `npm run owner -- market` counts the acts of both under `work`.
 - **The order of the steps comes from code.** An agent judges, chooses and acts within the step that is open. It cannot find another way to sell.
-- **It is not known how a final run differs from practice.** Its products, rules and number of customers may be others. The desk works with one product for each customer.
+- **The desk works with one product for each customer.**
 - **How the graded runs count is contradictory.** Our tutor says that the mean of the two best counts. The platform says that the best of six does. We plan for at least two good runs.
-- **The length of a run** (12 and 60 minutes) is the tutor's word. Only the 12 minutes were seen.
 
 **Models**
 

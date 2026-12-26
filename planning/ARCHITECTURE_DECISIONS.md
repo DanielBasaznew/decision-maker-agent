@@ -220,3 +220,22 @@ The benchmark planned in §4 was run: [results](../evals/benchmarks/README.md). 
 **Cost.** Two to three times as many requests to the model. An agent has more chances to choose badly than a single question had. What it can do wrong is limited to what is open.
 
 **Alternative:** a LangGraph graph around the old desk. Refused: it would use the name and change nothing.
+
+## 9. Who reads and who checks (`ADR-16`, 2026-12-26)
+
+**Reason.** In [graded run 1](../evals/simhours/graded-1/README.md) four cases were lost, and in none of them did a safeguard have to be weaker. Code had interpreted where it should have compared, and the model had no word for what it saw.
+
+| Task | Who | Before |
+| --- | --- | --- |
+| What a customer means: order, call, question, price, "not now", whose opt-out | An agent, in a form that has a place for each ([judge.ts](../src/market/judge.ts)) | An order or a price could only be reported as a question about the product. A pattern alone decided that somebody had opted out, also when they spoke of a colleague |
+| From when a rule counts, for which company size, which weeks it allows | Code compares ([terms.ts](../src/market/terms.ts)). What cannot be read is not in force (a time) or covers everybody (a size) | Every rule counted at once and for everybody. "Cannot start in week-4" was a no to all weeks |
+| A rule wants the owner's approval | Code asks for it in their channel, names the rule, waits, and accepts a no | The case was given up with the hint that somebody has to decide |
+| Ops and Finance have to be asked | Code asks. Rules that they have named and that the start keeps are not asked for again. Then the offer at the list price may go out | Asked for every customer, and the offer waited for the owner as well |
+| Prices, wording, amounts, order numbers, one act once, opt-outs, kill switch | Code, unchanged | |
+| Which agent does the next step, and in which order | The records, unchanged (`ADR-15`) | |
+
+**What stays with code although an agent could do it:** the order of the steps in a sale. The lead agent plans the first messages and has no other work in a market. One run of it is what the work needs, and more runs would only cost requests.
+
+**A plain opt-out still counts without a model.** Only words about somebody else, from a writer who wants an answer, are read first, and without a model they count as an opt-out too.
+
+**Alternatives.** Leave the comparison of days and sizes to the model: refused, because it had compared them wrongly or too early. More patterns for customers' words: refused, because each run brings new words. A general engine for rules: refused, three kinds of terms were enough.
