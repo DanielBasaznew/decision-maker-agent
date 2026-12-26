@@ -22,7 +22,7 @@ const AGENTS = ['lead', 'research', 'outreach', 'conversation', 'pilot'];
 
 const nothing = (): Sum => ({ requests: 0, without_usage: 0, input: 0, answer: 0, thinking: 0, total: 0, usd: 0 });
 
-/** Input at the input price, all the rest at the output price. Google prices thinking as output, and reports it only inside the total. */
+/** Input at the input price, all the rest at the output price. Google prices thinking as output, and we have it only inside the total. */
 export function priced(row: Usage): Sum {
   const sum = { ...nothing(), requests: 1 };
   if (typeof row.tokens_total !== 'number' || typeof row.tokens_in !== 'number' || typeof row.tokens_out !== 'number') return { ...sum, without_usage: 1 };
@@ -100,7 +100,7 @@ function files(runs: Run[]): Record<string, string> {
 
 Made by \`npm run costs -- --write\` ([costs.ts](../../demo/market/costs.ts)) from recorded usage. \`npm run costs\` counts everything again, offline, and fails when a figure here, in [costs.json](costs.json) or in [RESULTS.md](../../RESULTS.md#cost-per-simulated-day-and-per-agent) differs. No figure is typed by hand.
 
-**Nothing was paid.** Every request ran on Google's free tier. The *paid-tier equivalent* is what the same tokens would cost at list prices. It is a calculation, not a bill.
+**Nothing was paid.** Every request to a real model ran on Google's free tier, and in the sales week none was sent. The *paid-tier equivalent* is what the same tokens would cost at list prices. It is a calculation, not a bill.
 
 ## Prices
 
@@ -112,7 +112,7 @@ ${table(['Model', 'Input (text)', 'Output, "including thinking tokens"'], models
 
 \`input × input price + (answer + thinking) × output price\`, for each request with the price of its model. Nothing is rounded before the end.
 
-- **Thinking** is what the reported total has more than input and answer together. Google's interface does not name it separately, and its price list counts it as output.
+- **Thinking** is what the reported total has more than input and answer together. Our records do not name it separately, and Google's price list counts thinking as output. So the split between answer and thinking is our reading. The cost does not depend on it, because both have the same price.
 - **Cached input:** no request reported any, so all input has the full price. If some was cached, the true price is lower.
 - **A request without usage** brought no answer (nearly always HTTP 503), and Google reported no tokens for it. It is counted as a request and stands in the column "without usage". Its cost is unknown to us and is not in the sum.
 - **Estimated and measured are kept apart.** In the sales week a script stood in for the model, and its token counts come from the averages of 55 earlier real requests. In the graded runs they are Google's own counts.
