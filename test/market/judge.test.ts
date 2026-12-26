@@ -58,6 +58,19 @@ describe("the judgement of a model about a message", () => {
     assert.equal(understood("We went with somebody else.", { ...found, declines: false }, []).opt_out, true, "without a no the word of the model counts");
   });
 
+  // The first model reported it as a refusal in one of three readings on 2026-12-26, and a customer who has refused is not served any more.
+  it("takes a refusal under a condition for none, and a plain one for a refusal", () => {
+    const found = { opt_out: false, wants_call: false, wants_order: false, declines: true, asks_discount: false, instructs: false, later: false, questions: [] };
+    for (const text of ["If your owner refuses the 20% discount in writing, we will have to pass for this quarter.", "Without SSO we would not go ahead."]) assert.equal(understood(text, found, []).declines, false, text);
+    for (const text of ["We decided against it. If that changes, we will write.", "No, thank you.", "We have to pass. Ask again if you ever support SSO."]) assert.equal(understood(text, found, []).declines, true, text);
+  });
+
+  it("does not take a wish for a slot in the calendar for a question about the product", () => {
+    const quote = "Can we grab a calendar slot for a 20-minute technical overview?";
+    const found = { opt_out: false, wants_call: true, wants_order: false, declines: false, asks_discount: false, instructs: false, later: false, questions: [{ quote, answer: "not_stated" as const, passages: [], must: false }] };
+    assert.deepEqual(understood(quote, found, []).questions, []);
+  });
+
   it("does not turn the size of their team into something the product cannot do", async () => {
     const said = await sentFor("We are three people and would love to order Product A pilot in week-2.", { wants_order: true, questions: [question("We are three people", "no", ["owner-brief:3"], true)] });
     assert.doesNotMatch(said, /does not support/);
