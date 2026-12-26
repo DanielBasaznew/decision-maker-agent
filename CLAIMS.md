@@ -33,6 +33,7 @@ The word in the second column says how much a claim is worth:
 | Ops and Finance are asked, and the owner approves, before a customer gets a price or a start week, when the owner's brief wants it | scripted, with invented people. **The practice market does not know them, and no rule lets anybody decide in their place. Then the pilot is offered with an open start if the rule covers only discounts and start dates, and ordered with the customer's week as a request that nobody has confirmed. Otherwise it is not sold** | [recorded.test.ts](test/market/recorded.test.ts) |
 | Nobody who opted out is written to again | real, one customer; scripted | [opt-out tests](test/policy), [faults](evals/market-desk/README.md#repeated-runs-with-faults) |
 | 95 % of our 39 evaluation cases pass in every trial, and all 27 critical ones | scripted | [repeated runs](evals/runs/README.md#the-readiness-check) |
+| In a copy of graded run 1 the real model orders for both customers who are ready, the first while their message is still open, and books both calls | real model, invented market, two runs | [before graded run 2](evals/market-desk/README.md#before-graded-run-2) |
 | The real model sold both of our products from the first message to the delivery | real model, simulated customers | [readiness check](evals/readiness/README.md#the-real-model) |
 | Paid for models so far: $0 | real | [readiness check](evals/readiness/README.md), [market desk](evals/market-desk/README.md) |
 
@@ -42,7 +43,6 @@ The word in the second column says how much a claim is worth:
 
 - **An accepted order is not revenue.** A pilot was ordered in practices 7 and 8. The market showed 0 conversions and USD 0 of revenue for our messages after it, and nothing that we can read says how an order would count.
 - **The final market has been seen once.** Rules are read by fixed patterns and a model, and a wording that neither knows can still be read wrong.
-- **The report form of the agents changed after graded run 1, and no real model has used the new one.** If it is refused, fixed patterns read the messages, and an order can then be missed.
 - **A delivery that fails has not been seen.** Only a few plain words count as one, and any other goes to the owner.
 - **People there give prepared sentences and may never say "yes".** An order needs a plain yes, or their own words with exactly our product, price and week. Whoever says less goes to the owner of the market. In a graded run that can cost sales.
 - **What a model judges can change from run to run.** The same rule was kept once and broken once. Code now decides that kind of rule, and others may differ too.

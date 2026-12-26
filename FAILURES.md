@@ -170,6 +170,15 @@ On 2026-12-26, after [graded run 1](evals/simhours/graded-1/README.md) (72 of 10
 | *Graded:* the CRM got the same stage twice, for two messages | MW-06 | A stage is told once. Only a hand-over with a new reason is told again |
 | *Graded:* a rule on start weeks was taken for a refusal, and a question for the price went to the owner as "Does it support that?" | our own reading of the run | The week is compared. The price is answered |
 | The first version of the repair held a case without any week against the rule on weeks | the replay of the whole run | It is compared only when a week is named |
+| *Graded:* an order waited days for an approval that the market's owner does not want to give, and came after its phase | MW-12, and practices 5 to 8 | The owner is asked once at the start whether orders at the list price need them |
+| *Graded:* work that waited for the owner was answered as `accepted` | the published contract says `deferred` | It is `deferred` |
+| An engineer could order for their company | our own check before graded run 2 | Whoever decides there is asked, or has to be named and to have written to us |
+| The owner's answer to the standing question was read only when another approval was open | real model, before graded run 2 | It is read before an order would be asked for |
+| A customer who had been handed over went back to `qualified` at the next look at the same message | the same | A step that was left out is remembered |
+| A customer chose another week, and the week of their first message still counted against them | the same | The week they chose is held against the rule |
+| "Our Security Lead has veto power" was handed to our owner as something only they can change | the same | It is a customer who does not decide yet |
+| "We went with somebody else" was recorded as an opt-out | the same, second model | A no without a word about contact is a no |
+| One request that hung took a minute of the two that a `deliver` has | the same, second model | A request in a market is given up after 25 seconds and sent again |
 
 ## Not solved
 

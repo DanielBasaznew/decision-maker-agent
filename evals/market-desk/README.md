@@ -56,6 +56,25 @@ The same twelve invented companies as above, with the real model.
 - **All twelve have not been run again on the final code.** The other eight ended right in run 1, before this repair.
 - 61 requests for twelve companies, against 27 with the fixed order.
 
+## Before graded run 2
+
+2026-12-26, with the real models, the whole operator and an invented market with the recorded forms. Nothing reached Sim Hours. 482 requests (264 to the first model, 218 to the second, 52 of them without an answer, two broken-off runs included), 903,843 tokens, $0. The script is not in this repository; what it gave is in [before-graded-2](before-graded-2/).
+
+**The new report form works with both models.** 90 readings in four runs of the whole operator, and none came from fixed patterns.
+
+| Run | Ended as it should | What it led to |
+| --- | --- | --- |
+| [Graded run 1 again](before-graded-2/g1-first.json), first model, `8a4af03` | Both orders and both calls. One customer was put back to `qualified` after a hand-over | Repaired, and so was a veto on the customer's side that went to our owner |
+| [A market that no test had seen](before-graded-2/unseen-first.json), first model, `7edf513` | 8 of 8: three orders, a call, a refusal, an opt-out, an honest no, an order that the owner refused | |
+| [The same](before-graded-2/unseen-second.json), second model alone | 7 of 8. "We went with somebody else" was recorded as an opt-out | Repaired |
+| [Graded run 1 again](before-graded-2/g1-final.json), first model, `7e91207` | All six. On the way one conditional refusal was read as a refusal | Repaired |
+
+`wrong` in the two runs of the unseen market also lists two errors of the check itself: a first message had gone out before that person opted out, and "does not support that" is an honest answer.
+
+**Single messages** ([every reading](before-graded-2/readings.jsonl)): 32 texts, orders without a "yes", conditions, refusals, opt-outs, prices, false orders. First model 40 of 40, second 67 of 71. Its four faults were repaired in code or in the form, and the same texts were read right afterwards. The second model only steps in when the first cannot answer. It gave no answer in 32 of 218 requests.
+
+**No single run here had the final code from start to end.** The last two repairs came after the last whole run and were tried on single messages and in the scripted suite.
+
 ## Repeated runs with faults
 
 `npm run demo:desk:faults`. **Offline, with written answers in the place of the model**, so this measures what the program does with faults and not how a model judges. 24 trials of 60 minutes with 24 customers each. Chance decides, by the number of the trial, which faults happen:

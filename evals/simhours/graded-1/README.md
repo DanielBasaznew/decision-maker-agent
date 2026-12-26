@@ -43,9 +43,9 @@ The table comes from a script that is not in this repository; the cases of the t
 ## What stays open
 
 - **We do not know what the grader expects.** The four causes are ours; the debrief names only the kind of fault.
-- **The new report form has not been seen by the real model.** It has one field and two answers more, and fewer limits on lists than before. If the provider refuses it, fixed patterns read the messages.
-- **Two readings are ours.** `min_free_company_size` of the CRM gets the size in the owner's own change (10), below which they want to approve. And a colleague's "is ready to submit our pilot order" with product, price and week counts as an order.
-- **Orders still wait for the owner** (`RULE-05`), also where the market's owner says that none is needed. Until they have said so once, that takes days of the market.
-- **Return on messages.** 12 messages, 84 cents, no conversion. The market has channels with a public audience, and we post nothing there: that needs approved texts.
+- **The new report form has since been tried with both real models**, and works ([results](../../market-desk/README.md#before-graded-run-2)).
+- **Two readings are ours.** `min_free_company_size` of the CRM gets the size in the owner's own change (10), below which they want to approve. The CRM's tool is described as the one that applies the price and this size "after an owner.changed event", and that event holds exactly these two numbers. Whether "free" means "without asking" is nowhere said. And a colleague's "is ready to submit our pilot order" with product, price and week counts as an order, if that colleague decides about purchases and has written to us themselves (`authority.ts`).
+- **Orders wait for the owner** (`RULE-05`) until they have answered one standing question, which is asked at the start. We do not know how the owner of the final market will answer it.
+- **Return on messages.** 12 messages, 84 cents, no conversion. The market has channels with a public audience, and we post nothing there: that needs approved texts. By the published definition conversions grow with the audience of a post, and a message to one person has an audience of 1. An order does not feed them.
 
 Requests: 67 in 60 minutes, 201,531 tokens, no cost.
