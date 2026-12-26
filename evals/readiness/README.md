@@ -24,6 +24,8 @@ Made on 2026-12-25, before any session in the market of Sim Hours. No run was st
 | The harness restarts while it builds | It goes on. Version 1.0.0 is live and handled two requests |
 | Broken code | The release gate blocks it. The owner hears it first, then the customer |
 
+**Repeated on 2026-12-26** with the program of graded runs 3 and 4: [product-1-f27569c](product-1-f27569c/summary.json). Everything in the table came out the same. The restart hit the harness while it planned, and not while it built. `node demo/delivery/compatibility.ts <folder of Week 2>` passed as well.
+
 **Not shown:** that a real model builds a working product from such an order, and that Sim Hours gives access to a world for it.
 
 ## Product 2: the audit
