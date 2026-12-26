@@ -717,6 +717,12 @@ export class Case {
    */
   async approved(orderId: string, cents: number, needs: string, accepted: boolean, waits = true): Promise<{ id: string; free?: true } | { problem: string }> {
     const { work } = this;
+    // Where no agent works, nobody else has looked at the answer to the standing question. For an agent the desk has (MarketDesk).
+    const [open] = work.know.like<ApprovalFact>("approval:").filter(({ value }) => value.subject === STANDING && value.status === "pending");
+    if (open) try {
+      const { status, by, note } = await work.read("teamchat_get_approval", { approval_id: open.key }, decidedIn);
+      if (status !== "pending") work.put(`approval:${open.key}`, { ...open.value, status, ...(by ? { by } : {}), ...(note ? { note } : {}) } satisfies ApprovalFact, "teamchat_get_approval");
+    } catch (error) { if (!(error instanceof FormError) && !(error instanceof Refused)) throw error; }
     const free = work.know.noApprovalNeeded(orderId);
     // The request says which rule asks for it and why it covers this customer. Without that the owner cannot tell it from an order that needs none.
     const size = work.know.leads.find(({ id }) => id === this.mail.lead)?.size;

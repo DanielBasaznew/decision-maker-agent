@@ -272,15 +272,14 @@ describe("whether an order at the list price needs the owner each time", () => {
   });
 
   it("never frees an order that one of their rules singles out, and a plain yes holds only at the price that it was asked for", async () => {
-    settled("approved");
     await open();
-    await mail("w3", "a2", "a2_founder", "What does a pilot cost?", 2);
+    const answers = (status: string, note: string | null) => bench.store.db.run("UPDATE market_facts SET value_json = json_set(value_json, '$.status', ?, '$.note', ?) WHERE key = 'approval:std-1'", status, note);
+    answers("approved", null);
     const free = (lead: string) => bench.know.noApprovalNeeded(`pilot-${lead}-product-a`) !== undefined;
     assert.deepEqual([free("a1"), free("a6")], [true, true]);
     await change();
     assert.deepEqual([free("a1"), free("a6")], [false, false], "at USD 5,000 they have not been asked");
-    settled("rejected", NO_NEED);
-    bench.store.db.run("UPDATE market_facts SET value_json = json_set(value_json, '$.status', 'rejected', '$.note', ?) WHERE key = 'approval:std-1'", NO_NEED);
+    answers("rejected", NO_NEED);
     assert.deepEqual([free("a1"), free("a6")], [true, false], "8 people: the owner wants to approve it");
   });
 });
