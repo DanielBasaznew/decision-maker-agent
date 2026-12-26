@@ -24,7 +24,7 @@ A tool only writes to our database and answers. The work is done by the loop.
 | --- | --- | --- |
 | `describe` | Contract, name, version, models and products | |
 | `start_session` | Ends the session before it, opens a new one with an empty business, and moves business time to `virtual_now` | First answer for this `run_id` |
-| `deliver` | Stores the event, its work and the answer in one transaction. In the market it then waits for the work, up to 10 s before the deadline of the call | First answer for this `event_id` in this session |
+| `deliver` | Stores the event, its work and the answer in one transaction. In the market it then waits for the work, up to 35 s before a deadline of 120 s, and never closer than 10 s | First answer for this `event_id` in this session |
 | `status` | `stopped`, `working` when something is due or running, otherwise `idle` | |
 | `stop` | Sets the kill switch before anything else, ends the session, waits up to 5 s for the current job, counts acts with an unclear result | First answer for this `stop_id` |
 
@@ -45,6 +45,7 @@ The operator contract names four results of `deliver` and does not define them. 
 
 - **Stored before acknowledged.** The relay does not offer an acknowledged message again, so after a restart we go on with what has no answer, and send answers that did not arrive.
 - **Repeated events.** Sim Hours sends some events twice, the second time at a later `virtual_now`. The first answer is returned, no work is repeated, and business time goes on.
+- **A dead connection.** An answer that the relay has not confirmed after 4 seconds goes out again over a new connection, until the relay has it. That is safe: the first one counts, and the relay calls the second a duplicate. The 35 seconds are there for this: in graded run 2 the network was gone for 12 and for 26 seconds, and [one answer](../../evals/simhours/graded-2/README.md) that had 10 seconds came too late. An acknowledgement that hangs holds up the work for 2 seconds at most.
 - **Late calls.** A `start_session` after its deadline is refused, because it could end the session that replaced it. A late event is stored, and a late stop always counts.
 - **Sessions share nothing.** Before a new one starts, the database is copied to `sessions/` in the state folder and the business tables are emptied. The kill switch, the owner's commands and the count of requests to the model provider stay.
 - **Stopped stays stopped.** After `stop` the owner has to resume. Even then the stopped session does not go on; only a new one starts work.

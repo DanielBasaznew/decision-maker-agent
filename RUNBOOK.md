@@ -58,12 +58,12 @@ A session that was stopped does not go on after that. Only a new session of Sim 
 ## A market run
 
 1. Terminal 1: if an operator runs already, stop it with `Ctrl-C`. An old process works with the old code.
-2. Terminal 2: `npm run backup -- ../dma-backups/before-graded-2`
+2. Terminal 2: `npm run backup -- ../dma-backups/before-graded-3`
 3. Terminal 1: start it with both switches, as above.
 4. On the Sim Hours page: run the health check of `decision-maker-agent-relay` (not the harness of Week 2). It changes nothing. The **contract check is optional and switches the operator off**, so run it now or not at all. **`resume` has to come after it:** before practice 3 the check came last, and the first minute of the run was lost.
-5. Terminal 2, **after the checks**: `npm run owner -- resume "graded 2"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
-6. Terminal 3: `npm run watch -- graded-2`. Leave it open until it says `kept` twice. The next one is `graded-3`: every run needs a name of its own, because evidence is never overwritten.
-7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the final run, "The Market Week — Final Run", has 6 attempts, and one is used.
+5. Terminal 2, **after the checks**: `npm run owner -- resume "graded 3"`, and then `npm run owner -- health`. Go on when it shows `"ready_to_work": true`, `"market": true` and no problem. After a contract check `kill_switch` still says `on`, with `ends: with the start of the next session`. That is in order.
+6. Terminal 3: `npm run watch -- graded-3`. Leave it open until it says `kept` twice. Every run needs a name of its own, because evidence is never overwritten.
+7. On the Sim Hours page: start the run with that agent. **Read twice which run you start:** the final run, "The Market Week — Final Run", has 6 attempts, and two are used.
 8. Terminal 2, in the first minute: `npm run owner -- market`. `parts` says `ok` for each part of the market whose answers are understood. **Anything else is what a practice run is for**, and `evidence/<session>/world-reads.jsonl` holds the answer that could not be read.
 9. At the end terminal 3 [keeps the evidence](#after-a-market-run). Then `Ctrl-C` in terminal 1, or leave it on for another run with the same code. Every run ends with a stop, so the next one begins with a backup and step 5: no restart, no reset and no second contract check. The operator empties its session tables by itself and keeps a copy of the old session.
 
@@ -73,7 +73,7 @@ While it runs, you decide nothing: the owner of the market is a person of the si
 
 ### Time and requests
 
-A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents needed 14, 18, 16 and 16 in practices 5 to 8, and 67 in graded run 1. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
+A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends every run after 120 minutes. The two models allow 480 and 200 requests a day. Practices 2 to 4 needed 5, 10 and 5 with the fixed order. The agents needed 14, 18, 16 and 16 in practices 5 to 8, 67 in graded run 1 and 64 in graded run 2. Our [tests of the three lengths](test/market/window.test.ts), with a scripted model. In the first two a person takes 23 seconds to answer, as in practice 2:
 
 | Length | What happened in it | Requests, first and second model |
 | ---: | --- | ---: |
@@ -83,7 +83,7 @@ A practice takes about 12 real minutes, and a graded run took 60. Sim Hours ends
 
 The agents of this test call several tools in one turn. The real model often calls one, and then 60 minutes take about 180 requests and 120 minutes 320. **So two graded runs fit into one day.** The quota begins anew at midnight in California: do not start a run shortly after heavy use on the same day without looking at `usage`. That counts only what this operator has sent, and not what tests with the same key have used. It counts by model and day and not by key: a new key does not set it back, and a key of the same project shares the quota of the provider.
 
-Sim Hours says of both runs: "Only your highest-scoring graded run counts" (read on 2026-12-26).
+Sim Hours says of both runs: "Only your highest-scoring graded run counts" (read on 2026-12-26). Our tutor says that the mean of the two best counts, and that a practice counts for nothing. We follow the tutor.
 
 ### The sentences a customer can get
 
@@ -106,7 +106,7 @@ New after graded run 1. Daniel approved these three on 2026-12-26, on the condit
 - `no-hurry`, to a customer who needs time: "There is no hurry. Just write when you are ready, and we go on from there."
 - `start-week`, a question to a customer whose week the owner's side excludes: "A start in week-4 is not possible for us. Our team starts pilots in week-1, week-2 or week-3. Which other week would suit you?" Without a week of theirs: "Our team starts pilots in …. Which week would suit you?"
 
-New after graded run 1, only to the simulated owner, once per session (`standing`), approved by Daniel on 2026-12-26 (`DEC-24`): "A standing question, and no order yet: may I order pilots at your price in force without asking you each time? Only where the customer has agreed in writing, without a discount, with a start that your people allow, and where none of your rules asks for your approval. If that is right, please approve, or write that an order at the price in force does not need your approval. Every other order still comes to you one by one."
+New after graded run 2, only to the simulated owner, once per session at most (`DEC-24`, `DEC-25`): the request for the order of the first customer who says that they want a pilot. "Order …: pilot order of … at the price in force, USD …, without a discount. They have told us that they want a pilot, and have accepted nothing yet. Nothing is ordered before they accept in writing, and only with a start that your people allow. If an order like this does not need your approval, please say so." It takes the place of the standing question of graded run 2, which belonged to no customer and could only be refused.
 
 ### Only record
 
@@ -182,11 +182,11 @@ npm run owner -- close-pilot <action> "accepted"     # gives the place to the ne
 
 ## After a market run
 
-`npm run watch -- graded-2` has done both of these when it says `kept` twice. Otherwise by hand:
+`npm run watch -- graded-3` has done both of these when it says `kept` twice. Otherwise by hand:
 
 ```bash
-npm run export -- ../dma-exports/graded-2          # conversations, acts, decisions, costs, traces, memory, event forms
-npm run backup -- ../dma-backups/after-graded-2    # the whole state, with its keys: keep it private
+npm run export -- ../dma-exports/graded-3          # conversations, acts, decisions, costs, traces, memory, event forms
+npm run backup -- ../dma-backups/after-graded-3    # the whole state, with its keys: keep it private
 ```
 
 Then `Ctrl-C` in terminal 1. An earlier session is in `data/runtime/sessions/`: give its file name as a second argument to `npm run export`. Read an export before you add it to Git.

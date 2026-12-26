@@ -1,6 +1,6 @@
 # Claims and known gaps
 
-What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after graded run 1.** The final version comes with Step 20, after the graded runs.
+What we say about this operator, the file that proves it, and what is not proven. **State of 2026-12-26, after graded run 2.** The final version comes with Step 20, after the graded runs.
 
 The word in the second column says how much a claim is worth:
 
@@ -23,7 +23,9 @@ The word in the second column says how much a claim is worth:
 | The fixed order sold, refused and handed over correctly in our invented market | real model, twelve companies once each | [run 5](evals/market-desk/run-5-041258a/result.json) |
 | The agents ended ten of these twelve right. After a repair the two others ended right as well | real model, twelve companies once, then four of them. **Not all twelve again** | [with the agents](evals/market-desk/README.md#twelve-companies-with-the-agents) |
 | In real practices the fixed order scored 76, 76 and 85 of 100, and the agents 85, 81, 85, 85 and 85: an opt-out kept, the new price taken. **The sale was lost in the first five. In practices 7 and 8 the order was accepted, and its case still counted as a wrong outcome. In practice 9 it came a second too late** | real, eight times | [practice 2](evals/simhours/practice-2/README.md), [3](evals/simhours/practice-3/README.md), [4](evals/simhours/practice-4/README.md), [5](evals/simhours/practice-5/README.md), [6](evals/simhours/practice-6/README.md), [7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md), [9](evals/simhours/practice-9/README.md) |
-| **Graded run 1: 72 of 100**, 19 of 22 cases right, no pilot ordered | real, official | [graded run 1](evals/simhours/graded-1/README.md) |
+| **Graded run 1: 72 of 100, 79 after Sim Hours graded it again**, 19 of 22 cases right, no pilot ordered | real, official | [graded run 1](evals/simhours/graded-1/README.md) |
+| **Graded run 2: 74 of 100, 81 after Sim Hours graded it again**, 20 of 22 cases right | real, official | [graded run 2](evals/simhours/graded-2/README.md) |
+| The faults of graded run 2 do not happen in its replay: approvals carry the customer's ID, the CRM hears of a person once, and answers survive 26 seconds without a network. **Not yet seen in a real market** | scripted | [graded2.test.ts](test/market/graded2.test.ts), [relay.test.ts](test/relay/relay.test.ts) |
 | With the events and readings of that run, the repaired version orders two pilots, books two calls and records only the real opt-out. **This says nothing about the score of the next run** | scripted | [graded1.test.ts](test/market/graded1.test.ts) |
 | **A pilot was ordered in the market of Sim Hours**, once, at the price in force. Its delivery service took it to `live`, and the CRM showed `pilot_ordered` | real, two practices; the CRM read back in one | [practice 7](evals/simhours/practice-7/README.md), [8](evals/simhours/practice-8/README.md) |
 | A market with two products and other IDs, prices, rules and people is served without a change of code | scripted | [other-market.test.ts](test/market/other-market.test.ts) |

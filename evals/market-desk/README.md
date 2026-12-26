@@ -75,6 +75,18 @@ The same twelve invented companies as above, with the real model.
 
 **No single run here had the final code from start to end.** The last two repairs came after the last whole run and were tried on single messages and in the scripted suite.
 
+## Before graded run 3
+
+2026-12-26, commit `5acddff`, with the real models, the whole operator and invented markets in the recorded forms. Nothing reached Sim Hours. 115 requests (17 failed at the provider and 3 without an answer), 242,567 tokens, $0. The scripts and their results are not in this repository.
+
+| Market | Requests | Ended |
+| --- | ---: | --- |
+| Shaped like graded run 2: 28 days, six customers, a price change | 77 | All six as they should. Two orders: one at USD 4,000 while the customer's message was still open, one at USD 5,000 after the owner had approved it under the customer's ID. Two calls, three hand-overs, one opt-out with no message after it. Each fact told to the CRM once |
+| Shaped like the practice: Ops and Finance cannot be reached | 18 | All three as they should. No call was booked, because the test offered only times in the past |
+| The same with valid times | 20 | The order at USD 4,000 with `start_week` `week-2`, the call, the opt-out and the hand-over |
+
+In all of them the owner's answers were written by us. How the owner of the real market answers is not shown by this.
+
 ## Repeated runs with faults
 
 `npm run demo:desk:faults`. **Offline, with written answers in the place of the model**, so this measures what the program does with faults and not how a model judges. 24 trials of 60 minutes with 24 customers each. Chance decides, by the number of the trial, which faults happen:

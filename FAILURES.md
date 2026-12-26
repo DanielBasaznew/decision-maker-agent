@@ -180,6 +180,15 @@ On 2026-12-26, after [graded run 1](evals/simhours/graded-1/README.md) (72 of 10
 | "We went with somebody else" was recorded as an opt-out | the same, second model | A no without a word about contact is a no |
 | One request that hung took a minute of the two that a `deliver` has | the same, second model | A request in a market is given up after 25 seconds and sent again |
 
+On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 100). All eight [new cases](test/market/graded2.test.ts) failed before, none does now.
+
+| What went wrong | Found by | What changed |
+| --- | --- | --- |
+| *Graded:* an approval was requested under the order's name, and the market rejected it because it knows only the customer's ID | MW-17, owner's change, and two tutors | The subject is the customer's ID, and the policy refuses any other |
+| *Graded:* an answer was ready and came too late, because the network was gone for its last seconds | MW-09 | It is ready earlier, and sent again over a new connection until the relay has it |
+| *Graded:* the CRM was told twice that the same person writes on their own | MW-16, MW-18 | Once for each person |
+| *Practice:* the field for the start week held a week and a remark | our own reading of practice 9 | It holds the week. The remark stands in the order's text |
+
 ## Not solved
 
 - **Forecasts** ([EVAL-TRACE-05](evals/cases/EVAL-TRACE-05.json), 0 of 3) are off by half and more. In the first week most teams have not been found yet, so nobody can count them, and in the last weeks one message more or less is already half. The numbers come from the stand-in; the runtime only records and scores them. Nothing in the operator depends on a forecast being right.
