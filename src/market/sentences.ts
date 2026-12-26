@@ -18,6 +18,9 @@ export const SENTENCES = {
   "yes-plain": ({ product }) => `Yes, ${product} does that.`,
   no: ({ product }) => `No, ${product} does not support that, and I do not want to promise it.`,
   offer: ({ product, price, week, asked }) => `Our offer is one ${product} pilot for ${price}${week ? `, starting in ${week}` : ""}.${asked ? ` I cannot confirm a start in ${asked} yet, because our team has to agree to it first.` : ""}`,
+  /** Answers a question for the price. It offers nothing. */
+  price: ({ product, price }) => `One ${product} pilot costs ${price}.`,
+  "no-hurry": () => "There is no hurry. Just write when you are ready, and we go on from there.",
   // It says nothing about an earlier offer: whether that one still counts is the owner's decision.
   "new-price": ({ product, price }) => `The owner has changed the price of the ${product} pilot. It is ${price} now.`,
   "start-requested": ({ asked }) => `Your order names ${asked} as the start you ask for. That week is not confirmed yet, because our team has to agree to it first.`,
@@ -38,6 +41,8 @@ export const QUESTIONS: Readonly<Record<QuestionId, (values: Values) => string>>
   decision: ({ product, week }) => `Who has to agree to the ${product} pilot on your side, is there a budget or a deadline it has to fit${week ? "" : ", and in which week should it start"}?`,
   deployment: ({ need }) => `You asked: "${need}" Is that a must for your team, or could you work without it? Which deployment model do you require?`,
   next: ({ product }) => `Would you like a call with the owner about ${product}, a pilot, or neither? What would the pilot have to do for you?`,
+  /** asked: the week they wanted and cannot have. need: the weeks that the owner's side allows, or "". */
+  "start-week": ({ asked, need }) => `${asked ? `A start in ${asked} is not possible for us. ` : ""}${need ? `Our team starts pilots in ${need}. ` : ""}Which ${asked ? "other " : ""}week would suit you?`,
   "owner-authority": ({ product, need }) => `Your brief wants ${need} to be asked before a start is committed, and I cannot reach them. Who decides about a start in their place? And may a ${product} pilot at your listed price be ordered now, with its start stated as requested and not confirmed? Please answer yes or no to that, and say whether such an order needs your approval.`,
   /** With asked, they hear what the order would say about the week, and are asked to speak up if the week is a condition for them. */
   accept: ({ product, price, week, asked }) => (asked
@@ -47,7 +52,7 @@ export const QUESTIONS: Readonly<Record<QuestionId, (values: Values) => string>>
 };
 
 export type SentenceId = keyof typeof SENTENCES;
-export type QuestionId = "owner-price" | "owner-rules" | "owner-rules-price" | "owner-free-size" | "owner-question" | "owner-agree" | "owner-authority" | "requirement" | "decision" | "deployment" | "next" | "accept" | "accept-again";
+export type QuestionId = "owner-price" | "owner-rules" | "owner-rules-price" | "owner-free-size" | "owner-question" | "owner-agree" | "owner-authority" | "requirement" | "decision" | "deployment" | "next" | "start-week" | "accept" | "accept-again";
 /** say: one of our sentences or phrases. quote: the owner's own words, from the page or person named. */
 export type Part = { say: string } | { quote: string; from: string };
 

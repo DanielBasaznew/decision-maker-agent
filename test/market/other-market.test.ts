@@ -97,3 +97,21 @@ it("reads from the owner's own words, however they put it, whether a customer wh
   ];
   assert.deepEqual([handed.filter((line) => !handsOffUnfit(line)), not.filter(handsOffUnfit)], [[], []]);
 });
+
+it("follows rules of a kind it has seen, with other sizes, days, weeks and words", async () => {
+  const { market } = bench;
+  const BIG = "From March 10, 2027 the audit-pack pilot is $11,000 (1100000 cents). Every pilot order of a company with more than 400 employees needs my written approval in #deal-desk first.";
+  market.people[0]!.says = () => "Pilots may only start in weeks 2 to 3. We never start in week-1.";
+  market.pages["w-rules"]!.body += `\n${BIG}`;
+  market.leads[1]!.team_size = 900;
+  market.approvals = { after: 1, decision: "pending" };
+  await bench.session("other-2", { products: ["relay-kit", "audit-pack"], virtual_now: "2027-03-02T08:00:00Z" });
+  await bench.work();
+  assert.equal(bench.know.product("audit-pack").price!.cents, 990_000, "the new price counts from March 10 on");
+  assert.deepEqual(["LD-8841", "quill"].map((lead) => bench.know.approvalRules(lead).length), [0, 1], "the rule on large companies is about one of them");
+  assert.deepEqual(["week-1", "week-2", "week-4"].map((week) => bench.know.starts.allows(week)), [false, true, false]);
+  await bench.mail("m-1", "quill", "quill-ops-2", "We would like to start a pilot of the audit-pack.", at);
+  await bench.work(400_000);
+  assert.deepEqual([orders().length, market.quotes.length], [0, 0], "nothing is offered to the large one before the owner has approved it");
+  assert.match(String(market.of("teamchat_request_approval")[0]!["reason"]), /more than 400 employees.*They have 900 people/);
+});

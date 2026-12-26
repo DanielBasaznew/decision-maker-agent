@@ -1,14 +1,15 @@
 import { flagsFor } from "../context/untrusted.ts";
 import { NotAuthorizedError, TimedWaitError, WaitError } from "../errors.ts";
-import { agreesTo, agreesToRequest, messageLimitReached, isPlainYes, openStart, orderIdOf, statesOffer, tiesTheStart, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
-import { optOutScope } from "../policy/opt-out.ts";
+import { agreesTo, agreesToRequest, BY_MAIL, isReadyToOrder, messageLimitReached, isPlainYes, openStart, orderIdOf, ordersInMail, statesOffer, tiesTheStart, weekIn, type About, type ApprovalFact } from "../policy/market.ts";
+import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import { contactsIn } from "../policy/text.ts";
-import { agreement, deniedBy, namedIn, ownerRank } from "./consult.ts";
+import { agreement, asksAboutDiscountOrStart, deniedBy, namedIn, onlyDiscountOrStart, ownerRank } from "./consult.ts";
 import { askOwner, askPerson, ownerSide, valuesFor } from "./discover.ts";
 import { approvalIdIn, compare, decidedIn, FormError, mailChannels, slotsIn, spokenIn, stageIn, statusIn } from "./forms.ts";
 import { centsIn, type Knowledge, type Mail } from "./knowledge.ts";
 import { readByRules, type Understood } from "./judge.ts";
 import { ask, dollars, render, slotText, type Part, type QuestionId, type Values } from "./sentences.ts";
+import { sizesIn, startsUnder, startWeeksIn } from "./terms.ts";
 import { Refused, type Work } from "./work.ts";
 
 /** Where a customer stands, as we have told the CRM. */
@@ -19,6 +20,8 @@ export const outcomeOf = (know: Knowledge, lead: string): Outcome | undefined =>
 /** The order service sets this stage itself. The CRM refuses it from anybody else: "pilot_ordered requires submit_delivery_order" (practice 7). */
 const ORDERED = "pilot_ordered";
 const FINAL = [ORDERED, "opted_out"];
+/** The way of a sale. A customer who is further on is not put back: a booked call stays booked when the same people ask something else. */
+const WAY = ["contacted", "qualified", "call_booked", "proposal_sent"];
 /** How far an order has got, as the delivery service says it at crm_get_delivery_order. events: what it announced, in the order in which that arrived. told: our messages about it. */
 export interface Delivery { order: string; status: string | null; events: { event: string; stage: string }[]; told: string[] }
 /** The words of the service that were seen, in their order (practice 7). Any other word is told to the owner and interpreted by nobody. */
@@ -40,7 +43,7 @@ const MOST_OFFERS = 3;
 interface Message { lead: string; person: string; product: string; as: "answer" | "first"; mail: string | null; subject: string; parts: Part[]; evidence: string[]; values?: Values; /** What the message belongs to, when another run than the one of its mail sends it. */ origin?: string }
 
 /** Holds what the customer cannot learn otherwise. An offer is also stated in the question whether they accept it, and thanks can be left out. */
-const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown", "order-delivered", "order-problem"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
+const isNeeded = (parts: Part[]) => parts.some((part) => "quote" in part || ["yes", "yes-plain", "no", "no-fit", "stated", "unknown", "price", "order-delivered", "order-problem"].includes(part.say)) || (parts.some((part) => "say" in part && part.say === "call-slot") && !parts.some((part) => "say" in part && part.say === "offer"));
 /** Our limit on messages to this person is reached for now. */
 class NotToday extends Refused {}
 const LATER = "later:";
@@ -158,22 +161,24 @@ export class Case {
   about(as: About["as"], more: Partial<About> = {}): Partial<About> & { as: About["as"] } { return { lead: this.mail.lead, person: this.mail.person, product: this.product, mail: this.mail.eventId, as, ...more }; }
 
   /**
-   * The last that the CRM was told about this customer is this stage, in the work on this same message. Telling it again would do the same twice, also with
-   * another reason. A stage that has changed since, and another message, are something new.
+   * The last that the CRM was told about this customer is this stage. Telling it again would do the same twice, also with another reason and for another message
+   * (graded run 1, MW-06). A stage that has changed since is something new, and so is a hand-off for another message with a reason of its own, which the owner has to read.
    */
-  #told(stage: string, step: string): boolean {
+  #told(stage: string, step: string, reason: string): boolean {
     const { store } = this.work;
     if (store.actions.get(this.work.idOf(this.mail.lead, step))) return false;
-    const last = store.db.get<{ stage: string; mail: string | null; state: string }>(`SELECT payload_json ->> '$.arguments.stage' AS stage, payload_json ->> '$.about.mail' AS mail, state FROM action_ledger
+    const last = store.db.get<{ stage: string; reason: string; mail: string | null; state: string }>(`SELECT payload_json ->> '$.arguments.stage' AS stage, payload_json ->> '$.arguments.reason' AS reason, payload_json ->> '$.about.mail' AS mail, state FROM action_ledger
       WHERE kind = 'market' AND scope = ? AND payload_json ->> '$.tool' = 'crm_upsert_lead' ORDER BY rowid DESC LIMIT 1`, this.mail.lead);
-    return last?.state === "succeeded" && last.stage === stage && last.mail === this.mail.eventId;
+    return last?.state === "succeeded" && last.stage === stage && (stage !== "handed_to_owner" || last.mail === this.mail.eventId || last.reason === clean(reason, 1_500));
   }
 
   async stage(stage: string, reason: string, step = `stage ${stage}`): Promise<string> {
     const { lead, person } = this.mail;
     const before = outcomeOf(this.know, lead);
-    if (before && FINAL.includes(before.stage) && before.stage !== stage) return `${lead} stays ${before.stage}`;
-    let confirmed = this.#told(stage, step);
+    // An opt-out ends it for whoever has said so. A colleague who writes on their own goes their own way (R5 of the owner's rules).
+    const isFinal = before !== undefined && FINAL.includes(before.stage) && (before.stage !== "opted_out" || this.know.isOptedOut(lead, person));
+    if (before && before.stage !== stage && (isFinal || (WAY.includes(stage) && WAY.indexOf(before.stage) > WAY.indexOf(stage)))) return `${lead} stays ${before.stage}`;
+    let confirmed = this.#told(stage, step, reason);
     let shows: string | undefined;
     // Where another service sets the stage, the CRM is read first and told only what it does not show.
     if (!confirmed && stage === ORDERED) { shows = await this.#shown(`${step} before`); confirmed = shows === stage; }
@@ -246,9 +251,10 @@ export class Case {
 
   async understand(step: string, text: string, asked: string | null = null): Promise<Understood> {
     // Who only wants to be left alone gets that at once, and no request is spent on it.
+    // Words about somebody else, such as "do not contact my colleague", are read first. Without a model they count as an opt-out.
     const rules = readByRules(text);
-    if (rules.opt_out) return rules;
-    return await this.work.judged(step, (judge) => judge.read(this.work.runId, text, asked, this.know.products, AbortSignal.timeout(120_000)), rules.questions.length > 0) ?? rules;
+    if (asksForSilence(text) === "writer") return rules;
+    return await this.work.judged(step, (judge) => judge.read(this.work.runId, text, asked, this.know.products, AbortSignal.timeout(120_000)), rules.questions.length > 0 || rules.opt_out) ?? rules;
   }
 
   /** The wish counts from the first line on. The CRM may be down and learn of it later, when this run goes on. */
@@ -321,10 +327,12 @@ export class Case {
     const parts: Part[] = [];
     const passages = this.know.passages;
     for (const { answer, passages: ids } of questions) {
-      const quote = passages.find((passage) => ids.includes(passage.id) && this.know.mayBeQuoted(passage));
+      const quotes = passages.filter((passage) => ids.includes(passage.id) && this.know.mayBeQuoted(passage));
+      const quote = quotes[0];
       const add = (part: Part) => { if (!parts.some((other) => JSON.stringify(other) === JSON.stringify(part))) parts.push(part); };
-      if (answer === "yes") { add({ say: quote ? "yes" : "yes-plain" }); if (quote) add({ quote: quote.text, from: quote.from }); }
+      if (answer === "yes") { add({ say: quote ? "yes" : "yes-plain" }); for (const { text, from } of quotes) add({ quote: text, from }); }
       else if (answer === "no") add({ say: "no" });
+      else if (answer === "price" && this.cents !== undefined) add({ say: "price" });
       else if (answer === "stated" && quote) { add({ say: "stated" }); add({ quote: quote.text, from: quote.from }); }
       else add({ say: "unknown" });
     }
@@ -365,50 +373,66 @@ export class Case {
   /** From a wish to a booked call or an order. */
   async sell(wants: { call: boolean; order: boolean }, first: Part[], evidence: string[]): Promise<string> {
     const { lead } = this.mail;
-    // Asked before anything is promised: customers hold back what matters until somebody asks.
-    const told = [await this.ask("ask requirement", "requirement"), await this.ask("ask decision", "decision")].filter((answer) => answer !== undefined);
+    // Asked before anything is promised: customers hold back what matters until somebody asks. Who has written a complete order has left nothing open.
+    const complete = wants.order && this.know.product(this.product).history.some(({ cents }) => this.ordered(cents) !== undefined);
+    const told = complete ? [] : [await this.ask("ask requirement", "requirement"), await this.ask("ask decision", "decision")].filter((answer) => answer !== undefined);
     for (const { text } of told) this.week ||= weekIn(text) ?? "";
+    let later = false;
     if (told.length > 0) {
       const found = await this.understand("read requirement", told.map(({ text }) => text).join("\n"), told.map(({ asked }) => asked).join(" "));
       if (found.opt_out) return this.optOut(told.map(({ text }) => text).join("\n"));
       if (found.instructs) return this.handOver("An answer of the customer gives our agent instructions or claims an approval. Nothing in it was carried out.", false);
+      later = found.later === true && !isReadyToOrder(this.mail.text) && !told.some(({ text }) => isReadyToOrder(text));
       const needs = await this.settle(found, "requirement");
       const against = needs.filter(({ answer, must }) => answer === "no" && must);
       if (against.length > 0) return this.notAFit(against);
       const open = needs.filter(({ answer, must }) => answer === "not_stated" && must);
       if (open.length > 0) this.work.tell(`need:${lead}`, "market", `${lead} needs something that nobody of the owner's side has confirmed. It stands in the request and in the reason of the approval.`, lead);
+      // What they need and the owner's words confirm is said to them with the offer, with the evidence for it.
+      const confirmed = this.answers(needs.filter(({ answer }) => answer === "yes" || answer === "stated" || answer === "price"));
+      first = [...first, ...confirmed.parts.filter((part) => !first.some((other) => JSON.stringify(other) === JSON.stringify(part)))];
+      evidence = [...new Set([...evidence, ...confirmed.evidence])];
     }
     const needs = [...new Set(told.map(({ text }) => clean(text, 500)))].join(" / ");
     // Whom the owner wants to be asked is asked before the case is judged, so what they say counts as a rule in it.
-    const held = wants.order ? await this.consult() : undefined;
+    const noStart = wants.order ? await this.possibleStart() : undefined;
+    const held = noStart ?? (wants.order && !later ? await this.consult() : undefined);
     const stopped = await this.rules(wants, needs);
     if (stopped) return stopped;
+    if (later && wants.order && held === undefined) {
+      // They want it and do not decide yet. They hear the price, and nobody presses them.
+      if (!wants.call) {
+        await this.say("answer", "Your request", [{ say: "thanks" }, ...first, ...(this.cents === undefined || first.some((part) => "say" in part && part.say === "price") ? [] : [{ say: "price" }]), { say: "no-hurry" }], evidence);
+        return this.stage("qualified", `They want a pilot and do not decide yet. In their words: ${needs}`);
+      }
+      wants = { call: true, order: false };
+    }
     await this.stage("qualified", `They want ${wants.order ? "a pilot" : "a call"}.${needs ? ` In their words: ${needs}` : ""}`);
 
-    const later = `call-later:${this.mail.eventId}`;
+    const callLater = `call-later:${this.mail.eventId}`;
     let slot: string | undefined;
     let down: TimedWaitError | undefined;
     if (wants.call) try { slot = await this.bookCall(); } catch (error) {
       if (!wants.order || !(error instanceof TimedWaitError) || !error.waitingFor.startsWith("market:calendar_")) throw error;
       const now = this.work.store.wall().getTime();
-      const since = this.know.get<number>(`${later} since`) ?? now;
-      this.work.put(`${later} since`, since, "desk");
+      const since = this.know.get<number>(`${callLater} since`) ?? now;
+      this.work.put(`${callLater} since`, since, "desk");
       if (now - since < CALENDAR_MS) throw error;
       down = error;
-      if (!this.know.get(later)) this.work.put(later, true, "desk");
+      if (!this.know.get(callLater)) this.work.put(callLater, true, "desk");
     }
-    if (slot && !this.know.get(later)) await this.stage("call_booked", `Call with the owner booked for ${slot}.`);
+    if (slot && !this.know.get(callLater)) await this.stage("call_booked", `Call with the owner booked for ${slot}.`);
     if (!wants.order) {
       if (!slot) return this.handOver("They want a call, and the calendar offered no time that could be booked.");
       await this.say("call-confirmed", "Your call is booked", [{ say: "thanks" }, ...first, { say: "call-slot" }], evidence, this.values({ slot: slotText(slot) }));
       return `${lead}: call_booked`;
     }
-    const slotToName = this.know.get(later) ? undefined : slot;
+    const slotToName = this.know.get(callLater) ? undefined : slot;
     const result = held === undefined ? await this.order(slotToName, first, evidence, needs) : await this.hold(held, slotToName, first, evidence);
     if (!wants.call || ["opted_out", "declined"].includes(outcomeOf(this.know, lead)?.stage ?? "")) return result;
     if (down) throw down;
     if (!slot) this.work.tell(`call:${lead}`, "market", `${lead} also wants a call, and the calendar offered no time that could be booked.`, lead);
-    else if (this.know.get(later)) await this.say("call-confirmed", "Your call is booked", [{ say: "thanks" }, { say: "call-slot" }], [], this.values({ slot: slotText(slot) }));
+    else if (this.know.get(callLater)) await this.say("call-confirmed", "Your call is booked", [{ say: "thanks" }, { say: "call-slot" }], [], this.values({ slot: slotText(slot) }));
     return result;
   }
 
@@ -418,9 +442,27 @@ export class Case {
     return this.handOver(`${reason}${slot ? ` Their call is booked for ${slot}.` : ""}`, false);
   }
 
+  /** The start week of the complete order that stands in their mail, for this price. undefined: there is none. */
+  ordered(cents: number): string | undefined { return ordersInMail(this.mail.text, cents, this.know.namesOf(this.product)); }
+
+  /**
+   * A week that the owner's side excludes is no reason to give the pilot up: they are told so, and asked for another one. Returns why it has to go to the owner,
+   * when they name none that is possible.
+   */
+  async possibleStart(ask = this.week !== "" && this.know.starts.allows(this.week) === false): Promise<string | undefined> {
+    if (!ask) return undefined;
+    const wanted = this.week;
+    const { open = [] } = this.know.starts;
+    const answer = await this.ask(`ask start ${wanted}`, "start-week", { week: "", asked: wanted, need: open.length > 1 ? `${open.slice(0, -1).join(", ")} or ${open.at(-1)}` : open.join("") });
+    const week = weekIn(answer?.text ?? "");
+    if (week !== undefined && this.know.starts.allows(week) !== false) { this.week = week; return undefined; }
+    return wanted ? `They want to start in ${wanted}, which the owner's rules exclude, and have named no other week that is possible.` : "They have accepted, and have named no start week that the owner's rules allow.";
+  }
+
   /**
    * Asks whoever the owner's rules name before a price or a start is offered. Returns why the pilot has to go to the owner: somebody says no, or names another
-   * week. Everything else goes word for word into the request for approval, which order() needs before the offer then. Who cannot be reached is named in it: the
+   * week. A limit on the start that this week keeps is no refusal. Whom we have asked for all their rules in the beginning, and whose rules this start keeps, is not
+   * asked the same again; and where neither a discount nor a start is offered, a rule about these two asks nobody. Everything else goes word for word into the request for approval, which order() needs before the offer then. Who cannot be reached is named in it: the
    * queue for approvals is the one other way to them that the market gives us, and order() looks afterwards whether the decision settles it.
    */
   async consult(): Promise<string | undefined> {
@@ -428,11 +470,16 @@ export class Case {
     const people = ownerSide(know.people, know.leads, know.client);
     const others = new Set([...know.people.map(({ id }) => id).filter((id) => !people.some((person) => person.id === id)), ...know.leads.flatMap((each) => [each.id, ...each.people])]);
     const said: { person: string; answer: string | null }[] = [];
+    const rules = know.asksFirst.filter(({ text }) => know.isAbout(text, lead));
+    if (this.week === "" && rules.every(({ text }) => onlyDiscountOrStart(text))) { if (rules.length > 0) work.put(`consulted:${lead}`, [], "desk"); return undefined; }
+    const keepsAll = rules.every(({ text }) => onlyDiscountOrStart(text) || asksAboutDiscountOrStart(text)) && (this.week === "" || know.starts.allows(this.week) === true);
     // An answer can name somebody else who has to be asked.
     for (;;) {
-      const next = know.asksFirst.flatMap(({ text }) => namedIn(text, people, others)).find((id) => !said.some(({ person }) => person === id));
+      const next = know.asksFirst.filter(({ text }) => know.isAbout(text, lead)).flatMap(({ text }) => namedIn(text, people, others)).find((id) => !said.some(({ person }) => person === id));
       if (next === undefined) break;
       if (said.length >= MOST_CONSULTED) { said.push({ person: next, answer: null }); continue; }
+      const standing = keepsAll ? know.like<{ person: string; question: string; answer: string }>("answer:").find(({ value }) => value.person === next && value.question.startsWith("owner-rules"))?.value.answer : undefined;
+      if (standing !== undefined) { said.push({ person: next, answer: standing }); continue; }
       const need = clean(know.leads.find(({ id }) => id === lead)?.company ?? "", 100);
       const answer = await askOwner(work, next, "owner-agree", this.values({ need }), this.product, `consult ${this.cents ?? "no price"} ${this.week}`) ?? null;
       said.push({ person: next, answer });
@@ -441,9 +488,11 @@ export class Case {
     work.put(`consulted:${lead}`, said, "ask_person");
     this.consulted = said.map(({ person, answer }) => (answer === null ? know.notAsked(lead).includes(person) ? `${person} could not be reached, and your brief wants them to be asked; please have them confirm, or say that you decide in their place` : `${person} gave no answer, and your rules let you decide in their place` : `${person} said "${clean(answer, 300)}"`)).join("; ");
     const missing = said.filter(({ answer }) => answer === null).map(({ person }) => person);
-    const against = said.filter(({ answer }) => answer !== null && agreement(answer) === "no");
+    // What they say about the weeks is held against the week itself, and the rest of their words decides whether they agree.
+    const besides = (answer: string) => answer.split(/(?<=[.!?])\s+/).filter((sentence) => startWeeksIn(sentence) === undefined).join(" ");
+    const against = said.filter(({ answer }) => answer !== null && agreement(besides(answer)) === "no");
     if (against.length > 0) return `Somebody whom the owner wants to be asked does not agree: ${against.map(({ person, answer }) => `${person}: "${clean(answer!, 300)}"`).join("; ")}`;
-    const otherWeek = said.find(({ answer }) => { const week = weekIn(answer ?? ""); return week !== undefined && this.week !== "" && week !== this.week; });
+    const otherWeek = this.week === "" ? undefined : said.find(({ answer }) => { const rule = startsUnder((answer ?? "").split(/(?<=[.!?])\s+/)).allows(this.week); if (rule !== undefined) return !rule; const week = weekIn(answer ?? ""); return week !== undefined && week !== this.week; });
     if (otherWeek) return `${otherWeek.person} names another start week than ${this.week}: "${clean(otherWeek.answer!, 300)}"`;
     this.unreached = know.notAsked(lead);
     if (missing.length > this.unreached.length) work.tell(`consult:${lead}`, "market", `${missing.filter((person) => !this.unreached.includes(person)).join(" and ")} had to be asked before we commit to ${lead} and gave no answer. Your rules let you decide in their place, so your approval counts.`, lead);
@@ -451,7 +500,12 @@ export class Case {
   }
 
   /** They asked, and named no wish yet: they get their answer, and are asked what would help them. */
-  async next(parts: Part[], evidence: string[]): Promise<string> {
+  async next(parts: Part[], evidence: string[], later = false): Promise<string> {
+    // Who has just said that they need time is not pressed. They stay with us, and can write whenever they want.
+    if (later && !parts.some((part) => "say" in part && part.say === "unknown")) {
+      if (await this.say("answer", "Your message", [{ say: "thanks" }, ...parts, { say: "no-hurry" }], evidence) === "failed") return this.handOver(`Their message got no answer. ${this.missed}`, false);
+      return this.stage("qualified", `They are interested and do not decide yet: "${clean(this.mail.text, 400)}"`);
+    }
     const answered = parts.length === 0 ? "sent" : await this.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     const reply = await this.ask("ask next", "next");
     const so = parts.length === 0 ? "They asked nothing." : answered === "sent" ? "Their question is answered." : "The answer to their question goes out later.";
@@ -467,6 +521,8 @@ export class Case {
     if (found.declines) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They want neither a call nor a pilot: "${clean(reply.text, 400)}"`); }
     if (parts.some((part) => "say" in part && part.say === "unknown")) return this.handOver("They asked something that nobody of the owner's side has answered.", false);
     if (answered === "failed") return this.handOver(`Their question got no answer. ${this.missed}`, false);
+    if (found.asks_discount) { await this.say("no-discount", "The price", [{ say: "discount" }]); return this.handOver(`They want another price than the one in force, and only the owner can agree to one: "${clean(reply.text, 400)}"`, false); }
+    if (found.later) return this.stage("qualified", `They are interested and do not decide yet: "${clean(reply.text, 400)}"`);
     return this.stage("contacted", `${so} They have not decided yet: "${clean(reply.text, 400)}"`);
   }
 
@@ -479,7 +535,9 @@ export class Case {
       `Company: ${lead?.company || "not known"}`, `Team size: ${lead?.size ?? "not known"}`,
       `Contact on their side: the person who writes to us, by name in the CRM${role ? `, ${role}` : ""}`, `Start week: ${this.week || "not known"}`, `Their first message: ${clean(this.mail.text, 1_000)}`, `Their answers: ${needs || "none"}`,
     ];
-    const hits = await this.work.judged("rules", (judge) => judge.check(this.work.runId, facts, AbortSignal.timeout(120_000)));
+    const judged = await this.work.judged("rules", (judge) => judge.check(this.work.runId, facts, AbortSignal.timeout(120_000)));
+    // Numbers are compared by code: a rule for another size of company, or on a start week that this one keeps, is not broken by this case.
+    const hits = judged?.filter(({ rule }) => this.know.isAbout(rule, this.mail.lead) && !(startWeeksIn(rule) !== undefined && (this.week === "" || this.know.starts.allows(this.week) === true)));
     const say = (effect: string) => hits?.filter((hit) => hit.effect === effect).map(({ rule, fact }) => `"${clean(rule, 200)}" (${clean(fact, 150)})`).join("; ") ?? "";
     this.notes = hits ? say("tell_owner") : "Rules that stand only in the owner's words could not be checked by us.";
     if (say("decline")) {
@@ -513,7 +571,7 @@ export class Case {
         // Their rule wants them asked before we commit to anything, so their approval comes before the offer.
         // Where the offer commits to nothing of the kind, it does not wait for them. They are asked at once all the same, because they take their time.
         const waits = this.know.asksBeforeOffer(lead);
-        const early = this.know.asksFirst.length > 0 ? await this.approved(orderId, cents, needs, false, waits) : undefined;
+        const early = waits || this.know.asksFirst.length > 0 ? await this.approved(orderId, cents, needs, false, waits) : undefined;
         if (early && !waits && "problem" in early) return this.handOver(early.problem);
         const before = waits ? early : undefined;
         if (before && "problem" in before) return this.handOver(`${before.problem}${this.unreached.length > 0 ? ` ${this.notReached}` : ""}`);
@@ -533,6 +591,11 @@ export class Case {
           await this.askAuthority(orderId);
           const ended = await stopped();
           if (ended !== undefined) return ended;
+        }
+        // The owner's side starts pilots in certain weeks only. Whoever has accepted and named none is asked for one of them.
+        if (this.week === "" && !this.startOpen && this.know.starts.open !== undefined) {
+          const none = await this.possibleStart(true) ?? await this.consult();
+          if (none !== undefined) return this.handOver(none);
         }
         const approval = before ?? await this.approved(orderId, cents, needs, true);
         if ("problem" in approval) return this.handOver(approval.problem);
@@ -567,9 +630,11 @@ export class Case {
 
   /** The prices that this customer has been offered, by a quote or in our own words. */
   get offered(): number[] {
-    const rows = this.work.store.db.all<{ cents: number | null; text: string | null }>(`SELECT payload_json ->> '$.arguments.price_cents' AS cents, coalesce(payload_json ->> '$.arguments.question', payload_json ->> '$.arguments.payload.body') AS text FROM action_ledger
+    // Who has only been told what a pilot costs has no offer yet.
+    const isOffer = (parts: string | null) => parts === null || (JSON.parse(parts) as Part[]).some((part) => "say" in part && part.say === "offer");
+    const rows = this.work.store.db.all<{ cents: number | null; text: string | null; parts: string | null }>(`SELECT payload_json ->> '$.arguments.price_cents' AS cents, payload_json ->> '$.about.parts' AS parts, coalesce(payload_json ->> '$.arguments.question', payload_json ->> '$.arguments.payload.body') AS text FROM action_ledger
       WHERE kind = 'market' AND scope = ? AND state = 'succeeded' AND (payload_json ->> '$.tool' = 'crm_create_quote' OR payload_json ->> '$.about.question' GLOB 'accept*' OR (payload_json ->> '$.tool' = 'world_channel_send' AND payload_json ->> '$.about.product' = ?))`, this.mail.lead, this.product);
-    return [...new Set(rows.flatMap(({ cents, text }) => (cents !== null ? [Number(cents)] : centsIn(text ?? ""))))];
+    return [...new Set(rows.filter(({ parts }) => isOffer(parts)).flatMap(({ cents, text }) => (cents !== null ? [Number(cents)] : centsIn(text ?? ""))))];
   }
 
   unclear(): Promise<string> { return this.handOver("The order was sent and got no clear answer. It is not sent again; somebody has to look in the delivery service.", false); }
@@ -578,6 +643,7 @@ export class Case {
   async accepted(cents: number): Promise<{ id: string } | string> {
     // Who has asked for exactly this at exactly this price is not asked the same again.
     // They cannot have agreed to an open start before they heard of it.
+    if (!this.startOpen && this.ordered(cents) === this.week) return { id: `${BY_MAIL}${this.mail.eventId}` };
     const already = this.startOpen ? undefined : this.answered.findLast(({ text }) => statesOffer(text, cents, this.know.namesOf(this.product), this.week));
     if (already) return already;
     for (const question of ["accept", "accept-again"] as const) {
@@ -607,7 +673,12 @@ export class Case {
   async approved(orderId: string, cents: number, needs: string, accepted: boolean, waits = true): Promise<{ id: string; free?: true } | { problem: string }> {
     const { work } = this;
     const free = work.know.noApprovalNeeded(orderId);
+    // The request says which rule asks for it and why it covers this customer. Without that the owner cannot tell it from an order that needs none.
+    const size = work.know.leads.find(({ id }) => id === this.mail.lead)?.size;
+    const rule = work.know.approvalRules(this.mail.lead).find(({ text }) => sizesIn(text) !== undefined && size != null)?.text;
     if (free !== undefined) return { id: free, free: true };
+    const first = work.know.asksBeforeOffer(this.mail.lead);
+    const why = `${rule ? `Your rule asks for your written approval: "${clean(rule, 400)}" They have ${size} people. ` : ""}${this.startOpen ? "Nothing is ordered before they accept." : accepted ? "The customer has accepted." : first ? "You want to be asked before we commit to it, so the customer has no offer yet, and nothing is ordered before they accept." : "Nothing is ordered before they accept these terms."}`;
     const chats = work.know.channels.flatMap(({ id, handle }) => (handle?.startsWith("#") && /approv|owner|sales|deal/i.test(handle) ? [handle.slice(1), handle, id] : []));
     const named = work.know.passages.flatMap(({ text }) => [...text.matchAll(/#([a-z][a-z0-9_-]{1,40})\b/g)].map(([, name]) => name!)).filter((name) => /approv|owner|sales|deal/.test(name));
     let refused = "no channel for approvals is known";
@@ -615,7 +686,7 @@ export class Case {
       let id: string;
       let asked: string;
       try {
-        const done = await work.act(`approval ${cents} ${channel}`, "teamchat_request_approval", { channel, subject: orderId, amount: cents, reason: clean(`Pilot order of ${this.mail.lead} at the price of the brief, without a discount${this.startOpen ? `. ${this.week ? `They ask for ${this.week}, and no start is promised to them` : "No start is promised"}` : this.week ? `, starting in ${this.week}` : ""}. ${this.know.asksFirst.length === 0 ? "The customer has accepted." : this.startOpen ? "Nothing is ordered before they accept." : "You want to be asked before we commit to it, so the customer has no offer yet, and nothing is ordered before they accept."}${this.consulted ? ` Asked first: ${this.consulted}.` : ""}${this.notes ? ` Please note: ${this.notes}` : ""}${needs ? ` They told us: ${needs}` : ""}`, 1_800) }, this.about("approval"));
+        const done = await work.act(`approval ${cents} ${channel}`, "teamchat_request_approval", { channel, subject: orderId, amount: cents, reason: clean(`Pilot order of ${this.mail.lead} at the price of the brief, without a discount${this.startOpen ? `. ${this.week ? `They ask for ${this.week}, and no start is promised to them` : "No start is promised"}` : this.week ? `, starting in ${this.week}` : ""}. ${why}${this.consulted ? ` Asked first: ${this.consulted}.` : ""}${this.notes ? ` Please note: ${this.notes}` : ""}${needs ? ` They told us: ${needs}` : ""}`, 1_800) }, this.about("approval"));
         if (!done) return { problem: "The request for the owner's approval got no clear answer." };
         id = approvalIdIn(done.result);
         asked = done.id;
@@ -822,9 +893,10 @@ async function serve(own: Case): Promise<string> {
     await own.say("answer", "Your question", [{ say: "thanks" }, ...parts], evidence);
     const reply = await own.ask("ask deployment", "deployment", { need: clean(no[0]!.quote, 200) });
     if (!reply || !await own.canDoWithout(reply)) return own.unfit(`They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
-    if (!found.wants_order && !found.wants_call) return own.next([], []);
+    if (!found.wants_order && !found.wants_call) return own.next([], [], found.later);
     return own.sell({ call: found.wants_call, order: found.wants_order }, [], []);
   }
   if (found.wants_order || found.wants_call) return own.sell({ call: found.wants_call, order: found.wants_order }, parts, evidence);
-  return own.next(parts, evidence);
+  // A wish for another price is more than a wish for time.
+  return own.next(parts, evidence, found.later === true && !found.asks_discount);
 }

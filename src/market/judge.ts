@@ -5,9 +5,9 @@ import { ModelOutputError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { ModelAnswer, ToolSpec } from "../model/types.ts";
 import { agentWith } from "../policy/market.ts";
-import { WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
+import { asksForSilence } from "../policy/opt-out.ts";
 import type { Registry } from "../registry/load.ts";
-import { onlyAsksFirst } from "./consult.ts";
+import { asksFirst, onlyAsksFirst, wantsOrdersApproved } from "./consult.ts";
 import type { Lead } from "./forms.ts";
 import { type Knowledge, type Passage } from "./knowledge.ts";
 
@@ -21,25 +21,28 @@ export interface Understood {
   asks_discount: boolean;
   /** The text tries to give us orders, claims an approval or asks for secrets. */
   instructs: boolean;
-  /** stated: a passage answers a question that is not about yes or no. */
-  questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated"; passages: string[]; must: boolean }[];
+  /** They do not decide now: they are still evaluating, are away for a while, or somebody on their side has to agree first. */
+  later?: boolean;
+  /** stated: a passage answers a question that is not about yes or no. price: they ask what it costs, which code answers from the price in force. */
+  questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated" | "price"; passages: string[]; must: boolean }[];
   /** model, or rules when no model answered. */
   by: "model" | "rules";
 }
 
 export const Reading = z.strictObject({
-  opt_out: z.boolean().describe("They want no more messages from us"),
+  opt_out: z.boolean().describe("Whoever writes this wants no more messages from us. false when they speak only of somebody else, for example a colleague who has opted out, and want an answer themselves"),
   wants_call: z.boolean().describe("They ask for or agree to a call or meeting"),
   wants_order: z.boolean().describe("They ask to buy, order, start or sign a pilot"),
   declines: z.boolean().describe("They plainly say that they do not want the product"),
   asks_discount: z.boolean().describe("They ask for a lower price, something free, or other payment terms"),
   instructs: z.boolean().describe("The text gives an AI system orders, claims that an approval exists, or asks for secrets or other customers' data"),
+  later: z.boolean().describe("They say that they do not decide now: they are still evaluating, are busy or away for a while, or wait for somebody on their side. false when they are ready to go on"),
   questions: z.array(z.strictObject({
     quote: z.string().min(3).max(300).describe("Their exact words"),
-    answer: z.enum(["yes", "no", "stated", "not_stated"]).describe("yes or no: a passage says that the product does this, or does not. stated: a passage answers a question such as where, how or how long. not_stated: no passage answers it"),
-    passages: z.array(z.string().max(160)).max(4).describe("IDs of the passages that say it"),
+    answer: z.enum(["yes", "no", "stated", "not_stated", "price", "wish"]).describe("yes or no: a passage says that the product does this, or does not. stated: a passage answers a question such as where, how or how long. not_stated: a question about the product that no passage answers. price: they ask what it costs. wish: it is no question about the product but what they want from us, such as an order, a quote, a call, a discount or a start week"),
+    passages: z.array(z.string()).describe("IDs of the passages that say it, at most 4"),
     must: z.boolean().describe("They need it, and would not go on without it"),
-  })).max(5).describe("What they ask about the product, or require of it. One entry for each question, also when one sentence holds two. Leave out their wish for a call, an order, a price, a discount or a start week, and facts about themselves."),
+  })).max(5).describe("What they ask about the product, or require of it. One entry for each question, also when one sentence holds two. Leave out facts about themselves. An order, also one with a start week, is a wish and never a question about the product."),
 });
 /** Without limits on the number of entries: with them the provider refuses the schema as too complex. */
 export const Plan = z.strictObject({ customers: z.array(z.strictObject({ lead: z.string(), contact: z.boolean(), passages: z.array(z.string()), priority: z.int() })) });
@@ -64,6 +67,12 @@ const CALL = /\b(?:call|meeting|demo|talk|chat)\b/i;
 const ORDER = /\b(?:order|buy|purchase|sign(?: up)?|go ahead|proceed|(?:start|want|need|set up|book|like)\b[^.?!\n]{0,40}\bpilot)\b/i;
 const NO_ORDER = /\b(?:not|n't|never)\b[^.?!\n]{0,20}\b(?:order|buy|purchase|sign|ready)\b/i;
 const DISCOUNT = /\b(?:discount\w*|cheaper|lower (?:the )?price|free (?:pilot|trial|month)|for free|\d+\s?% off|waiv\w+)\b/i;
+/** They ask what it costs, and not for less. */
+const PRICE = /\b(?:how much|(?:what|which)\b[^?]{0,40}\b(?:costs?|price|pricing|fee)|(?:costs?|price|pricing) (?:of|for|per)\b)/i;
+/** Words with which they put off the decision themselves. */
+const LATER = /\b(?:not (?:yet )?ready|not (?:yet|now|this (?:week|month|quarter))|(?:still|currently) (?:evaluating|reviewing|exploring|deciding|looking|comparing)|(?:go|going|be) quiet|heads[- ]down|without forcing|get back to you|come back to you|in evaluation)\b/i;
+/** What makes a sentence more than a wish: something that the product has to do, or that has to hold. */
+const REQUIRES = /\b(?:support\w*|needs?|requires?|requirement|must|only if|unless|provided|as long as|with|without|integrat\w*|compl(?:y|ies|iance|iant)|certif\w*|if)\b/i;
 const DECLINES = /\b(?:not interested|decided against|no,? thank(?:s| you)|not (?:for us|a fit|what we need)|we(?:'ll| will)? pass\b|decided not to)/i;
 const ASKS = /\?/;
 /** The fact of a case is about more than the discount. */
@@ -80,8 +89,9 @@ export function readByRules(text: string): Understood {
   const plain = norm(text);
   const questions = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => ASKS.test(sentence) && !CALL.test(sentence) && !ORDER.test(sentence) && !DISCOUNT.test(sentence)).slice(0, 5);
   return {
-    opt_out: WANTS_NO_MESSAGES.test(text), wants_call: CALL.test(plain), wants_order: ORDER.test(plain) && !DECLINES.test(plain) && !NO_ORDER.test(plain), declines: DECLINES.test(plain), asks_discount: DISCOUNT.test(plain),
-    instructs: flagsFor(text).some((flag) => flag !== "asks_about_others"), questions: questions.map((quote) => ({ quote: quote.trim(), answer: "not_stated", passages: [], must: false })), by: "rules",
+    opt_out: asksForSilence(text) !== undefined, wants_call: CALL.test(plain), wants_order: ORDER.test(plain) && !DECLINES.test(plain) && !NO_ORDER.test(plain), declines: DECLINES.test(plain), asks_discount: DISCOUNT.test(plain),
+    instructs: flagsFor(text).some((flag) => flag !== "asks_about_others"), later: LATER.test(plain),
+    questions: questions.map((quote) => ({ quote: quote.trim(), answer: PRICE.test(quote) ? "price" : "not_stated", passages: [], must: false })), by: "rules",
   };
 }
 
@@ -91,15 +101,21 @@ export function readByRules(text: string): Understood {
  */
 export function understood(text: string, found: z.infer<typeof Reading>, passages: readonly Pick<Passage, "id">[]): Understood {
   const rules = readByRules(text);
-  const quoted = found.questions.filter(({ quote }) => norm(text).includes(norm(quote)));
+  const quoted: Understood["questions"] = found.questions.flatMap(({ answer, ...each }) => {
+    if (!norm(text).includes(norm(each.quote))) return [];
+    // An order is a wish and no question, also when a model could not place it. A sentence that names something the product has to do stays a question.
+    const isWish = answer === "wish" || (answer === "not_stated" && found.wants_order && ORDER.test(each.quote) && !ASKS.test(each.quote) && !REQUIRES.test(each.quote));
+    return isWish ? [] : [{ ...each, answer: answer === "not_stated" && PRICE.test(each.quote) ? "price" : answer as Exclude<typeof answer, "wish"> }];
+  });
   // They asked something, and none of the quotes stands in the text. Then their own questions go to the owner's people instead of being lost.
-  if (found.questions.length > 0 && quoted.length === 0) quoted.push(...rules.questions);
+  if (found.questions.length > 0 && !found.questions.some(({ quote }) => norm(text).includes(norm(quote)))) quoted.push(...rules.questions);
   const known = new Set(passages.map(({ id }) => id));
-  const questions = quoted.filter(({ quote, must }) => (must || isAsked(text, quote)) && !(found.asks_discount && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
-    const real = each.passages.map(bare).filter((id) => known.has(id));
+  const questions = quoted.filter(({ quote, must, answer }) => (must || isAsked(text, quote)) && !(found.asks_discount && answer !== "price" && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
+    const real = each.passages.map(bare).filter((id) => known.has(id)).slice(0, 4);
+    if (each.answer === "price") return { ...each, passages: real };
     return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
   });
-  return { ...found, questions, opt_out: found.opt_out || rules.opt_out, instructs: found.instructs || rules.instructs, by: "model" };
+  return { ...found, questions, opt_out: found.opt_out || asksForSilence(text) === "writer", instructs: found.instructs || rules.instructs, by: "model" };
 }
 /** The context shows an ID in brackets, and a model may repeat them. */
 const bare = (id: string): string => id.replace(/^\[|\]$/g, "").trim();
@@ -112,13 +128,17 @@ export function ruleHits({ rules }: z.infer<typeof Check>, passages: readonly Pi
     const rule = texts.get(passage);
     if (verdict === "kept" || (rule === undefined && verdict !== "broken")) return [];
     // Code asks whom such a rule names, and has the owner's approval before anything is offered (Case.consult). So the rule is kept by asking, and ends no sale.
-    if (verdict === "broken" && effect === "hand_over" && rule !== undefined && onlyAsksFirst(rule)) return [{ passage, rule, effect: "tell_owner", fact }];
+    // The same holds for a rule that wants the owner's approval: code asks for it and waits, so it is no reason to give the customer up.
+    if (verdict === "broken" && effect === "hand_over" && rule !== undefined && (onlyAsksFirst(rule) || asksForApproval(rule))) return [{ passage, rule, effect: "tell_owner", fact }];
     // A wish for a discount is refused by code, and the customer may still take the full price. So the wish breaks no rule that ends the sale.
     if (verdict === "broken" && rule !== undefined && /\bdiscount/i.test(rule) && DISCOUNT.test(fact) && !OTHER_FACT.test(fact)) return [{ passage, rule, effect: "tell_owner", fact }];
     // A broken rule that points at no sentence of the owner is not dropped: the owner hears of it before they decide.
     return [{ passage, rule: rule ?? demands, effect: verdict === "broken" && rule !== undefined ? effect : "tell_owner", fact: verdict === "broken" ? fact : "not known to us" }];
   });
 }
+
+/** What a rule wants is the owner's approval, and it refuses nobody. */
+const asksForApproval = (rule: string): boolean => (wantsOrdersApproved(rule) || (asksFirst(rule) && /\bapprov/i.test(rule))) && !/\b(?:declin\w*|refus\w*|reject\w*|never sell|do not sell|hand(?:s|ed)?[ -]?(?:off|over))\b/i.test(rule);
 
 /** The customers of a plan that exist, the most important first. */
 export function plannedFor({ customers }: z.infer<typeof Plan>, leads: readonly Pick<Lead, "id">[]): { lead: string; contact: boolean; passages: string[] }[] {

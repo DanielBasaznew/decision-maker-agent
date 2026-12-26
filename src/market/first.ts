@@ -14,6 +14,8 @@ export function personOf(know: Knowledge, lead: string): string | undefined {
 /** Why nobody writes to them first any more. undefined: a message is still wanted. */
 export function notWanted(know: Knowledge, lead: string): string | undefined {
   const person = personOf(know, lead);
+  const rule = know.approvalBeforeContact(lead)[0];
+  if (rule) return `the owner wants to approve a first message to a company of this size: "${rule.text.slice(0, 200)}"`;
   return !person || know.mails.some((mail) => mail.lead === lead) || outcomeOf(know, lead) || know.isOptedOut(lead, person) ? "no message is wanted any more, or nobody is known there" : undefined;
 }
 /** The sentence about the product that is used when nobody chooses one. */

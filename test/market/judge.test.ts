@@ -20,6 +20,7 @@ async function sentFor(body: string, judgement: object): Promise<string> {
 
 describe("the judgement of a model about a message", () => {
   it("is no answer to a question that nobody asked", async () => {
+    bench.market.people[1]!.says = () => "Nothing else.";
     const said = await sentFor("We are three people and would love to start a Product A pilot in week-2.", { wants_order: true, questions: [question("We are three people", "not_stated"), question("start a Product A pilot in week-2", "stated", ["owner-brief:4"])] });
     assert.doesNotMatch(said, /do not know|records say/);
   });

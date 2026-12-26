@@ -26,6 +26,12 @@ export const onlyDiscountOrStart = (rule: string): boolean => {
   return onlyAsksFirst(rule) && tail !== undefined && /^(?:[\s,.;]|\bor\b|\band\b)*$/.test(tail.replace(A_DISCOUNT, " ").replace(A_START, " "));
 };
 
+/** Every subject that the rule wants somebody to be asked about is a discount or the time of a start: "ask Ops about scheduling and Finance about discount rules before quoting". */
+export const asksAboutDiscountOrStart = (rule: string): boolean => {
+  const subjects = [...plainly(rule).matchAll(/\babout (.+?)(?= and [^.;]*?\babout\b| before\b| prior to\b| first\b|[.;]|$)/g)].map(([, subject]) => subject!);
+  return asksFirst(rule) && subjects.length > 0 && subjects.every((subject) => /^(?:(?:the|any|all|our|their|current|special) )?(?:discounts?|schedul\w*|(?:pilot )?start(?:s|ing)?|timing|dates?|weeks?)(?: (?:rules?|constraints?|limits?|dates?|weeks?|times?|policy|policies|approvals?|questions?))*$/.test(subject));
+};
+
 const APPROVAL = String.raw`(?:approv\w*|sign(?:ed|s)?[ -]?off|permission|consent|go-ahead|authori[sz]\w*)`;
 const WANTS_APPROVAL = new RegExp(String.raw`\b(?:needs?|requires?|get|gets|obtain|seek|wait for|without|after|must (?:be|have|get)|only|first)\b[^.;]{0,40}\b${APPROVAL}|\b${APPROVAL}\b[^.;]{0,30}\b(?:required|needed|necessary|before|first|by (?:me|us|the owner))\b|\b(?:owner|i|we) (?:must |has to |have to )?(?:approves?|signs? off|decides?)\b`);
 /** The owner wants to approve orders. Words about discounts alone do not say so, and in doubt it does. */

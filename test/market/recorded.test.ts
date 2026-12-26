@@ -672,7 +672,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     assert.deepEqual(refused(), [false, true]);
   });
 
-  it("offers nothing when the owner refuses, and nothing while they have not decided", async () => {
+  it("offers nothing when the owner refuses, and orders nothing while they have not decided", async () => {
     both();
     bench.market.approvals = { after: 1, decision: "rejected" };
     await sell();
@@ -681,8 +681,8 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
     await bench.session("run-2");
     await bench.mail("p1-later", "p1", "p1_cto", "Ready to book a call and order Product A pilot for week-2.");
     await bench.work(400_000);
-    assert.deepEqual([bench.market.stage("p1"), committed()], ["call_booked", -1]);
-    assert.match(bench.market.sent.at(-1)!.body, /The owner decides about it/, "who has no offer yet hears why");
+    // Ops and Finance have been asked and agree, which is all that the rule wants before an offer at the list price. Only the order needs the owner.
+    assert.deepEqual([bench.market.stage("p1"), bench.market.quotes.length, bench.market.orders.size], ["proposal_sent", 1, 0]);
     assert.match(bench.report.customers.find(({ lead }) => lead === "p1")!.reason, /has not decided/);
     // A decision that comes late still counts, and with or without its event.
     bench.market.approvals.decision = "approved";

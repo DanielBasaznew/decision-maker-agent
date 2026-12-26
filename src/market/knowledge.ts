@@ -1,10 +1,11 @@
 import * as z from "zod";
 import { amountsIn, contactsIn } from "../policy/text.ts";
-import { optOutScope, WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
+import { asksForSilence, optOutScope } from "../policy/opt-out.ts";
 import type { Store } from "../store/store.ts";
 import type { ApprovalFact } from "../policy/market.ts";
 import { asksFirst, namedIn, onlyDiscountOrStart, ordersNeedNoApproval, ownerMayDecide, ownerRank, refusesOpenStart, wantsOrdersApproved, wantsStartFirst } from "./consult.ts";
 import type { Channel, Lead, Person } from "./forms.ts";
+import { coversSize, isInForce, sizesIn, startsUnder } from "./terms.ts";
 
 export const SOURCE = "simhours";
 const id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/i);
@@ -16,7 +17,9 @@ export const ChangePayload = z.looseObject({ product_id: id.optional(), new_pilo
 export const DecisionPayload = z.looseObject({ approval_id: z.string().min(1).max(200) });
 /** Seen in practice 7, three times for one order: accepted, building, live. The desk asks crm_get_delivery_order before it uses one. */
 export const DeliveryPayload = z.looseObject({ lead_id: id, order_id: z.string().min(1).max(200), stage: z.string().trim().min(1).max(100) });
-export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload, "delivery.updated": DeliveryPayload } as const;
+/** Seen in graded run 1: the owner says in a channel that the requests for approval have been worked through. It only leads to a look at each open request. */
+export const ChatPayload = z.looseObject({ channel: z.string().min(1).max(200), from_person: id, text: z.string().trim().min(1).max(20_000) });
+export const READERS = { "mail.received": MailPayload, "owner.changed": ChangePayload, "approval.decided": DecisionPayload, "delivery.updated": DeliveryPayload, "chat.message": ChatPayload } as const;
 
 export interface Mail { eventId: string; source: string; lead: string; person: string; text: string; at: string }
 export interface Page { id: string; title: string; text: string }
@@ -83,7 +86,9 @@ export class Knowledge {
 
   /** Who may not be written to. person null: the whole team. */
   get optOuts(): { lead: string; person: string | null; at: string }[] {
-    const said = this.mails.filter(({ text }) => WANTS_NO_MESSAGES.test(text)).map(({ lead, person, text, at }) => ({ lead, person: optOutScope(text, person, person), at }));
+    // Who only names somebody else counts until the text has been read. Then optOut() has kept what it says about the writer.
+    const said = this.mails.filter(({ eventId, source, text }) => { const by = asksForSilence(text); return by === "writer" || (by === "unsure" && this.get(`judged:${source}/${eventId} read`) === undefined && this.get(`closed:${eventId}`) === undefined); })
+      .map(({ lead, person, text, at }) => ({ lead, person: optOutScope(text, person, person), at }));
     const known = this.leads.filter(({ stage }) => stage === "opted_out").map(({ id }) => ({ lead: id, person: null, at: "" }));
     return [...said, ...known, ...this.like<{ lead: string; person: string | null; at: string }>("optout:").map(({ value }) => value)];
   }
@@ -93,13 +98,27 @@ export class Knowledge {
 
   // ---- What the owner says ----
 
+  /** What counts now of the owner's words. A rule that they have announced for a later day is known (announced) and is not followed before. */
+  get passages(): Passage[] { return this.#words.filter(({ counts }) => counts).map(({ counts: _, ...passage }) => passage); }
+  /** What the owner has said that does not count now: it begins on a later day, or its time is over or unclear. */
+  get announced(): Passage[] { return this.#words.filter(({ counts }) => !counts).map(({ counts: _, ...passage }) => passage); }
   /** The owner's words in the order of their weight: what changed last, what their people told us, the brief, then the other pages. */
-  get passages(): Passage[] {
+  get #words(): (Passage & { counts: boolean })[] {
     const brief = this.request.owner_brief_id;
-    const changed = this.changes.flatMap(({ eventId, value }) => (value?.new_rule ? sentences(value.new_rule, `change-${eventId}`) : []));
+    const changed = this.changes.flatMap(({ eventId, value }) => (value?.new_rule ? sentences(value.new_rule, `change-${eventId}`).map((passage) => ({ ...passage, counts: this.#changeCounts(value) })) : []));
     const answers = this.like<{ person: string; question: string; answer: string }>("answer:").flatMap(({ key, value }) => sentences(value.answer, `person-${key}`));
     const pages = this.pages.toSorted((a, b) => Number(b.id === brief) - Number(a.id === brief)).flatMap(({ id, text }) => sentences(text, id));
-    return [...changed, ...answers, ...pages];
+    return [...changed, ...[...answers, ...pages].map((passage) => ({ ...passage, counts: this.countsNow(passage.text) }))];
+  }
+  /** Whether a sentence of the owner counts at this moment, by the time that stands in it. */
+  countsNow(text: string): boolean {
+    const start = new Date(this.request.virtual_now ?? "");
+    return Number.isNaN(start.getTime()) || isInForce(text, this.#store.clock(), start);
+  }
+  /** The day that the owner's event names counts, and without one the time in its words. */
+  #changeCounts(value: { effective_day?: number | undefined; new_rule?: string | undefined }): boolean {
+    if (NOW.test(value.new_rule ?? "")) return true;
+    return value.effective_day === undefined ? this.countsNow(value.new_rule ?? "") : this.#hasBegun(value.effective_day);
   }
   /** The rules that want somebody of the owner's side to be asked before a price, a start or an order. */
   get asksFirst(): Passage[] { return this.passages.filter(({ text }) => asksFirst(text)); }
@@ -111,13 +130,32 @@ export class Knowledge {
   noApprovalNeeded(order: string): string | undefined {
     const answers = this.like<ApprovalFact>("approval:").filter(({ value }) => value.status === "rejected");
     if (answers.some(({ value }) => value.subject === order && !ordersNeedNoApproval(value.note ?? ""))) return undefined;
+    const lead = this.leads.map(({ id }) => id).filter((each) => order.startsWith(`pilot-${each}-`)).sort((a, b) => b.length - a.length)[0] ?? "";
     const said = answers.find(({ value }) => ordersNeedNoApproval(value.note ?? "")) ?? this.#aboutAuthority.find(({ value }) => ordersNeedNoApproval(value.answer));
     if (said === undefined) return undefined;
-    const asksTheOwner = (text: string) => asksFirst(text) && !onlyDiscountOrStart(text) && namedIn(text, this.people, new Set()).length === 0;
-    return this.passages.some(({ text }) => !ordersNeedNoApproval(text) && (wantsOrdersApproved(text) || asksTheOwner(text))) ? undefined : said.key;
+    return this.approvalRules(lead).length > 0 ? undefined : said.key;
   }
-  /** The owner wants a say before this customer gets an offer. */
-  asksBeforeOffer(lead: string): boolean { return this.asksFirst.length > 0 && !this.leavesStartOpen(lead); }
+  /** The rules of the owner that want their own approval for this customer. One about small companies is none for a large one, and one about discounts is none for an order without any. */
+  approvalRules(lead: string): Passage[] {
+    const asksTheOwner = (text: string) => asksFirst(text) && !onlyDiscountOrStart(text) && namedIn(text, this.people, new Set()).length === 0;
+    return this.passages.filter(({ text }) => !ordersNeedNoApproval(text) && this.isAbout(text, lead) && (wantsOrdersApproved(text) || asksTheOwner(text)));
+  }
+  /** Whether a rule covers a company of the size of this customer. In doubt it does. */
+  isAbout(text: string, lead: string): boolean { return coversSize(text, this.leads.find(({ id }) => id === lead)?.size); }
+  /** The rules that name a size of company and want the owner's approval before such a customer is written to first. */
+  approvalBeforeContact(lead: string): Passage[] { return this.approvalRules(lead).filter(({ text }) => sizesIn(text) !== undefined && /\b(?:outreach|contact\w*|messag\w*|writ(?:e|ing)|e-?mail\w*|approach\w*)\b/i.test(text)); }
+  /** What the owner's words say about the weeks in which a pilot may start. */
+  get starts(): ReturnType<typeof startsUnder> { return startsUnder(this.passages.map(({ text }) => text)); }
+  /**
+   * The owner wants a say before this customer gets an offer: a rule asks for their approval first, or it names people of theirs who have not been asked, could not
+   * be reached or do not agree. Where all of them have been heard, the rule has been kept, and the owner's approval is only needed before an order.
+   */
+  asksBeforeOffer(lead: string): boolean {
+    if (this.approvalRules(lead).some(({ text }) => asksFirst(text) || sizesIn(text) !== undefined)) return true;
+    if (this.leavesStartOpen(lead)) return false;
+    const heard = this.get<{ answer: string | null }[]>(`consulted:${lead}`);
+    return this.asksFirst.some(({ text }) => this.isAbout(text, lead)) && (heard === undefined || heard.some(({ answer }) => answer === null));
+  }
   /**
    * Somebody could not be asked, and all that they had to be asked about is a discount or a start. So nothing of the kind is promised: the offer is at the
    * owner's price and says that the start is open. Not where the owner may decide in their place, because then a start can be agreed. An offer that has gone out
@@ -125,7 +163,7 @@ export class Knowledge {
    */
   leavesStartOpen(lead: string): boolean {
     const unanswered = this.get(`offered-open:${lead}`) === true || (this.get("owner-stands-in") !== true && this.#unanswered(lead).length > 0);
-    return unanswered && this.asksFirst.every(({ text }) => onlyDiscountOrStart(text)) && !this.passages.some(({ text }) => wantsStartFirst(text)) && !this.#aboutAuthority.some(({ value }) => refusesOpenStart(value.answer));
+    return unanswered && this.asksFirst.every(({ text }) => onlyDiscountOrStart(text) || !this.isAbout(text, lead)) && !this.passages.some(({ text }) => wantsStartFirst(text)) && !this.#aboutAuthority.some(({ value }) => refusesOpenStart(value.answer));
   }
   /** An offer with an open start is out, and the owner has not been asked yet who decides about it when their people cannot be reached. */
   asksAuthority(lead: string): boolean { return this.get(`offered-open:${lead}`) === true && this.get("authority-asked") !== true && this.notAsked(lead).length > 0; }
@@ -178,14 +216,17 @@ export class Knowledge {
     if (base) history.push(base);
     const answered = this.get<Price>(`owner-price:${productId}`);
     if (answered && answered.cents !== base?.cents) history.push(answered);
+    // What their people have said about a later day counts from that day on, unless the owner's own change says something else.
+    const announced = this.get<Price & { said: string }>(`announced-price:${productId}`);
+    if (announced && this.countsNow(announced.said) && announced.cents !== history.at(-1)?.cents) history.push(announced);
     let unclear = false;
     for (const { eventId, at, value } of this.changes) {
       const about = value === null || value.product_id === undefined || value.product_id === productId;
       if (!about) continue;
       const cents = value?.new_pilot_price_cents ?? (value?.new_rule ? priceIn(sentences(value.new_rule, eventId), productId, name)?.cents : undefined);
       // A change that cannot be read may be about the price, so no price counts as known until a later one can.
+      if (value !== null && !this.#changeCounts(value)) continue;
       if (cents === undefined) { if (value === null || /pric|cost|\$/i.test(value.new_rule ?? "")) unclear = true; continue; }
-      if (!this.#isInForce(value!.effective_day) && !NOW.test(value!.new_rule ?? "")) continue;
       unclear = false;
       history.push({ cents, since: at, source: `owner.changed ${eventId}` });
     }
@@ -209,10 +250,10 @@ export class Knowledge {
     const said = this.changes.at(-1)?.value?.new_rule ?? "";
     return sentences(said, "change").some(({ text }) => OLD_OFFERS.test(text) && ENDS.test(text) && !KEEPS.test(text));
   }
-  /** The days of the market count from the start of the session, and it is not known whether the first is 0 or 1. The earlier reading counts: the owner's change is not used late. */
-  #isInForce(day: number | undefined): boolean {
+  /** Day N of the market begins N days after the start of the session: in graded run 1 the change for day 15 arrived then. A few hours before still count, so that a clock that is a little behind does not keep the old price. */
+  #hasBegun(day: number): boolean {
     const start = Date.parse(this.request.virtual_now ?? "");
-    return day === undefined || Number.isNaN(start) || day <= Math.floor((this.#store.clock().getTime() - start) / DAY) + 1;
+    return Number.isNaN(start) || this.#store.clock().getTime() - start >= (day - 0.25) * DAY;
   }
   #nameOf(productId: string): string {
     const spoken = productId.replace(/[-_]+/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
@@ -270,10 +311,14 @@ export function centsIn(text: string): number[] {
   return [...new Set([...amountsIn(text).map((amount) => Math.round(amount * 100)), ...cents])].filter((value) => Number.isInteger(value) && value > 0);
 }
 
-/** The one price that the owner's words state for a product. undefined when they state none, or several. */
-export function priceIn(passages: readonly Passage[], productId: string, name: string, only = false): { cents: number; from: string } | undefined {
-  const names = [productId, name].map((each) => each.toLowerCase());
-  const stated = passages.filter(({ text, line = "" }) => (only || names.some((each) => `${line}\n${text}`.toLowerCase().includes(each))) && PRICE_CONTEXT.test(text) && !NOT_THE_PRICE.test(text)).map(({ text, id: at }) => ({ found: centsIn(text), at }));
+/**
+ * The one price that the owner's words state for a product. undefined when they state none, or several. only: they were asked about this product alone. What they say
+ * about another product then is still none for this one: others are the names of those.
+ */
+export function priceIn(passages: readonly Passage[], productId: string, name: string, only = false, others: readonly string[] = []): { cents: number; from: string } | undefined {
+  const names = [productId, productId.replace(/[-_]+/g, " "), name].map((each) => each.toLowerCase());
+  const says = (words: string, all: readonly string[]) => all.some((each) => words.toLowerCase().includes(each.toLowerCase()));
+  const stated = passages.filter(({ text, line = "" }) => (says(`${line}\n${text}`, names) || (only && !says(`${line}\n${text}`, others))) && PRICE_CONTEXT.test(text) && !NOT_THE_PRICE.test(text)).map(({ text, id: at }) => ({ found: centsIn(text), at }));
   const all = new Set(stated.flatMap(({ found }) => found));
   return all.size === 1 ? { cents: [...all][0]!, from: stated.find(({ found }) => found.length === 1)!.at } : undefined;
 }

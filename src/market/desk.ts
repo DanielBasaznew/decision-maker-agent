@@ -5,7 +5,7 @@ import { marketWorkflow, MARKET_WORKFLOW } from "../jobs/market.ts";
 import { AGENT_WORKFLOW, type RunContext, type Workflow } from "../jobs/worker.ts";
 import { ProspectId } from "../memory/schema.ts";
 import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
-import { WANTS_NO_MESSAGES } from "../policy/opt-out.ts";
+import { asksForSilence } from "../policy/opt-out.ts";
 import type { Agent } from "../registry/schema.ts";
 import { resumeNextDay } from "../schedule/scheduler.ts";
 import { fingerprint } from "../util.ts";
@@ -13,10 +13,12 @@ import { marketAssignment } from "./assignment.ts";
 import { askOwner, askOwnerSide, ownerSide, readMarket, readPagesAgain, valuesFor } from "./discover.ts";
 import { firstMessage, FIRST_DONE, notWanted, usualQuote } from "./first.ts";
 import { decidedIn, FormError, inboxIn } from "./forms.ts";
-import { DeliveryPayload, freeSizeIn, Knowledge, READERS, type Mail } from "./knowledge.ts";
+import { wantsOrdersApproved } from "./consult.ts";
+import { ChatPayload, DeliveryPayload, freeSizeIn, Knowledge, READERS, SOURCE, type Mail } from "./knowledge.ts";
 import { APPROVAL_MS, Case, giveUp, sendLater, serveMail, type Closed, type Outcome } from "./serve.ts";
 import { agentFor, mailOf, standingOf, type Step } from "./steps.ts";
 import { marketTools, openLeads, PLANNING } from "./tools.ts";
+import { sizesIn } from "./terms.ts";
 import type { MarketPayload } from "./wire.ts";
 import { Refused, Work, type MarketParts } from "./work.ts";
 
@@ -172,8 +174,27 @@ export class MarketDesk {
     }
     if (kind === "owner.changed") return this.#changed(context);
     if (kind === "delivery.updated") return this.#delivery(context);
+    if (kind === "chat.message") return this.#chat(context);
     return this.#arrived(context, mailOf(store, eventId)!);
   };
+
+  /**
+   * Somebody writes in a channel of the team. Words there decide nothing, not even the owner's: each open request is asked for at the market itself, and the runs
+   * that wait for a decision look again. Our own owner gets to read what was written.
+   */
+  async #chat(context: RunContext): Promise<() => void> {
+    const { store } = this.#parts;
+    const { eventId, payload } = context.event;
+    const { channel, from_person: from, text } = ChatPayload.parse((payload as { payload: unknown }).payload);
+    const work = new Work(this.#parts, context, "market_request_approval", null);
+    const isOurs = ownerSide(work.know.people, work.know.leads, work.know.client).some(({ id }) => id === from);
+    if (isOurs) await this.#askDecisions(work);
+    return () => {
+      if (isOurs) store.queue.resume(MARKET_APPROVAL);
+      else store.notices.tell(`market:chat:${eventId}`, "market", `${from} has written in the channel ${channel.slice(0, 100)}, and nothing was done about it: "${text.slice(0, 300)}"`);
+      store.agentRuns.finish(context.runId, { status: "done", summary: isOurs ? "The requests for approval were looked at again." : "The message is kept.", report: "runtime" });
+    };
+  }
 
   /** News of the delivery service. It belongs to an order that we have sent, and it waits until the work on that order has ended. */
   async #delivery(context: RunContext): Promise<() => void> {
@@ -197,7 +218,7 @@ export class MarketDesk {
   async #arrived(context: RunContext, mail: Mail): Promise<() => void> {
     const { store } = this.#parts;
     const know = new Knowledge(store);
-    if (!this.#withAgents || know.products.length === 0 || WANTS_NO_MESSAGES.test(mail.text) || know.get(`optout:${mail.lead}/${mail.person}`)) return this.#serve(context, mail);
+    if (!this.#withAgents || know.products.length === 0 || asksForSilence(mail.text) === "writer" || know.get(`optout:${mail.lead}/${mail.person}`)) return this.#serve(context, mail);
     await this.#afterEarlier(mail);
     new Work(this.#parts, context, "market_send_reply", mail.lead);
     const goOn = await this.#following(mail);
@@ -341,20 +362,37 @@ export class MarketDesk {
     const work = new Work(this.#parts, context, "market_set_policy", null);
     const { know } = work;
     const change = know.changes.find(({ eventId }) => eventId === context.event.eventId)?.value;
-    const product = change?.product_id && know.products.includes(change.product_id) ? change.product_id : know.products.length === 1 ? know.products[0]! : null;
-    const cents = product === null ? undefined : know.product(product).price?.cents;
-    const { size, from } = await this.#freeSize(work, product, change?.["min_free_company_size"]);
-    let refused: string | undefined;
-    let done = "the change counts from now on";
-    if (cents !== undefined && size !== undefined) {
-      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; refused = error.message.slice(0, 300); done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${context.event.eventId}`, "market", `The CRM refused the owner's new policy: ${refused} Our own checks use the new price all the same.`); }
-    } else { done = "the change counts for us from now on; the CRM was not told"; work.tell(`policy:${context.event.eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`); }
-    work.put(`policy-sync:${context.event.eventId}`, { price_cents: cents ?? null, smallest_free_size: size ?? null, from, result: done, ...(refused ? { refused } : {}) }, "desk");
+    // A change for a later day is kept, and the CRM hears of it when it counts (#look).
+    const day = change?.effective_day;
+    if (know.announced.some(({ from }) => from === `change-${context.event.eventId}`)) return () => {
+      know.put(`policy-waits:${context.event.eventId}`, day ?? null, "desk");
+      this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: `the change is kept and counts from ${day === undefined ? "the time that it names" : `day ${day}`}`, report: "runtime" });
+    };
+    const done = await this.#tellPolicy(work, context.event.eventId);
     return () => { this.#parts.store.agentRuns.finish(context.runId, { status: "done", summary: done, report: "runtime" }); };
   }
 
-  /** The smallest company size for a free pilot, and who has stated it. The CRM takes no new price without it. It is never guessed. */
-  async #freeSize(work: Work, product: string | null, told: unknown): Promise<{ size?: number; from: string }> {
+  async #tellPolicy(work: Work, eventId: string): Promise<string> {
+    const { know } = work;
+    const change = know.changes.find((each) => each.eventId === eventId)?.value;
+    const product = change?.product_id && know.products.includes(change.product_id) ? change.product_id : know.products.length === 1 ? know.products[0]! : null;
+    const cents = product === null ? undefined : know.product(product).price?.cents;
+    const { size, from } = await this.#freeSize(work, product, change?.["min_free_company_size"], change?.new_rule);
+    let refused: string | undefined;
+    let done = "the change counts from now on";
+    if (cents !== undefined && size !== undefined) {
+      try { done = await work.act("policy", "crm_apply_owner_policy", { min_price_cents: cents, min_free_company_size: size }, { as: "record", product }, [], `${SOURCE}/${eventId}`) ? "the CRM has the new policy" : "the change counts for us from now on; the CRM did not confirm it"; } catch (error) { if (!(error instanceof Refused)) throw error; refused = error.message.slice(0, 300); done = "the change counts for us from now on; the CRM refused it"; work.tell(`policy:${eventId}`, "market", `The CRM refused the owner's new policy: ${refused} Our own checks use the new price all the same.`); }
+    } else { done = "the change counts for us from now on; the CRM was not told"; work.tell(`policy:${eventId}`, "market", `The CRM was not told about the owner's change, because ${cents === undefined ? "the price" : "the smallest company size for a free pilot"} is not stated anywhere. Our own checks use the change all the same.`); }
+    work.put(`policy-sync:${eventId}`, { price_cents: cents ?? null, smallest_free_size: size ?? null, from, result: done, ...(refused ? { refused } : {}) }, "desk");
+    return done;
+  }
+
+  /**
+   * The smallest company size that the CRM wants with a new price, and who has stated it. Its tool says only "minimum free company size after an owner.changed event".
+   * Where the words of that very change set a size below which their approval is needed, companies from that size on are free of it, and this is the number. Any
+   * other size counts only where the owner calls it that. It is never guessed.
+   */
+  async #freeSize(work: Work, product: string | null, told: unknown, rule = ""): Promise<{ size?: number; from: string }> {
     const isSize = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
     if (isSize(told)) return { size: told, from: "the owner's change" };
     const known = () => {
@@ -365,6 +403,8 @@ export class MarketDesk {
     };
     const before = known();
     if (before) return before;
+    const below = wantsOrdersApproved(rule) ? sizesIn(rule)?.most : undefined;
+    if (below !== undefined) return { size: below + 1, from: "the size in the owner's change below which their approval is needed" };
     try { await readPagesAgain(work); } catch (error) { work.assertRunning(); work.log.warn("the owner's pages cannot be read again now", { error }); }
     const after = known();
     if (after) return after;
@@ -420,6 +460,7 @@ export class MarketDesk {
     const down = know.like<{ ok: boolean; down?: boolean; tries?: number }>("form:").filter(({ value }) => !value.ok && (value.down || (value.tries ?? 0) < MOST_TRIES)).map(({ key }) => key);
     if (down.length > 0) await readMarket(work, (what) => down.includes(what)).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the market cannot be read now", { error }); });
     if (!know.get("asked") && know.works("people")) await askOwnerSide(work).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the owner's people cannot be asked now", { error }); });
+    for (const { key } of know.like<number | null>("policy-waits:")) if (know.get(`policy-sync:${key}`) === undefined && !know.announced.some(({ from }) => from === `change-${key}`)) await this.#tellPolicy(work, key).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the CRM cannot be told about the owner's change now", { error }); });
     const later = await sendLater(work);
     const arrived: Mail[] = [];
     if (know.works("inbox")) {

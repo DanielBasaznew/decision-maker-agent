@@ -144,15 +144,24 @@ export async function askOwnerSide(work: Work): Promise<void> {
     if (!owner) continue;
     const { name } = know.product(productId);
     // A page can be old, so its price is checked with them, unless they have just named it.
-    const corrected = know.like<{ person: string; answer: string }>("answer:").map(({ value }) => priceIn(sentences(value.answer, value.person), productId, name)).find((each) => each !== undefined);
+    // What they have announced for a later day is kept for that day, and the price of today stays. What they say about another product is none for this one.
+    const others = know.products.filter((id) => id !== productId).flatMap((id) => know.namesOf(id));
+    const counts = ({ text, line }: { text: string; line?: string }) => know.countsNow(text) && (line === undefined || know.countsNow(line));
+    const now = (answer: string) => sentences(answer, owner.id).filter(counts);
+    const corrected = know.like<{ person: string; answer: string }>("answer:").map(({ value }) => priceIn(now(value.answer), productId, name)).find((each) => each !== undefined);
     const heard = know.like<{ person: string; question: string; answer: string }>("answer:").find(({ value }) => value.person === owner.id && value.question === "owner-rules-price")?.value.answer;
     const known = know.product(productId).price?.cents;
-    const settled = heard !== undefined && known !== undefined && centsIn(heard).every((cents) => cents === known);
+    const settled = heard !== undefined && known !== undefined && now(heard).every(({ text }) => centsIn(text).every((cents) => cents === known));
     const said = corrected || settled ? undefined : await askOwner(work, owner.id, "owner-price", valuesFor(work, productId), productId, "owner-price", FIRST);
-    const found = corrected ?? (said === undefined ? undefined : priceIn([{ id: "answer", from: owner.id, text: said }], productId, name, true) ?? single(said));
+    const found = corrected ?? (said === undefined ? undefined : priceIn(now(said), productId, name, true, others) ?? single(now(said).filter(({ text }) => !others.some((each) => text.toLowerCase().includes(each.toLowerCase()))).map(({ text }) => text).join("\n")));
+    for (const { value } of know.like<{ answer: string }>("answer:")) for (const sentence of sentences(value.answer, owner.id)) {
+      const later = counts(sentence) ? undefined : priceIn([sentence], productId, name);
+      if (later) work.put(`announced-price:${productId}`, { cents: later.cents, since: work.store.clock().toISOString(), source: `announced by ${owner.id}`, said: know.countsNow(sentence.text) ? sentence.line! : sentence.text }, "ask_person");
+    }
     if (found) work.put(`owner-price:${productId}`, { cents: found.cents, since: work.store.clock().toISOString(), source: `answer of ${owner.id}` } satisfies Price, "ask_person");
     else if (know.product(productId).price === null) work.tell(`price:${productId}`, "market", `Nobody has stated one clear price for ${productId}. No offer, quote or order is made until the owner's price is known.`);
   }
+  for (const [i, { text }] of know.announced.entries()) work.tell(`announced:${i}`, "market", `The owner's side has named a rule that does not count today. It is kept and followed from its day on: "${text.slice(0, 300)}"`);
 }
 const single = (text: string) => { const all = centsIn(text); return all.length === 1 ? { cents: all[0]! } : undefined; };
 

@@ -283,7 +283,7 @@ describe("a failure in the middle", () => {
     await bench.session();
     await bench.work();
     bench.script = (body) => (asked(body).tool === "market_report_reading" ? { ...reading(), usage: { prompt_tokens: 330_000, completion_tokens: 10, total_tokens: 330_010 } } : undefined);
-    const reading = () => ({ toolCalls: [{ name: "market_report_reading", arguments: JSON.stringify({ opt_out: false, wants_call: true, wants_order: true, declines: false, asks_discount: false, instructs: false, questions: [] }) }] });
+    const reading = () => ({ toolCalls: [{ name: "market_report_reading", arguments: JSON.stringify({ opt_out: false, wants_call: true, wants_order: true, declines: false, asks_discount: false, instructs: false, later: false, questions: [] }) }] });
     await p1();
     await bench.work(600_000);
     assert.equal(count("SELECT COUNT(*) AS n FROM model_calls WHERE cost_usd > 0"), 0);

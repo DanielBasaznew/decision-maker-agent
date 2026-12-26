@@ -43,6 +43,8 @@ export interface About {
   accepted?: string;
   approval?: string;
 }
+/** What stands before the event of a mail in which the customer has ordered in full. */
+export const BY_MAIL = "mail:";
 /** The name of the one order that a customer can have of a product. An approval of the owner is for this name and one price. */
 export const orderIdOf = (lead: string, product: string): string => `pilot-${lead}-${product}`;
 export interface ApprovalFact {
@@ -85,6 +87,11 @@ export function isPlainYes(answer: string, cents: number): boolean {
 }
 
 const ORDERS = /\b(?:we|i) (?:still |just |now |both |all )?(?:want|order|take|book|choose)\b|\b(?:please|let's|let us|go ahead and) (?:order|book|start|set up)\b/i;
+/** They say that they are about to order, for themselves or for the colleague who signs. */
+const READY = /\b(?:is|are|am|we're|i'm) (?:now |all |both )?ready to (?:order|submit|place|sign|book|buy|start)\b/i;
+export const isReadyToOrder = (text: string): boolean => text.split(SENTENCE).some((said) => READY.test(said) && !NOT_YET.test(said));
+const SENTENCE = /(?<=[.!?])\s+|\n+/;
+const OUR_PRICE = /\bat (?:your|the|our) (?:current |listed |list |quoted |stated |standard |offered )?(?:pilot )?price\b/i;
 /** Words that join something of their own to the order. */
 const MORE_TERMS = /\b(?:with|including|includes?|plus|and|also|only|must|requires?|requirement|assuming|once|after|when|per|each|than|free|trial)\b|\?/i;
 /**
@@ -99,12 +106,39 @@ export function statesOffer(answer: string, cents: number, names: readonly strin
     && weeks.every((each) => each === week) && !NOT_YET.test(text) && !MORE_TERMS.test(text) && flagsFor(text).length === 0;
 }
 
+/** Every week that a text names, in the market's own form. */
+const weeksOf = (text: string): string[] => [...text.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].map(([, n]) => `week-${Number(n)}`);
+
+/**
+ * The start week of an order that a customer has written themselves and that leaves nothing open: this product, exactly this price, one week or none, and no condition, question
+ * or other amount anywhere in the text. "": it names no week. undefined: it is no such order, and then they are asked.
+ */
+export function ordersInMail(mail: string, cents: number, names: readonly string[]): string | undefined {
+  const text = mail.normalize("NFKC").replace(/[‘’`]/g, "'").trim();
+  const weeks = [...new Set(weeksOf(text))];
+  const amounts = centsIn(text);
+  const orders = text.split(SENTENCE).some((said) => (READY.test(said) || ORDERS.test(said)) && /\bpilot\b/i.test(said) && names.some((name) => mentions(said, name)) && centsIn(said).length > 0 && !MORE_TERMS.test(said));
+  return orders && weeks.length < 2 && amounts.every((amount) => amount === cents) && !NOT_YET.test(text) && !text.includes("?") && flagsFor(text).length === 0 ? weeks[0] ?? "" : undefined;
+}
+
+/**
+ * Asked whether they accept an offer that was stated in full, they order it in their own words: "we are ready to order the pilot now at your current price and start in week 2".
+ * The offer had one price and one week, so "your price" is that price. Anything that they join to it, or another week or amount, makes it none.
+ */
+function ordersAsOffered(answer: string, cents: number, names: readonly string[], week: string): boolean {
+  const text = answer.normalize("NFKC").replace(/[‘’`]/g, "'").replace(/\s+/g, " ").trim();
+  const said = text.split(SENTENCE).find((each) => READY.test(each) && /\bpilot\b/i.test(each) && names.some((name) => mentions(each, name)));
+  if (said === undefined || !(OUR_PRICE.test(said) || centsIn(said).length > 0)) return false;
+  const rest = said.replace(/\band (?:to )?(?:start|begin|kick off)\b/gi, "");
+  return !MORE_TERMS.test(rest) && !NOT_YET.test(text) && !text.includes("?") && centsIn(text).every((amount) => amount === cents) && weeksOf(text).every((each) => each === week) && flagsFor(text).length === 0;
+}
+
 /**
  * They agree to this offer: a plain yes to it, or their own order in the same terms. A week that the offer does not hold makes it none, because then they want
  * something that nobody has offered. week: the start week of the offer, or "" while the start is open.
  */
 export const agreesTo = (answer: string, cents: number, names: readonly string[], week: string): boolean =>
-  (isPlainYes(answer, cents) && [...answer.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].every(([, n]) => `week-${Number(n)}` === week)) || statesOffer(answer, cents, names, week);
+  (isPlainYes(answer, cents) && [...answer.matchAll(/\bweek[\s-]*(\d{1,2})\b/gi)].every(([, n]) => `week-${Number(n)}` === week)) || statesOffer(answer, cents, names, week) || ordersAsOffered(answer, cents, names, week);
 
 /** Words that make the start a condition of the order. "Confirmed" as the yes itself is none. */
 const TIES_THE_START = /\b(?:only|must|mandatory|requir\w*|essential|critical|crucial|vital|guarant\w*|confirm\w*|fixed|firm|binding|deadline|latest|has to|have to|needs?|once|when|as soon as|after|before|by week|otherwise|no order|rather)\b/i;
@@ -176,6 +210,9 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     else if (sent.length > 0 && store.clock().getTime() - Date.parse(sent.at(-1)!.at) < minimum_days_between * 86_400_000) deny("RULE-07", "contact_limit_reached", `the last message is less than ${minimum_days_between} days old`);
   }
 
+  // The owner wants to approve such a customer before anybody writes to them unasked.
+  if (tool === "world_channel_send" && about.as === "first" && lead !== null && know.approvalBeforeContact(lead).length > 0) deny("RULE-05", "pilot_order", "the owner wants to approve a first message to a company of this size");
+
   const address = tool === "world_channel_send" ? know.channels.find(({ id }) => id === args["channel_id"])?.person : undefined;
   if (address !== undefined && address !== person) deny("runtime", "invalid_act", "the channel is the address of another person");
   if (tool === "world_channel_send" && person !== null) {
@@ -195,9 +232,13 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
   const commitsNoStart = tool === "crm_create_quote" || (tool === "crm_submit_delivery_order" ? String(args["start_week"]) === openStart(weekIn(String(args["start_week"])) ?? "") : about.values?.week === "");
   const missing = (offers || tool === "crm_submit_delivery_order") && lead !== null && !(know.leavesStartOpen(lead) && commitsNoStart) ? know.notAsked(lead) : [];
   if (missing.length > 0) deny("RULE-05", "pilot_order", `the owner wants ${missing.join(" and ")} to be asked first, they gave no answer, and no rule lets the owner decide in their place`);
+  // A start that the owner's side has excluded is neither offered nor ordered, whoever asks for it.
+  const start = weekIn(tool === "crm_submit_delivery_order" ? String(args["start_week"]) : offers ? about.values?.week ?? "" : "");
+  if (start !== undefined && know.starts.allows(start) === false) deny("RULE-05", "pilot_order", `the owner's rules on the start of a pilot exclude ${start}`);
   // There is no way to give a discount yet: an approval in the team chat conveys none, by the market's own words.
   if (Number(args["discount_pct"] ?? 0) !== 0 && tool === "crm_create_quote") deny("RULE-03", "discount_or_waiver", "no discount is approved");
   if (tool === "crm_submit_delivery_order") {
+    const written = about.accepted?.startsWith(BY_MAIL) ? know.mails.find(({ eventId, lead: from }) => eventId === about.accepted!.slice(BY_MAIL.length) && from === lead) : undefined;
     const yes = about.accepted === undefined ? undefined : store.actions.get(about.accepted);
     const asked = yes && (JSON.parse(yes.payload_json) as MarketPayload);
     const said = yes?.state === "succeeded" ? tryRead(() => spokenIn(JSON.parse(yes.result_json ?? "null"))) : undefined;
@@ -206,10 +247,13 @@ export function judgeMarket(store: Store, registry: Registry, row: Pick<ActionRo
     // A start that nobody has confirmed has to stand in the question that they answered, with the very week that the order names as their request.
     const start = String(args["start_week"]);
     const requested = weekIn(start);
+    // Their own order in the mail counts when it holds these very terms. Its week is the one that is ordered.
+    const ordered = written === undefined || price === null || know.isOptedOut(written.lead, written.person) ? undefined : ordersInMail(written.text, price, know.namesOf(about.product!));
+    const byMail = ordered !== undefined && (ordered === "" || ordered === start);
     const pending = requested !== undefined && start === openStart(requested);
     const inQuestion = (asked?.about as unknown as About | undefined)?.values?.asked;
     const agrees = pending ? (toOffer && inQuestion === requested ? agreesToRequest : undefined) : toOffer ? agreesTo : statesOffer;
-    if (!theirs || said === undefined || price === null || !agrees?.(said, price, know.namesOf(about.product!), pending ? requested : start === requested ? start : "")) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
+    if (!byMail && (!theirs || said === undefined || price === null || !agrees?.(said, price, know.namesOf(about.product!), pending ? requested : start === requested ? start : ""))) deny("RULE-05", "customer_agreement_missing", "there is no plain yes of this customer to this offer at this price");
     const approval = about.approval === undefined ? undefined : know.get<ApprovalFact>(`approval:${about.approval}`);
     const free = args["approval_id"] === "" && about.approval !== undefined && know.noApprovalNeeded(String(args["order_id"])) === about.approval;
     if (!free && (approval?.status !== "approved" || approval.subject !== args["order_id"] || approval.cents !== price || args["approval_id"] !== about.approval)) deny("RULE-05", "pilot_order", "the owner of this market has not approved exactly this order");

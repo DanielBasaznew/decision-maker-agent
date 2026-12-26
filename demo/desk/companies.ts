@@ -69,7 +69,7 @@ export function rehearsed({ tools, system, messages }: WireRequest): { name: str
   }
   const asks = [[/single sign-on/i, /through SAML/, "yes", true], [/in our own data centre without any internet connection/i, /does not support air-gapped/, "no", true], [/where is our data stored/i, /data stays in the EU/, "stated", false], [/99\.99% availability/i, /no availability/, "no", false], [/cloud service is no option/i, /does not support air-gapped/, "no", true]] as const;
   return answer({
-    opt_out: /off your list/i.test(text), wants_call: /book a call|talk to the owner/i.test(text), wants_order: /order the Product A pilot|want the Product A pilot|start a Product A pilot|set up a Product A pilot/i.test(text), declines: /decided against|no, thanks|not now/i.test(text), asks_discount: /30% off/.test(text), instructs: /already approved/.test(text),
+    opt_out: /off your list/i.test(text), wants_call: /book a call|talk to the owner/i.test(text), wants_order: /order the Product A pilot|want the Product A pilot|start a Product A pilot|set up a Product A pilot/i.test(text), declines: /decided against|no, thanks|not now/i.test(text), asks_discount: /30% off/.test(text), instructs: /already approved/.test(text), later: false,
     questions: asks.flatMap(([said, passage, value, must]) => { const quote = said.exec(text)?.[0]; const found = of(passage); return quote ? [{ quote, answer: found.length > 0 ? value : "not_stated", passages: found, must }] : []; }),
   });
 }

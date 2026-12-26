@@ -18,8 +18,8 @@ import { State } from "./state.ts";
 export { MarketDesk };
 /** Read once: the tests change no record of it. */
 const REGISTRY = loadRegistry("registries");
-type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated"; passages: string[]; must: boolean }[] }>;
-export const NOTHING = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, questions: [] };
+type Judgement = Partial<{ opt_out: boolean; wants_call: boolean; wants_order: boolean; declines: boolean; asks_discount: boolean; instructs: boolean; later: boolean; questions: { quote: string; answer: "yes" | "no" | "stated" | "not_stated" | "price" | "wish"; passages: string[]; must: boolean }[] }>;
+export const NOTHING = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, later: false, questions: [] };
 
 /**
  * What stands in the request to the model: the passages with their IDs, the text that is judged, and what the answer has to be. An agent of the executor is
