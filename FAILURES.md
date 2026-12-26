@@ -180,7 +180,7 @@ On 2026-12-26, after [graded run 1](evals/simhours/graded-1/README.md) (72 of 10
 | "We went with somebody else" was recorded as an opt-out | the same, second model | A no without a word about contact is a no |
 | One request that hung took a minute of the two that a `deliver` has | the same, second model | A request in a market is given up after 25 seconds and sent again |
 
-On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 100). All eight [new cases](test/market/graded2.test.ts) failed before, none does now.
+On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 100). All eight [new cases](test/market/graded2.test.ts) failed before, none does now. The three *graded* faults did not come back in [graded run 3](evals/simhours/graded-3/README.md) (100 of 100).
 
 | What went wrong | Found by | What changed |
 | --- | --- | --- |
