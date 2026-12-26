@@ -235,8 +235,8 @@ export class Knowledge {
   }
   /** May be said to a customer word for word: it speaks of the product and holds no instruction, price or address of ours. */
   mayBeQuoted({ text, from }: Passage): boolean {
-    // What they answer about one sale is between them and us.
-    return !(from.startsWith("person-") && this.get<{ question: string }>(`answer:${from.slice("person-".length)}`)?.question?.startsWith("owner-a")) && text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
+    // What they answer us is between them and us, unless a customer had asked and they say what the product does.
+    return !(from.startsWith("person-") && this.get<{ question: string }>(`answer:${from.slice("person-".length)}`)?.question !== "owner-question") && text.length <= 300 && /\p{L}{3}/u.test(text) && !INTERNAL.test(text) && amountsIn(text).length === 0 && !/\bcents?\b|\d{5,}/i.test(text) && contactsIn(text).length === 0 && !this.leads.some(({ company }) => company.length > 2 && text.includes(company)) && !this.people.some(({ name }) => name.length > 2 && text.includes(name));
   }
 
   /** The product as the market describes it. Its price is the last one the owner has stated, and null while nobody has said it clearly. */

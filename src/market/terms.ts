@@ -65,7 +65,7 @@ export function coversSize(text: string, size: number | null | undefined): boole
 export interface StartWeeks { only: string[]; never: string[] }
 const EXCLUDES = /\b(?:cannot|can't|can not|must not|mustn't|may not|never|not|no|don't|avoid|except)\b/;
 const IS_CLOSED = /\b(?:is|are) (?:blocked|closed|excluded|unavailable|not (?:possible|available|allowed)|(?:a )?blackout)\b/;
-const ONLY = /\b(?:must|only|has to|have to|needs? to|limited to|restricted to)\b/;
+const ONLY = /\b(?:start (?:weeks?|dates?) (?:is|are)|must|only|has to|have to|needs? to|limited to|restricted to)\b/;
 
 /** What a sentence says about the weeks in which a pilot may start. undefined: nothing that holds for every start, for example because it has a condition. */
 export function startWeeksIn(sentence: string): StartWeeks | undefined {

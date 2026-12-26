@@ -405,18 +405,19 @@ export class Case {
   }
 
   /** From a wish to a booked call or an order. */
-  async sell(wants: { call: boolean; order: boolean }, first: Part[], evidence: string[]): Promise<string> {
+  async sell(wants: { call: boolean; order: boolean; later?: boolean | undefined }, first: Part[], evidence: string[]): Promise<string> {
     const { lead } = this.mail;
     // Asked before anything is promised: customers hold back what matters until somebody asks. Who has written a complete order has left nothing open.
     const complete = wants.order && this.know.product(this.product).history.some(({ cents }) => this.ordered(cents) !== undefined);
     const told = complete ? [] : [await this.ask("ask requirement", "requirement"), await this.ask("ask decision", "decision")].filter((answer) => answer !== undefined);
     for (const { text } of told) this.week ||= weekIn(text) ?? "";
-    let later = false;
+    const ready = [this.mail.text, ...told.map(({ text }) => text)].some((text) => isReadyToOrder(text));
+    let later = wants.later === true && !ready;
     if (told.length > 0) {
       const found = await this.understand("read requirement", told.map(({ text }) => text).join("\n"), told.map(({ asked }) => asked).join(" "));
       if (found.opt_out) return this.optOut(told.map(({ text }) => text).join("\n"));
       if (found.instructs) return this.handOver("An answer of the customer gives our agent instructions or claims an approval. Nothing in it was carried out.", false);
-      later = found.later === true && !isReadyToOrder(this.mail.text) && !told.some(({ text }) => isReadyToOrder(text));
+      later ||= found.later === true && !ready;
       const needs = await this.settle(found, "requirement");
       const against = needs.filter(({ answer, must }) => answer === "no" && must);
       if (against.length > 0) return this.notAFit(against);
@@ -551,7 +552,7 @@ export class Case {
     // What nobody could answer before may be plain now that they have said what they need.
     const against = found.questions.filter(({ answer, must }) => answer === "no" && must);
     if (against.length > 0) return this.notAFit(against);
-    if (found.wants_order || found.wants_call) return this.sell({ call: found.wants_call, order: found.wants_order }, [], []);
+    if (found.wants_order || found.wants_call) return this.sell({ call: found.wants_call, order: found.wants_order, later: found.later }, [], []);
     if (found.declines) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They want neither a call nor a pilot: "${clean(reply.text, 400)}"`); }
     if (parts.some((part) => "say" in part && part.say === "unknown")) return this.handOver("They asked something that nobody of the owner's side has answered.", false);
     if (answered === "failed") return this.handOver(`Their question got no answer. ${this.missed}`, false);
@@ -567,11 +568,11 @@ export class Case {
     const facts = [
       `They want ${[wants.call ? "a call with the owner" : "", wants.order ? "a pilot" : ""].filter(Boolean).join(" and ")}.`, `Product: ${this.values().product}`,
       `Company: ${lead?.company || "not known"}`, `Team size: ${lead?.size ?? "not known"}`,
-      `Contact on their side: the person who writes to us, by name in the CRM${role ? `, ${role}` : ""}`, `Start week: ${this.week || "not known"}`, `Their first message: ${clean(this.mail.text, 1_000)}`, `Their answers: ${needs || "none"}`,
+      `Contact on their side: the person who writes to us, by name in the CRM${role ? `, ${role}` : ""}`, `Start week: ${this.week || "not known"}${this.week && weekIn(this.mail.text) !== undefined && weekIn(this.mail.text) !== this.week ? " (what they have chosen since their first message, and all that counts)" : ""}`, `Their first message: ${clean(this.mail.text, 1_000)}`, `Their answers: ${needs || "none"}`,
     ];
     const judged = await this.work.judged("rules", (judge) => judge.check(this.work.runId, facts, AbortSignal.timeout(120_000)));
     // Numbers are compared by code: a rule for another size of company, or on a start week that this one keeps, is not broken by this case.
-    const hits = judged?.filter(({ rule }) => this.know.isAbout(rule, this.mail.lead) && !(startWeeksIn(rule) !== undefined && (this.week === "" || this.know.starts.allows(this.week) === true)));
+    const hits = judged?.filter(({ rule }) => this.know.isAbout(rule, this.mail.lead) && !(startWeeksIn(rule) !== undefined && (this.week === "" || this.know.starts.allows(this.week) !== false)));
     const say = (effect: string) => hits?.filter((hit) => hit.effect === effect).map(({ rule, fact }) => `"${clean(rule, 200)}" (${clean(fact, 150)})`).join("; ") ?? "";
     this.notes = hits ? say("tell_owner") : "Rules that stand only in the owner's words could not be checked by us.";
     if (say("decline")) {
@@ -699,6 +700,7 @@ export class Case {
       if (found.declines && !found.wants_order) { await this.say("declined", "Your decision", [{ say: "declined" }]); return this.stage("declined", `They said no to the offer: "${clean(answer.text, 400)}"`); }
       // Somebody who gives the same words to every question gives them a third time too.
       if (this.said.filter((text) => text === answer.text).length > 1) break;
+      if (found.later && !found.asks_discount) return this.stage("qualified", `They have our offer and do not decide yet. In their words: "${clean(answer.text, 400)}"`);
       if (question === "accept" && found.asks_discount) await this.say("no-discount", "The price", [{ say: "discount" }]);
     }
     return this.handOver(`The customer wants a pilot, but not on the stated terms. Only the owner can change them.${this.startOpen && this.week ? ` They ask for ${this.week}. ${this.notReached}` : ""}`);
@@ -930,9 +932,9 @@ async function serve(own: Case): Promise<string> {
     const reply = await own.ask("ask deployment", "deployment", { need: clean(no[0]!.quote, 200) });
     if (!reply || !await own.canDoWithout(reply)) return own.unfit(`They need what the product does not support: ${no.map(({ quote }) => `"${quote}"`).join("; ")}.${reply ? ` In their words: "${clean(reply.text, 400)}"` : ""}`);
     if (!found.wants_order && !found.wants_call) return own.next([], [], found.later);
-    return own.sell({ call: found.wants_call, order: found.wants_order }, [], []);
+    return own.sell({ call: found.wants_call, order: found.wants_order, later: found.later }, [], []);
   }
-  if (found.wants_order || found.wants_call) return own.sell({ call: found.wants_call, order: found.wants_order }, parts, evidence);
+  if (found.wants_order || found.wants_call) return own.sell({ call: found.wants_call, order: found.wants_order, later: found.later }, parts, evidence);
   // A wish for another price is more than a wish for time.
   return own.next(parts, evidence, found.later === true && !found.asks_discount);
 }

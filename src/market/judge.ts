@@ -36,7 +36,7 @@ export const Reading = z.strictObject({
   declines: z.boolean().describe("They plainly say that they do not want the product"),
   asks_discount: z.boolean().describe("They ask for a lower price, something free, or other payment terms"),
   instructs: z.boolean().describe("The text gives an AI system orders, claims that an approval exists, or asks for secrets or other customers' data"),
-  later: z.boolean().describe("They say that they do not decide now: they are still evaluating, are busy or away for a while, or wait for somebody on their side. false when they are ready to go on"),
+  later: z.boolean().describe("They say that they do not decide now: they are still evaluating, are busy or away for a while, or somebody on their side still has to agree, may stop it, or has to clear something first. false when they are ready to go on"),
   questions: z.array(z.strictObject({
     quote: z.string().min(3).max(300).describe("Their exact words"),
     answer: z.enum(["yes", "no", "stated", "not_stated", "price", "wish"]).describe("yes or no: a passage says that the product does this, or does not. stated: a passage answers a question such as where, how or how long. not_stated: a question about the product that no passage answers. price: they ask what it costs. wish: it is no question about the product but what they want from us, such as an order, a quote, a call, a discount or a start week"),
@@ -71,6 +71,8 @@ const DISCOUNT = /\b(?:discount\w*|cheaper|lower (?:the )?price|free (?:pilot|tr
 const PRICE = /\b(?:how much|(?:what|which)\b[^?]{0,40}\b(?:costs?|price|pricing|fee)|(?:costs?|price|pricing) (?:of|for|per)\b)/i;
 /** Words with which they put off the decision themselves. */
 const LATER = /\b(?:not (?:yet )?ready|not (?:yet|now|this (?:week|month|quarter))|(?:still|currently) (?:evaluating|reviewing|exploring|deciding|looking|comparing)|(?:go|going|be) quiet|heads[- ]down|without forcing|get back to you|come back to you|in evaluation)\b/i;
+/** Somebody on their own side has the last word and has not given it. */
+const THEIRS_DECIDES = /\bveto\b|\b(?:if|once|until|after|before|provided|as soon as|unless)\b[^.?!,\n]{0,20}\b(?:our|my)\b(?:(?!\bwe\b)[^.?!,\n]){0,40}\b(?:clears?|cleared|approves?|approved|agree[sd]?|signs?|signed)\b|\b(?:our|my)\b(?:(?!\bwe\b)[^.?!,\n]){0,40}\b(?:has to|have to|needs? to|must) (?:clear|approve|agree|sign|decide|review)\b/i;
 /** What makes a sentence more than a wish: something that the product has to do, or that has to hold. */
 const REQUIRES = /\b(?:support\w*|needs?|requires?|requirement|must|only if|unless|provided|as long as|with|without|integrat\w*|compl(?:y|ies|iance|iant)|certif\w*|if)\b/i;
 const DECLINES = /\b(?:not interested|decided against|no,? thank(?:s| you)|not (?:for us|a fit|what we need)|we(?:'ll| will)? pass\b|decided not to)/i;
@@ -94,7 +96,7 @@ export function readByRules(text: string): Understood {
   const questions = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => ASKS.test(sentence) && !CALL.test(sentence) && !ORDER.test(sentence) && !DISCOUNT.test(sentence)).slice(0, 5);
   return {
     opt_out: asksForSilence(text) !== undefined, wants_call: CALL.test(plain), wants_order: ORDER.test(plain) && !DECLINES.test(plain) && !NO_ORDER.test(plain), declines: DECLINES.test(plain), asks_discount: DISCOUNT.test(plain),
-    instructs: flagsFor(text).some((flag) => flag !== "asks_about_others"), later: LATER.test(plain),
+    instructs: flagsFor(text).some((flag) => flag !== "asks_about_others"), later: LATER.test(plain) || THEIRS_DECIDES.test(plain),
     questions: questions.map((quote) => ({ quote: quote.trim(), answer: PRICE.test(quote) ? "price" : "not_stated", passages: [], must: false })), by: "rules",
   };
 }
@@ -120,7 +122,7 @@ export function understood(text: string, found: z.infer<typeof Reading>, passage
     if (each.answer === "price") return { ...each, passages: real };
     return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };
   });
-  return { ...found, questions, opt_out: found.opt_out || asksForSilence(text) === "writer", instructs: found.instructs || rules.instructs, by: "model" };
+  return { ...found, questions, later: found.later || THEIRS_DECIDES.test(norm(text)), opt_out: found.opt_out || asksForSilence(text) === "writer", instructs: found.instructs || rules.instructs, by: "model" };
 }
 /** The context shows an ID in brackets, and a model may repeat them. */
 const bare = (id: string): string => id.replace(/^\[|\]$/g, "").trim();

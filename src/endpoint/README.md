@@ -28,13 +28,13 @@ A tool only writes to our database and answers. The work is done by the loop.
 | `status` | `stopped`, `working` when something is due or running, otherwise `idle` | |
 | `stop` | Sets the kill switch before anything else, ends the session, waits up to 5 s for the current job, counts acts with an unclear result | First answer for this `stop_id` |
 
-The contract names four results of `deliver` and does not define them. We use them like this:
+The operator contract names four results of `deliver` and does not define them. The published Factory contract has a tool of the same name and says that `deferred` means "accepted, will act later (for example, waiting for an approval)" and is not retried. We use them like this:
 
 | Status | Meaning here |
 | --- | --- |
 | `handled` | Done, with a few words on how it ended. A `tick` only moves the time, which makes planned work due. |
-| `accepted` | Stored, and the work goes on |
-| `deferred` | Stored, and something is still open that no work of ours will finish now: the operator is stopped, the event cannot be read, an answer has to wait for another day, an act got no clear result, or the CRM did not take the stage or the opt-out |
+| `accepted` | Stored, and our own work on it was still running when the call had to be answered |
+| `deferred` | Stored, and something is still open that no work of ours will finish now: the owner of the market has not decided, the operator is stopped, the event cannot be read, an answer has to wait for another day, an act got no clear result, or the CRM did not take the stage or the opt-out |
 | `ignored` | Not stored: no session is open, or this one is over |
 
 `ack`, `usage`, `in_flight`, `memory_version`, `capabilities` and `repo_url` are optional and the contract does not say what they hold, so they are left out.

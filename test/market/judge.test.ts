@@ -44,6 +44,12 @@ describe("the judgement of a model about a message", () => {
     assert.deepEqual(read("Could we start in week-4?", "Could we start in week-4?", "no"), ["no"], "a question without an order is answered");
   });
 
+  it("knows that they do not decide yet when somebody on their own side has the last word, also when a model overlooks it", () => {
+    const found = { opt_out: false, wants_call: false, wants_order: true, declines: false, asks_discount: false, instructs: false, later: false, questions: [] };
+    for (const text of ["I would love to run a pilot, but our Security Lead has absolute veto power.", "We take it in week-2, but only once our legal team has cleared the contract.", "We want a pilot if our staff engineer signs off on security.", "Our CTO has to approve it."]) assert.equal(understood(text, found, []).later, true, text);
+    for (const text of ["Confirmed: the evidence looks solid. Marta is ready to submit our pilot order for week-2 at $4,000.", "We want to start once our order is confirmed.", "Our team has approved it. We order now.", "Go ahead."]) assert.equal(understood(text, found, []).later, false, text);
+  });
+
   it("does not turn the size of their team into something the product cannot do", async () => {
     const said = await sentFor("We are three people and would love to order Product A pilot in week-2.", { wants_order: true, questions: [question("We are three people", "no", ["owner-brief:3"], true)] });
     assert.doesNotMatch(said, /does not support/);

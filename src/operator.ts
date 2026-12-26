@@ -57,6 +57,12 @@ export interface Operator {
 }
 
 /**
+ * In a market a call of deliver has to be answered in less than two minutes, and one request that hangs for a minute takes half of that. On 2026-12-26 the first
+ * model never needed more than 9 seconds for an answer and the second one never more than 24, and what had taken longer never came. Asking again repeats no act.
+ */
+const MARKET_ANSWER_MS = 25_000;
+
+/**
  * Puts the parts together. This is the only place that makes an ActionRunner, and it always gets the policy gate, so there is
  * no other way to a service. The runner and the gate stay in here; nobody else gets them.
  */
@@ -64,7 +70,7 @@ export function assembleOperator({ store, registry, tools, sandbox, transport, o
   const gate = new PolicyGate({ store, registry, sandbox });
   const actions = new ActionRunner(store, { authorize: gate.authorize, ...(sendTimeoutMs ? { sendTimeoutMs } : {}) });
   const boundary = new OwnerBoundary({ key: ownerKey, ownerId: () => registry().owner.id, wall: store.wall });
-  const gatewayOf = (current: Registry) => new ModelGateway({ registry: current, store, transport, log }, gateway);
+  const gatewayOf = (current: Registry) => new ModelGateway({ registry: current, store, transport, log }, { ...(market ? { timeoutMs: MARKET_ANSWER_MS } : {}), ...gateway });
   const marketDesk = market && new MarketDesk({ store, registry, actions, gateway: gatewayOf, log, ...market });
   const afterOwn = afterRun(store, registry);
   const executor = new AgentExecutor({

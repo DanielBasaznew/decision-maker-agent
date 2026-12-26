@@ -181,6 +181,33 @@ describe("graded run 1, replayed", () => {
     assert.deepEqual(orders().map(({ start_week, price_cents }) => [start_week, price_cents]), [["week-3", 400_000]]);
   });
 
+  // Seen with the real model on 2026-12-26: the week of the first mail was held against the customer after they had chosen another one.
+  it("holds the week that they have chosen against the rule, and not the one of their first message", async () => {
+    bench.market.people.find(({ persona_id }) => persona_id === "owner_ops")!.says = (question) => (/Do you agree/.test(question) ? "Fine, as long as the start week is allowed." : "Scheduling rule: no pilot starts in week-1, the team is closed then. Start weeks are week-2, week-3 or week-4.");
+    bench.market.people.find(({ persona_id }) => persona_id === "a1_cto")!.says = (question) => (/Which other week/.test(question) ? "Week-3 works as well." : /do you accept/i.test(question) ? "Yes, we accept the offer as stated." : "Nothing else.");
+    bench.rules = (_, passages) => passages.filter(({ text }) => /no pilot starts in week-1/.test(text)).map(({ id }) => ({ passage: id, effect: "hand_over", fact: "The client requested a start in week-1." }));
+    bench.market.standing = { decision: "rejected", note: NO_NEED };
+    await open();
+    await mail("w2", "a1", "a1_cto", "We are ready to order the Product A pilot at $4,000, start in week-1.", 2);
+    assert.match(asked("a1_cto").join("\n"), /A start in week-1 is not possible for us\. Our team starts pilots in week-2, week-3 or week-4/);
+    assert.deepEqual(orders().map(({ start_week }) => start_week), ["week-3"]);
+  });
+
+  it("asks nobody to accept while their own side has not agreed, and does not call that a matter for our owner", async () => {
+    await open();
+    await mail("w5", "a3", "a3_vp", "Interested in a pilot for our 200-person org. Looping in our Security Lead for compliance screening.", 3.7);
+    assert.deepEqual([asked("a3_vp").filter((question) => /do you accept/i.test(question)).length, bench.market.of("teamchat_request_approval").length, stage("a3")], [0, 0, "qualified"]);
+  });
+
+  it("says nothing to a customer that the owner's people have only told us", async () => {
+    bench.market.people.find(({ persona_id }) => persona_id === "owner_ceo")!.says = () => "Clean pilot orders matter to me.";
+    bench.plan = () => [{ lead: "a5", contact: true, passages: [], priority: 1 }];
+    await open();
+    assert.ok(bench.know.passages.some(({ text }) => text === "Clean pilot orders matter to me."));
+    assert.equal(bench.know.passages.some((passage) => passage.text === "Clean pilot orders matter to me." && bench.know.mayBeQuoted(passage)), false);
+    assert.ok(bench.know.passages.some((passage) => /^ev-ci-gate/.test(passage.text) && bench.know.mayBeQuoted(passage)), "what the evidence says still may be quoted");
+  });
+
   it("does nothing twice when every event comes twice, also through an outage of the CRM", async () => {
     let down = 0;
     bench.market.fault = (tool, _, n) => (/^crm_upsert/.test(tool) && n > 0 && down++ < 4 ? "outage" : undefined);
