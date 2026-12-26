@@ -520,6 +520,8 @@ export class Case {
       if (said.length >= MOST_CONSULTED) { said.push({ person: next, answer: null }); continue; }
       const standing = keepsAll ? know.like<{ person: string; question: string; answer: string }>("answer:").find(({ value }) => value.person === next && value.question.startsWith("owner-rules"))?.value.answer : undefined;
       if (standing !== undefined) { said.push({ person: next, answer: standing }); continue; }
+      // The market has said that nobody of this ID can be asked. Another price or week does not change that.
+      if (work.isUnknown(next)) { said.push({ person: next, answer: null }); continue; }
       const need = clean(know.leads.find(({ id }) => id === lead)?.company ?? "", 100);
       const answer = await askOwner(work, next, "owner-agree", this.values({ need }), this.product, `consult ${this.cents ?? "no price"} ${this.week}`) ?? null;
       said.push({ person: next, answer });

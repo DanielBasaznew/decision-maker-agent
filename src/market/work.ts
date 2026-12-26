@@ -13,7 +13,7 @@ import { READ_ONLY_TOOLS } from "../world/read-only.ts";
 import { FormError } from "./forms.ts";
 import { Judge, type Judging } from "./judge.ts";
 import { Knowledge, type Passage } from "./knowledge.ts";
-import { ACT_MS, marketService, READ_MS, serviceName, withMarket, type MarketPayload } from "./wire.ts";
+import { ACT_MS, marketService, readBeside, READ_MS, serviceName, withMarket, type MarketPayload } from "./wire.ts";
 
 export interface MarketParts {
   store: Store;
@@ -86,15 +86,19 @@ export class Work {
   get origin(): string { return `${this.#about.source}/${this.#about.eventId}`; }
   /** Sentences of the owner that go into this answer beside those that it needs. An agent chooses them. */
   extra(_step: string): readonly Passage[] { return []; }
+  /** The market has refused a question to this ID because it knows nobody of that name. */
+  isUnknown(person: string): boolean {
+    return this.store.db.get("SELECT 1 FROM action_ledger WHERE kind = 'market' AND state = 'failed' AND payload_json ->> '$.tool' = 'ask_person' AND payload_json ->> '$.arguments.persona_id' = ? AND last_error LIKE '%persona_unknown:%'", person) !== undefined;
+  }
   /** Called when the owner of the market has been asked and has not decided. The work of an agent stops there and waits. */
   undecided(_accepted: boolean): void {}
 
   /** Several reads over one connection. Only tools that change nothing. */
-  async reading<T>(work: (read: (tool: string, args?: Record<string, unknown>) => Promise<unknown>) => Promise<T>): Promise<T> {
+  async reading<T>(work: (read: (tool: string, args?: Record<string, unknown>) => Promise<unknown>) => Promise<T>, signal = this.#context.signal): Promise<T> {
     const world = this.#world();
-    return withMarket(world, { timeoutMs: this.#parts.timeoutMs ?? READ_MS, signal: this.#context.signal }, (call) => work(async (tool, args = {}) => {
+    return withMarket(world, { timeoutMs: this.#parts.timeoutMs ?? READ_MS, signal }, (call) => work(async (tool, args = {}) => {
       if (!READ_ONLY_TOOLS.has(tool)) throw new Error(`${tool} is not a tool that only reads`);
-      this.#context.signal.throwIfAborted();
+      signal.throwIfAborted();
       const answer = await call(tool, args);
       this.#parts.onRead?.({ tool, arguments: args, answer });
       if (answer.ok) return answer.data;
@@ -103,10 +107,12 @@ export class Work {
     }));
   }
 
-  /** One read. While the service is down, the run waits. */
+  /** One read. While the service is down, the run waits. A decision of the owner is read over another connection as well when the first one is silent, because an order can hang on it. */
   async read<T>(tool: string, args: Record<string, unknown>, form: (data: unknown) => T): Promise<T> {
     try {
-      return form(await this.reading((read) => read(tool, args)));
+      const once = (signal: AbortSignal) => this.reading((read) => read(tool, args), signal);
+      const { signal } = this.#context;
+      return form(await (tool === "teamchat_get_approval" ? readBeside(once, { timeoutMs: this.#parts.timeoutMs ?? READ_MS, signal }) : once(signal)));
     } catch (error) {
       if (error instanceof Refused || error instanceof FormError) throw error;
       this.#context.signal.throwIfAborted();

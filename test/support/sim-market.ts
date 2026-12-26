@@ -75,10 +75,14 @@ export class SimMarket {
   readonly #asked = new Map<string, number>();
   readonly #counts = new Map<string, number>();
 
+  /** true: a new connection gets no answer at all, as when the network is gone for a moment. */
+  deaf: () => boolean = () => false;
+
   #server = createServer(async (request, response) => {
     if (request.headers.authorization !== `Bearer ${TOKEN}`) { response.writeHead(401).end(); return; }
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
+    if (chunks.length > 0 && (JSON.parse(Buffer.concat(chunks).toString()) as { method?: string }).method === "initialize" && this.deaf()) return;
     const mcp = new Server({ name: "simulated-market", version: "0" }, { capabilities: { tools: {} } });
     mcp.setRequestHandler(ListToolsRequestSchema, () => ({ tools: TOOLS.map(({ name, description, input_schema }) => ({ name, description, inputSchema: input_schema as { type: "object" } })) }));
     mcp.setRequestHandler(CallToolRequestSchema, ({ params: { name, arguments: args = {} } }) => {
@@ -175,7 +179,7 @@ export class SimMarket {
         return { content_id: `m-${this.sent.length}`, status: "delivered" };
       }
       case "ask_person": {
-        const person = need(this.people.find(({ persona_id }) => persona_id === args["persona_id"]), "person_unknown");
+        const person = need(this.people.find(({ persona_id }) => persona_id === args["persona_id"]), "persona_unknown");
         const asked = this.#asked.get(person.persona_id) ?? 0;
         this.#asked.set(person.persona_id, asked + 1);
         return { persona_id: person.persona_id, answer: person.says(args["question"], asked) };

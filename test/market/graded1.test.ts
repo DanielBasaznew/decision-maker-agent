@@ -124,6 +124,19 @@ describe("graded run 1, replayed", () => {
     assert.equal(stage("a6"), "pilot_ordered");
   });
 
+  it("MW-17: reads the approval over another connection when the first one is silent, and orders once with it", async () => {
+    await open();
+    await change();
+    await mail("w17", "a6", "a6_founder", SMALL, 20);
+    assert.equal(orders().length, 0, "nothing is ordered before the owner has approved it");
+    let silent = 1;
+    bench.market.approvals = { after: 1, decision: "approved" };
+    bench.market.fault = (tool, args) => (tool === "teamchat_get_approval" && args["approval_id"] === "apr-1" && silent-- > 0 ? "hang" : undefined);
+    await bench.event("decided", "approval.decided", { approval_id: "apr-1", approved: true, decision: "approved" }, day(22));
+    await bench.work(0);
+    assert.deepEqual(orders(), [{ lead_id: "a6", product_id: "product-a", price_cents: 500_000, start_week: "week-2", approval_id: "apr-1" }]);
+  });
+
   it("MW-17: a real no of the owner ends it, and no words in the chat replace the approval", async () => {
     await open();
     await change();

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { NotAppliedError, type ExternalService, type LookupResult, type ServiceRequest } from "../actions/service.ts";
 import { compare } from "./forms.ts";
 import type { Receipt } from "../store/actions.ts";
@@ -40,9 +41,37 @@ function unwrapped(data: unknown): Answer {
   return { ok: true, data: inner };
 }
 
+/** A new connection that is silent for so long is given up for another one. In practice 9 the network was gone for half a minute, and a call hung on the dead connection for 72 seconds. */
+const CONNECT_MS = 15_000;
+
+/**
+ * Runs a read again beside the first try when that one is silent, and takes the first answer. The first try goes on, because an answer can take long behind the
+ * question to a person (READ_MS). Only for what changes nothing. A clear failure, such as a refusal, is not repeated here.
+ */
+export async function readBeside<T>(read: (signal: AbortSignal) => Promise<T>, { timeoutMs, signal }: { timeoutMs: number; signal: AbortSignal }): Promise<T> {
+  const over = new AbortController();
+  const tries = [read(AbortSignal.any([signal, over.signal]))];
+  const pause = Math.min(BESIDE_MS, timeoutMs / 2);
+  try {
+    for (;;) {
+      const silent = Symbol("silent");
+      const wait = new AbortController();
+      const next = tries.length <= MOST_BESIDE ? [delay(pause, silent, { signal: wait.signal }).catch(() => silent)] : [];
+      const first = await Promise.race([...tries, ...next]).finally(() => wait.abort());
+      if (first !== silent) return first as T;
+      tries.push(read(AbortSignal.any([signal, over.signal])));
+    }
+  } finally {
+    for (const each of tries) each.catch(() => undefined);
+    over.abort();
+  }
+}
+const BESIDE_MS = 10_000;
+const MOST_BESIDE = 3;
+
 /** Several calls over one connection. */
 export async function withMarket<T>(access: WorldAccess, { timeoutMs, signal }: { timeoutMs: number; signal: AbortSignal }, work: (call: Call) => Promise<T>, connected?: () => void): Promise<T> {
-  return withWorld(access, { timeoutMs, signal }, (client) => work(async (tool, args) =>
+  return withWorld(access, { timeoutMs, signal, connectMs: Math.min(CONNECT_MS, timeoutMs / 2) }, (client) => work(async (tool, args) =>
     readAnswer(await client.callTool({ name: tool, arguments: args }, undefined, { timeout: timeoutMs, signal }) as Parameters<typeof readAnswer>[0])), connected);
 }
 
