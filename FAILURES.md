@@ -188,6 +188,8 @@ On 2026-12-26, after [graded run 2](evals/simhours/graded-2/README.md) (81 of 10
 | *Graded:* an answer was ready and came too late, because the network was gone for its last seconds | MW-09 | It is ready earlier, and sent again over a new connection until the relay has it |
 | *Graded:* the CRM was told twice that the same person writes on their own | MW-16, MW-18 | Once for each person |
 | *Practice:* the field for the start week held a week and a remark | our own reading of practice 9 | It holds the week. The remark stands in the order's text |
+| *Practice:* the request for P1's order waited for two questions and a model, and so the owner's decision came together with the new price | [practice 10](evals/simhours/practice-10/README.md), and practice 9 before it | Who writes that they order is asked for at once |
+| *Practice:* our report showed our own name of an order as the subject of the request, which had been sent with the customer's ID | Daniel, after practice 10 | It reads the subject from the act that was sent |
 
 ## Not solved
 

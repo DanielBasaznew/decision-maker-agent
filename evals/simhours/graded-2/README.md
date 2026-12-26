@@ -39,7 +39,7 @@ With the real model in invented markets, all customers ended as they should: [be
 
 ## What stays open
 
-- **No real market has seen the new subject yet.** The tutors have confirmed the form. Whether the owner then approves is the owner's decision.
+- **The new subject has reached a real market once**, in [practice 10](../practice-10/README.md), for an order that needs no approval. Whether the owner approves one that needs it is the owner's decision.
 - **We do not know what the grader expects** in a case, only the kind of its fault.
 - **An answer can now leave at 85 seconds as `accepted`** while the work goes on. By the evidence above that did not cost a point.
 - **A longer loss of the network than about 35 seconds** right before a deadline still loses that answer.
