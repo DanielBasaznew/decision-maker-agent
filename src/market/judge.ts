@@ -4,7 +4,7 @@ import { endingOf, notWhole } from "../model/ending.ts";
 import { ModelOutputError } from "../model/errors.ts";
 import type { ModelGateway } from "../model/gateway.ts";
 import type { ModelAnswer, ToolSpec } from "../model/types.ts";
-import { agentWith } from "../policy/market.ts";
+import { agentWith, weekIn } from "../policy/market.ts";
 import { asksForSilence } from "../policy/opt-out.ts";
 import type { Registry } from "../registry/load.ts";
 import { asksFirst, onlyAsksFirst, wantsOrdersApproved } from "./consult.ts";
@@ -84,6 +84,10 @@ const ABOUT_THEM = /^(?:hi,? |hello,? )?we(?: are|'re| have)\b[^?]*\b(?:people|p
 /** The quote stands in a question. What a model takes from a plain statement about themselves is none. */
 const isAsked = (text: string, quote: string): boolean => norm(text).split(/(?<=[.!?])\s+/).some((sentence) => ASKS.test(sentence) && (sentence.includes(norm(quote)) || norm(quote).includes(sentence)));
 
+/** The week in which they want to start is part of their order, and code holds it against the owner's rules. As a "requirement" that is not met it would end the sale. */
+const isTheStart = (quote: string): boolean => weekIn(quote) !== undefined
+  && norm(quote).replace(/\bweek[\s-]*\d+\b|\bproduct[\s-][a-z]\b|[$\d.,]+/g, " ").replace(/\b(?:we|i|us|our|it|the|a|an|and|to|in|on|at|of|for|from|with|by|as|is|are|be|would|will|like|want|need|must|have|has|should|ready|please|love|kick\w*|off|start\w*|begin\w*|launch|order|sign|pilot|next|this|month|price|usd)\b/g, " ").replace(/[^\p{L}]/gu, "") === "";
+
 /** What fixed patterns find. It keeps the safe side when no model answers: an opt-out is honoured, and a question goes to the owner. */
 export function readByRules(text: string): Understood {
   const plain = norm(text);
@@ -104,13 +108,14 @@ export function understood(text: string, found: z.infer<typeof Reading>, passage
   const quoted: Understood["questions"] = found.questions.flatMap(({ answer, ...each }) => {
     if (!norm(text).includes(norm(each.quote))) return [];
     // An order is a wish and no question, also when a model could not place it. A sentence that names something the product has to do stays a question.
-    const isWish = answer === "wish" || (answer === "not_stated" && found.wants_order && ORDER.test(each.quote) && !ASKS.test(each.quote) && !REQUIRES.test(each.quote));
-    return isWish ? [] : [{ ...each, answer: answer === "not_stated" && PRICE.test(each.quote) ? "price" : answer as Exclude<typeof answer, "wish"> }];
+    const asksPrice = PRICE.test(each.quote) && isAsked(text, each.quote) && !DISCOUNT.test(each.quote);
+    const isWish = (answer === "wish" && !asksPrice) || (answer === "not_stated" && found.wants_order && ORDER.test(each.quote) && !ASKS.test(each.quote) && !REQUIRES.test(each.quote));
+    return isWish ? [] : [{ ...each, answer: asksPrice || (answer === "not_stated" && PRICE.test(each.quote)) ? "price" : answer as Exclude<typeof answer, "wish"> }];
   });
   // They asked something, and none of the quotes stands in the text. Then their own questions go to the owner's people instead of being lost.
   if (found.questions.length > 0 && !found.questions.some(({ quote }) => norm(text).includes(norm(quote)))) quoted.push(...rules.questions);
   const known = new Set(passages.map(({ id }) => id));
-  const questions = quoted.filter(({ quote, must, answer }) => (must || isAsked(text, quote)) && !(found.asks_discount && answer !== "price" && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
+  const questions = quoted.filter(({ quote, must, answer }) => (must || isAsked(text, quote)) && !(found.asks_discount && answer !== "price" && ABOUT_THE_DISCOUNT.test(quote)) && !ABOUT_THEM.test(quote.trim()) && !(found.wants_order && isTheStart(quote)) && !(found.wants_call && CALL.test(quote) && !/product|support|run|data/i.test(quote.replace(/about [\w -]{1,40}/i, "")))).map((each) => {
     const real = each.passages.map(bare).filter((id) => known.has(id)).slice(0, 4);
     if (each.answer === "price") return { ...each, passages: real };
     return { ...each, passages: real, answer: real.length === 0 ? "not_stated" as const : each.answer };

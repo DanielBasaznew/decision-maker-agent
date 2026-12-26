@@ -209,6 +209,14 @@ describe("whether an order at the list price needs the owner each time", () => {
     assert.deepEqual(endOfWork(bench.store, "w12"), { status: "handled", summary: "a1: pilot_ordered" });
   });
 
+  it("is looked at again before an order is asked for, because the answer comes days after the question", async () => {
+    await open();
+    await ctoWrites();
+    settled("rejected", NO_NEED);
+    await mail("w12", "a1", "a1_staff", COMPLETE, 10, 5_000);
+    assert.deepEqual([orders().length, bench.market.of("teamchat_request_approval").length, endOfWork(bench.store, "w12")?.status], [1, 0, "handled"]);
+  });
+
   it("allows nothing while they have not answered or say no: then the order itself is asked for, and the deliver is deferred", async () => {
     for (const [i, decision] of ["pending", "rejected"].entries()) {
       settled(decision, decision === "rejected" ? "Not approved." : undefined);

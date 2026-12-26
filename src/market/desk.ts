@@ -5,6 +5,7 @@ import { marketWorkflow, MARKET_WORKFLOW } from "../jobs/market.ts";
 import { AGENT_WORKFLOW, type RunContext, type Workflow } from "../jobs/worker.ts";
 import { ProspectId } from "../memory/schema.ts";
 import { MARKET_APPROVAL, type ApprovalFact } from "../policy/market.ts";
+import { STANDING } from "./authority.ts";
 import { asksForSilence } from "../policy/opt-out.ts";
 import type { Agent } from "../registry/schema.ts";
 import { resumeNextDay } from "../schedule/scheduler.ts";
@@ -229,7 +230,7 @@ export class MarketDesk {
     if (!this.#withAgents || know.products.length === 0 || asksForSilence(mail.text) === "writer" || know.get(`optout:${mail.lead}/${mail.person}`)) return this.#serve(context, mail);
     await this.#afterEarlier(mail);
     new Work(this.#parts, context, "market_send_reply", mail.lead);
-    const goOn = await this.#following(mail);
+    const goOn = await this.#following(context, mail);
     return () => { goOn(); store.agentRuns.finish(context.runId, { status: "done", summary: "The agents have it.", report: "runtime" }); };
   }
 
@@ -243,11 +244,13 @@ export class MarketDesk {
   }
 
   /** Looks at the records and gives the case to whoever comes next. Returns what is to be written with the end of this run. */
-  async #following(mail: Mail, failed = false): Promise<() => void> {
+  async #following(context: RunContext, mail: Mail, failed = false): Promise<() => void> {
     const { store, registry, log } = this.#parts;
     const know = new Knowledge(store);
     if (know.get(`closed:${mail.eventId}`)) return () => {};
-    const standing = await standingOf(this.#parts, mail);
+    let standing = await standingOf(this.#parts, mail);
+    // The owner may have answered the standing question by now, and then this order is not asked for as well.
+    if (standing.state === "open" && standing.steps[0]?.tool === "market_request_approval" && await this.#standingAnswered(context)) standing = await standingOf(this.#parts, mail);
     const close = (why: string | null) => () => { if (why) log.warn("the fixed order ends the work on a mail", { event: mail.eventId, why }); this.#task(CLOSE, `close:${mail.eventId}`, 8, { mail: mail.eventId, why }); };
     if (standing.state === "done") return close(null);
     const [step] = standing.steps as [Step];
@@ -275,12 +278,13 @@ export class MarketDesk {
   }
 
   /** After the part of an agent: the next agent, or the end. */
-  #next: Workflow = async ({ event }) => {
+  #next: Workflow = async (context) => {
+    const { event } = context;
     const { failed, ...market } = event.payload as NonNullable<TaskPayload["market"]> & { failed?: boolean };
     const { store } = this.#parts;
     if (market.work === "mail") {
       const mail = mailOf(store, market.mail);
-      return mail ? this.#following(mail, failed) : () => {};
+      return mail ? this.#following(context, mail, failed) : () => {};
     }
     const know = new Knowledge(store);
     return () => {
@@ -317,6 +321,15 @@ export class MarketDesk {
       }
     }
     return pending();
+  }
+
+  /** Whether the owner has answered our standing question since we looked last. Nothing else looks at it, because no customer waits for it. */
+  async #standingAnswered(context: RunContext): Promise<boolean> {
+    const work = new Work(this.#parts, context, "market_request_approval", null);
+    const isOpen = () => work.know.like<ApprovalFact>("approval:").some(({ value }) => value.subject === STANDING && value.status === "pending");
+    if (!isOpen()) return false;
+    await this.#askDecisions(work).catch((error: unknown) => { context.signal.throwIfAborted(); work.log.warn("the decisions of the owner cannot be read now", { error }); });
+    return !isOpen();
   }
 
   /** Follows one request for a while. After that our own owner hears that a customer waits, and each look at the market goes on asking. */

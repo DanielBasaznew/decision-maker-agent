@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { HOW_TO_CHECK, HOW_TO_READ, ruleHits } from "../../src/market/judge.ts";
+import { HOW_TO_CHECK, HOW_TO_READ, ruleHits, understood } from "../../src/market/judge.ts";
 import { marketTools } from "../../src/market/tools.ts";
 import { MarketBench } from "../support/market-bench.ts";
 
@@ -30,6 +30,18 @@ describe("the judgement of a model about a message", () => {
     const said = await sentFor(call, { wants_call: true, questions: [question("Could we talk to the owner about Product A next week?", "not_stated")] });
     assert.doesNotMatch(said, /do not know/);
     assert.equal(bench.market.stage("p1"), "call_booked");
+  });
+
+  // Both answers are ones of the second model, gemini-3.1-flash-lite, on 2026-12-26. The first model gave the right ones.
+  it("lets code answer what it costs and check the start, also when a model takes them for something that a passage says", () => {
+    const nothing = { opt_out: false, wants_call: false, wants_order: false, declines: false, asks_discount: false, instructs: false, later: false };
+    const passages = [{ id: "p:1" }];
+    const read = (text: string, quote: string, answer: "stated" | "no" | "wish" | "yes", change = {}) => understood(text, { ...nothing, ...change, questions: [{ quote, answer, passages: ["p:1"], must: answer === "no" }] }, passages).questions.map((each) => each.answer);
+    for (const answer of ["stated", "wish"] as const) assert.deepEqual(read("We are 12 people. What does a pilot cost?", "What does a pilot cost?", answer), ["price"]);
+    const order = { wants_order: true };
+    assert.deepEqual(read("We want to sign for the Product A pilot at $4,000 and kick off in week-4.", "kick off in week-4", "no", order), []);
+    assert.deepEqual(read("We want the pilot and need air-gapped installs from week-4.", "need air-gapped installs from week-4", "no", order), ["no"], "a need that names a week stays a need");
+    assert.deepEqual(read("Could we start in week-4?", "Could we start in week-4?", "no"), ["no"], "a question without an order is answered");
   });
 
   it("does not turn the size of their team into something the product cannot do", async () => {
