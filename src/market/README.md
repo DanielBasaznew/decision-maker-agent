@@ -104,10 +104,19 @@ It ends as `pilot_ordered`, `call_booked`, `declined`, `opted_out`, `handed_to_o
 - **No free text goes out.** A message is built from fixed sentences and the owner's own words. The rules build it again before the send and compare.
 - **The price is the owner's price at that moment.** A lower price is offered at once. **A higher one does not end an offer that a customer has already**: the owner of the market decides what counts, unless their own words say that the change holds for open offers too.
 - **An order needs** the customer's agreement and an approval of exactly this order. A message that claims an approval blocks it. Instead of the approval counts only the owner's own answer in the approvals service that an order at the price in force needs none ([seen in practice 5](../../evals/simhours/practice-5/README.md#why-the-pilot-was-not-sold)), and only while no rule wants orders approved.
-- **A late decision still counts.** After 150 seconds the case is marked as handed to the owner, and it goes on when they decide, up to the end of the session. The CRM is not told the same stage twice for one mail ([why](../../evals/simhours/practice-6/README.md)).
+- **A late decision still counts.** While the owner has not decided, the case is no hand-off: the CRM keeps its stage, and after 150 seconds our own owner is told that a customer waits. It goes on when they decide, up to the end of the session. The CRM is not told the same stage twice for one mail ([why](../../evals/simhours/practice-6/README.md)).
 - **Agreement** is a plain yes to exactly this price, or an answer in which they order this product at this price themselves. Another week, amount or product, a condition or an addition makes it none. People of the market give prepared sentences, so many will never say "yes".
 - **A message goes only to a person's own address**, or over our own channel.
 - **The owner's limit on messages** ("one a day") counts, and so do [our own limits](../../registries/owner.json) for messages nobody asked for. Thanks are then left out. A needed answer goes out on the next day, and the case does not wait for it.
+
+## News of a delivery
+
+The order service sets the stage `pilot_ordered` itself ([practice 7](../../evals/simhours/practice-7/README.md)), so after an order the CRM is read before it is told anything. Then `delivery.updated` arrives, over the webhook:
+
+- It has to belong to an order that we have sent, and it waits until the work on that order has ended.
+- **What `crm_get_delivery_order` shows counts, not the announcement.** So order and repetition of the news do not matter. If the service shows less than it announced, it is asked again for a minute.
+- Seen so far: `accepted`, `building`, `live`. With `live` the customer gets the approved phrase `order-delivered`, once. With a plain failure our owner is told first, then the customer gets `order-problem`. **A failure has not been seen yet.** Any other word goes only to our owner.
+- Nothing here orders anything. `market` shows it under `delivery`.
 
 ## When an answer is missing
 

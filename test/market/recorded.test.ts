@@ -455,7 +455,7 @@ describe("a rule that wants Ops and Finance to be asked first", () => {
       await bench.work(60_000);
       await mail();
       await bench.work(200_000);
-      // Waiting is no hand-off: in practice 7 the customer was handed over here, and ordered 40 seconds later.
+      // Waiting is no hand-off: in practice 7 the customer was handed over here, and ordered two minutes later.
       assert.deepEqual([stages(), bench.market.orders.size], [["qualified", "call_booked", "proposal_sent"], 0]);
       await decide("rejected", NOTE);
       await bench.work(200_000);

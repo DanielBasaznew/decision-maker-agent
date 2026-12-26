@@ -18,7 +18,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 
 | Implemented (Steps 5 to 18) | Planned |
 | --- | --- |
-| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice session in which the agents work and a pilot is sold |
+| Validated, versioned registries for the owner, 14 rules, 2 products and 5 agents | A practice in which the case of the ordered pilot counts as right ([one was ordered](evals/simhours/practice-7/README.md)) |
 | Generated [OFFER.md](OFFER.md) and [RULES.md](RULES.md), with a drift check | Hand-over to a colleague a prospect names |
 | Offline demonstration of the OpenAPI audit | A real order at the Week 2 harness (needs access from Sim Hours) |
 | Strict TypeScript project, locked install, build and tests | Market runs of Sim Hours (Step 19) |
@@ -34,7 +34,7 @@ The [operator endpoint](src/endpoint/README.md) for Sim Hours is built, and the 
 | [Operator endpoint, relay connector and the owner's command line](src/endpoint/README.md) | |
 | [Discovery and qualification](src/discovery/README.md): pipeline, duplicates, provenance, priorities and questions to the owner | A reader for a real directory (when its form is known) |
 | [Outreach and conversations](src/sales/README.md): templates, reminders, objections, calls, promises and accepted offers | |
-| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | How the real market answers a quote and an order (not seen in four practices) |
+| [Market desk](src/market/README.md): readers for the known events, all writing tools of the market behind the gate and the ledger, discovery, recovery | How the real market reports a delivery that fails (not seen in seven practices) |
 | [Pilots and delivery](src/delivery/README.md): orders bound to the owner's approval, two channels, tracking and reports | |
 | [Scheduler, forecasts, corrections and weekly reports](src/schedule/README.md) | |
 | [Simulated market](market/README.md) of 38 invented teams with a scripted owner, and a second one of 16 | |
