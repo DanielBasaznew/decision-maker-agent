@@ -12,6 +12,14 @@ import { Backoff, RateLimiter, replyOutputProblem } from "./limits.ts";
 /** The documentation: 600 polls and 600 replies a minute. */
 const PER_MINUTE = 600;
 const CALL_TIMEOUT_MS = 15_000;
+/**
+ * So long an answer may take to arrive before it is sent again over a new connection, first and at most. Each answer belongs to a deadline, and a connection that
+ * has died is silent for 15 seconds and more (graded run 2, MW-09). Sending it twice is safe: the first one counts, and the relay says "duplicate" to the second.
+ */
+const REPLY_MS = 4_000;
+const REPLY_AGAIN_MS = 1_500;
+/** So long the work on a message waits for its acknowledgement. */
+const ACK_MS = 2_000;
 /** After this many errors of ours the caller gets an error, and a repeat of its call starts afresh. */
 const TRIES = 3;
 
@@ -26,6 +34,8 @@ export interface RelayWorkerOptions {
   /** How much longer a poll may take before the connection counts as stalled. */
   pollGraceMs?: number;
   maxInFlight?: number;
+  /** How long an answer may take to arrive before it is sent again over a new connection. */
+  replyMs?: number;
 }
 
 /**
@@ -41,7 +51,7 @@ export class RelayWorker {
   #polls = new RateLimiter(PER_MINUTE, 60_000);
   #replies = new RateLimiter(PER_MINUTE, 60_000);
 
-  constructor(options: RelayWorkerOptions) { this.#o = { pollers: 2, waitSeconds: 10, pollGraceMs: 15_000, maxInFlight: 32, ...options }; }
+  constructor(options: RelayWorkerOptions) { this.#o = { pollers: 2, waitSeconds: 10, pollGraceMs: 15_000, maxInFlight: 32, replyMs: REPLY_MS, ...options }; }
 
   status(): RelayConnectionStatus & { in_flight: number } {
     return { ...this.#o.connection.status(), in_flight: this.#inFlight.size };
@@ -92,8 +102,13 @@ export class RelayWorker {
     // Stored here, before anything else happens. An error leaves it unacknowledged, so the relay offers it again.
     this.#o.reception.receive("relay", item.messageId, raw, item.call?.tool ?? null);
     this.#track(item.messageId, async () => {
-      await this.#acknowledge(item.messageId);
+      const acked = this.#acknowledge(item.messageId);
+      // The message is stored, so a dead connection does not hold up its work. Without the acknowledgement it is offered again, and recognised.
+      const waited = new AbortController();
+      await Promise.race([acked, delay(ACK_MS, waited.signal)]);
+      waited.abort();
       await this.#handle(item);
+      await acked;
     });
   }
 
@@ -135,11 +150,11 @@ export class RelayWorker {
     const { connection, inbox, log } = this.#o;
     const problem = "output" in reply ? replyOutputProblem(reply.output) : undefined;
     const body: Reply = problem ? { error: { code: "output_invalid", message: problem } } : reply;
-    const backoff = new Backoff(500, 15_000);
-    while (!this.#ended.signal.aborted) {
+    const backoff = new Backoff(250, REPLY_AGAIN_MS);
+    for (let timeoutMs = this.#o.replyMs; !this.#ended.signal.aborted; timeoutMs = Math.min(timeoutMs * 1.5, CALL_TIMEOUT_MS)) {
       await this.#replies.acquire(this.#ended.signal);
       try {
-        const { status } = await connection.call("endpoint_reply", { message_id: id, ...body }, { timeoutMs: CALL_TIMEOUT_MS });
+        const { status } = await connection.call("endpoint_reply", { message_id: id, ...body }, { timeoutMs });
         const answer = typeof status === "string" ? status : "unrecognised";
         inbox.replied("relay", id, answer);
         return log[answer === "accepted" || answer === "duplicate" ? "info" : "warn"]("answer delivered", { message: id, status: answer });

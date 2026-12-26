@@ -70,6 +70,8 @@ export class FakeRelay {
   reofferMs: number;
   /** Return a 503 to every request while true (network-ish failure without closing the port). */
   failing = false;
+  /** The next answer is taken, and nobody is told. */
+  loseReceipt = false;
   /** While true, acks are lost: answered {"acked": false} and not recorded, so the item is re-offered. */
   dropAcks = false;
   /** Called on every ack, before it is recorded (tests check the item was already persisted). */
@@ -175,6 +177,8 @@ export class FakeRelay {
       else if (t.expiresAt !== null && Date.now() > t.expiresAt) status = "expired";
       else status = "accepted";
       this.replies.push({ message_id, ...(output ? { output } : {}), ...(error ? { error } : {}), status, at: Date.now() });
+      // The answer counts, and the sender never hears of it.
+      if (this.loseReceipt) { this.loseReceipt = false; return new Promise<never>(() => undefined); }
       return result({ status });
     });
     return server;

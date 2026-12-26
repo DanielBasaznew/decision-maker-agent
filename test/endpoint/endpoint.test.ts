@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { CallRefusedError, TOOLS } from "../../src/endpoint/contract.ts";
+import { patienceFor } from "../../src/endpoint/endpoint.ts";
 import { PermanentError, StoppedError, WaitError } from "../../src/errors.ts";
 import { MARKET_SOURCE } from "../../src/jobs/market.ts";
 import { KEPT_TABLES, SESSION_TABLES } from "../../src/store/sessions.ts";
@@ -323,5 +324,23 @@ describe("sessions", () => {
       assert.deepEqual(await call("start_session", start(`p-${i}`, { world: { ...start().world, ...change } })), { accepted: true });
       assert.match(store.sessions.current()!.world_problem!, problem);
     }
+  });
+});
+
+describe("how long an answer may be held", () => {
+  it("leaves room for an outage of the network that was seen, and never less than ten seconds", () => {
+    // Allowed and left, in seconds, and the longest time that the answer is held.
+    for (const [allowed, left, held] of [[120, 120, 85], [600, 600, 85], [120, 60, 25], [60, 60, 42], [20, 20, 10], [11.5, 11.5, 1.5], [5, 5, 0], [120, 0, 0], [120, -3, 0]] as const) assert.equal(patienceFor(allowed * 1_000, left * 1_000), held * 1_000, `${allowed} ${left}`);
+  });
+
+  it("holds nothing but text, whole numbers and lists of them in any answer, because a decimal number made an answer arrive empty", async () => {
+    const bench = new EndpointBench();
+    try {
+      const call = (tool: string, args: unknown = {}) => bench.endpoint.call(tool, args);
+      const answers = [await call("describe"), await call("status"), await call("deliver", event("before")).catch((error: unknown) => ({ error: String(error) })), await call("start_session", start()), await call("start_session", start()), await call("status"),
+        await call("deliver", event()), await call("deliver", event()), await call("deliver", event("evt-2", { kind: "tick" })), await call("deliver", event("evt-3", { kind: "something.new" })), await call("stop", stop()), await call("stop", stop()), await call("deliver", event("after")).catch((error: unknown) => ({ error: String(error) }))];
+      const plain = (value: unknown): boolean => typeof value === "string" || Number.isInteger(value) || typeof value === "boolean" || (Array.isArray(value) ? value.every(plain) : typeof value === "object" && value !== null && Object.values(value).every(plain));
+      for (const answer of answers) { assert.ok(plain(answer), JSON.stringify(answer)); assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer); }
+    } finally { await bench.remove(); }
   });
 });

@@ -41,11 +41,22 @@ export interface CallInfo { runId?: string | null; deadline?: number | undefined
 const HOLD_MS = 5_000;
 /** Work that goes on this soon is not over, such as another try after a short outage or a look at an approval. */
 const SOON_MS = 10_000;
-/** An answer is on its way this long before the deadline of its call. The relay once needed four seconds to connect again. */
-const SPARE_MS = 10_000;
+/**
+ * An answer is on its way this long before the deadline of its call, so that it still arrives when the network is gone at that moment. In graded run 2 it was gone
+ * for 12 and for 26 seconds, and an answer that had 10 seconds came too late (MW-09). The work itself goes on after the answer and is not repeated.
+ */
+export const SPARE_MS = 35_000;
+/** Of a short deadline no more than this part is kept back, and never less than ten seconds. */
+const SPARE_PART = 0.3;
+const LEAST_SPARE_MS = 10_000;
 /** The guide: never more than this for deliver, whatever the deadline says. Practice 4 took an answer after 110 seconds, and practice 5 one after 102. */
 export const LONGEST_MS = 120_000;
 const LOOK_AGAIN_MS = 100;
+/** How long a call may be held that was given so much time and has so much of it left. */
+export function patienceFor(allowed: number, left: number): number {
+  const whole = Math.min(allowed, LONGEST_MS);
+  return Math.max(0, Math.min(whole, left) - Math.max(LEAST_SPARE_MS, Math.min(SPARE_MS, whole * SPARE_PART)));
+}
 
 /**
  * The five tools of the operator contract, for any transport. Each one only writes to our own database and answers; the work
@@ -220,7 +231,7 @@ export class Endpoint {
   #patience({ deadline, sentAt }: CallInfo): number {
     const allowed = deadline !== undefined && sentAt !== undefined && deadline > sentAt ? deadline - sentAt : TOOLS.deliver.deadlineMs;
     const left = deadline === undefined ? allowed : deadline - this.#options.store.wall().getTime();
-    return Math.max(0, Math.min(allowed, left, LONGEST_MS) - SPARE_MS);
+    return patienceFor(allowed, left);
   }
 
   #receipt(eventId: string, kind: string, readable: boolean): OutputOf<"deliver"> {

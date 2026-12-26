@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { patienceFor } from "../../src/endpoint/endpoint.ts";
 import { Logger } from "../../src/log.ts";
 import { RelayConnection } from "../../src/relay/connection.ts";
 import { RelayWorker, type RelayWorkerOptions } from "../../src/relay/worker.ts";
@@ -189,6 +190,46 @@ describe("relay outages and restarts", () => {
     relay.failing = false;
     assert.equal((await answered(item)).output?.["status"], "accepted");
     assert.equal(bench.count("inbound_events"), 1);
+  });
+
+  // Graded run 2, MW-09: the answer was ready 11 seconds before its deadline, and the one attempt to bring it hung on a dead connection for 14.
+  it("sends an answer again over a new connection when the first one is silent, long before its deadline", async () => {
+    await bench.endpoint.call("start_session", start());
+    connect({ replyMs: 300, pollGraceMs: 15_000 });
+    relay.onAck = () => { relay.halfOpen(); };
+    const item = relayItem("call", "deliver", event());
+    const began = Date.now();
+    relay.enqueue(item, { expiresAt: began + 5_000 });
+    const reply = await answered(item);
+    assert.deepEqual([reply.status, reply.output?.["status"]], ["accepted", "accepted"]);
+    assert.ok(reply.at - began < 4_000, `after ${reply.at - began} ms`);
+    assert.equal(bench.count("inbound_events"), 1);
+  });
+
+  it("brings the answer in time through an outage of the length that was seen, when it is ready as early as it has to be", async () => {
+    await bench.endpoint.call("start_session", start());
+    connect({ replyMs: 200 });
+    // A tenth of the real times: 120 seconds for the call, and a network that is gone for 26 from the moment of the answer.
+    const item = relayItem("call", "deliver", event());
+    let again: NodeJS.Timeout | undefined;
+    relay.onAck = () => { relay.halfOpen(); relay.blackhole = true; again = setTimeout(() => { relay.blackhole = false; }, 2_600); };
+    relay.enqueue(item, { expiresAt: Date.now() + (120_000 - patienceFor(120_000, 120_000)) / 10 });
+    try { assert.equal((await answered(item)).status, "accepted"); } finally { clearTimeout(again); }
+    assert.equal(bench.count("inbound_events"), 1);
+  });
+
+  it("counts an answer as brought when the relay had it already and only its receipt was lost", async () => {
+    await bench.endpoint.call("start_session", start());
+    connect({ replyMs: 300 });
+    const item = relayItem("call", "deliver", event());
+    relay.enqueue(item);
+    await answered(item);
+    relay.loseReceipt = true;
+    const second = relayItem("call", "deliver", event("evt-2"));
+    relay.enqueue(second);
+    await until(() => bench.store.inbox.unfinished("relay").length === 0 && relay.repliesFor(second.message_id).length === 2);
+    assert.deepEqual(relay.repliesFor(second.message_id).map(({ status }) => status), ["accepted", "duplicate"]);
+    assert.equal(bench.count("inbound_events"), 2);
   });
 
   it("after a restart goes on with what was accepted and with answers that never arrived", async () => {
